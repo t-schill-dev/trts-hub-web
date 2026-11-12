@@ -1,0 +1,96 @@
+<script setup lang="ts">
+import { computed, nextTick, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { ApiError } from '../lib/api';
+import { useSession } from '../stores/session';
+
+const session = useSession();
+const router = useRouter();
+const route = useRoute();
+
+const email = ref('');
+const code = ref('');
+const step = ref<'email' | 'code'>('email');
+const busy = ref(false);
+const message = ref('');
+const problem = ref('');
+const codeInput = ref<HTMLInputElement | null>(null);
+
+const idleNotice = computed(() => route.query.reason === 'idle');
+
+async function sendCode() {
+  busy.value = true;
+  problem.value = '';
+  try {
+    await session.requestCode(email.value.trim());
+    message.value = 'If this email has access, a code is on its way. It can take a minute to arrive.';
+    step.value = 'code';
+    await nextTick();
+    codeInput.value?.focus();
+  } catch (e) {
+    problem.value =
+      e instanceof ApiError && e.code === 'invalid_email'
+        ? 'That email address does not look right. Please check it and try again.'
+        : 'We could not send the code just now. Please try again in a moment.';
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function checkCode() {
+  busy.value = true;
+  problem.value = '';
+  try {
+    await session.verifyCode(email.value.trim(), code.value.trim());
+    await router.push({ name: session.isAdmin ? 'admin' : 'home' });
+  } catch {
+    // Your entries stay in the form so you can fix them.
+    problem.value = 'That code did not work. Check the 6 digits, or go back to ask for a new code.';
+  } finally {
+    busy.value = false;
+  }
+}
+
+function back() {
+  step.value = 'email';
+  code.value = '';
+  message.value = '';
+  problem.value = '';
+}
+</script>
+
+<template>
+  <section class="card narrow">
+    <h1>Sign in</h1>
+    <p v-if="idleNotice" class="note" role="status">
+      You were signed out after 30 minutes of no activity. Nothing was lost.
+    </p>
+
+    <form v-if="step === 'email'" novalidate @submit.prevent="sendCode">
+      <p>Enter the email address we invited. We will send you a 6-digit code. There is no password.</p>
+      <label for="email">Email address</label>
+      <input id="email" v-model="email" type="email" autocomplete="email" inputmode="email" required />
+      <button type="submit" :disabled="busy || !email">Send my code</button>
+    </form>
+
+    <form v-else novalidate @submit.prevent="checkCode">
+      <p id="sent" role="status">{{ message }}</p>
+      <label for="code">6-digit code</label>
+      <input
+        id="code"
+        ref="codeInput"
+        v-model="code"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        maxlength="6"
+        pattern="[0-9]{6}"
+        aria-describedby="sent"
+        required
+      />
+      <button type="submit" :disabled="busy || code.trim().length !== 6">Sign in</button>
+      <button type="button" class="link" @click="back">Use a different email or get a new code</button>
+    </form>
+
+    <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+  </section>
+</template>
