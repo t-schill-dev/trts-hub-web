@@ -37,6 +37,7 @@ input { width: 100%; min-height: 44px; font: inherit; padding: .5rem .75rem; bor
 button { min-height: 44px; font: inherit; padding: .5rem 1.25rem; margin-top: 1rem; border-radius: 8px; border: 2px solid var(--navy); background: var(--navy); color: var(--white); cursor: pointer; }
 button:disabled { opacity: .6; cursor: not-allowed; }
 button.link { background: none; border: none; color: inherit; text-decoration: underline; padding: .5rem 0; margin-top: .5rem; }
+code { background: #eef3f3; padding: .1rem .35rem; border-radius: 4px; word-break: break-all; }
 .note { background: #eef3f3; border-left: 4px solid var(--sea); padding: .5rem .75rem; }
 .problem { color: var(--problem); border-left: 4px solid var(--problem); padding: .5rem .75rem; background: #fbf3ec; }
 @media (prefers-reduced-motion: no-preference) { * { scroll-behavior: smooth; } }
