@@ -3,6 +3,7 @@ import { onUnmounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useSession } from './stores/session';
 import { watchIdle } from './lib/idle';
+import { site } from './config/site';
 
 const session = useSession();
 const router = useRouter();
@@ -32,7 +33,7 @@ async function signOut() {
 <template>
   <a class="skip" href="#main">Skip to main content</a>
   <header class="site-header">
-    <p class="brand">Trauma Responsive Training Solutions</p>
+    <p class="brand">{{ site.brandName }}</p>
     <nav v-if="session.signedIn" aria-label="Main">
       <router-link v-if="session.isAdmin" :to="{ name: 'admin' }">Admin</router-link>
       <router-link :to="{ name: 'home' }">Overview</router-link>
@@ -43,6 +44,6 @@ async function signOut() {
     <router-view />
   </main>
   <footer class="site-footer">
-    <p>Saige replies within 3 business days.</p>
+    <p>{{ site.replyPromise }}</p>
   </footer>
 </template>

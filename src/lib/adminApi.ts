@@ -1,6 +1,7 @@
 // Typed calls to the admin console endpoints (trts-client-portal-service,
 // README "Admin console"). The API checks admin + authenticator step on every call.
 import { api } from './api';
+import { site } from '../config/site';
 
 export type StepType = 'upload_request' | 'external_link' | 'acknowledge' | 'approval' | 'info';
 export type ForWhom = 'client_team' | 'approver' | 'owner';
@@ -166,7 +167,7 @@ export const STEP_TYPE_LABEL: Record<StepType, string> = {
 export const FOR_WHOM_LABEL: Record<ForWhom, string> = {
   client_team: 'Client team',
   approver: 'Named approver',
-  owner: 'You (Saige)',
+  owner: `You (${site.ownerFirstName})`,
 };
 
 export const LINK_SLOT_LABEL: Record<LinkSlot, string> = {
@@ -176,13 +177,14 @@ export const LINK_SLOT_LABEL: Record<LinkSlot, string> = {
 };
 
 const dateFmt = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'America/New_York',
+  timeZone: site.timeZone,
   month: 'short',
   day: 'numeric',
   year: 'numeric',
 });
 const dateTimeFmt = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'America/New_York',
+  timeZone: site.timeZone,
+  timeZoneName: 'short',
   month: 'short',
   day: 'numeric',
   hour: 'numeric',
@@ -190,7 +192,7 @@ const dateTimeFmt = new Intl.DateTimeFormat('en-US', {
 });
 
 export const formatDate = (iso: string | null) => (iso ? dateFmt.format(new Date(iso)) : 'Never');
-export const formatDateTime = (iso: string | null) => (iso ? `${dateTimeFmt.format(new Date(iso))} ET` : 'Never');
+export const formatDateTime = (iso: string | null) => (iso ? dateTimeFmt.format(new Date(iso)) : 'Never');
 
 export const STATUS_LABEL: Record<ClientSummary['status'], string> = {
   draft: 'Draft (not invited yet)',

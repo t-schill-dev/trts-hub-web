@@ -37,6 +37,21 @@ npm run build      # outputs dist/, served by the Cloudflare Worker in wrangler.
 
 Run the API in the other repo with `npm run dev` so `/api` answers locally.
 
+## Configuration
+
+Business-specific values live in `.env` (committed; all public, because Vite copies `VITE_*` values into the
+built pages, so never put a secret there) and are read by `src/config/site.ts`:
+
+- `VITE_BRAND_NAME`: header and page title (`index.html` uses `%VITE_BRAND_NAME%`)
+- `VITE_OWNER_NAME`, `VITE_REPLY_BUSINESS_DAYS`: the footer reply promise and the "You (name)" step label
+- `VITE_TIME_ZONE`: dates in the admin console
+- `DEV_API_URL`: development only, where `npm run dev` sends `/api`
+
+Keep the brand, owner name and reply days in step with the service's `wrangler.jsonc`. A per-mode override
+goes in `.env.production` or `.env.development`. `src/test/site.test.ts` fails if a business name or time
+zone is written straight into `src/` again. Timing rules (30-minute idle sign-out) are in `src/lib/idle.ts`
+and match `src/policy.ts` in the service.
+
 ## Rules for this repo
 
 - No secrets, ever. The session is an httpOnly cookie that page scripts cannot read.
