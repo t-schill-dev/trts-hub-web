@@ -13,7 +13,7 @@ afterEach(() => vi.restoreAllMocks());
 function mountAdmin(needsSecondStep: boolean) {
   const session = useSession();
   session.me = { role: 'admin', email: 'owner@trts.example', needsSecondStep };
-  return mount(AdminView);
+  return mount(AdminView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
 }
 
 describe('admin second step', () => {
@@ -25,6 +25,7 @@ describe('admin second step', () => {
       if (path === '/api/admin/mfa') return json(200, { enrolled: false, secondStepDone: false });
       if (path === '/api/admin/mfa/enroll') return json(200, { factorId: 'f1', qrCode: 'data:image/svg+xml;utf8,qr', secret: 'KEY123' });
       if (path === '/api/admin/mfa/verify') return json(200, { ok: true });
+      if (path === '/api/admin/clients') return json(200, { clients: [] });
       return json(200, { role: 'admin', email: 'owner@trts.example', needsSecondStep: false });
     });
     const w = mountAdmin(true);
@@ -40,7 +41,7 @@ describe('admin second step', () => {
     await w.get('form').trigger('submit');
     await flushPromises();
     expect(calls).toContain('POST /api/admin/mfa/verify');
-    expect(w.text()).toContain('Signed in with both steps');
+    expect(w.text()).toContain('All clients');
   });
 
   it('only asks for the code when an authenticator is already set up', async () => {
@@ -65,10 +66,11 @@ describe('admin second step', () => {
   });
 
   it('shows the finished state straight away at aal2', async () => {
-    const spy = vi.spyOn(globalThis, 'fetch');
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(200, { clients: [] }));
     const w = mountAdmin(false);
     await flushPromises();
-    expect(w.text()).toContain('Signed in with both steps');
-    expect(spy).not.toHaveBeenCalled();
+    expect(w.text()).toContain('All clients');
+    expect(w.text()).toContain('No clients yet');
+    expect(spy.mock.calls.map((c) => String(c[0]))).toEqual(['/api/admin/clients']);
   });
 });

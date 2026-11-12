@@ -2,6 +2,7 @@
 import { nextTick, onMounted, ref } from 'vue';
 import { api, ApiError } from '../lib/api';
 import { useSession } from '../stores/session';
+import ClientList from '../components/ClientList.vue';
 
 const session = useSession();
 
@@ -69,7 +70,11 @@ async function checkCode() {
 </script>
 
 <template>
-  <section class="card narrow">
+  <section v-if="stage === 'done'" class="card wide-card">
+    <h1>Admin</h1>
+    <ClientList />
+  </section>
+  <section v-else class="card narrow">
     <h1>Admin</h1>
 
     <p v-if="stage === 'loading' && !problem" role="status">Checking your sign-in step…</p>
@@ -105,8 +110,6 @@ async function checkCode() {
       />
       <button type="submit" :disabled="busy || code.trim().length !== 6">Confirm</button>
     </form>
-
-    <p v-else-if="stage === 'done'">Signed in with both steps. The client list comes in Phase 2.</p>
 
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
   </section>

@@ -1,0 +1,284 @@
+<script setup lang="ts">
+// Add client wizard (plan section 5, step 0). One section at a time, with
+// Back and Next. Nothing is saved until the last screen: Save draft, or Send
+// invitations.
+import { computed, nextTick, onMounted, reactive, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import StepListEditor from '../../components/StepListEditor.vue';
+import {
+  adminApi,
+  explain,
+  LINK_SLOT_LABEL,
+  STEP_TYPE_LABEL,
+  FOR_WHOM_LABEL,
+  type LinkSlot,
+  type StepItem,
+} from '../../lib/adminApi';
+import { ApiError } from '../../lib/api';
+
+const router = useRouter();
+const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}$/;
+
+const sections = ['Client', 'Project', 'People', 'Links', 'Onboarding steps', 'Review and send'] as const;
+const current = ref(0);
+const heading = ref<HTMLElement | null>(null);
+
+const form = reactive({
+  name: '',
+  peopleLimit: 3,
+  projectName: '',
+  contacts: [{ displayName: '', email: '' }] as { displayName: string; email: string }[],
+  approverIndex: 0,
+  links: { agreement: '', deposit_invoice: '', kickoff: '' } as Record<LinkSlot, string>,
+});
+const steps = ref<StepItem[]>([]);
+const stepsProblem = ref('');
+const problem = ref('');
+const busy = ref(false);
+
+onMounted(async () => {
+  try {
+    steps.value = (await adminApi.getDefaultSteps()).items;
+  } catch {
+    stepsProblem.value = 'The default onboarding steps could not be loaded. Reload the page to try again.';
+  }
+});
+
+const slots = computed(() => {
+  const used = new Set(steps.value.map((s) => s.linkSlot).filter(Boolean) as LinkSlot[]);
+  return (Object.keys(LINK_SLOT_LABEL) as LinkSlot[]).filter((s) => used.has(s));
+});
+
+function isHttps(v: string) {
+  if (!v.trim()) return true;
+  try {
+    return new URL(v.trim()).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+/** What is still missing on a section, in plain words. Empty = fine. */
+function check(i: number): string {
+  switch (i) {
+    case 0:
+      if (!form.name.trim()) return 'Please enter the client name.';
+      if (!Number.isInteger(form.peopleLimit) || form.peopleLimit < 1 || form.peopleLimit > 50)
+        return 'The people limit must be a whole number from 1 to 50.';
+      return '';
+    case 1:
+      return form.projectName.trim() ? '' : 'Please enter the project name.';
+    case 2: {
+      if (form.contacts.length > form.peopleLimit)
+        return `This client's people limit is ${form.peopleLimit}. Remove a contact or go back and raise the limit.`;
+      for (const [n, c] of form.contacts.entries()) {
+        if (!c.displayName.trim()) return `Please enter a name for contact ${n + 1}.`;
+        if (!EMAIL.test(c.email.trim())) return `Please enter a valid email for contact ${n + 1}.`;
+      }
+      const emails = form.contacts.map((c) => c.email.trim().toLowerCase());
+      if (new Set(emails).size !== emails.length) return 'Each contact needs a different email address.';
+      return '';
+    }
+    case 3:
+      for (const s of slots.value)
+        if (!isHttps(form.links[s])) return `${LINK_SLOT_LABEL[s]} must start with https://`;
+      return '';
+    case 4:
+      if (steps.value.length === 0) return 'Keep at least one onboarding step.';
+      for (const [n, s] of steps.value.entries()) {
+        if (!s.title.trim()) return `Step ${n + 1} needs a title.`;
+        if (s.link && !isHttps(s.link)) return `The link on step ${n + 1} must start with https://`;
+      }
+      return '';
+    default:
+      return '';
+  }
+}
+
+async function go(to: number) {
+  if (to > current.value) {
+    for (let i = current.value; i < to; i++) {
+      const msg = check(i);
+      if (msg) {
+        problem.value = msg;
+        return;
+      }
+    }
+  }
+  problem.value = '';
+  current.value = to;
+  await nextTick();
+  heading.value?.focus();
+}
+
+function addContact() {
+  form.contacts.push({ displayName: '', email: '' });
+}
+function removeContact(i: number) {
+  form.contacts.splice(i, 1);
+  if (form.approverIndex >= form.contacts.length) form.approverIndex = 0;
+  else if (form.approverIndex > i) form.approverIndex -= 1;
+}
+
+const linkFor = (s: StepItem) => s.link || (s.linkSlot ? form.links[s.linkSlot].trim() : '') || '';
+
+const result = ref<null | { organizationId: string; message: string; ok: boolean }>(null);
+
+async function submit(send: boolean) {
+  for (let i = 0; i < sections.length - 1; i++) {
+    const msg = check(i);
+    if (msg) {
+      problem.value = msg;
+      return;
+    }
+  }
+  busy.value = true;
+  problem.value = '';
+  try {
+    const links: Partial<Record<LinkSlot, string>> = {};
+    for (const s of slots.value) if (form.links[s].trim()) links[s] = form.links[s].trim();
+    const r = await adminApi.createClient({
+      organization: { name: form.name.trim(), peopleLimit: form.peopleLimit },
+      project: { name: form.projectName.trim() },
+      contacts: form.contacts.map((c) => ({ displayName: c.displayName.trim(), email: c.email.trim() })),
+      approverIndex: form.approverIndex,
+      links,
+      steps: steps.value.map((s) => ({ ...s, title: s.title.trim(), link: s.link?.trim() || null })),
+      send,
+    });
+    let message = 'Saved as a draft. You can send the invitations from the client page.';
+    let ok = true;
+    if (r.invitationError) {
+      message = `Saved as a draft. ${explain(r.invitationError)}`;
+      ok = false;
+    } else if (r.invitations) {
+      const sent = r.invitations.filter((x) => x.result === 'sent').length;
+      ok = sent === r.invitations.length;
+      message = ok
+        ? `Invitations sent to all ${sent} ${sent === 1 ? 'person' : 'people'}.`
+        : `Invitations sent to ${sent} of ${r.invitations.length}. The client page shows who still needs one.`;
+    }
+    result.value = { organizationId: r.organizationId, message, ok };
+    await nextTick();
+    heading.value?.focus();
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : explain('unknown');
+  } finally {
+    busy.value = false;
+  }
+}
+</script>
+
+<template>
+  <section class="card">
+    <p><router-link :to="{ name: 'admin' }">Back to all clients</router-link></p>
+
+    <template v-if="result">
+      <h1 ref="heading" tabindex="-1">{{ form.name }} is set up</h1>
+      <p :class="result.ok ? 'ok' : 'problem'" role="status">{{ result.message }}</p>
+      <button type="button" @click="router.push({ name: 'admin-client', params: { id: result.organizationId } })">
+        Open the client page
+      </button>
+    </template>
+
+    <template v-else>
+      <h1>Add client</h1>
+      <nav aria-label="Wizard sections">
+        <ol class="wizard-progress">
+          <li v-for="(s, i) in sections" :key="s" :aria-current="i === current ? 'step' : undefined">
+            {{ i + 1 }}. {{ s }}
+          </li>
+        </ol>
+      </nav>
+
+      <form novalidate @submit.prevent="current < sections.length - 1 ? go(current + 1) : undefined">
+        <h2 ref="heading" tabindex="-1">{{ current + 1 }}. {{ sections[current] }}</h2>
+
+        <div v-if="current === 0">
+          <label for="client-name">Client name (organization)</label>
+          <input id="client-name" v-model="form.name" maxlength="200" autocomplete="organization" />
+          <label for="people-limit">People limit</label>
+          <input id="people-limit" v-model.number="form.peopleLimit" type="number" min="1" max="50"
+            aria-describedby="people-limit-hint" />
+          <p id="people-limit-hint" class="hint">How many people at this client may have access at the same time. The usual number is 3.</p>
+        </div>
+
+        <div v-else-if="current === 1">
+          <label for="project-name">Project name</label>
+          <input id="project-name" v-model="form.projectName" maxlength="200" />
+          <p class="hint">The client sees this name at the top of their project space.</p>
+        </div>
+
+        <div v-else-if="current === 2">
+          <p>Add each person who should have access ({{ form.contacts.length }} of {{ form.peopleLimit }}), and choose the one named approver.</p>
+          <fieldset v-for="(c, i) in form.contacts" :key="i" class="contact">
+            <legend>Contact {{ i + 1 }}</legend>
+            <label :for="`contact-name-${i}`">Name</label>
+            <input :id="`contact-name-${i}`" v-model="c.displayName" maxlength="120" autocomplete="off" />
+            <label :for="`contact-email-${i}`">Email</label>
+            <input :id="`contact-email-${i}`" v-model="c.email" type="email" inputmode="email" autocomplete="off" />
+            <label class="radio">
+              <input v-model="form.approverIndex" type="radio" name="approver" :value="i" />
+              Named approver (the only person who can approve or request changes)
+            </label>
+            <button v-if="form.contacts.length > 1" type="button" class="secondary" @click="removeContact(i)">
+              Remove contact {{ i + 1 }}
+            </button>
+          </fieldset>
+          <button type="button" class="secondary" :disabled="form.contacts.length >= form.peopleLimit" @click="addContact">
+            Add another contact
+          </button>
+        </div>
+
+        <div v-else-if="current === 3">
+          <p>These links fill the matching onboarding steps. You can leave one empty and add it later.</p>
+          <template v-for="s in slots" :key="s">
+            <label :for="`link-${s}`">{{ LINK_SLOT_LABEL[s] }}</label>
+            <input :id="`link-${s}`" v-model="form.links[s]" type="url" inputmode="url" placeholder="https://" />
+          </template>
+          <p v-if="slots.length === 0">None of the onboarding steps uses these links.</p>
+          <p class="note">Uploading the approved proposal (PDF) comes with file storage in Phase 4.</p>
+        </div>
+
+        <div v-else-if="current === 4">
+          <p v-if="stepsProblem" class="problem" role="alert">{{ stepsProblem }}</p>
+          <p>This client starts with a copy of your default steps. Changes here apply to this client only.</p>
+          <StepListEditor v-model="steps" id-prefix="wizard-step" show-links />
+        </div>
+
+        <div v-else>
+          <h3>Client</h3>
+          <p>{{ form.name }} (people limit {{ form.peopleLimit }}). Project: {{ form.projectName }}.</p>
+          <h3>People</h3>
+          <ul>
+            <li v-for="(c, i) in form.contacts" :key="i">
+              {{ c.displayName }}, {{ c.email.trim().toLowerCase() }}<strong v-if="i === form.approverIndex"> (named approver)</strong>
+            </li>
+          </ul>
+          <h3>Onboarding steps</h3>
+          <ol>
+            <li v-for="(s, i) in steps" :key="i">
+              {{ s.title }} <span class="hint">({{ STEP_TYPE_LABEL[s.type] }}, {{ FOR_WHOM_LABEL[s.forWhom] }})</span>
+              <span v-if="s.type === 'external_link'" class="hint"> Link: {{ linkFor(s) || 'not added yet' }}</span>
+            </li>
+          </ol>
+          <p class="note">
+            <strong>Send invitations</strong> emails each person how to sign in with a 6-digit code.
+            <strong>Save draft</strong> keeps everything here without emailing anyone; nobody can sign in until invited.
+          </p>
+        </div>
+
+        <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+
+        <div class="row-actions">
+          <button v-if="current > 0" type="button" class="secondary" @click="go(current - 1)">Back</button>
+          <button v-if="current < sections.length - 1" type="submit">Next</button>
+          <template v-else>
+            <button type="button" :disabled="busy" @click="submit(true)">Send invitations</button>
+            <button type="button" class="secondary" :disabled="busy" @click="submit(false)">Save draft</button>
+          </template>
+        </div>
+      </form>
+    </template>
+  </section>
+</template>

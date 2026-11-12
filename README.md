@@ -15,6 +15,16 @@ Plan: "Client Portal Plan (Combined, November 2026)", including the addendum "Ar
 - Hidden from search engines (`noindex` meta, `robots.txt`, `X-Robots-Tag` header), strict security headers in `public/_headers`.
 - Accessible basics: skip link, labelled fields, status and alert messages, 44px targets, visible focus.
 
+## Admin console (Phase 2)
+
+After the authenticator step the Admin page shows **All clients**. From there:
+
+- **Add client** (`/admin/clients/new`): client, project, people and the named approver, the agreement / deposit invoice / kickoff links, this client's copy of the onboarding steps, then **Send invitations** or **Save draft**.
+- **Client page** (`/admin/clients/:id`): people with sign-ins and codes this and last month, send or resend invitations, add a person, remove access, change the approver, change the people limit, private notes, onboarding steps and recent activity. Removing access, changing the approver and changing the limit ask for the authenticator code again.
+- **Default onboarding steps** (`/admin/steps`): the list each new client starts from.
+
+All calls go through `src/lib/adminApi.ts` to the API; the API checks admin and authenticator step on every one.
+
 ## Run it
 
 ```bash
