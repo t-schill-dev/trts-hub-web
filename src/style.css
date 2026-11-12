@@ -1,0 +1,42 @@
+:root {
+  --navy: #1f3345;
+  --sea: #85abab;
+  --copper: #8a5a28; /* darker copper keeps text contrast */
+  --linen: #f6f3ee;
+  --white: #ffffff;
+  --ok: #2f6b4f;
+  --problem: #8a3b12; /* warm brown-orange, not alarm red */
+  --focus: #1f3345;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--navy);
+  background: var(--linen);
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
+#app { display: flex; flex-direction: column; min-height: 100vh; }
+main { flex: 1; width: 100%; max-width: 56rem; margin: 0 auto; padding: 1.5rem 1rem; }
+main:focus { outline: none; }
+h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 1rem; }
+h2 { font-size: 1.25rem; margin: 1.5rem 0 .5rem; }
+a { color: var(--navy); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.skip { position: absolute; left: -999px; top: 0; background: var(--white); padding: .75rem 1rem; z-index: 10; }
+.skip:focus { left: 0; }
+.site-header { background: var(--navy); color: var(--white); padding: .75rem 1rem; display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: center; justify-content: space-between; }
+.site-header a, .site-header .link { color: var(--white); }
+.brand { margin: 0; font-weight: 700; }
+nav { display: flex; gap: 1.25rem; align-items: center; }
+.site-footer { background: var(--sea); padding: 1rem; text-align: center; }
+.site-footer p { margin: 0; }
+.card { background: var(--white); border: 1px solid #d8d2c8; border-radius: 12px; padding: 1.5rem; }
+.narrow { max-width: 28rem; margin: 2rem auto; }
+label { display: block; font-weight: 600; margin: 1rem 0 .25rem; }
+input { width: 100%; min-height: 44px; font: inherit; padding: .5rem .75rem; border: 2px solid var(--navy); border-radius: 8px; background: var(--white); color: var(--navy); }
+button { min-height: 44px; font: inherit; padding: .5rem 1.25rem; margin-top: 1rem; border-radius: 8px; border: 2px solid var(--navy); background: var(--navy); color: var(--white); cursor: pointer; }
+button:disabled { opacity: .6; cursor: not-allowed; }
+button.link { background: none; border: none; color: inherit; text-decoration: underline; padding: .5rem 0; margin-top: .5rem; }
+.note { background: #eef3f3; border-left: 4px solid var(--sea); padding: .5rem .75rem; }
+.problem { color: var(--problem); border-left: 4px solid var(--problem); padding: .5rem .75rem; background: #fbf3ec; }
+@media (prefers-reduced-motion: no-preference) { * { scroll-behavior: smooth; } }

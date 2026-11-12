@@ -1,2 +1,39 @@
-# trts-client-portal
-Client portal for customer onboarding and hub for all documents concerning a project
+# trts-client-portal-web
+
+The client portal web app (Vue 3, TypeScript, Vite, Vue Router, Pinia).
+It talks **only** to the API in [trts-client-portal-service](https://github.com/t-schill-dev/trts-client-portal-service),
+at the same address under `/api`. It holds no keys and never talks to the database.
+
+Plan: "Client Portal Plan (Combined, November 2026)", including the addendum "Architecture decision B".
+
+## What exists (Phase 1 skeleton)
+
+- Sign-in: email, then a 6-digit code. Same calm message for everyone. Entries stay in the form after an error.
+- Overview (client): "Your next step" placeholder until Phase 3 brings real steps.
+- Admin page: shows that the authenticator second step is still to be built; admin data stays closed.
+- Signs out after 30 minutes without real use (the API slides its cookie the same way).
+- Hidden from search engines (`noindex` meta, `robots.txt`, `X-Robots-Tag` header), strict security headers in `public/_headers`.
+- Accessible basics: skip link, labelled fields, status and alert messages, 44px targets, visible focus.
+
+## Run it
+
+```bash
+npm install
+npm run dev        # http://localhost:5173, /api is proxied to the API on :8787
+npm run typecheck
+npm test
+npm run build      # outputs dist/, served by the Cloudflare Worker in wrangler.jsonc
+```
+
+Run the API in the other repo with `npm run dev` so `/api` answers locally.
+
+## Rules for this repo
+
+- No secrets, ever. The session is an httpOnly cookie that page scripts cannot read.
+- Never show text a client wrote with `v-html`.
+- Route guards only choose which screen to show; the API and database decide access.
+- No "Lorem", "Acme", "TODO" or sample names in anything a client can see.
+
+## Branches
+
+`feature/topic` → PR into `uat` → owner tests → `uat` → `main` only after approval.
