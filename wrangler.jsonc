@@ -8,5 +8,7 @@
     "not_found_handling": "single-page-application"
   }
   // Route (Phase 0): portal.traumaresponsive-trainingsolutions.com/* goes to this Worker,
-  // while /api/* goes to trts-client-portal-service (more specific route wins).
+  // while portal.traumaresponsive-trainingsolutions.com/api/* goes to
+  // trts-client-portal-service (the more specific route wins). Set both in the
+  // Cloudflare dashboard under each Worker's Domains & Routes.
 }
