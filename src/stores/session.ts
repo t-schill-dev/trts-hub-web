@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia';
-import { api, ApiError } from '../lib/api';
+import { api, ApiError, requestBody } from '../lib/api';
+import { meResponse, requestCodeRequest, verifyCodeRequest } from '../contract';
 
+/** Who is signed in. Checked against the shared contract (GET /me). */
 export interface Me {
   role: 'client' | 'admin';
   email: string;
@@ -19,7 +21,7 @@ export const useSession = defineStore('session', {
     /** Ask the API who we are. 401/403 simply means "not signed in". */
     async load() {
       try {
-        this.me = await api<Me>('/me');
+        this.me = (await api('/me', {}, meResponse)) as Me;
       } catch (e) {
         if (!(e instanceof ApiError) || ![401, 403].includes(e.status)) throw e;
         this.me = null;
@@ -27,10 +29,10 @@ export const useSession = defineStore('session', {
       this.loaded = true;
     },
     async requestCode(email: string) {
-      await api('/auth/request-code', { method: 'POST', body: { email } });
+      await api('/auth/request-code', { method: 'POST', body: requestBody(requestCodeRequest, { email }) });
     },
     async verifyCode(email: string, code: string) {
-      await api('/auth/verify-code', { method: 'POST', body: { email, code } });
+      await api('/auth/verify-code', { method: 'POST', body: requestBody(verifyCodeRequest, { email, code }) });
       await this.load();
     },
     async signOut() {

@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref } from 'vue';
-import { api, ApiError } from '../lib/api';
+import { api, ApiError, requestBody } from '../lib/api';
+import {
+  authenticatorEnrollResponse,
+  authenticatorStatusResponse,
+  verifyAuthenticatorRequest,
+} from '../contract';
 import { useSession } from '../stores/session';
 import ClientList from '../components/ClientList.vue';
 
@@ -19,7 +24,7 @@ const codeInput = ref<HTMLInputElement | null>(null);
 onMounted(async () => {
   if (!session.me?.needsSecondStep) return;
   try {
-    const status = await api<{ enrolled: boolean }>('/admin/mfa');
+    const status = await api('/admin/mfa', {}, authenticatorStatusResponse);
     stage.value = status.enrolled ? 'code' : 'start';
   } catch {
     problem.value = 'We could not check your sign-in step just now. Please reload the page.';
@@ -30,10 +35,7 @@ async function startSetup() {
   busy.value = true;
   problem.value = '';
   try {
-    const e = await api<{ factorId: string; qrCode: string; secret: string }>('/admin/mfa/enroll', {
-      method: 'POST',
-      body: {},
-    });
+    const e = await api('/admin/mfa/enroll', { method: 'POST', body: {} }, authenticatorEnrollResponse);
     factorId.value = e.factorId;
     qrCode.value = e.qrCode;
     secret.value = e.secret;
@@ -56,7 +58,7 @@ async function checkCode() {
   try {
     await api('/admin/mfa/verify', {
       method: 'POST',
-      body: { code: code.value.trim(), factorId: factorId.value || undefined },
+      body: requestBody(verifyAuthenticatorRequest, { code: code.value, factorId: factorId.value || undefined }),
     });
     await session.load();
     stage.value = 'done';

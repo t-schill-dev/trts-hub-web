@@ -54,7 +54,7 @@ describe('admin second step', () => {
 
   it('keeps the code in the box and explains a wrong one', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation((url) =>
-      String(url).endsWith('/verify') ? json(401, { error: 'invalid_code' }) : json(200, { enrolled: true }),
+      String(url).endsWith('/verify') ? json(401, { error: 'invalid_code' }) : json(200, { enrolled: true, secondStepDone: false }),
     );
     const w = mountAdmin(true);
     await flushPromises();
