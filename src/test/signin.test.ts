@@ -67,4 +67,12 @@ describe('session store', () => {
     await session.load();
     expect(session.signedIn).toBe(false);
   });
+  it('asks you to wait when there have been too many tries', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(429, { error: 'too_many_requests' }));
+    const w = mountView();
+    await w.get('#email').setValue('someone@example.test');
+    await w.get('form').trigger('submit');
+    await flushPromises();
+    expect(w.text()).toContain('Please wait a minute, then try again.');
+  });
 });

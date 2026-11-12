@@ -18,6 +18,9 @@ const codeInput = ref<HTMLInputElement | null>(null);
 
 const idleNotice = computed(() => route.query.reason === 'idle');
 
+// The API allows a few sign-in attempts a minute from one place (429 too_many_requests).
+const TOO_MANY = 'Too many tries in a short time. Please wait a minute, then try again.';
+
 async function sendCode() {
   busy.value = true;
   problem.value = '';
@@ -31,7 +34,9 @@ async function sendCode() {
     problem.value =
       e instanceof ApiError && e.code === 'invalid_email'
         ? 'That email address does not look right. Please check it and try again.'
-        : 'We could not send the code just now. Please try again in a moment.';
+        : e instanceof ApiError && e.code === 'too_many_requests'
+          ? TOO_MANY
+          : 'We could not send the code just now. Please try again in a moment.';
   } finally {
     busy.value = false;
   }
@@ -43,9 +48,12 @@ async function checkCode() {
   try {
     await session.verifyCode(email.value.trim(), code.value.trim());
     await router.push({ name: session.isAdmin ? 'admin' : 'home' });
-  } catch {
+  } catch (e) {
     // Your entries stay in the form so you can fix them.
-    problem.value = 'That code did not work. Check the 6 digits, or go back to ask for a new code.';
+    problem.value =
+      e instanceof ApiError && e.code === 'too_many_requests'
+        ? TOO_MANY
+        : 'That code did not work. Check the 6 digits, or go back to ask for a new code.';
   } finally {
     busy.value = false;
   }
