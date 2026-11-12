@@ -55,6 +55,16 @@ Same names as the API: `local` (`npm run dev`), `dev` (pull request previews), `
 deployed with `npx wrangler deploy --env uat`) and `prod` (`main`, `--env prod`). The page asks the API which
 environment it is (`GET /api/health`) and shows a small label on every environment except prod.
 
+### Cloudflare build settings (Settings, then Builds)
+
+| Setting | uat (today) | prod (from go-live) |
+| --- | --- | --- |
+| Production branch | `uat` | `main` |
+| Deploy command | `npx wrangler deploy --env uat` | `npx wrangler deploy --env prod` |
+| Non-production branch deploy command | `npx wrangler preview` | `npx wrangler preview` |
+
+A changed setting applies from the next build. `GET /api/health` shows which environment is live.
+
 ## Preview links
 
 Each pull request gets a preview link. On the portal address, Cloudflare sends `/api/*` straight to the API
