@@ -15,6 +15,16 @@ Plan: "Client Portal Plan (Combined, November 2026)", including the addendum "Ar
 - Hidden from search engines (`noindex` meta, `robots.txt`, `X-Robots-Tag` header), strict security headers in `public/_headers`.
 - Accessible basics: skip link, labelled fields, status and alert messages, 44px targets, visible focus.
 
+## Admin console (Phase 2)
+
+After the authenticator step the Admin page shows **All clients**. From there:
+
+- **Add client** (`/admin/clients/new`): client, project, people and the named approver, the agreement / deposit invoice / kickoff links, this client's copy of the onboarding steps, then **Send invitations** or **Save draft**.
+- **Client page** (`/admin/clients/:id`): people with sign-ins and codes this and last month, send or resend invitations, add a person, remove access, change the approver, change the people limit, private notes, onboarding steps and recent activity. Removing access, changing the approver and changing the limit ask for the authenticator code again.
+- **Default onboarding steps** (`/admin/steps`): the list each new client starts from.
+
+All calls go through `src/lib/adminApi.ts` to the API; the API checks admin and authenticator step on every one.
+
 ## Run it
 
 ```bash
@@ -26,6 +36,21 @@ npm run build      # outputs dist/, served by the Cloudflare Worker in wrangler.
 ```
 
 Run the API in the other repo with `npm run dev` so `/api` answers locally.
+
+## Configuration
+
+Business-specific values live in `.env` (committed; all public, because Vite copies `VITE_*` values into the
+built pages, so never put a secret there) and are read by `src/config/site.ts`:
+
+- `VITE_BRAND_NAME`: header and page title (`index.html` uses `%VITE_BRAND_NAME%`)
+- `VITE_OWNER_NAME`, `VITE_REPLY_BUSINESS_DAYS`: the footer reply promise and the "You (name)" step label
+- `VITE_TIME_ZONE`: dates in the admin console
+- `DEV_API_URL`: development only, where `npm run dev` sends `/api`
+
+Keep the brand, owner name and reply days in step with the service's `wrangler.jsonc`. A per-mode override
+goes in `.env.production` or `.env.development`. `src/test/site.test.ts` fails if a business name or time
+zone is written straight into `src/` again. Timing rules (30-minute idle sign-out) are in `src/lib/idle.ts`
+and match `src/policy.ts` in the service.
 
 ## Rules for this repo
 

@@ -1,0 +1,26 @@
+// Business-specific values, read once from the VITE_* variables in .env.
+// Change them there, not in components.
+
+function required(name: string, value: string | undefined): string {
+  if (!value || !value.trim()) throw new Error(`Missing ${name} in .env`);
+  return value.trim();
+}
+
+const env = import.meta.env;
+const days = Number(required('VITE_REPLY_BUSINESS_DAYS', env.VITE_REPLY_BUSINESS_DAYS));
+if (!Number.isInteger(days) || days < 1) throw new Error('VITE_REPLY_BUSINESS_DAYS must be a whole number');
+const timeZone = required('VITE_TIME_ZONE', env.VITE_TIME_ZONE);
+// Throws a RangeError right away on an unknown zone name.
+new Intl.DateTimeFormat('en-US', { timeZone });
+
+const ownerName = required('VITE_OWNER_NAME', env.VITE_OWNER_NAME);
+
+export const site = {
+  brandName: required('VITE_BRAND_NAME', env.VITE_BRAND_NAME),
+  ownerName,
+  ownerFirstName: ownerName.split(/\s+/)[0],
+  replyBusinessDays: days,
+  /** For example "Robin replies within 2 business days." */
+  replyPromise: `${ownerName.split(/\s+/)[0]} replies within ${days} business ${days === 1 ? 'day' : 'days'}.`,
+  timeZone,
+} as const;

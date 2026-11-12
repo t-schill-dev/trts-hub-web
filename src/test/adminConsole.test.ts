@@ -1,0 +1,278 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createMemoryHistory, createRouter } from 'vue-router';
+import AddClientView from '../views/admin/AddClientView.vue';
+import ClientView from '../views/admin/ClientView.vue';
+import ClientList from '../components/ClientList.vue';
+import type { ClientPage, StepItem } from '../lib/adminApi';
+
+const json = (status: number, body: unknown) =>
+  Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
+
+const defaultSteps: StepItem[] = [
+  { type: 'info', forWhom: 'client_team', title: 'Welcome', body: 'Hi', link: null, linkSlot: null },
+  { type: 'external_link', forWhom: 'client_team', title: 'Sign the agreement', body: '', link: null, linkSlot: 'agreement' },
+  { type: 'external_link', forWhom: 'client_team', title: 'Book your kickoff', body: '', link: null, linkSlot: 'kickoff' },
+];
+
+type Call = { method: string; path: string; body: any };
+let calls: Call[];
+
+function mockApi(routes: Record<string, (body: any) => Promise<Response>>) {
+  calls = [];
+  vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
+    const method = init?.method ?? 'GET';
+    const path = String(url);
+    const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+    calls.push({ method, path, body });
+    const handler = routes[`${method} ${path}`];
+    return handler ? handler(body) : json(404, { error: 'not_found' });
+  });
+}
+
+function makeRouter() {
+  const Empty = { template: '<div />' };
+  return createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/admin', name: 'admin', component: Empty },
+      { path: '/admin/clients/new', name: 'admin-new-client', component: Empty },
+      { path: '/admin/clients/:id', name: 'admin-client', component: Empty },
+      { path: '/admin/steps', name: 'admin-steps', component: Empty },
+    ],
+  });
+}
+
+const mountWith = (component: any, props: Record<string, unknown> = {}) =>
+  mount(component, { props, global: { plugins: [makeRouter()] }, attachTo: document.body });
+
+beforeEach(() => setActivePinia(createPinia()));
+afterEach(() => {
+  vi.restoreAllMocks();
+  document.body.innerHTML = '';
+});
+
+const next = async (w: ReturnType<typeof mount>) => {
+  await w.get('form').trigger('submit');
+  await flushPromises();
+};
+
+describe('Add client wizard', () => {
+  it('walks through each section and sends the invitations', async () => {
+    mockApi({
+      'GET /api/admin/templates/default': () => json(200, { items: defaultSteps, updatedAt: '2026-11-12T15:00:00Z' }),
+      'POST /api/admin/clients': () =>
+        json(201, {
+          organizationId: 'org-1',
+          status: 'active',
+          invitations: [
+            { personId: 'a', result: 'sent' },
+            { personId: 'b', result: 'sent' },
+          ],
+        }),
+    });
+    const w = mountWith(AddClientView);
+    await flushPromises();
+
+    await w.get('#client-name').setValue('Harbor Health');
+    await next(w);
+    await w.get('#project-name').setValue('Onboarding course');
+    await next(w);
+    await w.get('#contact-name-0').setValue('Dana Reyes');
+    await w.get('#contact-email-0').setValue('Dana@Harbor.example');
+    await w.findAll('button').find((b) => b.text() === 'Add another contact')!.trigger('click');
+    await w.get('#contact-name-1').setValue('Lee Park');
+    await w.get('#contact-email-1').setValue('lee@harbor.example');
+    await w.findAll('input[name="approver"]')[1]!.setValue();
+    await next(w);
+    expect(w.find('#link-agreement').exists()).toBe(true);
+    expect(w.find('#link-deposit_invoice').exists()).toBe(false); // no step uses it
+    await w.get('#link-agreement').setValue('https://app.pandadoc.com/s/abc');
+    await next(w);
+    expect(w.text()).toContain('Step 1: Welcome');
+    await next(w);
+    expect(w.text()).toContain('Lee Park, lee@harbor.example (named approver)');
+    expect(w.text()).toContain('Link: https://app.pandadoc.com/s/abc');
+
+    await w.findAll('button').find((b) => b.text() === 'Send invitations')!.trigger('click');
+    await flushPromises();
+    const post = calls.find((c) => c.method === 'POST')!;
+    expect(post.body).toMatchObject({
+      organization: { name: 'Harbor Health', peopleLimit: 3 },
+      project: { name: 'Onboarding course' },
+      contacts: [
+        { displayName: 'Dana Reyes', email: 'Dana@Harbor.example' },
+        { displayName: 'Lee Park', email: 'lee@harbor.example' },
+      ],
+      approverIndex: 1,
+      links: { agreement: 'https://app.pandadoc.com/s/abc' },
+      send: true,
+    });
+    expect(post.body.steps).toHaveLength(3);
+    expect(w.text()).toContain('Invitations sent to all 2 people.');
+  });
+
+  it('stops on a missing name and explains it, without saving anything', async () => {
+    mockApi({ 'GET /api/admin/templates/default': () => json(200, { items: defaultSteps }) });
+    const w = mountWith(AddClientView);
+    await flushPromises();
+    await next(w);
+    expect(w.get('[role="alert"]').text()).toBe('Please enter the client name.');
+    expect(w.find('#client-name').exists()).toBe(true);
+    expect(calls.filter((c) => c.method === 'POST')).toEqual([]);
+  });
+
+  it('refuses more contacts than the people limit and an http link', async () => {
+    mockApi({ 'GET /api/admin/templates/default': () => json(200, { items: defaultSteps }) });
+    const w = mountWith(AddClientView);
+    await flushPromises();
+    await w.get('#client-name').setValue('Small Co');
+    await w.get('#people-limit').setValue(1);
+    await next(w);
+    await w.get('#project-name').setValue('P');
+    await next(w);
+    expect(w.findAll('button').find((b) => b.text() === 'Add another contact')!.attributes('disabled')).toBeDefined();
+    await w.get('#contact-name-0').setValue('Ola');
+    await w.get('#contact-email-0').setValue('ola@small.example');
+    await next(w);
+    await w.get('#link-agreement').setValue('http://not-secure.example');
+    await next(w);
+    expect(w.get('[role="alert"]').text()).toContain('must start with https://');
+  });
+
+  it('says plainly when the draft was saved but email is not set up', async () => {
+    mockApi({
+      'GET /api/admin/templates/default': () => json(200, { items: defaultSteps }),
+      'POST /api/admin/clients': () =>
+        json(201, { organizationId: 'org-1', status: 'draft', invitationError: 'email_not_configured' }),
+    });
+    const w = mountWith(AddClientView);
+    await flushPromises();
+    await w.get('#client-name').setValue('Harbor');
+    await next(w);
+    await w.get('#project-name').setValue('P');
+    await next(w);
+    await w.get('#contact-name-0').setValue('Dana');
+    await w.get('#contact-email-0').setValue('dana@harbor.example');
+    await next(w);
+    await next(w);
+    await next(w);
+    await w.findAll('button').find((b) => b.text() === 'Send invitations')!.trigger('click');
+    await flushPromises();
+    expect(w.text()).toContain('Saved as a draft. Email is not set up yet');
+  });
+
+  it('shows the API refusal for an email already in use', async () => {
+    mockApi({
+      'GET /api/admin/templates/default': () => json(200, { items: defaultSteps }),
+      'POST /api/admin/clients': () => json(409, { error: 'email_in_use' }),
+    });
+    const w = mountWith(AddClientView);
+    await flushPromises();
+    await w.get('#client-name').setValue('Harbor');
+    await next(w);
+    await w.get('#project-name').setValue('P');
+    await next(w);
+    await w.get('#contact-name-0').setValue('Dana');
+    await w.get('#contact-email-0').setValue('dana@harbor.example');
+    await next(w);
+    await next(w);
+    await next(w);
+    await w.findAll('button').find((b) => b.text() === 'Save draft')!.trigger('click');
+    await flushPromises();
+    expect(w.get('[role="alert"]').text()).toContain('already belongs to someone in the portal');
+  });
+});
+
+const page: ClientPage = {
+  organization: { id: 'org-1', name: 'Harbor Health', status: 'active', peopleLimit: 3, createdAt: '2026-11-01T12:00:00Z' },
+  projects: [
+    {
+      id: 'proj-1',
+      name: 'Onboarding course',
+      phase: 'onboarding',
+      approverPersonId: 'p1',
+      steps: [
+        { id: 's1', type: 'info', forWhom: 'client_team', title: 'Welcome', body: '', link: null, linkSlot: null, sortOrder: 1, dueAt: null, status: 'open' },
+      ],
+    },
+  ],
+  people: [
+    { id: 'p1', email: 'dana@harbor.example', displayName: 'Dana', active: true, invitedAt: '2026-11-10T12:00:00Z', lastInvitedAt: '2026-11-10T12:00:00Z', inviteCount: 1, lastSignInAt: '2026-11-11T15:00:00Z', codesThisMonth: 2, codesLastMonth: 0, signInsThisMonth: 2, signInsLastMonth: 1 },
+    { id: 'p2', email: 'lee@harbor.example', displayName: 'Lee', active: true, invitedAt: null, lastInvitedAt: null, inviteCount: 0, lastSignInAt: null, codesThisMonth: 0, codesLastMonth: 0, signInsThisMonth: 0, signInsLastMonth: 0 },
+  ],
+  notes: [{ id: 'n1', body: 'Prefers Tuesday calls', createdAt: '2026-11-11T12:00:00Z', updatedAt: '2026-11-11T12:00:00Z' }],
+  activity: [{ event: 'invitation_sent', targetType: 'person', targetId: 'p1', details: {}, at: '2026-11-10T12:00:00Z' }],
+};
+
+describe('client page', () => {
+  it('shows people with sign-in counts, the approver, notes and activity', async () => {
+    mockApi({ 'GET /api/admin/clients/org-1': () => json(200, page) });
+    const w = mountWith(ClientView, { id: 'org-1' });
+    await flushPromises();
+    expect(w.get('h1').text()).toContain('Harbor Health');
+    expect(w.text()).toContain('People (2 of 3)');
+    expect(w.text()).toContain('Named approver');
+    expect(w.text()).toContain('2 / 1');
+    expect(w.text()).toContain('1 person has not been invited yet');
+    expect(w.text()).toContain('Prefers Tuesday calls');
+    expect(w.text()).toContain('Invitation sent: Dana');
+  });
+
+  it('asks for the authenticator code before removing a person, and explains a wrong code', async () => {
+    mockApi({
+      'GET /api/admin/clients/org-1': () => json(200, page),
+      'POST /api/admin/people/p2/remove': (body) =>
+        body.totpCode === '123456' ? json(200, { ok: true, signedOut: true }) : json(401, { error: 'authenticator_code_wrong' }),
+    });
+    const w = mountWith(ClientView, { id: 'org-1' });
+    await flushPromises();
+    await w.findAll('button').find((b) => b.text() === 'Remove access for Lee')!.trigger('click');
+    expect(w.text()).toContain('Remove access for Lee?');
+    expect(calls.some((c) => c.path.endsWith('/remove'))).toBe(false);
+
+    const box = w.get('.confirm input');
+    await box.setValue('000000');
+    await w.get('.confirm').trigger('submit');
+    await flushPromises();
+    expect(w.get('.confirm [role="alert"]').text()).toContain('authenticator code did not work');
+
+    await box.setValue('123456');
+    await w.get('.confirm').trigger('submit');
+    await flushPromises();
+    expect(w.text()).toContain('Access removed.');
+    expect(w.find('.confirm').exists()).toBe(false);
+  });
+
+  it('sends the invitations still waiting', async () => {
+    mockApi({
+      'GET /api/admin/clients/org-1': () => json(200, page),
+      'POST /api/admin/clients/org-1/invitations': () => json(200, { invitations: [{ personId: 'p2', result: 'sent' }] }),
+    });
+    const w = mountWith(ClientView, { id: 'org-1' });
+    await flushPromises();
+    await w.findAll('button').find((b) => b.text() === 'Send invitations')!.trigger('click');
+    await flushPromises();
+    expect(w.text()).toContain('Invitations sent to 1 person.');
+  });
+});
+
+describe('client list', () => {
+  it('lists clients with their status and counts', async () => {
+    mockApi({
+      'GET /api/admin/clients': () =>
+        json(200, {
+          clients: [
+            { id: 'o1', name: 'Harbor Health', status: 'draft', peopleLimit: 3, peopleActive: 2, notInvited: 2, projectId: 'p', projectName: 'Course', phase: 'onboarding', lastClientSignIn: null, codesThisMonth: 0, signInsThisMonth: 0, openSteps: 7, lastActivityAt: null },
+          ],
+        }),
+    });
+    const w = mountWith(ClientList);
+    await flushPromises();
+    expect(w.text()).toContain('Harbor Health');
+    expect(w.text()).toContain('Draft (not invited yet)');
+    expect(w.text()).toContain('People: 2 of 3');
+    expect(w.text()).toContain('Last client sign-in: Never');
+  });
+});

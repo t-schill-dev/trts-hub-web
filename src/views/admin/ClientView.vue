@@ -1,0 +1,340 @@
+<script setup lang="ts">
+// Client page: people, approver, people limit, sign-in counts, invitations,
+// private notes, onboarding steps and recent activity.
+import { computed, onMounted, ref } from 'vue';
+import AuthenticatorConfirm from '../../components/AuthenticatorConfirm.vue';
+import {
+  ACTIVITY_LABEL,
+  adminApi,
+  explain,
+  formatDate,
+  formatDateTime,
+  FOR_WHOM_LABEL,
+  STATUS_LABEL,
+  STEP_TYPE_LABEL,
+  type ClientPage,
+  type Person,
+} from '../../lib/adminApi';
+import { ApiError } from '../../lib/api';
+
+const props = defineProps<{ id: string }>();
+
+const page = ref<ClientPage | null>(null);
+const loadProblem = ref('');
+const notice = ref<{ ok: boolean; text: string } | null>(null);
+const busy = ref(false);
+
+const project = computed(() => page.value?.projects[0] ?? null);
+const activePeople = computed(() => page.value?.people.filter((p) => p.active) ?? []);
+const notInvited = computed(() => activePeople.value.filter((p) => !p.invitedAt));
+const personName = (id: string | null) => page.value?.people.find((p) => p.id === id)?.displayName || 'someone';
+
+async function load() {
+  try {
+    page.value = await adminApi.getClient(props.id);
+    limitChoice.value = page.value.organization.peopleLimit;
+  } catch (e) {
+    loadProblem.value = explain(e instanceof ApiError ? e.code : 'unknown');
+  }
+}
+onMounted(load);
+
+function fail(e: unknown) {
+  notice.value = { ok: false, text: e instanceof ApiError ? explain(e.code, e.field) : explain('unknown') };
+}
+
+async function run(action: () => Promise<string>) {
+  busy.value = true;
+  notice.value = null;
+  try {
+    const text = await action();
+    notice.value = { ok: true, text };
+    await load();
+    return true;
+  } catch (e) {
+    fail(e);
+    return false;
+  } finally {
+    busy.value = false;
+  }
+}
+
+// ---- invitations
+function sendInvitations() {
+  return run(async () => {
+    const r = await adminApi.sendInvitations(props.id);
+    const sent = r.invitations.filter((x) => x.result === 'sent').length;
+    return sent === r.invitations.length
+      ? `Invitations sent to ${sent} ${sent === 1 ? 'person' : 'people'}.`
+      : `Invitations sent to ${sent} of ${r.invitations.length}. Try the others again in a minute.`;
+  });
+}
+function resend(p: Person) {
+  return run(async () => {
+    await adminApi.resendInvitation(p.id);
+    return `Invitation sent to ${p.displayName || p.email}.`;
+  });
+}
+
+// ---- rename
+const renaming = ref(false);
+const newName = ref('');
+async function rename() {
+  if (await run(async () => (await adminApi.rename(props.id, newName.value.trim()), 'Name saved.'))) renaming.value = false;
+}
+
+// ---- add person
+const newPerson = ref({ displayName: '', email: '', send: true });
+async function addPerson() {
+  const ok = await run(async () => {
+    const r = await adminApi.addPerson(props.id, newPerson.value.displayName.trim(), newPerson.value.email.trim(), newPerson.value.send);
+    if (r.invitationError) return `Person added. ${explain(r.invitationError)}`;
+    if (r.invitation && r.invitation.result !== 'sent') return 'Person added, but the invitation did not go out. Use "Send invitation" to try again.';
+    return newPerson.value.send ? 'Person added and invited.' : 'Person added. They can sign in once you send their invitation.';
+  });
+  if (ok) newPerson.value = { displayName: '', email: '', send: true };
+}
+
+// ---- sensitive actions: ask for the authenticator code again
+type Pending =
+  | { kind: 'remove'; person: Person }
+  | { kind: 'approver'; personId: string }
+  | { kind: 'limit'; limit: number };
+const pending = ref<Pending | null>(null);
+const confirmProblem = ref('');
+const approverChoice = ref('');
+const limitChoice = ref(3);
+
+const pendingLabel = computed(() => {
+  const p = pending.value;
+  if (!p) return '';
+  if (p.kind === 'remove') return `Remove access for ${p.person.displayName || p.person.email}? They are signed out on their next click.`;
+  if (p.kind === 'approver') return `Make ${personName(p.personId)} the named approver?`;
+  return `Change the people limit to ${p.limit}?`;
+});
+
+function ask(p: Pending) {
+  confirmProblem.value = '';
+  notice.value = null;
+  pending.value = p;
+}
+
+async function confirm(code: string) {
+  const p = pending.value;
+  if (!p) return;
+  busy.value = true;
+  confirmProblem.value = '';
+  try {
+    if (p.kind === 'remove') await adminApi.removePerson(p.person.id, code);
+    else if (p.kind === 'approver') await adminApi.setApprover(project.value!.id, p.personId, code);
+    else await adminApi.setPeopleLimit(props.id, p.limit, code);
+    notice.value = {
+      ok: true,
+      text: p.kind === 'remove' ? 'Access removed.' : p.kind === 'approver' ? 'Approver changed.' : 'People limit changed.',
+    };
+    pending.value = null;
+    await load();
+  } catch (e) {
+    const code = e instanceof ApiError ? e.code : 'unknown';
+    if (code === 'authenticator_code_wrong' || code === 'invalid_input') {
+      confirmProblem.value = explain('authenticator_code_wrong');
+    } else {
+      pending.value = null;
+      fail(e);
+    }
+  } finally {
+    busy.value = false;
+  }
+}
+
+// ---- private notes
+const noteDraft = ref('');
+const editing = ref<{ id: string; body: string } | null>(null);
+async function addNote() {
+  if (await run(async () => (await adminApi.addNote(props.id, noteDraft.value.trim()), 'Note saved.'))) noteDraft.value = '';
+}
+async function saveNote() {
+  const e = editing.value;
+  if (e && (await run(async () => (await adminApi.updateNote(e.id, e.body.trim()), 'Note saved.')))) editing.value = null;
+}
+function deleteNote(id: string) {
+  return run(async () => (await adminApi.deleteNote(id), 'Note deleted.'));
+}
+
+function activityText(a: ClientPage['activity'][number]) {
+  const label = ACTIVITY_LABEL[a.event] ?? a.event.replace(/_/g, ' ');
+  if (a.targetType === 'person' && a.targetId) return `${label}: ${personName(a.targetId)}`;
+  if (a.event === 'people_limit_changed') return `${label}: ${a.details.from} to ${a.details.to}`;
+  if (a.event === 'approver_changed') return `${label}: ${personName(String(a.details.to ?? ''))}`;
+  return label;
+}
+</script>
+
+<template>
+  <section class="card stack">
+    <p><router-link :to="{ name: 'admin' }">Back to all clients</router-link></p>
+    <p v-if="loadProblem" class="problem" role="alert">{{ loadProblem }}</p>
+    <p v-else-if="!page" role="status">Loading…</p>
+
+    <template v-else>
+      <div class="page-head">
+        <h1>
+          {{ page.organization.name }}
+          <span class="badge" :class="{ draft: page.organization.status === 'draft' }">{{ STATUS_LABEL[page.organization.status] }}</span>
+        </h1>
+        <button v-if="!renaming" type="button" class="link" @click="(renaming = true), (newName = page.organization.name)">Rename</button>
+      </div>
+      <form v-if="renaming" class="confirm" novalidate @submit.prevent="rename">
+        <label for="rename">Client name</label>
+        <input id="rename" v-model="newName" maxlength="200" />
+        <div class="row-actions">
+          <button type="submit" :disabled="busy || !newName.trim()">Save name</button>
+          <button type="button" class="secondary" @click="renaming = false">Cancel</button>
+        </div>
+      </form>
+      <p v-if="project">Project: <strong>{{ project.name }}</strong> ({{ project.phase }})</p>
+
+      <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" role="status">{{ notice.text }}</p>
+
+      <div v-if="notInvited.length > 0" class="note">
+        <p>
+          {{ notInvited.length }} {{ notInvited.length === 1 ? 'person has' : 'people have' }} not been invited yet,
+          so they cannot sign in.
+        </p>
+        <button type="button" :disabled="busy" @click="sendInvitations">Send invitations</button>
+      </div>
+
+      <h2 id="people-heading">People ({{ activePeople.length }} of {{ page.organization.peopleLimit }})</h2>
+      <div class="table-wrap">
+        <table class="stack-table" aria-labelledby="people-heading">
+          <thead>
+            <tr>
+              <th scope="col">Person</th>
+              <th scope="col">Access</th>
+              <th scope="col">Last sign-in</th>
+              <th scope="col">Sign-ins (this / last month)</th>
+              <th scope="col">Codes (this / last month)</th>
+              <th scope="col"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="p in page.people" :key="p.id">
+              <td>
+                {{ p.displayName || '(no name)' }}<br /><span class="hint">{{ p.email }}</span>
+                <strong v-if="project?.approverPersonId === p.id"><br />Named approver</strong>
+              </td>
+              <td data-label="Access">
+                <template v-if="!p.active">Removed</template>
+                <template v-else-if="p.invitedAt">Invited {{ formatDate(p.lastInvitedAt) }}</template>
+                <template v-else>Not invited yet</template>
+              </td>
+              <td data-label="Last sign-in">{{ formatDateTime(p.lastSignInAt) }}</td>
+              <td data-label="Sign-ins (this / last month)">{{ p.signInsThisMonth }} / {{ p.signInsLastMonth }}</td>
+              <td data-label="Codes (this / last month)">{{ p.codesThisMonth }} / {{ p.codesLastMonth }}</td>
+              <td>
+                <div v-if="p.active" class="row-actions">
+                  <button type="button" class="secondary" :disabled="busy" @click="resend(p)">
+                    {{ p.invitedAt ? 'Send invitation again' : 'Send invitation' }}<span class="sr-only"> to {{ p.displayName || p.email }}</span>
+                  </button>
+                  <button type="button" class="secondary" :disabled="busy" @click="ask({ kind: 'remove', person: p })">
+                    Remove access<span class="sr-only"> for {{ p.displayName || p.email }}</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <AuthenticatorConfirm v-if="pending" :action="pendingLabel" :busy="busy" :problem="confirmProblem"
+        @confirm="confirm" @cancel="pending = null" />
+
+      <form class="contact" novalidate @submit.prevent="addPerson">
+        <h3>Add a person</h3>
+        <p v-if="activePeople.length >= page.organization.peopleLimit" class="hint">
+          The people limit is reached. Raise the limit below before adding someone.
+        </p>
+        <div class="two-col">
+          <div>
+            <label for="new-name">Name</label>
+            <input id="new-name" v-model="newPerson.displayName" maxlength="120" autocomplete="off" />
+          </div>
+          <div>
+            <label for="new-email">Email</label>
+            <input id="new-email" v-model="newPerson.email" type="email" inputmode="email" autocomplete="off" />
+          </div>
+        </div>
+        <label class="radio"><input v-model="newPerson.send" type="checkbox" /> Send the invitation now</label>
+        <button type="submit" :disabled="busy || !newPerson.displayName.trim() || !newPerson.email.trim()">Add person</button>
+      </form>
+
+      <div class="two-col">
+        <form v-if="project" novalidate @submit.prevent="ask({ kind: 'approver', personId: approverChoice })">
+          <h3>Named approver</h3>
+          <p>Now: <strong>{{ project.approverPersonId ? personName(project.approverPersonId) : 'nobody yet' }}</strong></p>
+          <label for="approver">Change to</label>
+          <select id="approver" v-model="approverChoice">
+            <option value="" disabled>Choose a person</option>
+            <option v-for="p in activePeople.filter((x) => x.id !== project!.approverPersonId)" :key="p.id" :value="p.id">
+              {{ p.displayName || p.email }}
+            </option>
+          </select>
+          <button type="submit" :disabled="busy || !approverChoice">Change approver</button>
+        </form>
+        <form novalidate @submit.prevent="ask({ kind: 'limit', limit: limitChoice })">
+          <h3>People limit</h3>
+          <p>Now: <strong>{{ page.organization.peopleLimit }}</strong> ({{ activePeople.length }} with access)</p>
+          <label for="limit">New limit</label>
+          <input id="limit" v-model.number="limitChoice" type="number" :min="Math.max(1, activePeople.length)" max="50" />
+          <button type="submit" :disabled="busy || limitChoice === page.organization.peopleLimit">Change limit</button>
+        </form>
+      </div>
+      <p class="hint">Removing access, changing the approver and changing the limit ask for your authenticator code again.</p>
+
+      <h2>Private notes</h2>
+      <p class="hint">Only you see these. They are never shown to the client.</p>
+      <form novalidate @submit.prevent="addNote">
+        <label for="note">New note</label>
+        <textarea id="note" v-model="noteDraft" rows="3" maxlength="10000" />
+        <button type="submit" :disabled="busy || !noteDraft.trim()">Save note</button>
+      </form>
+      <ul class="client-list">
+        <li v-for="n in page.notes" :key="n.id">
+          <form v-if="editing?.id === n.id" novalidate @submit.prevent="saveNote">
+            <label :for="`note-${n.id}`">Edit note</label>
+            <textarea :id="`note-${n.id}`" v-model="editing.body" rows="3" maxlength="10000" />
+            <div class="row-actions">
+              <button type="submit" :disabled="busy || !editing.body.trim()">Save</button>
+              <button type="button" class="secondary" @click="editing = null">Cancel</button>
+            </div>
+          </form>
+          <template v-else>
+            <p style="white-space: pre-wrap; margin: 0">{{ n.body }}</p>
+            <p class="hint">{{ formatDateTime(n.updatedAt) }}</p>
+            <div class="row-actions">
+              <button type="button" class="link" @click="editing = { id: n.id, body: n.body }">Edit</button>
+              <button type="button" class="link" :disabled="busy" @click="deleteNote(n.id)">Delete</button>
+            </div>
+          </template>
+        </li>
+      </ul>
+
+      <template v-if="project">
+        <h2>Onboarding steps</h2>
+        <ol>
+          <li v-for="s in project.steps" :key="s.id">
+            {{ s.title }} <span class="hint">({{ STEP_TYPE_LABEL[s.type] }}, {{ FOR_WHOM_LABEL[s.forWhom] }}, {{ s.status }})</span>
+            <span v-if="s.type === 'external_link'" class="hint"> Link: {{ s.link ?? 'not added yet' }}</span>
+          </li>
+        </ol>
+        <p class="hint">Marking steps done and editing them per client comes in Phase 3.</p>
+      </template>
+
+      <h2>Recent activity</h2>
+      <p v-if="page.activity.length === 0">Nothing yet.</p>
+      <ul v-else>
+        <li v-for="(a, i) in page.activity" :key="i">{{ formatDateTime(a.at) }}: {{ activityText(a) }}</li>
+      </ul>
+    </template>
+  </section>
+</template>

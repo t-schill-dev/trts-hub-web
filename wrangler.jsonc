@@ -9,8 +9,8 @@
     // Unknown paths return the app, so links like /admin work on refresh.
     "not_found_handling": "single-page-application"
   }
-  // Route (Phase 0): portal.traumaresponsive-trainingsolutions.com/* goes to this Worker,
-  // while portal.traumaresponsive-trainingsolutions.com/api/* goes to
+  // Route (Phase 0): <portal address>/* goes to this Worker (the address is PORTAL_URL
+  // in the service's wrangler.jsonc), while <portal address>/api/* goes to
   // trts-client-portal-service (the more specific route wins). Set both in the
   // Cloudflare dashboard under each Worker's Domains & Routes.
 }
