@@ -184,6 +184,44 @@ describe('Add client wizard', () => {
     await w.findAll('button').find((b) => b.text() === 'Save draft')!.trigger('click');
     await flushPromises();
     expect(w.get('[role="alert"]').text()).toContain('already belongs to someone in the portal');
+
+    // The problem links straight back to People, keeping the message and the entries.
+    await w.findAll('button').find((b) => b.text() === 'Go to 3. People')!.trigger('click');
+    expect((w.get('#contact-email-0').element as HTMLInputElement).value).toBe('dana@harbor.example');
+    expect(w.get('[role="alert"]').text()).toContain('already belongs to someone in the portal');
+  });
+
+  it('jumps to any section from the list at the top, checking the ones it skips', async () => {
+    mockApi({ 'GET /api/admin/templates/default': () => json(200, template) });
+    const w = mountWith(AddClientView);
+    await flushPromises();
+    const sectionLink = (label: string) => w.findAll('.wizard-progress button').find((b) => b.text() === label)!;
+
+    // Skipping ahead with an empty client name stops on that problem, with a link back.
+    await sectionLink('5. Onboarding steps').trigger('click');
+    await flushPromises();
+    expect(w.find('#client-name').exists()).toBe(true);
+    expect(w.get('[role="alert"]').text()).toContain('Please enter the client name.');
+
+    await w.get('#client-name').setValue('Harbor');
+    await next(w);
+    await w.get('#project-name').setValue('P');
+    await next(w);
+    await w.get('#contact-name-0').setValue('Dana');
+    await w.get('#contact-email-0').setValue('dana@harbor.example');
+    await next(w);
+    await next(w);
+    await next(w);
+    expect(w.text()).toContain('6. Review and send');
+
+    // Going back is one click, and nothing typed is lost.
+    await sectionLink('1. Client').trigger('click');
+    await flushPromises();
+    expect((w.get('#client-name').element as HTMLInputElement).value).toBe('Harbor');
+    expect(w.find('.wizard-progress [aria-current="step"] button').exists()).toBe(false);
+    await sectionLink('6. Review and send').trigger('click');
+    await flushPromises();
+    expect(w.text()).toContain('Dana, dana@harbor.example');
   });
 });
 

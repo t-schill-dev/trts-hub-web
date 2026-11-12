@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Add client wizard (plan section 5, step 0). One section at a time, with
-// Back and Next. Nothing is saved until the last screen: Save draft, or Send
-// invitations.
+// Back and Next, or a jump to any section from the list at the top. Nothing
+// is saved until the last screen: Save draft, or Send invitations.
 import { computed, nextTick, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import StepListEditor from '../../components/StepListEditor.vue';
@@ -95,20 +95,44 @@ function check(i: number): string {
   }
 }
 
-async function go(to: number) {
+/** Which section holds the field or problem the API refused, if any. */
+function sectionFor(code: string, field?: string): number | null {
+  if (code === 'email_in_use' || code === 'people_limit') return 2;
+  if (code !== 'invalid_input' || !field) return null;
+  if (field.startsWith('organization')) return 0;
+  if (field.startsWith('project')) return 1;
+  if (field.startsWith('contacts') || field.startsWith('approverIndex')) return 2;
+  if (field.startsWith('links')) return 3;
+  if (field.startsWith('steps')) return 4;
+  return null;
+}
+/** The section to go back to for the current problem (shown as a link beside it). */
+const fixAt = ref<number | null>(null);
+
+async function go(to: number, keepProblem = false) {
+  if (to === current.value) return;
   if (to > current.value) {
     for (let i = current.value; i < to; i++) {
       const msg = check(i);
       if (msg) {
-        problem.value = msg;
+        showProblem(msg, i);
         return;
       }
     }
   }
-  problem.value = '';
+  if (!keepProblem) {
+    problem.value = '';
+    fixAt.value = null;
+  }
   current.value = to;
   await nextTick();
   heading.value?.focus();
+}
+
+/** Shows a problem; on another section it adds a link that jumps there. */
+function showProblem(msg: string, section: number | null) {
+  problem.value = msg;
+  fixAt.value = section !== null && section !== current.value ? section : null;
 }
 
 function addContact() {
@@ -128,12 +152,13 @@ async function submit(send: boolean) {
   for (let i = 0; i < sections.length - 1; i++) {
     const msg = check(i);
     if (msg) {
-      problem.value = msg;
+      showProblem(msg, i);
       return;
     }
   }
   busy.value = true;
   problem.value = '';
+  fixAt.value = null;
   try {
     const links: Partial<Record<LinkSlot, string>> = {};
     for (const s of slots.value) if (form.links[s].trim()) links[s] = form.links[s].trim();
@@ -162,7 +187,8 @@ async function submit(send: boolean) {
     await nextTick();
     heading.value?.focus();
   } catch (e) {
-    problem.value = e instanceof ApiError ? explain(e.code, e.field) : explain('unknown');
+    if (e instanceof ApiError) showProblem(explain(e.code, e.field), sectionFor(e.code, e.field));
+    else showProblem(explain('unknown'), null);
   } finally {
     busy.value = false;
   }
@@ -186,7 +212,8 @@ async function submit(send: boolean) {
       <nav aria-label="Wizard sections">
         <ol class="wizard-progress">
           <li v-for="(s, i) in sections" :key="s" :aria-current="i === current ? 'step' : undefined">
-            {{ i + 1 }}. {{ s }}
+            <span v-if="i === current">{{ i + 1 }}. {{ s }}</span>
+            <button v-else type="button" class="link" @click="go(i)">{{ i + 1 }}. {{ s }}</button>
           </li>
         </ol>
       </nav>
@@ -268,7 +295,12 @@ async function submit(send: boolean) {
           </p>
         </div>
 
-        <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+        <p v-if="problem" class="problem" role="alert">
+          {{ problem }}
+          <button v-if="fixAt !== null" type="button" class="link" @click="go(fixAt, true)">
+            Go to {{ fixAt + 1 }}. {{ sections[fixAt] }}
+          </button>
+        </p>
 
         <div class="row-actions">
           <button v-if="current > 0" type="button" class="secondary" @click="go(current - 1)">Back</button>
