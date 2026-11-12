@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "trts-client-portal-web",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    // Unknown paths return the app, so links like /admin work on refresh.
+    "not_found_handling": "single-page-application"
+  }
+  // Route (Phase 0): portal.traumaresponsive-trainingsolutions.com/* goes to this Worker,
+  // while /api/* goes to trts-client-portal-service (more specific route wins).
+}
