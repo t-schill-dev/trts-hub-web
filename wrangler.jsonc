@@ -2,6 +2,8 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "trts-client-portal-web",
   "compatibility_date": "2026-11-01",
+  // Lets Cloudflare build a preview for each pull request (command: npx wrangler preview).
+  "previews": {},
   "assets": {
     "directory": "./dist",
     // Unknown paths return the app, so links like /admin work on refresh.
