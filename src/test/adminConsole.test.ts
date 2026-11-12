@@ -15,6 +15,7 @@ const defaultSteps: StepItem[] = [
   { type: 'external_link', forWhom: 'client_team', title: 'Sign the agreement', body: '', link: null, linkSlot: 'agreement' },
   { type: 'external_link', forWhom: 'client_team', title: 'Book your kickoff', body: '', link: null, linkSlot: 'kickoff' },
 ];
+const template = { id: 't1', name: 'Default onboarding', stage: 'onboarding', items: defaultSteps, updatedAt: '2026-11-12T15:00:00Z' };
 
 type Call = { method: string; path: string; body: any };
 let calls: Call[];
@@ -61,10 +62,11 @@ const next = async (w: ReturnType<typeof mount>) => {
 describe('Add client wizard', () => {
   it('walks through each section and sends the invitations', async () => {
     mockApi({
-      'GET /api/admin/templates/default': () => json(200, { items: defaultSteps, updatedAt: '2026-11-12T15:00:00Z' }),
+      'GET /api/admin/templates/default': () => json(200, template),
       'POST /api/admin/clients': () =>
         json(201, {
           organizationId: 'org-1',
+          projectId: 'proj-1',
           status: 'active',
           invitations: [
             { personId: 'a', result: 'sent' },
@@ -102,7 +104,7 @@ describe('Add client wizard', () => {
       organization: { name: 'Harbor Health', peopleLimit: 3 },
       project: { name: 'Onboarding course' },
       contacts: [
-        { displayName: 'Dana Reyes', email: 'Dana@Harbor.example' },
+        { displayName: 'Dana Reyes', email: 'dana@harbor.example' },
         { displayName: 'Lee Park', email: 'lee@harbor.example' },
       ],
       approverIndex: 1,
@@ -114,7 +116,7 @@ describe('Add client wizard', () => {
   });
 
   it('stops on a missing name and explains it, without saving anything', async () => {
-    mockApi({ 'GET /api/admin/templates/default': () => json(200, { items: defaultSteps }) });
+    mockApi({ 'GET /api/admin/templates/default': () => json(200, template) });
     const w = mountWith(AddClientView);
     await flushPromises();
     await next(w);
@@ -124,7 +126,7 @@ describe('Add client wizard', () => {
   });
 
   it('refuses more contacts than the people limit and an http link', async () => {
-    mockApi({ 'GET /api/admin/templates/default': () => json(200, { items: defaultSteps }) });
+    mockApi({ 'GET /api/admin/templates/default': () => json(200, template) });
     const w = mountWith(AddClientView);
     await flushPromises();
     await w.get('#client-name').setValue('Small Co');
@@ -143,9 +145,9 @@ describe('Add client wizard', () => {
 
   it('says plainly when the draft was saved but email is not set up', async () => {
     mockApi({
-      'GET /api/admin/templates/default': () => json(200, { items: defaultSteps }),
+      'GET /api/admin/templates/default': () => json(200, template),
       'POST /api/admin/clients': () =>
-        json(201, { organizationId: 'org-1', status: 'draft', invitationError: 'email_not_configured' }),
+        json(201, { organizationId: 'org-1', projectId: 'proj-1', status: 'draft', invitationError: 'email_not_configured' }),
     });
     const w = mountWith(AddClientView);
     await flushPromises();
@@ -165,7 +167,7 @@ describe('Add client wizard', () => {
 
   it('shows the API refusal for an email already in use', async () => {
     mockApi({
-      'GET /api/admin/templates/default': () => json(200, { items: defaultSteps }),
+      'GET /api/admin/templates/default': () => json(200, template),
       'POST /api/admin/clients': () => json(409, { error: 'email_in_use' }),
     });
     const w = mountWith(AddClientView);
@@ -193,6 +195,7 @@ const page: ClientPage = {
       name: 'Onboarding course',
       phase: 'onboarding',
       approverPersonId: 'p1',
+      includedRounds: 2,
       steps: [
         { id: 's1', type: 'info', forWhom: 'client_team', title: 'Welcome', body: '', link: null, linkSlot: null, sortOrder: 1, dueAt: null, status: 'open' },
       ],
@@ -264,7 +267,7 @@ describe('client list', () => {
       'GET /api/admin/clients': () =>
         json(200, {
           clients: [
-            { id: 'o1', name: 'Harbor Health', status: 'draft', peopleLimit: 3, peopleActive: 2, notInvited: 2, projectId: 'p', projectName: 'Course', phase: 'onboarding', lastClientSignIn: null, codesThisMonth: 0, signInsThisMonth: 0, openSteps: 7, lastActivityAt: null },
+            { id: 'o1', name: 'Harbor Health', status: 'draft', peopleLimit: 3, peopleActive: 2, notInvited: 2, projectId: 'p', projectName: 'Course', phase: 'onboarding', lastClientSignIn: null, codesThisMonth: 0, signInsThisMonth: 0, openSteps: 7, lastActivityAt: null, createdAt: '2026-11-12T15:00:00Z' },
           ],
         }),
     });

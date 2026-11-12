@@ -1,111 +1,70 @@
 // Typed calls to the admin console endpoints (trts-client-portal-service,
 // README "Admin console"). The API checks admin + authenticator step on every call.
-import { api } from './api';
+import { api, requestBody } from './api';
+import * as c from '../contract';
+import type { ClientSummary, ForWhom, LinkSlot, NewClient, StepItem, StepType } from '../contract';
 import { site } from '../config/site';
 
-export type StepType = 'upload_request' | 'external_link' | 'acknowledge' | 'approval' | 'info';
-export type ForWhom = 'client_team' | 'approver' | 'owner';
-export type LinkSlot = 'agreement' | 'deposit_invoice' | 'kickoff';
+// Every shape comes from the shared contract (src/contract), so the types
+// here and the API's checks cannot drift apart.
+export type {
+  ClientPage,
+  ClientSummary,
+  ForWhom,
+  InviteResult,
+  LinkSlot,
+  NewClient,
+  Person,
+  Step,
+  StepItem,
+  StepType,
+} from '../contract';
 
-export interface StepItem {
-  type: StepType;
-  forWhom: ForWhom;
-  title: string;
-  body: string;
-  link: string | null;
-  linkSlot: LinkSlot | null;
-}
-
-export interface Step extends StepItem {
-  id: string;
-  sortOrder: number;
-  dueAt: string | null;
-  status: 'open' | 'done' | 'skipped';
-}
-
-export interface ClientSummary {
-  id: string;
-  name: string;
-  status: 'draft' | 'active' | 'closed';
-  peopleLimit: number;
-  peopleActive: number;
-  notInvited: number;
-  projectId: string | null;
-  projectName: string | null;
-  phase: string | null;
-  lastClientSignIn: string | null;
-  codesThisMonth: number;
-  signInsThisMonth: number;
-  openSteps: number;
-  lastActivityAt: string | null;
-}
-
-export interface Person {
-  id: string;
-  email: string;
-  displayName: string;
-  active: boolean;
-  invitedAt: string | null;
-  lastInvitedAt: string | null;
-  inviteCount: number;
-  lastSignInAt: string | null;
-  codesThisMonth: number;
-  codesLastMonth: number;
-  signInsThisMonth: number;
-  signInsLastMonth: number;
-}
-
-export interface ClientPage {
-  organization: { id: string; name: string; status: ClientSummary['status']; peopleLimit: number; createdAt: string };
-  projects: { id: string; name: string; phase: string; approverPersonId: string | null; steps: Step[] }[];
-  people: Person[];
-  notes: { id: string; body: string; createdAt: string; updatedAt: string }[];
-  activity: { event: string; targetType: string | null; targetId: string | null; details: Record<string, unknown>; at: string }[];
-}
-
-export type InviteResult = { personId: string; result: 'sent' | 'too_soon' | 'failed' };
-
-export interface NewClient {
-  organization: { name: string; peopleLimit: number };
-  project: { name: string };
-  contacts: { displayName: string; email: string }[];
-  approverIndex: number;
-  links: Partial<Record<LinkSlot, string>>;
-  steps: StepItem[];
-  send: boolean;
-}
+const json = (method: string, body: unknown) => ({ method, body });
 
 export const adminApi = {
-  listClients: () => api<{ clients: ClientSummary[] }>('/admin/clients').then((r) => r.clients),
-  getClient: (id: string) => api<ClientPage>(`/admin/clients/${id}`),
+  listClients: () => api('/admin/clients', {}, c.listClientsResponse).then((r) => r.clients),
+  getClient: (id: string) => api(`/admin/clients/${id}`, {}, c.clientPageResponse),
   createClient: (body: NewClient) =>
-    api<{
-      organizationId: string;
-      status: 'draft' | 'active';
-      invitations?: InviteResult[];
-      invitationError?: string;
-    }>('/admin/clients', { method: 'POST', body }),
-  rename: (id: string, name: string) => api(`/admin/clients/${id}`, { method: 'PATCH', body: { name } }),
+    api('/admin/clients', json('POST', requestBody(c.createClientRequest, body)), c.createClientResponse),
+  rename: (id: string, name: string) =>
+    api(`/admin/clients/${id}`, json('PATCH', requestBody(c.renameClientRequest, { name })), c.okResponse),
   sendInvitations: (id: string) =>
-    api<{ invitations: InviteResult[] }>(`/admin/clients/${id}/invitations`, { method: 'POST', body: {} }),
+    api(`/admin/clients/${id}/invitations`, json('POST', {}), c.invitationsResponse),
   addPerson: (id: string, displayName: string, email: string, sendInvitation: boolean) =>
-    api<{ personId: string; invitation?: InviteResult; invitationError?: string }>(`/admin/clients/${id}/people`, {
-      method: 'POST',
-      body: { displayName, email, sendInvitation },
-    }),
+    api(
+      `/admin/clients/${id}/people`,
+      json('POST', requestBody(c.addPersonRequest, { displayName, email, sendInvitation })),
+      c.addPersonResponse,
+    ),
   resendInvitation: (personId: string) =>
-    api(`/admin/people/${personId}/invitation`, { method: 'POST', body: {} }),
+    api(`/admin/people/${personId}/invitation`, json('POST', {}), c.resendInvitationResponse),
   removePerson: (personId: string, totpCode: string) =>
-    api<{ signedOut: boolean }>(`/admin/people/${personId}/remove`, { method: 'POST', body: { totpCode } }),
+    api(
+      `/admin/people/${personId}/remove`,
+      json('POST', requestBody(c.removePersonRequest, { totpCode })),
+      c.removePersonResponse,
+    ),
   setApprover: (projectId: string, personId: string, totpCode: string) =>
-    api(`/admin/projects/${projectId}/approver`, { method: 'POST', body: { personId, totpCode } }),
+    api(
+      `/admin/projects/${projectId}/approver`,
+      json('POST', requestBody(c.setApproverRequest, { personId, totpCode })),
+      c.okResponse,
+    ),
   setPeopleLimit: (id: string, peopleLimit: number, totpCode: string) =>
-    api(`/admin/clients/${id}/people-limit`, { method: 'POST', body: { peopleLimit, totpCode } }),
-  addNote: (id: string, body: string) => api(`/admin/clients/${id}/notes`, { method: 'POST', body: { body } }),
-  updateNote: (noteId: string, body: string) => api(`/admin/notes/${noteId}`, { method: 'PATCH', body: { body } }),
-  deleteNote: (noteId: string) => api(`/admin/notes/${noteId}`, { method: 'DELETE', body: {} }),
-  getDefaultSteps: () => api<{ items: StepItem[]; updatedAt: string }>('/admin/templates/default'),
-  saveDefaultSteps: (items: StepItem[]) => api('/admin/templates/default', { method: 'PUT', body: { items } }),
+    api(
+      `/admin/clients/${id}/people-limit`,
+      json('POST', requestBody(c.setPeopleLimitRequest, { peopleLimit, totpCode })),
+      c.okResponse,
+    ),
+  addNote: (id: string, body: string) =>
+    api(`/admin/clients/${id}/notes`, json('POST', requestBody(c.noteRequest, { body })), c.addNoteResponse),
+  updateNote: (noteId: string, body: string) =>
+    api(`/admin/notes/${noteId}`, json('PATCH', requestBody(c.noteRequest, { body })), c.okResponse),
+  deleteNote: (noteId: string) => api(`/admin/notes/${noteId}`, json('DELETE', {}), c.okResponse),
+  getDefaultSteps: () => api('/admin/templates/default', {}, c.defaultStepsResponse),
+  saveDefaultSteps: (items: StepItem[]) =>
+    api('/admin/templates/default', json('PUT', requestBody(c.saveDefaultStepsRequest, { items })), c.okResponse),
 };
 
 /** Plain-language messages for the API's error codes. Never alarming, always a way forward. */
@@ -131,6 +90,8 @@ export function explain(code: string, field?: string): string {
       return 'We could not find that. It may have been changed. Reload the page to see the latest.';
     case 'second_step_required':
       return 'Please confirm your authenticator code on the Admin page first.';
+    case 'unexpected_response':
+      return 'The portal got an answer it did not expect. Please reload the page; if it keeps happening, the app needs an update.';
     case 'invalid_input':
       return field ? `Please check this field: ${fieldLabel(field)}.` : 'Please check the form.';
     default:

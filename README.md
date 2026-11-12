@@ -37,6 +37,18 @@ npm run build      # outputs dist/, served by the Cloudflare Worker in wrangler.
 
 Run the API in the other repo with `npm run dev` so `/api` answers locally.
 
+## API contract
+
+`src/contract/index.ts` is a copy of the API's contract (`trts-client-portal-service/src/contract`), the
+zod schemas for every request and response. All types in `src/lib/adminApi.ts` come from it.
+
+- Each request body is checked before it is sent (`requestBody`), with the same rules the API uses.
+- Each response is checked before a page uses it (third argument of `api()`). Unknown fields are dropped;
+  a wrong shape fails as `unexpected_response` with a plain message, never half-wrong data.
+- Never edit the copy. After the API's contract changes, run `npm run sync-contract` (it expects the service
+  repo next to this one, or pass its path) and commit the result. `src/test/contract.test.ts` fails on a
+  hand-edited copy.
+
 ## Configuration
 
 Business-specific values live in `.env` (committed; all public, because Vite copies `VITE_*` values into the
