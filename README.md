@@ -49,6 +49,19 @@ zod schemas for every request and response. All types in `src/lib/adminApi.ts` c
   repo next to this one, or pass its path) and commit the result. `src/test/contract.test.ts` fails on a
   hand-edited copy.
 
+## Environments
+
+Same names as the API: `local` (`npm run dev`), `dev` (pull request previews), `uat` (the `uat` branch,
+deployed with `npx wrangler deploy --env uat`) and `prod` (`main`, `--env prod`). The page asks the API which
+environment it is (`GET /api/health`) and shows a small label on every environment except prod.
+
+## Preview links
+
+Each pull request gets a preview link. On the portal address, Cloudflare sends `/api/*` straight to the API
+Worker. Preview links have no such route, so `worker/index.js` passes `/api/*` to the API Worker through a
+service binding (`API` in `wrangler.jsonc`). Sign-in works on previews the same way, against the API's main
+deployment (today the `uat` branch) and the same database.
+
 ## Configuration
 
 Business-specific values live in `.env` (committed; all public, because Vite copies `VITE_*` values into the
