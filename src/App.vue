@@ -1,9 +1,22 @@
 <script setup lang="ts">
-import { onUnmounted, watch } from 'vue';
+import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useSession } from './stores/session';
 import { watchIdle } from './lib/idle';
 import { site } from './config/site';
+import { api } from './lib/api';
+import { healthResponse } from './contract';
+
+/** Which environment this is, from the API. Shown everywhere except prod. */
+const environment = ref<string | null>(null);
+const ENV_LABEL: Record<string, string> = { local: 'Local', dev: 'Dev preview', uat: 'UAT (test)' };
+onMounted(async () => {
+  try {
+    environment.value = (await api('/health', {}, healthResponse)).environment;
+  } catch {
+    environment.value = null;
+  }
+});
 
 const session = useSession();
 const router = useRouter();
@@ -32,6 +45,9 @@ async function signOut() {
 
 <template>
   <a class="skip" href="#main">Skip to main content</a>
+  <p v-if="environment && ENV_LABEL[environment]" class="env-banner" role="note">
+    {{ ENV_LABEL[environment] }} environment. Not the live portal.
+  </p>
   <header class="site-header">
     <p class="brand">{{ site.brandName }}</p>
     <nav v-if="session.signedIn" aria-label="Main">

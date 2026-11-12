@@ -10,12 +10,26 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
+  // Environments, as in the API (see its README): the top level and previews are
+  // dev, the uat branch deploys with --env uat, main with --env prod. Cloudflare
+  // copies nothing between blocks, so each repeats the API binding. The page
+  // learns its environment from the API (GET /api/health) and labels non-prod.
   "services": [{ "binding": "API", "service": "trts-client-portal-service" }],
-  // Pull request previews (npx wrangler preview). Cloudflare does not copy the
-  // settings above into previews, so the binding is repeated. A preview's
-  // binding reaches the API Worker's main deployment (today: the uat branch).
+  // dev: pull request previews. Their binding reaches the API Worker's main
+  // deployment (today: the uat branch).
   "previews": {
     "services": [{ "binding": "API", "service": "trts-client-portal-service" }]
+  },
+  "env": {
+    // Same Worker as today (portal address) until Phase 8 gives uat its own.
+    "uat": {
+      "name": "trts-client-portal-web",
+      "services": [{ "binding": "API", "service": "trts-client-portal-service" }]
+    },
+    "prod": {
+      "name": "trts-client-portal-web",
+      "services": [{ "binding": "API", "service": "trts-client-portal-service" }]
+    }
   }
   // Route (Phase 0): <portal address>/* goes to this Worker (the address is PORTAL_URL
   // in the service's wrangler.jsonc), while <portal address>/api/* goes to

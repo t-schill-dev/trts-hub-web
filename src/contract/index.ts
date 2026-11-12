@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: ceaa1e728a7f4915075811922153a177d4b1279774bb214028cf5739f6dfe8dc
+// Do not edit here: change the API's contract, then sync. sha256: e51d3061f90f795e469fdcb5915f421df1ef6ec37ca0a4f2ba0bf5beff9b55e9
 // The API contract: the shape of every admin console request and response,
 // defined once with zod.
 //
@@ -72,6 +72,14 @@ export const httpsLink = optionalText(2000).transform((s, ctx) => {
 export const totpCode = z.string().trim().regex(/^\d{6}$/);
 
 const peopleLimit = z.number().int().min(PEOPLE_LIMIT_MIN).max(PEOPLE_LIMIT_MAX);
+
+// ------------------------------------------------------------------ health
+
+/** GET /api/health: the Worker is up, and which environment it is. */
+export const healthResponse = z.object({
+  ok: z.literal(true),
+  environment: z.enum(['local', 'dev', 'uat', 'prod']).nullable(),
+});
 
 // ---------------------------------------------------------------- sign-in
 // These keep their own error codes (invalid_email, invalid_code) so a refused
