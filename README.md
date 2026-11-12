@@ -10,7 +10,7 @@ Plan: "Client Portal Plan (Combined, November 2026)", including the addendum "Ar
 
 - Sign-in: email, then a 6-digit code. Same calm message for everyone. Entries stay in the form after an error.
 - Overview (client): "Your next step" placeholder until Phase 3 brings real steps.
-- Admin page: shows that the authenticator second step is still to be built; admin data stays closed.
+- Admin page: first-time authenticator setup (QR code), then a 6-digit code at each admin sign-in; admin data stays closed until it is done.
 - Signs out after 30 minutes without real use (the API slides its cookie the same way).
 - Hidden from search engines (`noindex` meta, `robots.txt`, `X-Robots-Tag` header), strict security headers in `public/_headers`.
 - Accessible basics: skip link, labelled fields, status and alert messages, 44px targets, visible focus.
