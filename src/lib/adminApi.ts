@@ -1,8 +1,9 @@
 // Typed calls to the admin console endpoints (trts-client-portal-service,
 // README "Admin console"). The API checks admin + authenticator step on every call.
+import type { z } from 'zod';
 import { api, requestBody } from './api';
 import * as c from '../contract';
-import type { ClientSummary, ForWhom, LinkSlot, NewClient, StepItem, StepType } from '../contract';
+import type { ClientSummary, ForWhom, LinkSlot, NewClient, SigningProvider, StepItem, StepState, StepType } from '../contract';
 import { site } from '../config/site';
 
 // Every shape comes from the shared contract (src/contract), so the types
@@ -18,6 +19,10 @@ export type {
   Step,
   StepItem,
   StepType,
+  SigningCounter,
+  SigningProvider,
+  StepState,
+  UploadItem,
 } from '../contract';
 
 const json = (method: string, body: unknown) => ({ method, body });
@@ -65,6 +70,17 @@ export const adminApi = {
   getDefaultSteps: () => api('/admin/templates/default', {}, c.defaultStepsResponse),
   saveDefaultSteps: (items: StepItem[]) =>
     api('/admin/templates/default', json('PUT', requestBody(c.saveDefaultStepsRequest, { items })), c.okResponse),
+  // Phase 3: step controls
+  updateStep: (stepId: string, body: z.input<typeof c.updateStepRequest>) =>
+    api(`/admin/steps/${stepId}`, json('PATCH', requestBody(c.updateStepRequest, body)), c.okResponse),
+  signingCounter: (organizationId?: string) =>
+    api(organizationId ? `/admin/clients/${organizationId}/signing-counter` : '/admin/signing-counter', {}, c.signingCounterResponse),
+  saveUploadItems: (stepId: string, items: { id?: string; label: string }[]) =>
+    api(`/admin/steps/${stepId}/upload-items`, json('PUT', requestBody(c.saveUploadItemsRequest, { items })), c.uploadItemsResponse),
+  markItemReceived: (itemId: string, received: boolean) =>
+    api(`/admin/upload-items/${itemId}/received`, json('POST', requestBody(c.itemReceivedRequest, { received })), c.okResponse),
+  moveToProjectPhase: (projectId: string) =>
+    api(`/admin/projects/${projectId}/phase`, json('POST', requestBody(c.movePhaseRequest, { to: 'project' })), c.okResponse),
 };
 
 /** Plain-language messages for the API's error codes. Never alarming, always a way forward. */
@@ -92,6 +108,16 @@ export function explain(code: string, field?: string): string {
       return 'Please confirm your authenticator code on the Admin page first.';
     case 'unexpected_response':
       return 'The portal got an answer it did not expect. Please reload the page; if it keeps happening, the app needs an update.';
+    case 'provider_required':
+      return 'Choose which signing tool this agreement link is from (PandaDoc or Documenso).';
+    case 'info_step':
+      return 'Information steps are always shown as done; there is nothing to change.';
+    case 'steps_open':
+      return 'Some steps are still open. Mark each one done or skip it first.';
+    case 'wrong_phase':
+      return 'This project has already moved on from onboarding.';
+    case 'wrong_step_type':
+      return 'That does not apply to this kind of step.';
     case 'invalid_input':
       return field ? `Please check this field: ${fieldLabel(field)}.` : 'Please check the form.';
     default:
@@ -132,28 +158,12 @@ export const FOR_WHOM_LABEL: Record<ForWhom, string> = {
 };
 
 export const LINK_SLOT_LABEL: Record<LinkSlot, string> = {
-  agreement: 'Services Agreement link (PandaDoc)',
+  agreement: 'Services Agreement signing link',
   deposit_invoice: 'Deposit invoice link',
   kickoff: 'Kickoff booking link (Cal.com)',
 };
 
-const dateFmt = new Intl.DateTimeFormat('en-US', {
-  timeZone: site.timeZone,
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-});
-const dateTimeFmt = new Intl.DateTimeFormat('en-US', {
-  timeZone: site.timeZone,
-  timeZoneName: 'short',
-  month: 'short',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-});
-
-export const formatDate = (iso: string | null) => (iso ? dateFmt.format(new Date(iso)) : 'Never');
-export const formatDateTime = (iso: string | null) => (iso ? dateTimeFmt.format(new Date(iso)) : 'Never');
+export { formatDate, formatDateTime } from './format';
 
 export const STATUS_LABEL: Record<ClientSummary['status'], string> = {
   draft: 'Draft (not invited yet)',
@@ -170,4 +180,26 @@ export const ACTIVITY_LABEL: Record<string, string> = {
   person_removed: 'Access removed',
   approver_changed: 'Approver changed',
   people_limit_changed: 'People limit changed',
+  step_done: 'Step done',
+  step_skipped: 'Step skipped',
+  step_reopened: 'Step reopened',
+  step_link_changed: 'Step link changed',
+  step_link_opened: 'Client opened the link',
+  step_acknowledged: 'Client confirmed the review',
+  upload_items_saved: 'Document list saved',
+  item_received: 'Document received',
+  item_still_needed: 'Document back to still needed',
+  phase_changed: 'Moved to the Project phase',
 };
+
+/** How a step stands, from the owner's side. */
+export const ADMIN_STATE_LABEL: Record<StepState, string> = {
+  not_started: 'Waiting on the client',
+  waiting_on_owner: 'Waiting on you',
+  in_progress: 'In progress',
+  locked: 'Can start after an earlier step',
+  done: 'Done',
+  skipped: 'Skipped',
+};
+
+export const PROVIDER_LABEL: Record<SigningProvider, string> = { pandadoc: 'PandaDoc', documenso: 'Documenso' };

@@ -1,0 +1,32 @@
+<script setup lang="ts">
+// Simple outline icons (24 px grid). Decoration only: the label next to each
+// icon carries the meaning, so every icon is hidden from screen readers.
+defineProps<{ name: keyof typeof PATHS }>();
+</script>
+
+<script lang="ts">
+export const PATHS = {
+  home: ['M3 10.5 12 3l9 7.5', 'M5 9.5V21h14V9.5', 'M10 21v-6h4v6'],
+  flag: ['M5 21V4', 'M5 4h11l-2 4 2 4H5'],
+  layers: ['m12 3 9 5-9 5-9-5 9-5z', 'm3 13 9 5 9-5'],
+  bulb: ['M9 18h6', 'M10 21h4', 'M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z'],
+  message: ['M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z'],
+  folder: ['M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z'],
+  receipt: ['M5 3h14v18l-2.3-1.5L14.3 21 12 19.5 9.7 21l-2.4-1.5L5 21z', 'M9 8h6', 'M9 12h6'],
+  bell: ['M6 9a6 6 0 0 1 12 0c0 6 2 8 2 8H4s2-2 2-8', 'M10 20a2 2 0 0 0 4 0'],
+  help: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M9.5 9.5a2.5 2.5 0 0 1 4.8 1c0 1.7-2.3 2-2.3 3.5', 'M12 17h.01'],
+  user: ['M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', 'M4 21a8 8 0 0 1 16 0'],
+  more: ['M5 12h.01', 'M12 12h.01', 'M19 12h.01'],
+  external: ['M14 4h6v6', 'M20 4 11 13', 'M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'],
+  check: ['m5 12 5 5 9-10'],
+  /** The click icon from the websites: a cursor with rays (design.md D17). */
+  click: ['M10 10l9.5 3.6-4.2 1.6-1.6 4.2z', 'M7 3.5v3', 'M3.5 7h3', 'M4.4 4.4l2.1 2.1', 'M10.5 4.8l-1 1.7', 'M4.8 10.5l1.7-1'],
+} as const;
+</script>
+
+<template>
+  <svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+    <path v-for="(d, i) in PATHS[name]" :key="i" :d="d" />
+  </svg>
+</template>

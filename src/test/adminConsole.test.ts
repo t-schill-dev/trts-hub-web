@@ -235,7 +235,7 @@ const page: ClientPage = {
       approverPersonId: 'p1',
       includedRounds: 2,
       steps: [
-        { id: 's1', type: 'info', forWhom: 'client_team', title: 'Welcome', body: '', link: null, linkSlot: null, sortOrder: 1, dueAt: null, status: 'open' },
+        { id: 's1', type: 'info', forWhom: 'client_team', title: 'Welcome', body: '', link: null, linkSlot: null, sortOrder: 1, dueAt: null, status: 'done', state: 'done', completedAt: null, completedByName: null, completedByOwner: false, signingProvider: null, linkSentAt: null, clientOpenedAt: null, unlocksAfterStepId: null, items: [] },
       ],
     },
   ],
@@ -305,7 +305,7 @@ describe('client list', () => {
       'GET /api/admin/clients': () =>
         json(200, {
           clients: [
-            { id: 'o1', name: 'Harbor Health', status: 'draft', peopleLimit: 3, peopleActive: 2, notInvited: 2, projectId: 'p', projectName: 'Course', phase: 'onboarding', lastClientSignIn: null, codesThisMonth: 0, signInsThisMonth: 0, openSteps: 7, lastActivityAt: null, createdAt: '2026-11-12T15:00:00Z' },
+            { id: 'o1', name: 'Harbor Health', status: 'draft', peopleLimit: 3, peopleActive: 2, notInvited: 2, projectId: 'p', projectName: 'Course', phase: 'onboarding', lastClientSignIn: null, codesThisMonth: 0, signInsThisMonth: 0, openSteps: 7, overdueSteps: 0, waitingOn: 'client', lastActivityAt: null, createdAt: '2026-11-12T15:00:00Z' },
           ],
         }),
     });
