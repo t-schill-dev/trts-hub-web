@@ -1,10 +1,32 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain, formatDate, STATUS_LABEL, type ClientSummary } from '../lib/adminApi';
 import { ApiError } from '../lib/api';
 
 const clients = ref<ClientSummary[] | null>(null);
 const problem = ref('');
+const showArchived = ref(false);
+const notice = ref('');
+const busy = ref(false);
+
+const visible = computed(() =>
+  (clients.value ?? []).filter((c) => showArchived.value || c.archivedAt === null),
+);
+const archivedCount = computed(() => (clients.value ?? []).filter((c) => c.archivedAt !== null).length);
+
+async function setArchived(c: ClientSummary, archived: boolean) {
+  busy.value = true;
+  notice.value = '';
+  try {
+    await adminApi.archiveClient(c.id, archived);
+    notice.value = archived ? `${c.name} is archived.` : `${c.name} is back on the list.`;
+    clients.value = await adminApi.listClients();
+  } catch (e) {
+    problem.value = explain(e instanceof ApiError ? e.code : 'unknown');
+  } finally {
+    busy.value = false;
+  }
+}
 
 onMounted(async () => {
   try {
@@ -24,12 +46,26 @@ onMounted(async () => {
     </div>
   </div>
   <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
-  <p v-else-if="clients === null" role="status">Loading clients…</p>
-  <p v-else-if="clients.length === 0">No clients yet. Use <strong>Add client</strong> to set up the first one.</p>
-  <ul v-else class="client-list" aria-labelledby="clients-heading">
-    <li v-for="c in clients" :key="c.id">
+  <p v-if="notice" class="notice" role="status">{{ notice }}</p>
+  <p v-if="clients !== null && archivedCount > 0" class="hint">
+    <label><input v-model="showArchived" type="checkbox" /> Show archived clients ({{ archivedCount }})</label>
+  </p>
+  <p v-if="clients === null && !problem" role="status">Loading clients…</p>
+  <p v-else-if="clients !== null && clients.length === 0">No clients yet. Use <strong>Add client</strong> to set up the first one.</p>
+  <p v-else-if="clients !== null && visible.length === 0">No active clients. Tick “Show archived clients” to see the archived ones.</p>
+  <ul v-else-if="clients !== null" class="client-list" aria-labelledby="clients-heading">
+    <li v-for="c in visible" :key="c.id">
       <router-link :to="{ name: 'admin-client', params: { id: c.id } }">{{ c.name }}</router-link>
       <span class="badge" :class="{ draft: c.status === 'draft' }">{{ STATUS_LABEL[c.status] }}</span>
+      <span v-if="c.archivedAt" class="badge">Archived</span>
+      <div class="row-actions">
+        <button v-if="!c.archivedAt" type="button" class="secondary" :disabled="busy" @click="setArchived(c, true)">
+          Archive<span class="sr-only"> {{ c.name }}</span>
+        </button>
+        <button v-else type="button" class="secondary" :disabled="busy" @click="setArchived(c, false)">
+          Restore<span class="sr-only"> {{ c.name }}</span>
+        </button>
+      </div>
       <ul class="facts">
         <li v-if="c.projectName">Project: {{ c.projectName }}</li>
         <li>People: {{ c.peopleActive }} of {{ c.peopleLimit }}</li>
