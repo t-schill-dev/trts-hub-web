@@ -1,0 +1,103 @@
+// Every word the client screens show, in one place (plain language, calm,
+// never urgent). Names come from .env through site, never from here.
+import { site } from '../config/site';
+import type { ClientStep, StepState } from '../contract';
+import type { LinkSlot, SigningProvider } from '../contract';
+
+const owner = site.ownerFirstName;
+
+export const PROVIDER_NAME: Record<SigningProvider, string> = {
+  pandadoc: 'PandaDoc',
+  documenso: 'Documenso',
+};
+
+/** Status words (design.md section 6). Colour is never the only signal. */
+export function stateWord(step: Pick<ClientStep, 'state' | 'lockedBySlot'>): string {
+  const words: Record<StepState, string> = {
+    not_started: 'Not started',
+    waiting_on_owner: `Waiting on ${owner}`,
+    in_progress: 'In progress',
+    locked: step.lockedBySlot === 'deposit_invoice' ? 'Can start after your deposit' : 'Cannot start yet',
+    done: 'Done',
+    skipped: 'Not needed',
+  };
+  return words[step.state];
+}
+
+/** The tone of a status tag: done, waiting on you, owner working, later. */
+export function stateTone(state: StepState): 'done' | 'you' | 'owner' | 'later' {
+  if (state === 'done' || state === 'skipped') return 'done';
+  if (state === 'waiting_on_owner') return 'owner';
+  if (state === 'locked') return 'later';
+  return 'you';
+}
+
+/** Where an external step happens, for the "Opens outside the portal" note. */
+export function whereItHappens(step: { linkSlot?: LinkSlot | null; signingProvider: SigningProvider | null }): string {
+  if (step.signingProvider) return `Opens in ${PROVIDER_NAME[step.signingProvider]}, outside the portal`;
+  if (step.linkSlot === 'deposit_invoice') return 'Opens the invoice page, outside the portal';
+  if (step.linkSlot === 'kickoff') return 'Opens the booking calendar, outside the portal';
+  return 'Opens outside the portal';
+}
+
+/** The button on an external step: a specific verb, never "Go". */
+export function linkButton(step: { linkSlot?: LinkSlot | null; signingProvider: SigningProvider | null; title: string }): string {
+  if (step.linkSlot === 'agreement') {
+    return step.signingProvider ? `Open the agreement in ${PROVIDER_NAME[step.signingProvider]}` : 'Open the agreement';
+  }
+  if (step.linkSlot === 'deposit_invoice') return 'Open the invoice';
+  if (step.linkSlot === 'kickoff') return 'Book your kickoff';
+  return `Open: ${step.title}`;
+}
+
+export const PHASES = [
+  { key: 'onboarding', label: 'Onboarding' },
+  { key: 'project', label: 'Project' },
+  { key: 'closed', label: 'Wrap-up' },
+] as const;
+
+/** Getting started groups (design.md section 6). */
+export const GROUPS = {
+  portal: 'Get to know your portal',
+  official: 'Make it official',
+  ready: 'Get ready to start',
+} as const;
+export type GroupKey = keyof typeof GROUPS;
+export function groupOf(step: Pick<ClientStep, 'type' | 'linkSlot'>): GroupKey {
+  if (step.type === 'info') return 'portal';
+  if (step.linkSlot === 'agreement' || step.linkSlot === 'deposit_invoice') return 'official';
+  return 'ready';
+}
+
+export const copy = {
+  owner,
+  nothingNeeded: `Nothing needs you right now. ${owner} is working on the next part, and it will show up here when it is ready.`,
+  setUp: 'Your project space is being set up. There is nothing you need to do yet.',
+  allSet: `You're all set. ${owner} will move your project to the next phase.`,
+  ownerWorking: `${owner} is working on it`,
+  linkComing: `${owner} will add the link here.`,
+  itemsComing: `${owner} will list the documents needed here.`,
+  sendItems: (email: string) =>
+    `Uploading here comes in a later update. For now, please email them to ${email}. ${owner} marks each one Received.`,
+  approverOnly: 'This step is for your named approver.',
+  reviewed: "I've reviewed this",
+  reviewedSaved: 'Thank you. We noted that you reviewed it.',
+  newTab: '(opens in a new tab)',
+} as const;
+
+/** "Good morning" in the portal's time zone. */
+export function greeting(now: Date, name: string | undefined): string {
+  const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: site.timeZone, hour: 'numeric', hourCycle: 'h23' }).format(now));
+  const part = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  return name?.trim() ? `${part}, ${name.trim()}.` : `${part}.`;
+}
+
+/** "Coming soon" pages: what each later area will hold. */
+export const COMING_SOON: Record<string, { title: string; text: string }> = {
+  project: { title: 'Your project', text: 'This is where your modules, reviews and sign-offs will be, in order.' },
+  requests: { title: 'Requests', text: 'This is where you will ask for something new or a change, and see what happens with it.' },
+  messages: { title: 'Messages', text: `This is where you and ${owner} will talk about the project in one conversation.` },
+  files: { title: 'Files', text: `This is where your files, files from ${owner} and your signed documents will be.` },
+  invoices: { title: 'Invoices', text: 'This is where each invoice and its status will be listed.' },
+  updates: { title: 'Updates', text: 'This is where you will see what changed since your last visit.' },
+};

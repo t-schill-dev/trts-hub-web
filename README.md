@@ -25,6 +25,24 @@ After the authenticator step the Admin page shows **All clients**. From there:
 
 All calls go through `src/lib/adminApi.ts` to the API; the API checks admin and authenticator step on every one.
 
+## Client portal (Phase 3)
+
+Client people get the portal frame from design.md: navy sidebar with the logo section (768 px and wider),
+a 5-tab bar on phones (Home, Project, Messages, Files, More). The menu never changes; areas from later
+phases open a calm "Coming soon" page.
+
+- **Home** (`/`): welcome line, phase strip in words, **Your next step** (one card from real open steps;
+  external links open in a new tab and are noted as opened), Where things stand, contact card.
+- **Getting started** (`/getting-started`): the steps in three groups with status words, "I've reviewed
+  this", the documents asked for and which are Received, "Can start after your deposit".
+- **Help and contact**, **Your account** (sign out), **More** (phones).
+- Admin client page: **Onboarding steps** panel (Mark done / Mark paid, Skip, Reopen, Edit link with
+  the signing tool, PandaDoc/Documenso counter, document request items, Move to Project phase). The Add
+  client wizard asks which signing tool the agreement link is from.
+
+Words on client screens are in `src/copy/client.ts`; the look is `src/portal.css` (tokens per variant).
+`src/test/clientScreens.test.ts` runs the axe accessibility check on Home, Getting started and the steps panel.
+
 ## Run it
 
 ```bash
@@ -79,7 +97,8 @@ built pages, so never put a secret there) and are read by `src/config/site.ts`:
 
 - `VITE_BRAND_NAME`: header and page title (`index.html` uses `%VITE_BRAND_NAME%`)
 - `VITE_OWNER_NAME`, `VITE_REPLY_BUSINESS_DAYS`: the footer reply promise and the "You (name)" step label
-- `VITE_TIME_ZONE`: dates in the admin console
+- `VITE_TIME_ZONE`: dates in the admin console and on client screens
+- `VITE_PORTAL_VARIANT`: `soft-modern` (default) or `playful`, the two looks from design.md section 11
 - `DEV_API_URL`: development only, where `npm run dev` sends `/api`
 
 Keep the brand, owner name and reply days in step with the service's `wrangler.jsonc`. A per-mode override

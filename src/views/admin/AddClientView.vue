@@ -11,7 +11,10 @@ import {
   LINK_SLOT_LABEL,
   STEP_TYPE_LABEL,
   FOR_WHOM_LABEL,
+  PROVIDER_LABEL,
   type LinkSlot,
+  type SigningCounter,
+  type SigningProvider,
   type StepItem,
 } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
@@ -30,7 +33,9 @@ const form = reactive({
   contacts: [{ displayName: '', email: '' }] as { displayName: string; email: string }[],
   approverIndex: 0,
   links: { agreement: '', deposit_invoice: '', kickoff: '' } as Record<LinkSlot, string>,
+  signingProvider: 'pandadoc' as SigningProvider,
 });
+const counter = ref<SigningCounter | null>(null);
 const steps = ref<StepItem[]>([]);
 const stepsProblem = ref('');
 const problem = ref('');
@@ -41,6 +46,12 @@ onMounted(async () => {
     steps.value = (await adminApi.getDefaultSteps()).items;
   } catch {
     stepsProblem.value = 'The default onboarding steps could not be loaded. Reload the page to try again.';
+  }
+  try {
+    counter.value = await adminApi.signingCounter();
+    if (counter.value.suggested) form.signingProvider = counter.value.suggested;
+  } catch {
+    counter.value = null;
   }
 });
 
@@ -168,6 +179,7 @@ async function submit(send: boolean) {
       contacts: form.contacts.map((c) => ({ displayName: c.displayName.trim(), email: c.email.trim() })),
       approverIndex: form.approverIndex,
       links,
+      signingProvider: form.signingProvider,
       steps: steps.value.map((s) => ({ ...s, title: s.title.trim(), link: s.link?.trim() || null })),
       send,
     });
@@ -262,6 +274,17 @@ async function submit(send: boolean) {
           <template v-for="s in slots" :key="s">
             <label :for="`link-${s}`">{{ LINK_SLOT_LABEL[s] }}</label>
             <input :id="`link-${s}`" v-model="form.links[s]" type="url" inputmode="url" placeholder="https://" />
+            <fieldset v-if="s === 'agreement'">
+              <legend>Signing tool for the agreement</legend>
+              <p v-if="counter" class="hint">
+                <template v-for="(p, i) in counter.providers" :key="p.provider">{{ i ? '. ' : '' }}{{ PROVIDER_LABEL[p.provider] }}: {{ p.used }} of {{ p.limit }} used this month</template>.
+                <template v-if="!counter.suggested"> Both free allowances are used this month.</template>
+              </p>
+              <label v-for="p in (['pandadoc', 'documenso'] as const)" :key="p" class="radio">
+                <input v-model="form.signingProvider" type="radio" name="signing-provider" :value="p" />
+                {{ PROVIDER_LABEL[p] }}<template v-if="counter?.suggested === p"> (suggested)</template>
+              </label>
+            </fieldset>
           </template>
           <p v-if="slots.length === 0">None of the onboarding steps uses these links.</p>
           <p class="note">Uploading the approved proposal (PDF) comes with file storage in Phase 4.</p>

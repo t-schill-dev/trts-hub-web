@@ -37,6 +37,8 @@ onMounted(async () => {
         <li>Last client sign-in: {{ formatDate(c.lastClientSignIn) }}</li>
         <li>This month: {{ c.signInsThisMonth }} sign-ins, {{ c.codesThisMonth }} codes</li>
         <li>Open steps: {{ c.openSteps }}</li>
+        <li v-if="c.waitingOn"><strong>{{ c.waitingOn === 'owner' ? 'Waiting on you' : 'Waiting on the client' }}</strong></li>
+        <li v-if="c.overdueSteps > 0"><strong>Overdue steps: {{ c.overdueSteps }}</strong></li>
       </ul>
     </li>
   </ul>

@@ -3,21 +3,21 @@
 // private notes, onboarding steps and recent activity.
 import { computed, onMounted, ref } from 'vue';
 import AuthenticatorConfirm from '../../components/AuthenticatorConfirm.vue';
+import StepsPanel from '../../components/StepsPanel.vue';
 import {
   ACTIVITY_LABEL,
   adminApi,
   explain,
   formatDate,
   formatDateTime,
-  FOR_WHOM_LABEL,
   STATUS_LABEL,
-  STEP_TYPE_LABEL,
   type ClientPage,
   type Person,
 } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 
 const props = defineProps<{ id: string }>();
+const PHASE_LABEL = { onboarding: 'Onboarding phase', project: 'Project phase', closed: 'Closed' } as const;
 
 const page = ref<ClientPage | null>(null);
 const loadProblem = ref('');
@@ -166,6 +166,8 @@ function activityText(a: ClientPage['activity'][number]) {
   if (a.targetType === 'person' && a.targetId) return `${label}: ${personName(a.targetId)}`;
   if (a.event === 'people_limit_changed') return `${label}: ${a.details.from} to ${a.details.to}`;
   if (a.event === 'approver_changed') return `${label}: ${personName(String(a.details.to ?? ''))}`;
+  if (typeof a.details.title === 'string') return `${label}: ${a.details.title}`;
+  if (typeof a.details.label === 'string') return `${label}: ${a.details.label}`;
   return label;
 }
 </script>
@@ -192,7 +194,7 @@ function activityText(a: ClientPage['activity'][number]) {
           <button type="button" class="secondary" @click="renaming = false">Cancel</button>
         </div>
       </form>
-      <p v-if="project">Project: <strong>{{ project.name }}</strong> ({{ project.phase }})</p>
+      <p v-if="project">Project: <strong>{{ project.name }}</strong> ({{ PHASE_LABEL[project.phase] }})</p>
 
       <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" role="status">{{ notice.text }}</p>
 
@@ -319,16 +321,7 @@ function activityText(a: ClientPage['activity'][number]) {
         </li>
       </ul>
 
-      <template v-if="project">
-        <h2>Onboarding steps</h2>
-        <ol>
-          <li v-for="s in project.steps" :key="s.id">
-            {{ s.title }} <span class="hint">({{ STEP_TYPE_LABEL[s.type] }}, {{ FOR_WHOM_LABEL[s.forWhom] }}, {{ s.status }})</span>
-            <span v-if="s.type === 'external_link'" class="hint"> Link: {{ s.link ?? 'not added yet' }}</span>
-          </li>
-        </ol>
-        <p class="hint">Marking steps done and editing them per client comes in Phase 3.</p>
-      </template>
+      <StepsPanel v-if="project" :organization-id="props.id" :project="project" @changed="load" />
 
       <h2>Recent activity</h2>
       <p v-if="page.activity.length === 0">Nothing yet.</p>

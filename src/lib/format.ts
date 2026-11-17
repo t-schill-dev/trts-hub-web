@@ -1,0 +1,20 @@
+// Dates in the portal's time zone (VITE_TIME_ZONE), for admin and client screens.
+import { site } from '../config/site';
+
+const dateFmt = new Intl.DateTimeFormat('en-US', {
+  timeZone: site.timeZone,
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+});
+const dateTimeFmt = new Intl.DateTimeFormat('en-US', {
+  timeZone: site.timeZone,
+  timeZoneName: 'short',
+  month: 'short',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+});
+
+export const formatDate = (iso: string | null) => (iso ? dateFmt.format(new Date(iso)) : 'Never');
+export const formatDateTime = (iso: string | null) => (iso ? dateTimeFmt.format(new Date(iso)) : 'Never');

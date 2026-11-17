@@ -1,0 +1,213 @@
+<script setup lang="ts">
+// Steps on the admin client page (Phase 3): status in words, Mark done
+// (Mark paid on the deposit), Skip, Reopen, Edit link with the signing tool
+// and its monthly counter, document request items, and Move to Project phase.
+import { computed, onMounted, ref } from 'vue';
+import {
+  ADMIN_STATE_LABEL,
+  adminApi,
+  explain,
+  formatDateTime,
+  FOR_WHOM_LABEL,
+  PROVIDER_LABEL,
+  STEP_TYPE_LABEL,
+  type ClientPage,
+  type SigningCounter,
+  type SigningProvider,
+  type Step,
+} from '../lib/adminApi';
+import { ApiError } from '../lib/api';
+
+const props = defineProps<{ organizationId: string; project: ClientPage['projects'][number] }>();
+const emit = defineEmits<{ changed: [] }>();
+
+const busy = ref(false);
+const notice = ref<{ ok: boolean; text: string } | null>(null);
+const counter = ref<SigningCounter | null>(null);
+
+async function loadCounter() {
+  try {
+    counter.value = await adminApi.signingCounter(props.organizationId);
+  } catch {
+    counter.value = null;
+  }
+}
+onMounted(loadCounter);
+
+async function run(action: () => Promise<unknown>, text: string) {
+  busy.value = true;
+  notice.value = null;
+  try {
+    await action();
+    notice.value = { ok: true, text };
+    emit('changed');
+    return true;
+  } catch (e) {
+    notice.value = { ok: false, text: e instanceof ApiError ? explain(e.code, e.field) : explain('unknown') };
+    return false;
+  } finally {
+    busy.value = false;
+  }
+}
+
+const label = (s: Step) => `"${s.title}"`;
+const setStatus = (s: Step, status: 'done' | 'skipped' | 'open') =>
+  run(
+    () => adminApi.updateStep(s.id, { status }),
+    status === 'done' ? `${label(s)} marked done.` : status === 'skipped' ? `${label(s)} skipped.` : `${label(s)} reopened.`,
+  );
+const doneLabel = (s: Step) => (s.linkSlot === 'deposit_invoice' ? 'Mark paid' : 'Mark done');
+
+function completedText(s: Step) {
+  if (s.status !== 'done' || s.type === 'info') return '';
+  const when = formatDateTime(s.completedAt);
+  if (s.completedByName) return `Confirmed by ${s.completedByName} on ${when}`;
+  if (s.completedByOwner) return `Marked done by you on ${when}`;
+  return `Done on ${when}`;
+}
+
+// ---- edit link
+const editing = ref<{ id: string; link: string; provider: SigningProvider | null; agreement: boolean } | null>(null);
+function editLink(s: Step) {
+  const agreement = s.linkSlot === 'agreement';
+  editing.value = {
+    id: s.id,
+    link: s.link ?? '',
+    provider: agreement ? (s.signingProvider ?? counter.value?.suggested ?? 'pandadoc') : null,
+    agreement,
+  };
+}
+async function saveLink() {
+  const e = editing.value!;
+  const ok = await run(
+    () => adminApi.updateStep(e.id, { link: e.link.trim() || null, signingProvider: e.agreement ? e.provider : null }),
+    e.link.trim() ? 'Link saved.' : 'Link removed.',
+  );
+  if (ok) {
+    editing.value = null;
+    loadCounter();
+  }
+}
+
+// ---- document request items
+const itemDrafts = ref<Record<string, { id?: string; label: string }[]>>({});
+function editItems(s: Step) {
+  itemDrafts.value[s.id] = s.items.map((i) => ({ id: i.id, label: i.label }));
+  if (itemDrafts.value[s.id]!.length === 0) itemDrafts.value[s.id]!.push({ label: '' });
+}
+async function saveItems(s: Step) {
+  const items = itemDrafts.value[s.id]!.map((i) => ({ ...i, label: i.label.trim() })).filter((i) => i.label);
+  if (await run(() => adminApi.saveUploadItems(s.id, items), 'Document list saved.')) delete itemDrafts.value[s.id];
+}
+const markItem = (itemId: string, received: boolean, name: string) =>
+  run(() => adminApi.markItemReceived(itemId, received), received ? `"${name}" marked Received.` : `"${name}" is still needed.`);
+
+// ---- phase
+const allFinished = computed(() => props.project.steps.every((s) => s.status !== 'open'));
+const moveToProject = () => run(() => adminApi.moveToProjectPhase(props.project.id), 'Moved to the Project phase.');
+
+const counterText = computed(() =>
+  counter.value?.providers.map((p) => `${PROVIDER_LABEL[p.provider]}: ${p.used} of ${p.limit} used this month`).join('. '),
+);
+const suggestionText = computed(() => {
+  const c = counter.value;
+  if (!c) return '';
+  if (!c.suggested) return 'Both free allowances are used this month. Upgrade PandaDoc or wait for next month.';
+  return c.suggested === 'documenso' ? 'PandaDoc is used up this month: use Documenso for the next agreement.' : '';
+});
+</script>
+
+<template>
+  <section aria-labelledby="steps-heading">
+    <h2 id="steps-heading">Onboarding steps</h2>
+    <p v-if="counter" class="hint">{{ counterText }}. <strong v-if="suggestionText">{{ suggestionText }}</strong></p>
+    <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" role="status">{{ notice.text }}</p>
+
+    <ol class="admin-steps">
+      <li v-for="s in project.steps" :key="s.id" class="admin-step">
+        <div class="page-head">
+          <h3>{{ s.title }}</h3>
+          <span class="badge">{{ s.type === 'info' ? 'Shown to the client' : ADMIN_STATE_LABEL[s.state] }}</span>
+        </div>
+        <p class="hint">{{ STEP_TYPE_LABEL[s.type] }}, {{ FOR_WHOM_LABEL[s.forWhom] }}</p>
+        <p v-if="completedText(s)" class="hint">{{ completedText(s) }}</p>
+
+        <template v-if="s.type === 'external_link'">
+          <p>
+            Link: <a v-if="s.link" :href="s.link" target="_blank" rel="noopener noreferrer">{{ s.link }}<span class="sr-only"> (opens in a new tab)</span></a>
+            <template v-else>not added yet</template>
+            <template v-if="s.signingProvider"> ({{ PROVIDER_LABEL[s.signingProvider] }}, sent {{ formatDateTime(s.linkSentAt) }})</template>
+          </p>
+          <p v-if="s.clientOpenedAt && s.status === 'open'" class="hint">The client opened it on {{ formatDateTime(s.clientOpenedAt) }}.</p>
+          <form v-if="editing?.id === s.id" class="confirm" novalidate @submit.prevent="saveLink">
+            <label :for="`link-${s.id}`">Link (https://)</label>
+            <input :id="`link-${s.id}`" v-model="editing.link" type="url" inputmode="url" placeholder="https://" />
+            <fieldset v-if="editing.agreement">
+              <legend>Signing tool</legend>
+              <label v-for="p in (['pandadoc', 'documenso'] as const)" :key="p" class="radio">
+                <input v-model="editing.provider" type="radio" :name="`provider-${s.id}`" :value="p" />
+                {{ PROVIDER_LABEL[p] }}<template v-if="counter?.suggested === p"> (suggested)</template>
+              </label>
+            </fieldset>
+            <div class="row-actions">
+              <button type="submit" :disabled="busy">Save link</button>
+              <button type="button" class="secondary" @click="editing = null">Cancel</button>
+            </div>
+          </form>
+        </template>
+
+        <template v-if="s.type === 'upload_request'">
+          <form v-if="itemDrafts[s.id]" class="confirm" novalidate @submit.prevent="saveItems(s)">
+            <p>Documents to ask for, one per line item. Renaming keeps an item's Received status.</p>
+            <div v-for="(it, i) in itemDrafts[s.id]" :key="i" class="item-row">
+              <label :for="`item-${s.id}-${i}`">Document {{ i + 1 }}</label>
+              <input :id="`item-${s.id}-${i}`" v-model="it.label" maxlength="200" />
+              <button type="button" class="secondary" @click="itemDrafts[s.id]!.splice(i, 1)">
+                Remove<span class="sr-only"> document {{ i + 1 }}</span>
+              </button>
+            </div>
+            <div class="row-actions">
+              <button type="button" class="secondary" @click="itemDrafts[s.id]!.push({ label: '' })">Add a document</button>
+              <button type="submit" :disabled="busy">Save list</button>
+              <button type="button" class="secondary" @click="delete itemDrafts[s.id]">Cancel</button>
+            </div>
+          </form>
+          <template v-else>
+            <p v-if="s.items.length === 0">No documents listed yet. The client sees "the documents needed will be listed here".</p>
+            <ul v-else class="client-list">
+              <li v-for="it in s.items" :key="it.id" class="row-actions">
+                <span>{{ it.label }}: <strong>{{ it.status === 'received' ? 'Received' : 'Still needed' }}</strong></span>
+                <button v-if="it.status !== 'received'" type="button" class="secondary" :disabled="busy"
+                  @click="markItem(it.id, true, it.label)">Mark received<span class="sr-only">: {{ it.label }}</span></button>
+                <button v-else type="button" class="link" :disabled="busy"
+                  @click="markItem(it.id, false, it.label)">Undo<span class="sr-only">: {{ it.label }} back to still needed</span></button>
+              </li>
+            </ul>
+          </template>
+        </template>
+
+        <div v-if="s.type !== 'info'" class="row-actions">
+          <template v-if="s.status === 'open'">
+            <button type="button" :disabled="busy" @click="setStatus(s, 'done')">{{ doneLabel(s) }}<span class="sr-only">: {{ s.title }}</span></button>
+            <button type="button" class="secondary" :disabled="busy" @click="setStatus(s, 'skipped')">Skip<span class="sr-only">: {{ s.title }}</span></button>
+          </template>
+          <button v-else type="button" class="secondary" :disabled="busy" @click="setStatus(s, 'open')">Reopen<span class="sr-only">: {{ s.title }}</span></button>
+          <button v-if="s.type === 'external_link' && editing?.id !== s.id" type="button" class="link" @click="editLink(s)">
+            Edit link<span class="sr-only">: {{ s.title }}</span>
+          </button>
+          <button v-if="s.type === 'upload_request' && !itemDrafts[s.id]" type="button" class="link" @click="editItems(s)">
+            Edit documents<span class="sr-only">: {{ s.title }}</span>
+          </button>
+        </div>
+      </li>
+    </ol>
+
+    <div v-if="project.phase === 'onboarding'" class="note">
+      <template v-if="allFinished">
+        <p>Every step is done or skipped. Move the project on when you are ready; the client then sees the Project phase.</p>
+        <button type="button" :disabled="busy" @click="moveToProject">Move to Project phase</button>
+      </template>
+      <p v-else>When every step is done or skipped, you can move this project to the Project phase here.</p>
+    </div>
+  </section>
+</template>
