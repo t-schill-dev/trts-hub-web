@@ -172,7 +172,7 @@ Counts appear only on Messages and Updates, as plain numbers with screen-reader 
 
 1. **Welcome line and phase strip.** "Good morning, Dana. Here is where your project stands." The phase strip shows the three phases with words ("Done", "Now", "Later"), not only colored dots.
 2. **Your next step.** Exactly one card, calculated from real open steps (plan section 6.3). White card, 4 px copper top edge, title, one line on what happens, where it happens ("Opens in PandaDoc"), and one copper button with a specific verb ("Open the storyboard", not "Go"). When nothing is waiting: "Nothing needs you right now. Saige is working on Module 2. You'll get an email when it's ready."
-3. **Decisions needed from you.** Approvals and change requests, each with "reply by" date. Only the named approver sees the buttons; everyone else sees "Waiting for Dana (approver)".
+3. **Decisions needed from you.** Approvals and change requests, each with "reply by" date. Only the named approver sees the buttons; everyone else sees "Waiting on your approver" (the approver's name is not shown, owner decision 18 November 2026).
 4. **Where things stand.** "Waiting on you" and "Saige is working on it", in words.
 5. **This week.** Your short note, if you posted one. Hidden when empty (no empty box).
 6. **Recent activity.** The latest 5 events with a link to Updates for more.
