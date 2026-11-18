@@ -78,10 +78,12 @@ const overview = (o: Partial<Overview> = {}): Overview => ({
     state: 'not_started',
     signingProvider: 'pandadoc',
   },
+  approverStep: null,
   stepsDone: 2,
   stepsTotal: 7,
-  waitingOnYou: [{ id: 's3', title: 'Sign the Services Agreement' }],
-  waitingOnOwner: [{ id: 's5', title: 'Upload your documents' }],
+  waitingOnYou: [],
+  waitingOnApprover: [],
+  waitingOnOwner: [{ id: 's5', title: 'Upload your documents', type: 'upload_request', linkSlot: null }],
   contact,
   ...o,
 });
@@ -143,7 +145,7 @@ describe('client Home', () => {
     expect(phases).toEqual(['OnboardingNow', 'ProjectLater', 'Wrap-upLater']);
     expect(w.text()).toContain('Waiting on you');
     expect(w.text()).toContain(`${site.ownerFirstName} is working on it`);
-    expect(w.text()).toContain('Upload your documents');
+    expect(w.text()).toContain('Marking your documents Received as they arrive');
     expect(w.get('.contact-card').text()).toContain('Robin Vale');
     expect(w.get('.contact-card').text()).toContain(site.replyPromise);
   });
@@ -187,8 +189,7 @@ describe('client Home', () => {
   it('does not list the next step again under Waiting on you, and links the other items', async () => {
     mockApi({
       'GET /api/me/overview': () =>
-        json(200, overview({ waitingOnYou: [{ id: 's3', title: 'Sign the Services Agreement' }, { id: 's6', title: 'Review the course material' }] })),
-      'GET /api/me/steps': () => json(200, { phase: 'onboarding', steps: sevenSteps() }),
+        json(200, overview({ waitingOnYou: [{ id: 's6', title: 'Review the course material', type: 'acknowledge', linkSlot: null }] })),
     });
     const w = await mountWith(HomeView);
     const mine = w.get('.two-col > div:first-child');
@@ -199,8 +200,12 @@ describe('client Home', () => {
   it("says what the owner is doing in the owner's words, not the client's task title", async () => {
     mockApi({
       'GET /api/me/overview': () =>
-        json(200, overview({ waitingOnOwner: [{ id: 's4', title: 'Pay the deposit invoice (25%)' }, { id: 's5', title: 'Upload your documents' }] })),
-      'GET /api/me/steps': () => json(200, { phase: 'onboarding', steps: sevenSteps() }),
+        json(200, overview({
+          waitingOnOwner: [
+            { id: 's4', title: 'Pay the deposit invoice (25%)', type: 'external_link', linkSlot: 'deposit_invoice' },
+            { id: 's5', title: 'Upload your documents', type: 'upload_request', linkSlot: null },
+          ],
+        })),
     });
     const w = await mountWith(HomeView);
     const owner = w.get('.two-col > div:last-child');
@@ -210,7 +215,7 @@ describe('client Home', () => {
   });
 
   it('shows at most 4 items per list and points to Getting started for the rest', async () => {
-    const many = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, title: `Step ${id}` }));
+    const many = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, title: `Step ${id}`, type: 'info' as const, linkSlot: null }));
     mockApi({ 'GET /api/me/overview': () => json(200, overview({ waitingOnYou: many })) });
     const w = await mountWith(HomeView);
     const mine = w.get('.two-col > div:first-child');
@@ -220,14 +225,15 @@ describe('client Home', () => {
 
   it("does not ask a teammate to do the approver's step", async () => {
     useSession().me = { role: 'client', email: 'sam@harbor.example', displayName: 'Sam Ortiz', isApprover: false };
-    const steps = sevenSteps().map((s) => (s.id === 's3' ? { ...s, forYou: false } : s));
+    const agreement = overview().nextStep;
     mockApi({
       'GET /api/me/overview': () =>
         json(200, overview({
           project: { name: 'Staff course', phase: 'onboarding', organizationName: 'Harbor Health', isApprover: false },
-          waitingOnYou: [{ id: 's3', title: 'Sign the Services Agreement' }],
+          nextStep: null,
+          approverStep: agreement,
+          waitingOnApprover: [{ id: 's4', title: 'Pay the deposit invoice (25%)', type: 'external_link', linkSlot: 'deposit_invoice' }],
         })),
-      'GET /api/me/steps': () => json(200, { phase: 'onboarding', steps }),
     });
     const w = await mountWith(HomeView);
     const card = w.get('.next-step');
@@ -237,7 +243,10 @@ describe('client Home', () => {
     expect(card.get('a').attributes('href')).toBe('/getting-started#step-s3');
     const mine = w.get('.two-col > div:first-child');
     expect(mine.text()).toContain('Waiting on your approver');
+    expect(mine.text()).toContain('Pay the deposit invoice (25%)');
     expect(mine.text()).toContain('Nothing right now.');
+    // Home asks the overview only; the step list is not needed
+    expect(calls.some((c) => c.path === '/api/me/steps')).toBe(false);
     await noAxeViolations(w.element.parentElement!);
   });
 

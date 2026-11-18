@@ -1,6 +1,6 @@
 # Handover to trts-client-portal-service: approver fields on GET /me/overview
 
-18 November 2026 · from trts-client-portal-web, branch `feature/home-critique-fixes` · status: **open**
+18 November 2026 · from trts-client-portal-web, branch `feature/home-critique-fixes` · status: **done** (18 November 2026, branch `feature/overview-approver-fields` in both repos)
 
 ## Why
 
@@ -55,3 +55,28 @@ no organization or project id from the browser.
    ("does not ask a teammate to do the approver's step", "says what the owner is doing…") should pass unchanged
    once the mocks carry the new fields.
 3. Mark this handover done and add a line to the plan's build progress checklist.
+
+## Done (18 November 2026)
+
+What the API now returns (service migration `0009_overview_approver_fields.sql`, contract synced here):
+
+1. **Picked the "better still" option.** `nextStep` is always a step this person can do (the API already
+   filtered on `forYou`; that is now stated in the contract). New **`approverStep`** (same shape, or null):
+   set only when `nextStep` is null and this person is not the approver, so the card can say who has it.
+   No `forYou` field on `nextStep`, since it would always be true.
+2. **Split the list.** New **`waitingOnApprover`** (always empty for the approver). Every list item
+   (`waitingOnYou`, `waitingOnApprover`, `waitingOnOwner`) now has `type` and `linkSlot`.
+3. `nextStep` is left out of `waitingOnYou`, and `approverStep` out of `waitingOnApprover`: what is on
+   the card is never listed again.
+4. **`approverFirstName` not added.** It needs the owner's decision on showing a teammate's first name to
+   the client team. Home keeps saying "your approver" until then.
+
+Service tests added: approver and non-approver on the same project, a teammate's card once they have
+nothing of their own, the card's step never listed again, no steps and finished onboarding.
+
+Web: Home reads the overview only (GET /me/steps and `stepById` removed); the mocks in
+`src/test/clientScreens.test.ts` carry the new fields.
+
+Still to do, in this order: apply 0009 in Supabase, then merge the service change, then the web change.
+The API checks every answer against the contract, so the new service on the old database would refuse
+Home's answer (list items without `type`), and the new web app on the old API would find the new fields missing.
