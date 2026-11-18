@@ -50,6 +50,14 @@ export const adminApi = {
       json('POST', requestBody(c.removePersonRequest, { totpCode })),
       c.removePersonResponse,
     ),
+  reactivatePerson: (personId: string, totpCode: string) =>
+    api(
+      `/admin/people/${personId}/reactivate`,
+      json('POST', requestBody(c.reactivatePersonRequest, { totpCode })),
+      c.okResponse,
+    ),
+  archiveClient: (id: string, archived: boolean) =>
+    api(`/admin/clients/${id}/archive`, json('POST', requestBody(c.archiveClientRequest, { archived })), c.okResponse),
   setApprover: (projectId: string, personId: string, totpCode: string) =>
     api(
       `/admin/projects/${projectId}/approver`,

@@ -305,7 +305,7 @@ describe('client list', () => {
       'GET /api/admin/clients': () =>
         json(200, {
           clients: [
-            { id: 'o1', name: 'Harbor Health', status: 'draft', peopleLimit: 3, peopleActive: 2, notInvited: 2, projectId: 'p', projectName: 'Course', phase: 'onboarding', lastClientSignIn: null, codesThisMonth: 0, signInsThisMonth: 0, openSteps: 7, overdueSteps: 0, waitingOn: 'client', lastActivityAt: null, createdAt: '2026-11-12T15:00:00Z' },
+            { id: 'o1', name: 'Harbor Health', status: 'draft', peopleLimit: 3, peopleActive: 2, notInvited: 2, projectId: 'p', projectName: 'Course', phase: 'onboarding', lastClientSignIn: null, codesThisMonth: 0, signInsThisMonth: 0, openSteps: 7, overdueSteps: 0, waitingOn: 'client', lastActivityAt: null, createdAt: '2026-11-12T15:00:00Z', archivedAt: null },
           ],
         }),
     });
@@ -315,5 +315,17 @@ describe('client list', () => {
     expect(w.text()).toContain('Draft (not invited yet)');
     expect(w.text()).toContain('People: 2 of 3');
     expect(w.text()).toContain('Last client sign-in: Never');
+  });
+
+  it('hides archived clients until asked, and archives from the list', async () => {
+    const archivedClient = { id: 'o2', name: 'Old Co', status: 'active', peopleLimit: 3, peopleActive: 1, notInvited: 0, projectId: null, projectName: null, phase: null, lastClientSignIn: null, codesThisMonth: 0, signInsThisMonth: 0, openSteps: 0, overdueSteps: 0, waitingOn: null, lastActivityAt: null, createdAt: '2026-10-01T00:00:00Z', archivedAt: '2026-11-10T00:00:00Z' };
+    const active = { id: 'o1', name: 'Harbor Health', status: 'active', peopleLimit: 3, peopleActive: 2, notInvited: 0, projectId: null, projectName: null, phase: null, lastClientSignIn: null, codesThisMonth: 0, signInsThisMonth: 0, openSteps: 0, overdueSteps: 0, waitingOn: null, lastActivityAt: null, createdAt: '2026-11-12T15:00:00Z', archivedAt: null };
+    mockApi({ 'GET /api/admin/clients': () => json(200, { clients: [active, archivedClient] }) });
+    const w = mountWith(ClientList);
+    await flushPromises();
+    expect(w.text()).toContain('Harbor Health');
+    expect(w.text()).not.toContain('Old Co');
+    await w.find('input[type="checkbox"]').setValue(true);
+    expect(w.text()).toContain('Old Co');
   });
 });

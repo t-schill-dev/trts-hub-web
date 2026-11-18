@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: cf216e630b5e7e55e4e189a9408af2cd05c1345cbe4d62988ab47430c0fe45f0
+// Do not edit here: change the API's contract, then sync. sha256: 907bc2e8e8753ad582a187fa84186f01e4bf3c4ee97a4e29cd0f6e116f695254
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -179,6 +179,12 @@ export const setPeopleLimitRequest = z.object({ peopleLimit, totpCode });
 /** POST /admin/people/:id/remove (asks for the authenticator code again). */
 export const removePersonRequest = z.object({ totpCode });
 
+/** POST /admin/people/:id/reactivate (asks for the authenticator code again). */
+export const reactivatePersonRequest = z.object({ totpCode });
+
+/** POST /admin/clients/:id/archive: archive or restore a client (no authenticator code: reversible). */
+export const archiveClientRequest = z.object({ archived: z.boolean() });
+
 /** POST /admin/projects/:id/approver (asks for the authenticator code again). */
 export const setApproverRequest = z.object({ personId: id, totpCode });
 
@@ -259,6 +265,7 @@ export const clientSummary = z.object({
   id: z.string(),
   name: z.string(),
   status: clientStatus,
+  archivedAt: z.string().nullable(),
   peopleLimit: z.number(),
   peopleActive: z.number(),
   notInvited: z.number(),

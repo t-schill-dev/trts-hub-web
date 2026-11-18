@@ -98,6 +98,7 @@ async function addPerson() {
 // ---- sensitive actions: ask for the authenticator code again
 type Pending =
   | { kind: 'remove'; person: Person }
+  | { kind: 'reactivate'; person: Person }
   | { kind: 'approver'; personId: string }
   | { kind: 'limit'; limit: number };
 const pending = ref<Pending | null>(null);
@@ -109,6 +110,7 @@ const pendingLabel = computed(() => {
   const p = pending.value;
   if (!p) return '';
   if (p.kind === 'remove') return `Remove access for ${p.person.displayName || p.person.email}? They are signed out on their next click.`;
+  if (p.kind === 'reactivate') return `Restore access for ${p.person.displayName || p.person.email}? They can sign in again with a code.`;
   if (p.kind === 'approver') return `Make ${personName(p.personId)} the named approver?`;
   return `Change the people limit to ${p.limit}?`;
 });
@@ -126,11 +128,16 @@ async function confirm(code: string) {
   confirmProblem.value = '';
   try {
     if (p.kind === 'remove') await adminApi.removePerson(p.person.id, code);
+    else if (p.kind === 'reactivate') await adminApi.reactivatePerson(p.person.id, code);
     else if (p.kind === 'approver') await adminApi.setApprover(project.value!.id, p.personId, code);
     else await adminApi.setPeopleLimit(props.id, p.limit, code);
     notice.value = {
       ok: true,
-      text: p.kind === 'remove' ? 'Access removed.' : p.kind === 'approver' ? 'Approver changed.' : 'People limit changed.',
+      text:
+        p.kind === 'remove' ? 'Access removed.'
+        : p.kind === 'reactivate' ? 'Access restored.'
+        : p.kind === 'approver' ? 'Approver changed.'
+        : 'People limit changed.',
     };
     pending.value = null;
     await load();
@@ -240,6 +247,11 @@ function activityText(a: ClientPage['activity'][number]) {
                   </button>
                   <button type="button" class="secondary" :disabled="busy" @click="ask({ kind: 'remove', person: p })">
                     Remove access<span class="sr-only"> for {{ p.displayName || p.email }}</span>
+                  </button>
+                </div>
+                <div v-else class="row-actions">
+                  <button type="button" class="secondary" :disabled="busy" @click="ask({ kind: 'reactivate', person: p })">
+                    Restore access<span class="sr-only"> for {{ p.displayName || p.email }}</span>
                   </button>
                 </div>
               </td>
