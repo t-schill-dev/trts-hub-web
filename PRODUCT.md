@@ -37,6 +37,7 @@ Built by and for a trauma-responsive learning-design practice, so the portal its
 - Vue 3 + TypeScript + Vite SPA served by a Cloudflare Worker; talks only to the portal API under `/api`. No secrets in the client, no `v-html` for client-written text.
 - Business values (brand name, owner name, reply days, time zone, visual variant) come from `.env`, never hard-coded.
 - All client-facing words live in `src/copy/client.ts`.
+- Open product decisions (undecided, see plan section 2.3): D1 Supabase Pro at launch, D2 how long files are kept after a project closes, D3 default review days per round, D5 sign-in link in the website footer, D6 change-request threshold. Do not design as if they were settled.
 - Not planned (plan section 14): signing or payments inside the portal, live chat, Google/Microsoft sign-in, native apps, daily summary emails, engagement scores.
 - Source documents (the source of truth, in this repo): `docs/client-portal-plan.md` (master plan: scope, decisions, phases, requirements), `DESIGN.md` (screen design master and the two visual variants), `docs/architecture.md` (how it is built), `docs/esign-comparison.md`. When this file and the plan disagree, the plan wins.
 
