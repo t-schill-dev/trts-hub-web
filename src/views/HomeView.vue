@@ -3,16 +3,15 @@
 // step, Where things stand, and the contact card. Blocks for later phases
 // (decisions, this week, recent activity) stay hidden until they have content.
 //
-// Home also reads the step list (GET /me/steps) for two things the overview
-// does not carry: whether a step is for this person or for the named approver
-// (forYou), and each step's type, so owner work is said in the owner's words.
-// If the step list cannot load, Home still works and treats every step as before.
+// The overview decides who each step is for: nextStep is always one this person
+// can do; approverStep (only when they have none) and waitingOnApprover are the
+// named approver's. List items carry type and linkSlot, so owner work is said in
+// the owner's words.
 import { computed, onMounted, ref } from 'vue';
 import PortalIcon from '../components/PortalIcon.vue';
 import StepLinkButton from '../components/StepLinkButton.vue';
 import { useSession } from '../stores/session';
 import { useOverview } from '../stores/overview';
-import { clientApi, type ClientStep } from '../lib/clientApi';
 import { copy, greeting, ownerDoing, PHASES, whereItHappens } from '../copy/client';
 import { site } from '../config/site';
 
@@ -21,13 +20,11 @@ const LIST_MAX = 4;
 
 const session = useSession();
 const overview = useOverview();
-const steps = ref<ClientStep[] | null>(null);
 const loading = ref(false);
 
 async function load() {
   loading.value = true;
-  const [, list] = await Promise.allSettled([overview.load(), clientApi.steps()]);
-  steps.value = list.status === 'fulfilled' ? list.value.steps : null;
+  await overview.load();
   loading.value = false;
 }
 onMounted(load);
@@ -38,21 +35,12 @@ const next = computed(() => data.value?.nextStep ?? null);
 const hello = computed(() => greeting(new Date(), session.me?.displayName));
 const contact = computed(() => data.value?.contact ?? null);
 
-const stepById = computed(() => new Map((steps.value ?? []).map((s) => [s.id, s])));
-/** false only when the step list says so; unknown steps count as this person's. */
-const forYou = (id: string) => stepById.value.get(id)?.forYou !== false;
-const nextForYou = computed(() => !next.value || forYou(next.value.id));
+/** The approver's step, shown on the card only when this person has nothing of their own. */
+const approverStep = computed(() => (next.value ? null : data.value?.approverStep ?? null));
 
-const yours = computed(() => (data.value?.waitingOnYou ?? []).filter((s) => forYou(s.id) && s.id !== next.value?.id));
-const approvers = computed(() =>
-  project.value?.isApprover ? [] : (data.value?.waitingOnYou ?? []).filter((s) => !forYou(s.id)),
-);
-const owners = computed(() =>
-  (data.value?.waitingOnOwner ?? []).map((s) => {
-    const full = stepById.value.get(s.id);
-    return { id: s.id, text: ownerDoing({ title: s.title, type: full?.type, linkSlot: full?.linkSlot }) };
-  }),
-);
+const yours = computed(() => data.value?.waitingOnYou ?? []);
+const approvers = computed(() => data.value?.waitingOnApprover ?? []);
+const owners = computed(() => (data.value?.waitingOnOwner ?? []).map((s) => ({ id: s.id, text: ownerDoing(s) })));
 
 const closed = computed(() => project.value?.phase === 'closed');
 const onboardingDone = computed(
@@ -75,7 +63,7 @@ const phaseWord = (i: number) =>
     </button>
     <p class="hint">If it keeps happening, <router-link :to="{ name: 'help' }">Help and contact</router-link> has other ways to reach {{ copy.owner }}.</p>
   </div>
-  <p v-else-if="!data || (loading && !steps)" role="status">Loading…</p>
+  <p v-else-if="!data" role="status">Loading…</p>
 
   <template v-else>
     <p class="welcome">{{ hello }} <template v-if="project">Here is where your project stands.</template></p>
@@ -100,12 +88,7 @@ const phaseWord = (i: number) =>
 
           <section class="next-step" aria-labelledby="next-heading">
             <h2 id="next-heading">{{ closed ? 'Your project' : 'Your next step' }}</h2>
-            <template v-if="next && !nextForYou">
-              <h3>{{ next.title }}</h3>
-              <p>{{ copy.approverNext }}</p>
-              <p><router-link :to="{ name: 'getting-started', hash: `#step-${next.id}` }">See this step in Getting started</router-link></p>
-            </template>
-            <template v-else-if="next">
+            <template v-if="next">
               <h3>{{ next.title }}</h3>
               <p v-if="next.body">{{ next.body }}</p>
               <template v-if="next.type === 'external_link' && next.link">
@@ -115,6 +98,11 @@ const phaseWord = (i: number) =>
               <router-link v-else class="main-button" :to="{ name: 'getting-started', hash: `#step-${next.id}` }">
                 {{ next.type === 'acknowledge' ? 'See the status' : next.type === 'upload_request' ? 'See the documents needed' : 'Open this step' }}
               </router-link>
+            </template>
+            <template v-else-if="approverStep && !closed">
+              <h3>{{ approverStep.title }}</h3>
+              <p>{{ copy.approverNext }}</p>
+              <p><router-link :to="{ name: 'getting-started', hash: `#step-${approverStep.id}` }">See this step in Getting started</router-link></p>
             </template>
             <p v-else>{{ idleMessage }}</p>
             <p v-if="project.phase === 'onboarding'" class="hint">
@@ -133,7 +121,7 @@ const phaseWord = (i: number) =>
                     <router-link :to="{ name: 'getting-started', hash: `#step-${s.id}` }">{{ s.title }}</router-link>
                   </li>
                 </ul>
-                <p v-else>{{ next && nextForYou ? copy.nothingElse : 'Nothing right now.' }}</p>
+                <p v-else>{{ next ? copy.nothingElse : 'Nothing right now.' }}</p>
                 <p v-if="yours.length > LIST_MAX" class="hint">
                   And {{ yours.length - LIST_MAX }} more in <router-link :to="{ name: 'getting-started' }">Getting started</router-link>.
                 </p>
