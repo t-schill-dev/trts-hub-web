@@ -11,6 +11,7 @@ import { clientApi, type ClientSteps, type ClientStep } from '../../lib/clientAp
 import { useOverview } from '../../stores/overview';
 import { copy, GROUPS, groupOf, stateTone, stateWord, whereItHappens, type GroupKey } from '../../copy/client';
 import { formatDateTime } from '../../lib/format';
+import { usePolling } from '../../lib/usePolling';
 
 const data = ref<ClientSteps | null>(null);
 const failed = ref(false);
@@ -23,9 +24,12 @@ async function load() {
     data.value = await clientApi.steps();
     failed.value = false;
   } catch {
-    failed.value = true;
+    // Keep what is on screen if a background refresh fails; only show the problem when there is nothing yet.
+    if (!data.value) failed.value = true;
   }
 }
+// Pick up owner changes (step status, comment threads) without a reload.
+usePolling(load);
 onMounted(async () => {
   if (!overview.data) overview.load();
   await load();

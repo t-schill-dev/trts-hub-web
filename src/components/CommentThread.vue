@@ -4,6 +4,7 @@
 // always sees it and can switch it on or off for the step.
 import { onMounted, ref } from 'vue';
 import { formatDateTime } from '../lib/format';
+import { usePolling } from '../lib/usePolling';
 
 export interface Comment {
   id: string;
@@ -37,11 +38,16 @@ async function refresh() {
   try {
     thread.value = await props.load();
   } catch {
-    // A thread that fails to load stays hidden; the rest of the step still works.
-    thread.value = null;
+    // Keep what is already shown if a background refresh fails. A thread that never loads stays hidden.
+    if (!ready.value) thread.value = null;
   }
   ready.value = true;
 }
+// New comments and the owner's on/off switch show up without a reload.
+// Skip a tick while a send or toggle is in progress, so the thread isn't swapped under it.
+usePolling(() => {
+  if (!busy.value) return refresh();
+});
 
 async function send() {
   const text = draft.value.trim();
