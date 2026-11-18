@@ -8,7 +8,8 @@
 | :---- | :---- |
 | This plan (scope, decisions, phases, requirements, tests, progress) | `docs/client-portal-plan.md` (this file) |
 | Architecture and dependencies | `docs/architecture.md` |
-| Phase plans | `docs/phases/` (Phase 3: `docs/phases/phase-3-plan-2026-11-17.md`) |
+| Phase plans | `docs/phases/` (Phase 2: `docs/phases/phase-2-plan-2026-11-12.md`, Phase 3: `docs/phases/phase-3-plan-2026-11-17.md`) |
+| Research records | `docs/research/` (Assembly comparison: `docs/research/assembly-comparison-2026-11-12.md`) |
 | Screen design (master plus two visual variants) | `DESIGN.md` |
 | Product summary for design work | `PRODUCT.md` |
 | E-signing comparison (Documenso vs PandaDoc) | `docs/esign-comparison.md` |
@@ -16,7 +17,7 @@
 
 **Which one wins:** for how the system is built (services, routes, environments, config, data flow) `docs/architecture.md` is the reference; section 10 and the addendum "Architecture decision B" below are the original decisions. For scope, phases, requirements, tests and progress, this file wins. For screens and the visual system, `DESIGN.md` wins. When the architecture changes, update `docs/architecture.md` and add one line here.
 
-**Progress:** see "Build progress checklist" near the end. Next up: Phase 3 (Steps and onboarding).
+**Progress:** see "Build progress checklist" near the end. Phase 3 is done (18 November 2026). Next up: Phase 4 (Files and audit). Your own to-dos are in the same checklist, under "To do (portal)", "Still to decide" and "At launch".
 
 ---
 
@@ -906,7 +907,7 @@ The API repo's default branch was switched from main to uat on 12 November 2026,
 - [x] Decision: one Supabase project until launch; add a second test project (or Pro) at the start of Phase 8
 - [x] Decision: Hyperdrive skipped for now; revisited at Phase 2 and still skipped (the API reaches the database through Supabase's REST interface with the service key)
 - [ ] R2 file bucket (needed in Phase 4)
-- [ ] Protect the main branch (needs GitHub Pro or a public repo)
+- [ ] Protect the main branch and keep uat undeletable, in both repos (Settings > Branches; needs GitHub Pro or a public repo, until then a rule we follow by hand)
 
 ### Phase 1: Secure foundation
 - [x] Web app shell with sign-in screen
@@ -931,7 +932,7 @@ The API repo's default branch was switched from main to uat on 12 November 2026,
 - [ ] Two-client data separation test (needs client data from Phases 2 and 3)
 
 ### Phase 2: Admin console (started and passed 12 November 2026)
-- [x] Phase 2 plan approved (12 November)
+- [x] Phase 2 plan approved (12 November): `docs/phases/phase-2-plan-2026-11-12.md`
 - [x] Database change written: projects with the named approver, default onboarding steps, steps, private notes, activity log that cannot be changed, invitations
 - [x] Admin API: all clients, client page, Add client wizard, invitations, add and remove people, approver, people limit, notes, default steps (API pull request #8, 62 tests passing)
 - [x] Removing a person, changing the approver and changing the people limit ask for the authenticator code again
@@ -961,8 +962,12 @@ The API repo's default branch was switched from main to uat on 12 November 2026,
 ### Phase 4: Files and audit (later)
 - [ ] R2 setup, done once for both uses (owner decided 16 November 2026 to do this in Phase 4): payment method on R2, private bucket for client files, private bucket `trts-portal-backups` with a 30-day delete rule, an R2 API token limited to the backup bucket, GitHub secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
 - [ ] Nightly backup moved from GitHub artifacts to the `trts-portal-backups` bucket (still encrypted, 30 days), run once and a restore checked. Until then the GitHub artifact backup stays in use.
+- [ ] Upload test from a phone with a 1 GB file; if it is unreliable, the pilot starts at 250 MB and the screen says so (section 2.2)
 
 ### To do (portal)
+This checklist is also the owner's to-do list. The separate Drive file `portal-owner-todo-2026-11-12.md` was folded in here on 18 November 2026: its open items are under Phase 0, Phase 4, "Still to decide" and "At launch"; everything else on it was already done.
+
+- [x] Owner to-do list (12 November) folded into this checklist (18 November 2026)
 - [x] Plan, screen design, architecture doc and e-signing comparison moved from Drive into the web repo on 18 November 2026; the repo files are the source of truth. Section 6.1 updated to the DESIGN.md menu names
 - [x] Phase 3 plan moved from Drive into `docs/phases/` (18 November 2026)
 - [ ] API repo README: point to these files instead of Drive
@@ -978,8 +983,17 @@ The API repo's default branch was switched from main to uat on 12 November 2026,
 ### At launch
 - [ ] Merge uat into main, switch default branch back to main, protect main
 - [ ] Switch the Cloudflare production branch from uat to main for both Workers
-- [ ] Add the second test project (or Pro)
-- [ ] Move the ledgerline-books project into your private Supabase account (to-do step 6a)
+- [ ] Add the second test project (or Pro), at the start of Phase 8. The free plan allows two active projects per owner; the slot was freed when ledgerline-books moved out. Set the new project up like the current one:
+  - [ ] Authentication > Sign In / Providers > Email: Email on, "Allow new users to sign up" off, email code length 6, expiry 600 seconds
+  - [ ] Authentication > Emails: the sign-in template shows the code (`{{ .Token }}`) and has no link
+  - [ ] Authentication > SMTP: Resend (host smtp.resend.com, port 465, user `resend`), sender at mail.traumaresponsive-trainingsolutions.com
+  - [ ] Authentication > Sessions / JWT: asymmetric signing keys on, access token lifetime 15 minutes (900 seconds)
+  - [ ] Authentication > Multi-factor: TOTP on (admin authenticator)
+  - [ ] Authentication > Rate limits: same as Phase 1 (20 emails an hour, 10 sign-ins per 5 minutes, 60 seconds between codes)
+  - [ ] Project Settings > Data API: `portal` in Exposed schemas, with no access for anon or signed-in browser users (only the API's service key reads it)
+  - [ ] All migrations applied in order, then the two-client separation tests run against it
+  - [ ] Cloudflare API Worker secrets and the GitHub keep-awake and backup secrets point at the right project for uat and for production (keys are never pasted in chat)
+- [x] Move the ledgerline-books project into your private Supabase account (done 13 November 2026)
 
 ## Addendum, November 13, 2026: Backup signing provider
 
