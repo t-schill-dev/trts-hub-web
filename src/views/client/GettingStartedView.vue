@@ -4,6 +4,8 @@
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import PortalIcon from '../../components/PortalIcon.vue';
+import CommentThread from '../../components/CommentThread.vue';
+import { site } from '../../config/site';
 import StepLinkButton from '../../components/StepLinkButton.vue';
 import { clientApi, type ClientSteps, type ClientStep } from '../../lib/clientApi';
 import { useOverview } from '../../stores/overview';
@@ -110,6 +112,14 @@ function refresh() {
               Done<template v-if="s.completedAt"> on {{ formatDateTime(s.completedAt) }}</template>.
             </p>
           </template>
+
+          <CommentThread
+            :step-title="s.title"
+            :owner-mode="false"
+            :owner-name="site.ownerFirstName"
+            :load="() => clientApi.comments(s.id)"
+            :post="(text: string) => clientApi.addComment(s.id, text)"
+          />
         </li>
       </ol>
     </details>

@@ -13,4 +13,8 @@ export const clientApi = {
   steps: () => api('/me/steps', {}, c.clientStepsResponse),
   /** Note that the person opened the step's link (it opens in a new tab). */
   opened: (stepId: string) => api(`/me/steps/${stepId}/opened`, post(), c.okResponse),
+  /** The comment thread on a step. enabled is false while the owner has it off. */
+  comments: (stepId: string) => api(`/me/steps/${stepId}/comments`, {}, c.commentsResponse),
+  addComment: (stepId: string, body: string) =>
+    api(`/me/steps/${stepId}/comments`, { method: 'POST', body: { body } }, c.commentsResponse),
 };
