@@ -9,7 +9,7 @@ import './style.css';
 import './portal.css';
 import { site } from './config/site';
 
-// One switch picks the look (design.md section 11): VITE_PORTAL_VARIANT in .env.
+// One switch picks the look (DESIGN.md section 11): VITE_PORTAL_VARIANT in .env.
 document.documentElement.dataset.variant = site.variant;
 
 createApp(App).use(createPinia()).use(router).mount('#app');

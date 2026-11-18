@@ -19,7 +19,7 @@ export const PATHS = {
   more: ['M5 12h.01', 'M12 12h.01', 'M19 12h.01'],
   external: ['M14 4h6v6', 'M20 4 11 13', 'M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'],
   check: ['m5 12 5 5 9-10'],
-  /** The click icon from the websites: a cursor with rays (design.md D17). */
+  /** The click icon from the websites: a cursor with rays (DESIGN.md D17). */
   click: ['M10 10l9.5 3.6-4.2 1.6-1.6 4.2z', 'M7 3.5v3', 'M3.5 7h3', 'M4.4 4.4l2.1 2.1', 'M10.5 4.8l-1 1.7', 'M4.8 10.5l1.7-1'],
 } as const;
 </script>
