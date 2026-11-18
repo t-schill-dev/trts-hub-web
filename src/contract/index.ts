@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 907bc2e8e8753ad582a187fa84186f01e4bf3c4ee97a4e29cd0f6e116f695254
+// Do not edit here: change the API's contract, then sync. sha256: b1be971abd90d9526f2d1b6f2dbc0961a4cec23485139ce2180158fd09466bba
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -347,6 +347,21 @@ export const createClientResponse = z.object({
 });
 
 export const okResponse = ok;
+
+/** Comments on a step (optional per step). Replies to the client and the owner read the same list. */
+export const stepComment = z.object({
+  id: z.string(),
+  authorKind: z.enum(['owner', 'client']),
+  /** The client's name as they gave it; null for the owner or when the name is blank. */
+  authorName: z.string().nullable(),
+  /** The viewer wrote this comment. */
+  mine: z.boolean(),
+  body: z.string(),
+  createdAt: z.string(),
+});
+export const commentsResponse = z.object({ enabled: z.boolean(), comments: z.array(stepComment) });
+export const addCommentRequest = z.object({ body: requiredText(2000) });
+export const setCommentsRequest = z.object({ enabled: z.boolean() });
 export const invitationsResponse = z.object({ invitations: z.array(inviteResult) });
 export const resendInvitationResponse = z.object({ invitation: inviteResult });
 export const addPersonResponse = z.object({

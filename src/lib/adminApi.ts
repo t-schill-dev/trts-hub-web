@@ -85,6 +85,12 @@ export const adminApi = {
     api(organizationId ? `/admin/clients/${organizationId}/signing-counter` : '/admin/signing-counter', {}, c.signingCounterResponse),
   saveUploadItems: (stepId: string, items: { id?: string; label: string }[]) =>
     api(`/admin/steps/${stepId}/upload-items`, json('PUT', requestBody(c.saveUploadItemsRequest, { items })), c.uploadItemsResponse),
+  stepComments: (stepId: string) =>
+    api(`/admin/steps/${stepId}/comments`, {}, c.commentsResponse),
+  addStepComment: (stepId: string, body: string) =>
+    api(`/admin/steps/${stepId}/comments`, json('POST', requestBody(c.addCommentRequest, { body })), c.commentsResponse),
+  setStepComments: (stepId: string, enabled: boolean) =>
+    api(`/admin/steps/${stepId}/comments-on`, json('PUT', requestBody(c.setCommentsRequest, { enabled })), c.okResponse),
   markItemReceived: (itemId: string, received: boolean) =>
     api(`/admin/upload-items/${itemId}/received`, json('POST', requestBody(c.itemReceivedRequest, { received })), c.okResponse),
   moveToProjectPhase: (projectId: string) =>

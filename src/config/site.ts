@@ -15,7 +15,7 @@ new Intl.DateTimeFormat('en-US', { timeZone });
 
 const ownerName = required('VITE_OWNER_NAME', env.VITE_OWNER_NAME);
 
-/** The two looks from design.md section 11. Both use the same screens. */
+/** The two looks from DESIGN.md section 11. Both use the same screens. */
 export const VARIANTS = ['soft-modern', 'playful'] as const;
 export type Variant = (typeof VARIANTS)[number];
 const variant = required('VITE_PORTAL_VARIANT', env.VITE_PORTAL_VARIANT) as Variant;

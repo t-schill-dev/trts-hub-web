@@ -2,6 +2,7 @@
 import { computed, nextTick, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ApiError } from '../lib/api';
+import PortalIcon from '../components/PortalIcon.vue';
 import { useSession } from '../stores/session';
 
 const session = useSession();
@@ -26,7 +27,8 @@ async function sendCode() {
   problem.value = '';
   try {
     await session.requestCode(email.value.trim());
-    message.value = 'If this email has access, a code is on its way. It can take a minute to arrive.';
+    message.value =
+      'If this email has access, a code is on its way. It can take a minute to arrive. If you cannot find it, please check your spam or junk folder.';
     step.value = 'code';
     await nextTick();
     codeInput.value?.focus();
@@ -82,7 +84,7 @@ function back() {
     </form>
 
     <form v-else novalidate @submit.prevent="checkCode">
-      <p id="sent" role="status">{{ message }}</p>
+      <p id="sent" class="ok-note" role="status"><PortalIcon name="check" /> {{ message }}</p>
       <label for="code">6-digit code</label>
       <input
         id="code"
@@ -96,7 +98,7 @@ function back() {
         required
       />
       <button type="submit" :disabled="busy || code.trim().length !== 6">Sign in</button>
-      <button type="button" class="link" @click="back">Use a different email or get a new code</button>
+      <button type="button" class="link small-link" @click="back">Use a different email</button>
     </form>
 
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>

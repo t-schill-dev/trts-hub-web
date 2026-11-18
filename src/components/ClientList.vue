@@ -48,7 +48,7 @@ onMounted(async () => {
   <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
   <p v-if="notice" class="notice" role="status">{{ notice }}</p>
   <p v-if="clients !== null && archivedCount > 0" class="hint">
-    <label><input v-model="showArchived" type="checkbox" /> Show archived clients ({{ archivedCount }})</label>
+    <label class="archive-toggle"><input v-model="showArchived" type="checkbox" /> Show archived clients ({{ archivedCount }})</label>
   </p>
   <p v-if="clients === null && !problem" role="status">Loading clients…</p>
   <p v-else-if="clients !== null && clients.length === 0">No clients yet. Use <strong>Add client</strong> to set up the first one.</p>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Client Home (design.md section 5): welcome line and phase strip, Your next
+// Client Home (DESIGN.md section 5): welcome line and phase strip, Your next
 // step, Where things stand, and the contact card. Blocks for later phases
 // (decisions, this week, recent activity) stay hidden until they have content.
 //
@@ -113,7 +113,7 @@ const phaseWord = (i: number) =>
                 <StepLinkButton :step="{ ...next, link: next.link }" @opened="load" />
               </template>
               <router-link v-else class="main-button" :to="{ name: 'getting-started', hash: `#step-${next.id}` }">
-                {{ next.type === 'acknowledge' ? 'Go to the review step' : next.type === 'upload_request' ? 'See the documents needed' : 'Open this step' }}
+                {{ next.type === 'acknowledge' ? 'See the status' : next.type === 'upload_request' ? 'See the documents needed' : 'Open this step' }}
               </router-link>
             </template>
             <p v-else>{{ idleMessage }}</p>

@@ -1,4 +1,4 @@
-/* Client portal frame and screens (design.md sections 4 to 8, 11).
+/* Client portal frame and screens (DESIGN.md sections 4 to 8, 11).
    Colours, corners, borders and the heading font are tokens. The two visual
    variants only change tokens and a few decorations; the screens are shared.
    Pick one with VITE_PORTAL_VARIANT in .env (sets <html data-variant>). */

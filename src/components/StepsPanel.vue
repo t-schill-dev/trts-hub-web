@@ -17,6 +17,8 @@ import {
   type Step,
 } from '../lib/adminApi';
 import { ApiError } from '../lib/api';
+import CommentThread from './CommentThread.vue';
+import { site } from '../config/site';
 
 const props = defineProps<{ organizationId: string; project: ClientPage['projects'][number] }>();
 const emit = defineEmits<{ changed: [] }>();
@@ -127,7 +129,7 @@ const suggestionText = computed(() => {
       <li v-for="s in project.steps" :key="s.id" class="admin-step">
         <div class="page-head">
           <h3>{{ s.title }}</h3>
-          <span class="badge">{{ s.type === 'info' ? 'Shown to the client' : ADMIN_STATE_LABEL[s.state] }}</span>
+          <span class="badge">{{ s.type === 'info' ? 'Shown to the client' : s.type === 'acknowledge' && s.state === 'not_started' ? 'Waiting on you' : ADMIN_STATE_LABEL[s.state] }}</span>
         </div>
         <p class="hint">{{ STEP_TYPE_LABEL[s.type] }}, {{ FOR_WHOM_LABEL[s.forWhom] }}</p>
         <p v-if="completedText(s)" class="hint">{{ completedText(s) }}</p>
@@ -199,6 +201,16 @@ const suggestionText = computed(() => {
             Edit documents<span class="sr-only">: {{ s.title }}</span>
           </button>
         </div>
+
+        <CommentThread
+          v-if="s.type !== 'info'"
+          :step-title="s.title"
+          :owner-mode="true"
+          :owner-name="site.ownerFirstName"
+          :load="() => adminApi.stepComments(s.id)"
+          :post="(text: string) => adminApi.addStepComment(s.id, text)"
+          :set-enabled="(on: boolean) => adminApi.setStepComments(s.id, on)"
+        />
       </li>
     </ol>
 

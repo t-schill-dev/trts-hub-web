@@ -1,20 +1,20 @@
 <script setup lang="ts">
-// Getting started (design.md section 6, D10, D11): the onboarding steps in
+// Getting started (DESIGN.md section 6, D10, D11): the onboarding steps in
 // three groups, each with what to do, where it happens and its status in words.
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import PortalIcon from '../../components/PortalIcon.vue';
+import CommentThread from '../../components/CommentThread.vue';
+import { site } from '../../config/site';
 import StepLinkButton from '../../components/StepLinkButton.vue';
 import { clientApi, type ClientSteps, type ClientStep } from '../../lib/clientApi';
-import { ApiError } from '../../lib/api';
 import { useOverview } from '../../stores/overview';
 import { copy, GROUPS, groupOf, stateTone, stateWord, whereItHappens, type GroupKey } from '../../copy/client';
 import { formatDateTime } from '../../lib/format';
+import { usePolling } from '../../lib/usePolling';
 
 const data = ref<ClientSteps | null>(null);
 const failed = ref(false);
-const busy = ref(false);
-const status = ref('');
 const problem = ref('');
 const overview = useOverview();
 const route = useRoute();
@@ -24,9 +24,12 @@ async function load() {
     data.value = await clientApi.steps();
     failed.value = false;
   } catch {
-    failed.value = true;
+    // Keep what is on screen if a background refresh fails; only show the problem when there is nothing yet.
+    if (!data.value) failed.value = true;
   }
 }
+// Pick up owner changes (step status, comment threads) without a reload.
+usePolling(load);
 onMounted(async () => {
   if (!overview.data) overview.load();
   await load();
@@ -37,6 +40,8 @@ onMounted(async () => {
 });
 
 const steps = computed(() => data.value?.steps ?? []);
+// The course review belongs to the owner: while it is open, it reads as waiting on the owner, not as not started.
+const shownState = (s: ClientStep) => (s.type === 'acknowledge' && s.state === 'not_started' ? 'waiting_on_owner' : s.state);
 const finished = (s: ClientStep) => s.state === 'done' || s.state === 'skipped';
 const doneCount = computed(() => steps.value.filter(finished).length);
 const allDone = computed(() => steps.value.length > 0 && doneCount.value === steps.value.length);
@@ -50,25 +55,6 @@ const groups = computed(() =>
 );
 const contactEmail = computed(() => overview.data?.contact.email ?? '');
 const received = (s: ClientStep) => s.items.filter((i) => i.status === 'received').length;
-
-async function acknowledge(s: ClientStep) {
-  busy.value = true;
-  status.value = '';
-  problem.value = '';
-  try {
-    await clientApi.acknowledge(s.id);
-    status.value = copy.reviewedSaved;
-  } catch (e) {
-    problem.value =
-      e instanceof ApiError && e.code === 'step_not_open'
-        ? 'Someone on your team already confirmed this. The list below is up to date.'
-        : 'That did not save just now. Please try again in a moment.';
-  } finally {
-    busy.value = false;
-    await load();
-    overview.load();
-  }
-}
 
 function refresh() {
   load();
@@ -85,8 +71,6 @@ function refresh() {
   <template v-else>
     <p class="progress-line"><strong>{{ doneCount }} of {{ steps.length }} done</strong></p>
     <p v-if="allDone" class="ok-note"><PortalIcon name="check" /> {{ copy.allSet }}</p>
-    <p class="sr-only" role="status" aria-live="polite">{{ status }}</p>
-    <p v-if="status" class="ok-note" aria-hidden="true"><PortalIcon name="check" /> {{ status }}</p>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
 
     <details v-for="g in groups" :key="g.key" class="step-group" :open="g.done < g.steps.length || allDone">
@@ -98,7 +82,7 @@ function refresh() {
         <li v-for="s in g.steps" :id="`step-${s.id}`" :key="s.id" class="task" tabindex="-1">
           <div class="task-head">
             <h3>{{ s.title }}</h3>
-            <span class="tag" :class="`tag-${stateTone(s.state)}`">{{ stateWord(s) }}</span>
+            <span class="tag" :class="`tag-${stateTone(shownState(s))}`">{{ stateWord({ ...s, state: shownState(s) }) }}</span>
           </div>
           <p v-if="s.body">{{ s.body }}</p>
           <p v-if="!s.forYou" class="hint">{{ copy.approverOnly }}</p>
@@ -127,15 +111,19 @@ function refresh() {
           </template>
 
           <template v-if="s.type === 'acknowledge'">
-            <button v-if="s.state === 'not_started' && s.forYou" type="button" class="main-button" :disabled="busy"
-              @click="acknowledge(s)">
-              {{ copy.reviewed }}
-            </button>
-            <p v-else-if="s.state === 'done'" class="hint">
-              Confirmed<template v-if="s.completedByName"> by {{ s.completedByName }}</template>
-              on {{ formatDateTime(s.completedAt) }}.
+            <p v-if="s.state !== 'done'" class="hint">{{ copy.reviewWaiting }}</p>
+            <p v-else class="hint">
+              Done<template v-if="s.completedAt"> on {{ formatDateTime(s.completedAt) }}</template>.
             </p>
           </template>
+
+          <CommentThread
+            :step-title="s.title"
+            :owner-mode="false"
+            :owner-name="site.ownerFirstName"
+            :load="() => clientApi.comments(s.id)"
+            :post="(text: string) => clientApi.addComment(s.id, text)"
+          />
         </li>
       </ol>
     </details>
