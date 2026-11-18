@@ -151,6 +151,13 @@
 .next-step > h3 { font-size: 21px; }
 .where { display: flex; gap: .5rem; align-items: center; color: var(--p-slate); font-size: 15px; }
 .where .icon { flex: none; }
+.next-step > .hint { margin: 1rem 0 0; }
+.panel > h2:first-child { margin-top: 0; }
+/* Where things stand: more room above each group heading than below it, also when the columns stack on phones. */
+.stand { margin-bottom: 1.5rem; }
+.stand .two-col { row-gap: 1.25rem; }
+.stand .two-col ul + h3, .stand .two-col p + h3 { margin-top: 1.25rem; }
+.load-problem > p:first-child { margin-top: 0; }
 
 .main-button, .portal button:not(.link) {
   display: inline-flex; gap: .5rem; align-items: center; min-height: 44px;
@@ -166,7 +173,9 @@
 .contact-card h2 { color: var(--p-linen) !important; margin-top: 0; }
 .contact-card a { color: var(--p-linen) !important; }
 .contact-card p { margin: .25rem 0; }
-:root[data-variant='playful'] .contact-card { background: var(--p-sea); color: var(--p-on-sea); }
+/* Linen focus ring on navy (DESIGN.md section 10); the browser default can vanish here. */
+.contact-card a:focus-visible { outline: 3px solid var(--p-linen); outline-offset: 2px; }
+:root[data-variant='playful'] .contact-card a:focus-visible { outline-color: var(--p-navy); }:root[data-variant='playful'] .contact-card { background: var(--p-sea); color: var(--p-on-sea); }
 :root[data-variant='playful'] .contact-card h2, :root[data-variant='playful'] .contact-card a { color: var(--p-on-sea) !important; }
 .contact-name { font-weight: 700; font-size: 18px; }
 

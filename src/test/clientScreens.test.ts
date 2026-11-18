@@ -151,12 +151,12 @@ describe('client Home', () => {
   it('says plainly when nothing is waiting, and never "All caught up"', async () => {
     mockApi({
       'GET /api/me/overview': () =>
-        json(200, overview({ nextStep: null, stepsDone: 7, waitingOnYou: [], waitingOnOwner: [] })),
+        json(200, overview({ nextStep: null, stepsDone: 4, waitingOnYou: [], waitingOnOwner: [] })),
     });
     const w = await mountWith(HomeView);
     expect(w.text()).toContain('Nothing needs you right now.');
     expect(w.text()).not.toMatch(/all caught up/i);
-    expect(w.text()).toContain('7 of 7 onboarding steps done');
+    expect(w.text()).toContain('4 of 7 onboarding steps done');
   });
 
   it('handles a person with no name and no project yet', async () => {
@@ -168,10 +168,110 @@ describe('client Home', () => {
     expect(w.text()).toContain('Your project space is being set up.');
   });
 
-  it('says what to do when Home cannot load', async () => {
-    mockApi({ 'GET /api/me/overview': () => json(500, { error: 'server_error' }) });
+  it('says what to do when Home cannot load, calmly, with a way to try again', async () => {
+    let fail = true;
+    mockApi({ 'GET /api/me/overview': () => (fail ? json(500, { error: 'server_error' }) : json(200, overview())) });
     const w = await mountWith(HomeView);
-    expect(w.get('[role="alert"]').text()).toContain('Please reload the page');
+    expect(w.find('[role="alert"]').exists()).toBe(false);
+    const box = w.get('.load-problem');
+    expect(box.attributes('role')).toBe('status');
+    expect(box.text()).toContain('Nothing you did caused this.');
+    expect(box.text()).toContain('Help and contact');
+    fail = false;
+    await box.get('button').trigger('click');
+    await flushPromises();
+    expect(w.find('.load-problem').exists()).toBe(false);
+    expect(w.get('.next-step').text()).toContain('Sign the Services Agreement');
+  });
+
+  it('does not list the next step again under Waiting on you, and links the other items', async () => {
+    mockApi({
+      'GET /api/me/overview': () =>
+        json(200, overview({ waitingOnYou: [{ id: 's3', title: 'Sign the Services Agreement' }, { id: 's6', title: 'Review the course material' }] })),
+      'GET /api/me/steps': () => json(200, { phase: 'onboarding', steps: sevenSteps() }),
+    });
+    const w = await mountWith(HomeView);
+    const mine = w.get('.two-col > div:first-child');
+    expect(mine.text()).not.toContain('Sign the Services Agreement');
+    expect(mine.get('a').attributes('href')).toBe('/getting-started#step-s6');
+  });
+
+  it("says what the owner is doing in the owner's words, not the client's task title", async () => {
+    mockApi({
+      'GET /api/me/overview': () =>
+        json(200, overview({ waitingOnOwner: [{ id: 's4', title: 'Pay the deposit invoice (25%)' }, { id: 's5', title: 'Upload your documents' }] })),
+      'GET /api/me/steps': () => json(200, { phase: 'onboarding', steps: sevenSteps() }),
+    });
+    const w = await mountWith(HomeView);
+    const owner = w.get('.two-col > div:last-child');
+    expect(owner.text()).toContain('Confirming your deposit payment');
+    expect(owner.text()).toContain('Marking your documents Received as they arrive');
+    expect(owner.text()).not.toContain('Upload your documents');
+  });
+
+  it('shows at most 4 items per list and points to Getting started for the rest', async () => {
+    const many = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, title: `Step ${id}` }));
+    mockApi({ 'GET /api/me/overview': () => json(200, overview({ waitingOnYou: many })) });
+    const w = await mountWith(HomeView);
+    const mine = w.get('.two-col > div:first-child');
+    expect(mine.findAll('li')).toHaveLength(4);
+    expect(mine.text()).toContain('And 2 more in Getting started.');
+  });
+
+  it("does not ask a teammate to do the approver's step", async () => {
+    useSession().me = { role: 'client', email: 'sam@harbor.example', displayName: 'Sam Ortiz', isApprover: false };
+    const steps = sevenSteps().map((s) => (s.id === 's3' ? { ...s, forYou: false } : s));
+    mockApi({
+      'GET /api/me/overview': () =>
+        json(200, overview({
+          project: { name: 'Staff course', phase: 'onboarding', organizationName: 'Harbor Health', isApprover: false },
+          waitingOnYou: [{ id: 's3', title: 'Sign the Services Agreement' }],
+        })),
+      'GET /api/me/steps': () => json(200, { phase: 'onboarding', steps }),
+    });
+    const w = await mountWith(HomeView);
+    const card = w.get('.next-step');
+    expect(card.text()).toContain('Sign the Services Agreement');
+    expect(card.text()).toContain('This step is for your named approver.');
+    expect(card.find('.main-button').exists()).toBe(false);
+    expect(card.get('a').attributes('href')).toBe('/getting-started#step-s3');
+    const mine = w.get('.two-col > div:first-child');
+    expect(mine.text()).toContain('Waiting on your approver');
+    expect(mine.text()).toContain('Nothing right now.');
+    await noAxeViolations(w.element.parentElement!);
+  });
+
+  it('keeps the contact card while the project is being set up, and hides empty contact lines', async () => {
+    mockApi({
+      'GET /api/me/overview': () =>
+        json(200, overview({ project: null, nextStep: null, stepsTotal: 0, stepsDone: 0, waitingOnYou: [], waitingOnOwner: [], contact: { name: 'Robin Vale', title: '', email: '' } })),
+    });
+    const w = await mountWith(HomeView);
+    const card = w.get('.contact-card');
+    expect(card.text()).toContain('Robin Vale');
+    expect(card.findAll('p').every((p) => p.text().trim() !== '')).toBe(true);
+    expect(card.find('a[href^="mailto:"]').exists()).toBe(false);
+    expect(card.text()).toContain('Help and contact');
+  });
+
+  it("says You're all set when every onboarding step is finished", async () => {
+    mockApi({ 'GET /api/me/overview': () => json(200, overview({ nextStep: null, stepsDone: 7, waitingOnYou: [], waitingOnOwner: [] })) });
+    const w = await mountWith(HomeView);
+    expect(w.get('.next-step').text()).toContain("You're all set.");
+  });
+
+  it('marks every phase Done and thanks the client when the project is closed', async () => {
+    mockApi({
+      'GET /api/me/overview': () =>
+        json(200, overview({
+          project: { name: 'Staff course', phase: 'closed', organizationName: 'Harbor Health', isApprover: true },
+          nextStep: null, waitingOnYou: [], waitingOnOwner: [],
+        })),
+    });
+    const w = await mountWith(HomeView);
+    expect(w.findAll('.phase-strip li').map((li) => li.text())).toEqual(['OnboardingDone', 'ProjectDone', 'Wrap-upDone']);
+    expect(w.get('.next-step').text()).toContain('Your project is wrapped up.');
+    expect(w.text()).not.toContain('Where things stand');
   });
 
   it('passes the automated accessibility check', async () => {
