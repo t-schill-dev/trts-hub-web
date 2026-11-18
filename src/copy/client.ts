@@ -50,6 +50,18 @@ export function linkButton(step: { linkSlot?: LinkSlot | null; signingProvider: 
   return `Open: ${step.title}`;
 }
 
+/** What the owner is doing on a step that waits on them, in the owner's words
+ *  ("Checking your agreement"), so a client task title never sits under
+ *  "<owner> is working on it". Falls back to the title when the step type is unknown. */
+export function ownerDoing(step: { title: string; type?: ClientStep['type']; linkSlot?: LinkSlot | null }): string {
+  if (step.linkSlot === 'agreement') return 'Checking your agreement';
+  if (step.linkSlot === 'deposit_invoice') return 'Confirming your deposit payment';
+  if (step.linkSlot === 'kickoff') return 'Checking your kickoff booking';
+  if (step.type === 'upload_request') return 'Marking your documents Received as they arrive';
+  if (step.type === 'info' || step.type === 'acknowledge') return `Reviewing “${step.title}”`;
+  return step.title;
+}
+
 export const PHASES = [
   { key: 'onboarding', label: 'Onboarding' },
   { key: 'project', label: 'Project' },
@@ -80,6 +92,11 @@ export const copy = {
   sendItems: (email: string) =>
     `Uploading here comes in a later update. For now, please email them to ${email}. ${owner} marks each one Received.`,
   approverOnly: 'This step is for your named approver.',
+  approverNext: 'This step is for your named approver. It is here so you can see where things stand. Nothing needs you for it.',
+  waitingOnApprover: 'Waiting on your approver',
+  nothingElse: 'Nothing else right now.',
+  wrappedUp: `Your project is wrapped up. Thank you for working with ${owner}. You can still reach ${owner} with the contact details here.`,
+  loadProblem: 'We could not load your project just now. Nothing you did caused this.',
   reviewWaiting: 'Your course material is being reviewed. It shows as Done here when the review is finished. You do not need to do anything.',
   newTab: '(opens in a new tab)',
 } as const;
