@@ -196,7 +196,7 @@ describe('Getting started', () => {
     ]);
     const tags = w.findAll('.task .task-head .tag').map((t) => t.text());
     expect(tags).toEqual([
-      'Done', 'Done', 'Not started', `Waiting on ${site.ownerFirstName}`, 'In progress', 'Not started', 'Can start after your deposit',
+      'Done', 'Done', 'Not started', `Waiting on ${site.ownerFirstName}`, 'In progress', `Waiting on ${site.ownerFirstName}`, 'Can start after your deposit',
     ]);
     expect(w.text()).toContain('1 of 2 received');
     expect(w.text()).toContain('Still needed');

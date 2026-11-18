@@ -34,6 +34,8 @@ onMounted(async () => {
 });
 
 const steps = computed(() => data.value?.steps ?? []);
+// The course review belongs to the owner: while it is open, it reads as waiting on the owner, not as not started.
+const shownState = (s: ClientStep) => (s.type === 'acknowledge' && s.state === 'not_started' ? 'waiting_on_owner' : s.state);
 const finished = (s: ClientStep) => s.state === 'done' || s.state === 'skipped';
 const doneCount = computed(() => steps.value.filter(finished).length);
 const allDone = computed(() => steps.value.length > 0 && doneCount.value === steps.value.length);
@@ -74,7 +76,7 @@ function refresh() {
         <li v-for="s in g.steps" :id="`step-${s.id}`" :key="s.id" class="task" tabindex="-1">
           <div class="task-head">
             <h3>{{ s.title }}</h3>
-            <span class="tag" :class="`tag-${stateTone(s.state)}`">{{ stateWord(s) }}</span>
+            <span class="tag" :class="`tag-${stateTone(shownState(s))}`">{{ stateWord({ ...s, state: shownState(s) }) }}</span>
           </div>
           <p v-if="s.body">{{ s.body }}</p>
           <p v-if="!s.forYou" class="hint">{{ copy.approverOnly }}</p>
