@@ -4,7 +4,19 @@ The client portal web app (Vue 3, TypeScript, Vite, Vue Router, Pinia).
 It talks **only** to the API in [trts-client-portal-service](https://github.com/t-schill-dev/trts-client-portal-service),
 at the same address under `/api`. It holds no keys and never talks to the database.
 
-Plan: "Client Portal Plan (Combined, November 2026)", including the addendum "Architecture decision B".
+## Plan and design
+
+- [`docs/client-portal-plan.md`](docs/client-portal-plan.md): the master plan (scope, decisions, phases, requirements, tests, progress),
+  including the addendum "Architecture decision B". Read it before portal work; update it when a decision or checklist item changes.
+- [`DESIGN.md`](DESIGN.md): the screen design master (sidebar, Home, client screens, phones, colours, type, accessibility)
+  and the two visual variants in section 11.
+- [`docs/architecture.md`](docs/architecture.md): how the system is built (services, routes, environments, config, data flow).
+- [`docs/phases/`](docs/phases/): one plan per build phase (Phase 3 so far).
+- [`docs/esign-comparison.md`](docs/esign-comparison.md): Documenso vs PandaDoc research and the backup signing decision.
+- [`PRODUCT.md`](PRODUCT.md): a short product summary (users, purpose, principles) for design work.
+
+**These files are the source of truth** for both portal repos. They moved here from Google Drive on 18 November 2026;
+the Drive copies are no longer updated. Change them in the same pull request as the work they describe.
 
 ## What exists (Phase 1 skeleton)
 
@@ -27,7 +39,7 @@ All calls go through `src/lib/adminApi.ts` to the API; the API checks admin and 
 
 ## Client portal (Phase 3)
 
-Client people get the portal frame from design.md: navy sidebar with the logo section (768 px and wider),
+Client people get the portal frame from DESIGN.md: navy sidebar with the logo section (768 px and wider),
 a 5-tab bar on phones (Home, Project, Messages, Files, More). The menu never changes; areas from later
 phases open a calm "Coming soon" page.
 
@@ -98,7 +110,7 @@ built pages, so never put a secret there) and are read by `src/config/site.ts`:
 - `VITE_BRAND_NAME`: header and page title (`index.html` uses `%VITE_BRAND_NAME%`)
 - `VITE_OWNER_NAME`, `VITE_REPLY_BUSINESS_DAYS`: the footer reply promise and the "You (name)" step label
 - `VITE_TIME_ZONE`: dates in the admin console and on client screens
-- `VITE_PORTAL_VARIANT`: `soft-modern` (default) or `playful`, the two looks from design.md section 11
+- `VITE_PORTAL_VARIANT`: `soft-modern` (default) or `playful`, the two looks from DESIGN.md section 11
 - `DEV_API_URL`: development only, where `npm run dev` sends `/api`
 
 Keep the brand, owner name and reply days in step with the service's `wrangler.jsonc`. A per-mode override
@@ -107,6 +119,9 @@ zone is written straight into `src/` again. Timing rules (30-minute idle sign-ou
 and match `src/policy.ts` in the service.
 
 ## Rules for this repo
+
+- The plan and design files above are the source of truth. A pull request that changes a decision, a screen or the
+  architecture updates the matching file; never edit the old Drive copies.
 
 - No secrets, ever. The session is an httpOnly cookie that page scripts cannot read.
 - Never show text a client wrote with `v-html`.

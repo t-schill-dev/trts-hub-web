@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Client Home (design.md section 5): welcome line and phase strip, Your next
+// Client Home (DESIGN.md section 5): welcome line and phase strip, Your next
 // step, Where things stand, and the contact card. Blocks for later phases
 // (decisions, this week, recent activity) stay hidden until they have content.
 import { computed, onMounted } from 'vue';

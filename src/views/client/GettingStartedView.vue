@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Getting started (design.md section 6, D10, D11): the onboarding steps in
+// Getting started (DESIGN.md section 6, D10, D11): the onboarding steps in
 // three groups, each with what to do, where it happens and its status in words.
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';

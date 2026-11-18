@@ -1,0 +1,998 @@
+# Client Portal Plan (master)
+
+**This file is the master plan for the client portal.** It moved here from the Google Doc "Client Portal Plan (Combined, November 2026)" on November 16, 2026, and that doc is no longer updated. On November 18, 2026 it moved from Drive into the web repo, together with the screen design, the architecture doc and the e-signing comparison.
+
+**Source of truth:** the files in the trts-client-portal-web repo listed below. The Drive and Google Doc copies are no longer updated; never edit them. Read this file before any portal work, and change it in the same pull request as the decision, phase or checklist item it records. A change that only touches the API repo still updates these files, in a web pull request.
+
+| What | Where |
+| :---- | :---- |
+| This plan (scope, decisions, phases, requirements, tests, progress) | `docs/client-portal-plan.md` (this file) |
+| Architecture and dependencies | `docs/architecture.md` |
+| Phase plans | `docs/phases/` (Phase 3: `docs/phases/phase-3-plan-2026-11-17.md`) |
+| Screen design (master plus two visual variants) | `DESIGN.md` |
+| Product summary for design work | `PRODUCT.md` |
+| E-signing comparison (Documenso vs PandaDoc) | `docs/esign-comparison.md` |
+| Code | t-schill-dev/trts-client-portal-service (API) and t-schill-dev/trts-client-portal-web (web), feature branches into uat |
+
+**Which one wins:** for how the system is built (services, routes, environments, config, data flow) `docs/architecture.md` is the reference; section 10 and the addendum "Architecture decision B" below are the original decisions. For scope, phases, requirements, tests and progress, this file wins. For screens and the visual system, `DESIGN.md` wins. When the architecture changes, update `docs/architecture.md` and add one line here.
+
+**Progress:** see "Build progress checklist" near the end. Next up: Phase 3 (Steps and onboarding).
+
+---
+
+Trauma Responsive Training Solutions LLC · November 11, 2026 · Draft for owner review.
+
+**What this is:** one plan that merges the two research documents in Drive folder 03 Marketing / ideas and features:
+
+- "Client Portal Plan (November 2026)": the owner-facing plan with your decisions, the LaunchBay, ShareFile and Moxo research, login control, and the agent brief.
+- "client-portal-implementation-plan.md": an independent implementation plan with deeper security, testing and launch research.
+
+Both originals stay in Drive unchanged. Where the two disagreed, this document says which way it went and why (section 3). From now on this file is the one to build from. Where this file and older portal plans differ, this file wins.
+
+**How to read it:** sections 1 to 9 are for you (what the portal does and what it costs). Sections 10 to 18 are for the build (architecture, data, security, phases, tests). The appendices keep the research notes and every source.
+
+**The 90% rule:** everything in the plan is something we are at least 90% sure works with this stack. Three technical items are marked **Proof first**: they are very likely to work, but each gets a small test in Phase 1 before anything is built on top of it, and each has a named fallback.
+
+---
+
+## 1. Short answer
+
+Build one branded portal at portal.traumaresponsive-trainingsolutions.com, with one login per person and no password. Clients sign in with a 6-digit code sent to their email. Everything for one project lives in one place: the approved proposal, signed documents, invoice links, their own files, deliverables to review, comments, approvals and change requests.
+
+- **Stack:** Vue 3 app and a separate API (two repos, decided November 12, see the addendum at the end), both on Cloudflare Workers, Supabase for login and data, Cloudflare R2 for files, Resend for emails. PandaDoc stays for signing, Cal.com for booking, Tally for intake.
+- **How it works inside:** every onboarding and project item is a "step" of one of five types (upload request, external link, acknowledge, approval, info). The client always sees one clear next step. This idea comes from Moxo.
+- **Running cost:** $0 a month while building and testing. For real clients, we recommend Supabase Pro at $25 a month (section 13). Everything else stays at $0 at your volume.
+- **Build:** about 135 to 190 hours with the separate API (option B), mostly written by Claude, in 8 phases plus one later phase. Plan on about 25 to 35 hours of your own time for decisions, reviews and UAT testing. The estimate is higher than the first plan's 90 to 140 hours because security tests, a backup restore drill and an accessibility check are now full steps rather than extras.
+- **Most important rule:** the hard part is not the screens. It is keeping each client's data separate, controlling logins, protecting files and keeping approvals unchangeable. Those are built and tested first, before any client screens.
+
+---
+
+## 2. Your decisions
+
+### 2.1 Decisions you made (November 11, 2026)
+
+| Topic | Decision |
+| :---- | :---- |
+| Proposal | Not sent through the portal. Once the client approves it, you upload it to their portal as a read-only document. |
+| Access | Clients get their invitation only after the proposal is approved. |
+| Signing | Clients sign the Services Agreement in PandaDoc. You upload the signed PDF to the portal (about 1 minute). When PandaDoc Free's 5 documents for the month are used up, the agreement goes out from Documenso's free hosted plan instead (see the addendum "Backup signing provider"). |
+| Files | Stored in Cloudflare R2. Deliverables for review are shared as links (for example Review 360 or a demo link). |
+| Database cost | Supabase Free while building and testing, with a daily keep-awake job and a nightly backup. Decide on Pro before the first real client. |
+| Login | 6-digit code by email. No passwords, and no sign-in links (corporate email scanners use them up). |
+| People per client | Several people per client can sign in. One named approver approves deliverables and change requests. |
+| Comments | One comment thread per deliverable and per review round, with Approve and Request changes. Pinned comments on slides stay in Review 360. |
+| Where and code | Two new GitHub repos you create: trts-portal-web (Vue 3 app) and trts-portal-api (API on a Cloudflare Worker), decided November 12 (option B). At portal.traumaresponsive-trainingsolutions.com, reusing the existing Supabase project. |
+| "Learning documents" | The client's own documents (their source material). |
+| Money | Invoices show as a link plus a status. No payments inside the portal. |
+| Login control | Done for security, because signed documents are stored. Limit how many people each client can have, count codes and sign-ins, never limit being signed in at the same time. |
+
+### 2.2 Decisions made while merging (change any of these if you disagree)
+
+The independent plan listed 12 open questions. Most can be answered from what you already decided, so I answered them rather than asking again.
+
+| Question | Answer used in this plan | Why |
+| :---- | :---- | :---- |
+| What does the "login limit" limit? | The number of people a client can have with access (for example 3). Codes and sign-ins are counted and shown to you, but they do not lock anyone out, apart from the cap of 10 code requests a day. | This is what you asked for: "how many logins to give out" plus "how many codes were used", not a cap on sign-ins. Blocking a client mid-project for signing in too often would cause stress and support work. |
+| Does the counter reset? | Seat limit: no reset, it is a fixed number you change by hand. Code and sign-in counts: shown for this month and last month. Code cap: resets daily. | Simple and predictable. |
+| Can you override the limit? | Yes. You raise the number on the client page at any time; the change is logged. | Matches section 12 of the first plan. |
+| Can one email belong to two clients? | No. One email address belongs to one client. If it ever happens, you invite a second address. | Keeps the access rules simple and safe. Can be relaxed later without rebuilding. |
+| Exactly one approver? | Exactly one active approver per project at a time. You can switch it to another client contact (for example when the approver is away); every switch is logged. | Your "one named approver" decision plus ShareFile's delegation idea. |
+| Download log: "started" or "fully downloaded"? | The portal logs when it hands out the download link (who, which document, when). It cannot prove the whole file arrived, and the screen says "downloaded" only in that sense. | Proving a complete download needs paid tooling. A logged, named, 5-minute link is the honest record. |
+| Business days and time zone | US Eastern time, Monday to Friday, skipping US federal holidays. | Matches your Cal.com window (1 to 4 pm Eastern). |
+| Separate test environment | A second, free Supabase project for UAT with test data only. Real client data never goes into UAT. | Supabase Free allows two projects. The existing project tr-training-solutions becomes production. |
+| Where the server code runs | DECIDED Nov 12 (option B): two repos. The browser talks only to our API (trts-portal-api, Cloudflare Worker at /api). Only the API reaches the database, and database rules still apply per person. No Supabase Edge Functions. | Client data: two locks on every request and the database is not reachable from the internet. Same domain, so no cross-site setup. About 25 to 35 more build hours. |
+| Accepted file types | PDF, Word, PowerPoint, Excel, plain text, CSV, common images, MP3/WAV/M4A audio, MP4/MOV video, SCORM or other ZIP packages. No programs or scripts. | eLearning work needs media and course packages. Without virus scanning, the list is kept to known types and checked by file content, not only the name. |
+| Large files | Up to 1 GB per file. Bigger than that: share a link. Large uploads are tested on a phone in Phase 4; if they are unreliable, the pilot starts at 250 MB and the screen says so. | Keeps your 1 GB goal but tests it before promising it. |
+| Frontend framework | DECIDED Nov 12: Vue 3 (latest stable) with TypeScript, Vite, Vue Router and Pinia. Versions pinned on the day the repo is created. | Owner switched from Angular to Vue on November 12 (familiar and lighter; same security, because the API and database decide access). Never preview versions. |
+| Backup location | An encrypted nightly database copy saved to a separate private R2 bucket, kept 30 days. A restore is rehearsed before launch. | Stays free, separate from the live data, and the restore is actually tested. |
+
+### 2.3 Still yours to decide (none of these block the start)
+
+| # | Question | Needed by | Recommendation |
+| :---- | :---- | :---- | :---- |
+| D1 | DECIDED Nov 11: stay on Supabase Free through the whole build and UAT; decide Pro only at go-live. Move production to Pro ($25 a month) before the first real client? | Phase 8 (launch) | Yes. Reasons in section 13. |
+| D2 | How long to keep things after a project closes? | Phase 8 | Client uploads and deliverable links: 12 months after close, or deleted sooner on request. Signed agreements, approvals, change requests and invoice records: kept as long as your accountant or lawyer advises for business records. |
+| D3 | Default review time per round | Phase 5 | 5 business days, changeable per deliverable. |
+| D4 | Email sender and reply-to | Phase 1 | Sender [notifications@traumaresponsive-trainingsolutions.com](mailto:notifications@traumaresponsive-trainingsolutions.com), reply-to your business address. |
+| D5 | Show a "Client sign-in" link in the website footer? | Phase 8 | Yes, footer only, never in the main menu. |
+| D6 | Change-request threshold | Phase 6 | More than 2 hours of work, or anything that changes price or timeline, becomes a formal change request. |
+
+---
+
+## 3. How the two plans were merged
+
+| Topic | First plan | Independent plan | Combined plan |
+| :---- | :---- | :---- | :---- |
+| Overall approach | Owner-facing, features borrowed from LaunchBay, ShareFile, Sydnee, Moxo | Security-first engineering plan with official docs | Both. Your features and decisions stay; the security, testing and launch detail is added. |
+| Supabase plan | Free plus keep-awake and own backup; decide Pro before first client | Pro required for production | Free for building and UAT. Strong recommendation for Pro before the first real client, kept as your decision (D1). |
+| Server code | API inside the Cloudflare Worker | Supabase Edge Functions | Cloudflare Worker (one deploy, R2 keys stay at Cloudflare). |
+| Login limit | Limit on number of people per client | Treated as an open question about sign-in caps | Limit on people, plus visible counts (section 2.2). |
+| Code cap of 10 a day | In the app | Must be enforced server-side | Enforced server-side through Supabase's email hook (Proof first, section 12.2). |
+| 30-minute sign-out | In the app | In the app plus server-side | App sign-out plus short sessions; on Pro, Supabase's built-in inactivity timeout adds server enforcement (section 12.5). |
+| File types | Broad list | Narrow list, check file content | Your eLearning list, checked by file content, no programs or scripts. |
+| 1 GB files | Promised | Test before promising | Promised after a Phase 4 test, with a 250 MB fallback. |
+| Phases | 6 phases, 90 to 140 hours | 9 phases, no hours | 8 phases plus a later one, about 110 to 155 hours, each with a UAT exit test. |
+| Testing | Two test clients, placeholder check | Full test lists and launch gates | Full test lists (section 16) plus the placeholder check. |
+| Research notes | LaunchBay, ShareFile, Moxo (Appendices A, B) | Angular, Supabase, R2, OWASP (official docs) | All kept (Appendices A to C). |
+
+---
+
+## 4. What we borrowed, and how we made it ours
+
+| Platform | Feature worth borrowing | Our version |
+| :---- | :---- | :---- |
+| LaunchBay | Clear stages; the client sees exactly what they are responsible for; internal tasks hidden | Phase strip plus one calm "Your next step" card. Your internal notes live in a table clients can never read. |
+| LaunchBay | Deliverable proofing with versions | Numbered review rounds ("Round 1 of 2 included"), with Approve or Request changes. |
+| LaunchBay | A requests tab clients can use anytime | The Requirements tab, with statuses the client can see. |
+| ShareFile | Structured document requests with due dates | "Upload your documents" lists each item: Still needed or Received, optional due date. |
+| ShareFile | Signing tasks move from open to completed; signed copy cannot change | Agreement step shows "Ready to sign", then "Signed", with the PDF under Signed documents (read-only). |
+| ShareFile | Each person only sees their own portal | Enforced by the database itself, tested with two test clients. |
+| Sydnee | Passwordless sign-in, one hub, best mobile layout | Email code sign-in; bottom tab bar and collapsible phases on phones. |
+| Moxo | Every step is a typed action, saved as templates | One "steps" table with five types; templates are saved step lists. |
+| Moxo | Sign-off gates, change requests, decisions box, weekly update | Module sign-off gates, CR-1/CR-2 change requests, "Decisions needed from you", optional "This week" note. |
+| Moxo | Audit of what the approver saw | Each approval stores the exact link and round shown. |
+| Kitchen | Approved items clearly marked | "Approved on [date] by [name]" label. |
+| ChurnZero | Engagement health score | Only a simple "waiting on" and "last sign-in" view for you. No scores. |
+| SuperOkay | Approve button on the document | Approve sits next to each deliverable link. |
+| Dock, Assembly | Preview what the client sees | "View as client" read-only preview (later phase). |
+
+**What makes it ours:** trauma-responsive design. Predictable layout, plain language, one clear next step, no countdown timers or red alarm colors, gentle reminders the client can turn off, a visible "Saige replies within 3 business days", and WCAG 2.2 AA accessibility. The portal itself shows clients how you design learning.
+
+---
+
+## 5. How the client lifecycle works
+
+### Before the portal (no change)
+
+Inquiry, discovery call, intake form (Tally) and proposal stay as they are in the Client Onboarding Process doc.
+
+### Step 0: proposal approved, so you invite the client
+
+In the admin console, the **Add client** wizard:
+
+1. Organization name.
+2. Project name and the step template (default onboarding steps).
+3. Contacts (name, email, role) and the one named approver. The wizard shows the client's people limit (default 3).
+4. Upload the approved proposal PDF (read-only for the client).
+5. Paste the signing link (PandaDoc, or Documenso once PandaDoc's 5 a month are used), the deposit invoice link and your Cal.com link.
+6. Review the onboarding steps.
+7. **Send invitation.** You can save a draft and send later.
+
+Each contact gets a welcome email: "Your project space is ready. Go to portal.traumaresponsive-trainingsolutions.com, enter this email address, and we'll send you a 6-digit code." The email uses Moxo's kickoff headings: what happens next, who to contact, how quickly you reply, and "the portal is the place for files, approvals and questions".
+
+### Onboarding phase (client view)
+
+A progress strip with one next step at a time. Each step is a row in the steps table:
+
+| # | Step | Step type | Who it's for | Done when |
+| :---- | :---- | :---- | :---- | :---- |
+| 1 | Welcome (how the portal works, who to contact, response time) | Info | Client team | Always shown, nothing to do |
+| 2 | Your proposal (view or download) | Info | Client team | Always shown |
+| 3 | Services Agreement | External link (PandaDoc, or Documenso as backup) | Signer | You upload the signed PDF and mark it done; it appears under Signed documents |
+| 4 | Deposit invoice (25%) | External link (invoice) | Client team | You set the status to Paid |
+| 5 | Upload your documents (their source material, listed item by item; each item shows accepted file types and/or a link field) | Upload request | Client team | Every listed item shows Received |
+| 6 | Course material review | Info (admin reviews; client sees status) | Client team | You review the material and mark it done; the client sees "Saige is reviewing" and then Done. Clients can comment on requests; they cannot approve |
+| 7 | Book your kickoff | External link (Cal.com) | Client team | You mark it done after the call is booked |
+
+The screen always says whether an action happens outside the portal (PandaDoc, invoice, Cal.com) or inside it. When all steps are done, you move the project to the Project phase.
+
+### Project phase (client view)
+
+- **Overview:** phase strip, "Your next step", "Decisions needed from you" (open approvals and change requests with reply-by dates), and who has the ball ("Waiting on you" or "Saige is working on it").
+- **Modules:** in order. Each module ends with an Approval step (sign-off gate). The next module shows "Starts after approval" until then. Each module has its own invoice link and status.
+- **Deliverables:** you post a link (Review 360, demo link) or a file. The client sees the round ("Round 1 of 2 included", later "Extra round"), the due date, and one comment thread for that round. Everyone on the client team can comment. Only the named approver sees **Approve** and **Request changes**. After a decision, the round is frozen and kept as "Earlier round" (read-only). You decide when a new round opens.
+- **Requirements:** "Add a requirement" (text plus files or links, optional module). You mark each one New, Small, In scope, Change request or Done. A change request gets a number (CR-1, CR-2), your impact note (extra time and price) and an Approve button for the named approver. Work is only treated as authorized once the approver approves.
+- **Project conversation:** one general thread for questions that don't belong to a deliverable.
+- **This week (optional):** a short note you post: summary, progress, next milestone, decisions needed. You write it; it is never generated.
+- **Files:** three folders: *From you* (client uploads), *From Saige*, and *Signed documents* (read-only, only you can add).
+- **Invoices:** each invoice as label, amount, module, link and status (75% split across modules).
+- **Notifications:** a bell in the portal and one email per event (section 8).
+
+---
+
+## 6. Client experience rules
+
+### 6.1 Navigation
+
+Updated 18 November 2026 to match DESIGN.md (D3, D4, D12) and the built portal.
+
+- **Sidebar (768 px and wider):** Home, Getting started, Your project, Requests, Messages, Files, Invoices. Bottom group: Updates, Help and contact, Your account.
+- **Getting started** stays in the menu after onboarding, marked "Complete", so the menu never moves.
+- **Phones (narrower than 768 px):** a bottom tab bar with five labelled tabs: Home, Project, Messages, Files, More. "More" opens the other items. Groups and modules fold open and closed with counts ("2 of 3 done").
+- New items go in the bottom group, never between existing items.
+
+**Names used elsewhere in this plan:** "Overview" is now **Home**, "Onboarding" is **Getting started**, "Project" is **Your project**, the "Requirements tab" is **Requests**, and "Notifications" (the bell) is **Updates**. Requirement IDs (R16, R19, R23 and so on) keep their old wording; the screens use the new names.
+
+### 6.2 Trauma-responsive design and accessibility (these are test criteria, not decoration)
+
+- Predictable layout; navigation never moves.
+- Plain-language labels; every action says what happens next.
+- No countdown timers or urgency cues. Success is calm green or neutral with a checkmark and text, never red. Errors say what to do next.
+- Status always written in words, not color alone.
+- "Saige replies within 3 business days" visible.
+- No surprise pop-ups for routine tasks. Destructive actions are confirmed and say whether they can be undone.
+- Form entries are kept after an error.
+- Upload limits and accepted file types shown before choosing a file.
+- **Comments on a step (decided 2026-11-18, owner):** each step can have one comment thread, shared by the client team and you. It is off by default; you turn it on per step. When off, the client does not see the thread. Comments are kept when the thread is turned off. Comments replace email about a step. Each new comment sends one notification email without the comment text (notification emails are not built yet). Comments are append-only: no edit or delete. Per-item comments on document requests can come later. Database change: migration 0008_step_comments.sql (run in the Supabase SQL Editor before the API PR is merged).
+- **Each request says what is accepted (added 2026-11-18, owner):** every upload item shows its accepted file types (for example, "PDF only" for a handbook, or "PDF, Word or slides") and the size limit, before the client picks a file. Some items accept a **link as text** instead of a file (for example, a current course link or a shared folder), entered in a text field. Items can accept a file, a link, or both. The item's accepted inputs are set by you when you create the request, and the same rules apply to the later upload work in Phase 4 (file type and size checked on the server, not only in the browser).
+- First sign-in starts with zero unread notifications, without marking real tasks as done.
+- WCAG 2.2 AA: headings, labels, contrast, visible focus, target size, error identification, status messages announced to screen readers, full keyboard use.
+- Automated accessibility checks during the build, then a manual keyboard and screen-reader review. Automated checks alone don't prove WCAG conformance.
+
+### 6.3 Mistakes other portals made that we avoid (from LaunchBay's 7-portal test)
+
+| Seen in | Problem | Our rule |
+| :---- | :---- | :---- |
+| Assembly | Stages in scrambled order; internal tasks visible to the client with "Mark as done" | Stages always in order; internal items in a separate table clients cannot read |
+| SuiteDash | Flat list, first step buried 7th, 20 notifications on first login, forced password | Grouped by phase, only the current phase open, zero unread at first sign-in, no passwords |
+| Sydnee | "All caught up!" while 23 tasks waited; empty form task | The next-step card is calculated from real open steps and tested with open, half-done and finished projects |
+| LaunchBay | Success message shown in red | Success never red |
+| Rocketlane | "Congratulations on choosing !" with a blank name | Every email and screen tested with real and empty values; no placeholder text before launch |
+
+---
+
+## 7. Admin console (your view)
+
+Same email code sign-in, plus an authenticator app code (two-step sign-in), because the admin sees all clients.
+
+- **All clients:** stage, waiting on (client, approver or you), last client sign-in, open items, overdue items, next milestone. Whoever has waited longest is at the top; items 3 business days overdue jump to the top.
+- **Client page:** project phase and modules; people, approver and people limit; codes and sign-ins this month and last month; invitations and remove access; documents and read-only flags; deliverables and rounds; requirements and change requests; invoice links and statuses; private notes; weekly note; activity, sign-in and download logs.
+- **Add client wizard:** section 5, step 0.
+- **Default step templates:** edit the standard onboarding list once; each new client starts with a copy.
+- **Actions:** send or resend invitation, remove person, change approver, raise people limit, upload document (folder and read-only), post deliverable, start next round, set invoice status, move phase, close project.
+- **Sensitive actions** (raise the people limit, change approver, remove person) ask for your authenticator code again.
+- **View as client (later phase):** a read-only preview with a clear "Previewing as client" banner. It never signs in as the client, and each preview is logged.
+
+---
+
+## 8. Notifications
+
+| Event | Who gets an email |
+| :---- | :---- |
+| Invitation | Each new contact |
+| You post a deliverable or a new round | Client team |
+| You upload a file or signed document, or change an invoice | Client team |
+| You publish a "This week" note | Client team |
+| You post a comment on a step (comments on) | Client team |
+| Client uploads, comments, adds a requirement, approves or requests changes | You |
+| Client posts a comment on a step (comments on) | You |
+| Client completes a step | You |
+| Due in 2 days | The person the step is for, one gentle reminder (they can turn reminders off) |
+| 3 business days overdue | No email to the client; the item moves to the top of your admin list |
+
+Rules: one email per event, from your domain via Resend. The email says what happened and links to the portal; comment text is never copied into emails. Each event has an ID so a retry never sends the same email twice. Internal status changes that clients don't need to know about send nothing.
+
+---
+
+## 9. Login control and security (plain version)
+
+Why: the portal holds signed agreements and client documents.
+
+- **People limit per client:** each client has a number of people allowed (for example 3). The database refuses one more active person, so a mistake in the screens can't get around it. You can raise it any time (logged).
+- **Invite only:** only invited emails can get a code. Anyone else sees the same neutral message: "If this email has access, a code is on its way." The portal never reveals who is a client.
+- **No limit on being signed in at the same time.** A code goes only to that person's own inbox.
+- **Codes:** expire quickly, work once, one per minute per email (Supabase), and at most 10 requests a day per person (ours, enforced on the server).
+- **Our own sign-in log:** every code requested and every sign-in, with person, date and time. You see counts per person and per client and the last sign-in. Codes and session tokens are never stored in the log.
+- **Remove access instantly:** "Remove person" turns them off in the database. Every data request and every file link checks that flag, so access ends on their next click even if they are signed in. Their sessions are also signed out.
+- **Signed documents:** read-only for clients; every download is logged; download links expire after 5 minutes.
+- **Sign out after 30 minutes of inactivity.**
+- **Admin:** authenticator app code required for everything in the admin console.
+- **Later (optional):** email the person when they sign in from a new device.
+
+---
+
+## 10. Architecture (build section)
+
+```
+Client or admin browser
+   |
+   v
+Cloudflare Worker  (portal.traumaresponsive-trainingsolutions.com)
+   |-- serves the Vue app (static files)
+   |-- small API: code requests, file links, emails, admin-only actions
+   |        |                         |                    |
+   v        v                         v                    v
+Supabase Auth            Supabase Postgres          Cloudflare R2       Resend
+email code + admin TOTP  row-level security,        private bucket,     sign-in codes (SMTP
+                         steps, audit, logs          5-minute links      or email hook) and
+                                                                         notifications
+External links only: PandaDoc (signing), Cal.com (booking), Review 360 and demo links
+```
+
+### 10.1 Trust boundaries
+
+1. The Vue app is untrusted. IDs, roles and organization choices sent from the browser are never believed; the database and the Worker check them.
+2. The API is the first data boundary (option B, see addendum); row-level security in Postgres stays as the second.
+3. The Supabase service key, R2 keys and Resend key live only as Worker secrets. Never in the Vue app, never in Git.
+4. Every Worker endpoint checks who is calling and whether they are allowed before using a secret.
+5. R2 is private. Files are reached only through 5-minute links handed out after a membership check.
+6. External links are stored as data, checked to be https, and shown with their destination.
+
+### 10.2 Components
+
+| Part | Tool | Notes |
+| :---- | :---- | :---- |
+| App | Vue 3 (latest stable) with TypeScript, Vite, Vue Router (lazy-loaded routes) and Pinia; forms checked with a schema validator | Admin code loads only for admins. Route guards are for convenience only; the database decides access. |
+| Hosting and API | Cloudflare Workers (static assets plus API in one Worker) | Free tier: 100,000 requests a day. Auto-deploy like the two websites. |
+| Login | Supabase Auth: email code (shouldCreateUser false), TOTP for admin | Custom SMTP through Resend is required; Supabase's built-in email only sends 2 an hour and only to team addresses. |
+| Data | Supabase Postgres with row-level security | Helper functions in a private schema; tests in CI. |
+| Files | Cloudflare R2 private bucket | 10 GB free, no download fees, payment method on file. |
+| Email | Resend | Free: 3,000 a month, 100 a day. Domain records (SPF, DKIM, DMARC) at Cloudflare. |
+| Backup and keep-awake | GitHub Actions, nightly | Encrypted database copy to a separate private R2 bucket (30 days); a small daily query so Free doesn't pause. |
+
+### 10.3 Environments
+
+- **Local:** developer machine with test data.
+- **UAT:** second free Supabase project with test data only, Worker preview URL from the uat branch.
+- **Production:** existing Supabase project tr-training-solutions, Worker on the portal subdomain from main.
+- Each environment has its own secrets. Database changes are migrations in the repo, applied to UAT first, then to production together with the matching app release.
+
+### 10.4 Repository
+
+Two repos (option B, see addendum): trts-portal-web gets src/; trts-portal-api gets worker/ (as the API) and supabase/. Main is protected; uat cannot be deleted.
+
+```
+trts-client-portal/
+  src/app/
+    core/        (auth, Supabase client, API client, guards)
+    shared/      (design system components)
+    features/    auth, overview, onboarding, projects, deliverables,
+                 requirements, files, invoices, notifications, admin
+  worker/        (Cloudflare Worker API: code requests, file links, email, admin)
+  supabase/
+    migrations/
+    tests/       (row-level security tests)
+    seed/        (test data for local and UAT only)
+  docs/          architecture, decisions, runbooks (backup restore, remove access)
+  .github/workflows/  (tests, nightly backup, keep-awake)
+```
+
+### 10.5 Git flow (your rule)
+
+feature/topic-name → pull request into uat → UAT preview → you test and approve → uat into main. Never a feature straight into main.
+
+### 10.6 Existing work
+
+The October Supabase project is reused. New tables are added next to the old ones. Old tables, the old "portal" function and the Sheets welcome page are removed only with your OK. Old branches and PRs stay as reference.
+
+---
+
+## 11. Data model
+
+UUID keys, created_at and updated_at on every table, foreign keys, check constraints for allowed values, indexes on organization, project, status and due date. Workflow state lives in normal columns, not loose JSON.
+
+### 11.1 Identity and access
+
+| Table | Purpose | Key fields |
+| :---- | :---- | :---- |
+| organizations | One client | name, status, people_limit |
+| people | Client contacts | auth_user_id, organization_id, email (unique), display_name, role, active, reminders_on |
+| admins | You | auth_user_id, active |
+| sign_in_log | Codes requested and sign-ins | person_id, organization_id, event (code_requested, code_refused_cap, signed_in, signed_out_idle), created_at, safe request ID |
+
+The approver is stored on the project (approver_person_id), not as a flag people can set on themselves. Roles and active status come only from these tables, never from editable user metadata.
+
+### 11.2 Projects and steps
+
+| Table | Purpose | Key fields |
+| :---- | :---- | :---- |
+| projects | One engagement | organization_id, name, phase (onboarding, project, closed), approver_person_id, included_rounds (default 2) |
+| modules | Project modules | project_id, name, sort_order, status |
+| step_templates | Saved step lists | name, stage, active |
+| step_template_items | Steps in a template | template_id, type, for_whom, title, body, sort_order, default link |
+| steps | The action queue | project_id, module_id (optional), type, for_whom, title, body, link, sort_order, due_at, status, completed_by, completed_at |
+| upload_request_items | Items asked for in an upload step | step_id, label, due_at, status (still_needed, received), document_id |
+
+Step types: upload_request, external_link, acknowledge, approval, info. For whom: client_team, approver, owner. Statuses are a fixed list checked by the database. "Your next step" = the first open step in order that is for this person.
+
+### 11.3 Documents, deliverables, decisions
+
+| Table | Purpose | Key fields |
+| :---- | :---- | :---- |
+| documents | File in R2 or a link | organization_id, project_id, folder (from_client, from_owner, signed), display_name, r2_key or url, size, type, read_only, uploaded_by, status (pending, ready) |
+| deliverables | Something to review | module_id, title, status |
+| deliverable_rounds | One review round | deliverable_id, round_no, link, due_at, extra_round, frozen |
+| comments | Thread messages | round_id or project_id (general thread), author, body |
+| decisions | Approvals (append-only) | round_id or requirement_id, approver_person_id, decision (approve, request_changes), note, link_shown, round_no, created_at |
+
+One decision per round (unique rule). A new round gets its own thread; earlier rounds stay readable and cannot be changed.
+
+### 11.4 Requirements, invoices, communication
+
+| Table | Purpose | Key fields |
+| :---- | :---- | :---- |
+| requirements | Client requests | project_id, module_id, submitted_by, description, status (new, small, in_scope, change_request, done), cr_number, impact_note |
+| requirement_attachments | Files or links | requirement_id, document_id or url |
+| invoices | Invoice references only | project_id, module_id, label, amount, status (draft, sent, paid), url |
+| notifications | In-app bell | person_id, event, title, link, read_at, event_key (unique, prevents duplicates) |
+| weekly_updates | Optional "This week" note | project_id, summary, progress, next_milestone, decisions_needed, published_at |
+
+### 11.5 Private and audit
+
+| Table | Purpose | Key fields |
+| :---- | :---- | :---- |
+| private_notes | Your notes (no client access at all) | organization_id, project_id, body |
+| activity_log | Everything that changes (append-only) | organization_id, actor, event, target, created_at, safe details |
+| download_log | Every file link handed out | document_id, person_id, organization_id, created_at |
+| code_request_counter | Daily code cap | person_id, day, count |
+
+Clients can never change or delete decisions or log rows. If you correct something, a new log row records the correction; history is never rewritten.
+
+---
+
+## 12. Security implementation
+
+### 12.1 Invite-only sign-in
+
+1. You add a person; the Worker creates them in Supabase Auth (admin call) and sends the invitation.
+2. The client enters their email. The screen always shows the same neutral message.
+3. The app asks Supabase for a code with shouldCreateUser false, so unknown emails are never registered.
+4. The code email goes out through Resend (section 12.2).
+5. The client types the 6-digit code; Supabase checks it (single use, short expiry). No home-made code system.
+6. The sign-in is logged once (not on every background token refresh).
+7. Row-level security checks on every request that the person is active and belongs to the organization.
+
+### 12.2 Code cap of 10 a day — Proof first
+
+Because the browser can ask Supabase for a code directly, the cap has to sit on the server. Plan: Supabase's **Send Email hook** points to the Worker. For each code, the Worker checks the person is invited and active, adds one to today's counter, writes the sign-in log row, and sends the code through Resend. At 10, it sends nothing and logs "code_refused_cap"; the screen still shows the neutral message.
+
+Proof in Phase 1: confirm the hook covers sign-in codes, how it behaves on errors, and that the counter can't be raced. **Fallback:** Supabase's own limits (one code per minute per email, project-wide hourly cap) plus logging of code requests from the app; the 10-a-day rule then becomes a warning on your client page instead of a hard block.
+
+### 12.3 Sign-in logging — Proof first
+
+Plan: Supabase's **Custom Access Token hook** (a database function) logs a sign-in only when the method is a new code sign-in, not a token refresh, and refuses a token if the person is inactive. Proof in Phase 1 confirms the exact input fields and error behavior. **Fallback:** the app calls a logging function right after a successful code check, and row-level security still blocks inactive people.
+
+### 12.4 People limit
+
+A database trigger refuses to insert or reactivate a person when the organization already has people_limit active people. It locks the organization row first, so two invitations sent at the same moment can't both slip through. Only admins can change people_limit, and each change is logged.
+
+### 12.5 Remove access and 30-minute sign-out
+
+- **Remove:** set active to false. Every row-level security rule and every Worker endpoint checks it live, so access ends on the next request. The Worker also signs out the person's sessions through the Supabase admin API. Logged.
+- **Restore (added 2026-11-17, PR #23 / #12):** "Restore access" sets the same person row back to active. Same row, so the email stays theirs and the history stays intact. Refused if the client is closed, the person is already active, or the people limit is full. Asks for the authenticator code.
+- **Archive a client (added 2026-11-17, PR #24 / #13):** archiving sets archived_at on the client. Archived clients are hidden from the list until "Show archived clients" is ticked. Archiving does not change sign-in; use Remove access for that. Restore brings it back. No authenticator code (reversible).
+- **Permanent delete: not built.** Sign-in and activity logs are append-only and reference the person, so a hard delete needs a decision first (see the note in section 12.9).
+
+**Client lifecycle (how the admin should use these):**
+1. Add client: the email must be unused. The portal refuses an email already on any record, even a removed one.
+2. Stop access, keep the record: Remove access on the person. Use this for paused or ended work, or a client who wants access off.
+3. Undo: Restore access on the same person. Do not add a second record with the same email.
+4. Hide a client from the list: Archive. Nothing is deleted.
+5. Deletion request from a client: remove access first so access stops at once, then decide with the owner whether to erase. Erasure needs the logs rule settled first.
+6. Never delete sign-in accounts or rows by hand in the Supabase dashboard. Changes go through the portal or a reviewed migration.
+- **30 minutes idle:** the app signs out and clears its data after 30 minutes without real interaction (clicks, typing, navigation; background checks don't count). Access tokens are kept short (for example 15 minutes), so an abandoned token stops working soon after.
+- **Server enforcement — Proof first:** on Supabase Pro, turn on the built-in session inactivity timeout (30 minutes). On Free this setting isn't available, which is one of the reasons for D1. Tested with an idle tab, a sleeping phone and a refresh after the deadline.
+
+### 12.6 Admin two-step sign-in
+
+Admin = row in admins plus a verified authenticator code (Supabase "aal2" level). Every admin rule in the database and every admin Worker endpoint requires both. A client can never make themselves admin.
+
+### 12.7 Who can do what (row-level security matrix)
+
+| Item | Client team member | Named approver | You (admin) |
+| :---- | :---- | :---- | :---- |
+| Organization profile | Read own, limited fields | Same | Full |
+| Steps | Read own project; complete own client actions | Same, plus approval steps | Full |
+| Client documents | Read own org; upload where requested | Same | Full |
+| Signed documents | Read only | Read only | Upload and manage |
+| Comments | Read and write current round | Same | Full |
+| Approve or request changes | No | Yes, current round of own project only | Can record on behalf of approver, logged as such |
+| Requirements | Submit, read own org | Same, plus approve change requests | Triage and update |
+| Invoices | Read own org | Same | Manage |
+| Private notes | No access | No access | Full |
+| Logs | No raw logs | No raw logs | Read |
+
+Default is deny. Each table is tested for read, insert, update and delete, for both allowed and refused cases.
+
+### 12.8 File controls (R2)
+
+- Private bucket; no public URLs; object keys are random IDs under org/project paths, never the client's file name.
+- Upload: create a "pending" document row, check type and size, hand out a 5-minute upload link, then confirm the stored size and type and mark it "ready".
+- Download: check membership and active status, log it, hand out a 5-minute download link.
+- File type checked by extension, declared type and the file's first bytes. Programs and scripts refused.
+- Full signed links, keys and tokens never appear in logs.
+- A link can't be cancelled once handed out; 5 minutes keeps that window small.
+- No virus scanning (out of scope). You open client files the way you do today, and the accepted type list stays narrow.
+
+### 12.9 Logging rules
+
+Log: person, organization, event, time, result, a safe request ID. Never log: codes, access or refresh tokens, signed file links, file contents.
+
+**Append-only (2026-11-17):** the sign-in log and activity log refuse updates and deletes (database triggers), and they reference people. So a permanent delete of a person or client is blocked as the schema stands. Erasing a client's data on request needs a decision from the owner first: keep the logs with the person's identity removed, or change the log rules for erasure. Until then, use Remove access and Archive.
+
+---
+
+## 13. Costs
+
+| Item | Building and UAT | Production (recommended) | Notes |
+| :---- | :---- | :---- | :---- |
+| Supabase | $0 (Free) | $25 a month (Pro) | Free pauses after 7 idle days (our daily job prevents it) and has no backups (our nightly job covers it). Pro adds daily backups kept 7 days, no pausing, the session inactivity timeout and longer auth logs. |
+| Cloudflare Workers | $0 | $0 | Free tier |
+| Cloudflare R2 | $0 | $0, then $0.015 per GB over 10 GB | Payment method required even on free |
+| Resend | $0 | $0 | 3,000 emails a month, 100 a day |
+| GitHub Actions | $0 | $0 | Nightly jobs fit free minutes |
+| PandaDoc Free | $0 | $0 | 5 documents a month, 2 signers each. Backup: Documenso Cloud Free, $0, 5 more documents a month |
+| Cal.com, domain | already have | already have | Subdomain is free |
+| **Total** | **$0** | **about $25 a month** (or $0 if you stay on Free, with the limits above) | Recheck all prices before launch |
+
+**Why we recommend Pro for real clients (D1):** the portal holds signed agreements. Pro gives backups you don't have to run yourself, removes the pause risk entirely, and makes the 30-minute sign-out enforceable on the server. Staying on Free works technically with our keep-awake and backup jobs, but leaves those gaps.
+
+Cost controls: files in R2, not Supabase Storage; only file details in the database; no constant polling; one email per event; monthly usage check; spending alerts on where the provider offers them.
+
+---
+
+## 14. Not in this plan (less than 90% sure, or later)
+
+- Signing inside the portal (needs a lawyer's OK first). If wanted later, the preferred route is Documenso Cloud Teams at $40 a month (see `docs/esign-comparison.md`).
+- Automatic PandaDoc status sync (needs PandaDoc's paid API).
+- Comments pinned to a spot on a slide or video (Review 360 does this).
+- Payments in the portal.
+- Sign in with Google or Microsoft.
+- Daily summary emails.
+- Live chat (creates an expectation of instant replies).
+- Virus scanning.
+- AI agents, branching workflows, sub-flows (from Moxo).
+- Native mobile apps.
+- In-house LMS (BACKLOG item 5).
+- Later, nice to have: email on sign-in from a new device, announcement banner on the Overview, calendar or Kanban views, project reporting.
+
+---
+
+## 15. Build phases
+
+Each phase ends with a demo on UAT and your go or stop. Inside each phase the order is always: database change, access rules and their tests, API endpoints, Vue data services, screens, logs and notifications, UAT test, merge only after your OK. Security is never "added later".
+
+| Phase | What you get | Exit test (you approve) | Build hours |
+| :---- | :---- | :---- | :---- |
+| 0. Setup | You create the repo (main, uat), Resend account and domain records, R2 bucket, second Supabase project for UAT, portal subdomain. Claude gives step-by-step help. Decisions D4 confirmed. | Everything connected | 1 to 2 hours of your time |
+| 1. Secure foundation | Vue app shell with your brand; invite-only email code sign-in; neutral message; admin authenticator code; the three Proof-first tests; sign-in log; people limit; remove access; 30-minute sign-out; first tables with two-client access tests; nightly backup and keep-awake | Unknown email gets nothing, removed person is locked out, two test clients can't see each other | 20 to 28 |
+| 2. Admin core | All clients list, client page, Add client wizard, invitations, approver, people limit and sign-in counts, private notes, step templates | You add a test client end to end | 15 to 20 |
+| 3. Steps and onboarding | Steps engine, Overview with next step and decisions box, proposal, agreement link and signed PDF, deposit invoice, itemized document requests, acknowledgement, Cal.com, welcome step | A test client completes onboarding, tested with real and empty values | 15 to 22 |
+| 4. Files and audit | R2 uploads and downloads with 5-minute links, file type checks, 1 GB phone test, three folders, read-only signed docs, download and activity logs | Cross-client file access refused; logs correct | 10 to 15 |
+| 5. Project and approvals | Modules and sign-off gates, deliverables, rounds, comments, Approve or Request changes, frozen rounds, extra round, project conversation | A full review cycle with changes requested and a second round | 20 to 28 |
+| 6. Requirements, invoices, weekly note | Requirements tab, change requests CR-n with approver approval, invoice list, "This week" note | A change request and a module invoice shown end to end | 8 to 12 |
+| 7. Notifications and polish | Bell, one email per event, reminder 2 days before, overdue sorting, phone layout, accessibility review, wording review | Notification tests and accessibility review passed | 10 to 15 |
+| 8. Hardening and launch | Backup restore drill, full security test list, placeholder search, noindex, production settings, D1 and D2 decided, pilot with a test client start to finish | You approve going live with the first real client | 10 to 15 |
+| 9. Later | "View as client" read-only preview | Separate approval | 4 to 6 |
+
+**Total for phases 1 to 8:** about 110 to 155 build hours for the one-repo design; about 135 to 190 with option B (chosen November 12; extra hours in Phases 1 to 6, see addendum).
+
+### First sprint (Phase 0 and the start of Phase 1)
+
+1. Read the brand and context files in /mnt/project-files/context/.
+2. You create trts-client-portal with main and uat; protect main.
+3. Create the Vue 3 app (Vite, TypeScript) on the current stable version; Worker serving it on a preview URL.
+4. Set up Resend with your domain and connect it to Supabase; send a test code.
+5. Test email code sign-in with shouldCreateUser false.
+6. Test admin authenticator sign-in and the admin-only rule.
+7. Run the three Proof-first tests (12.2, 12.3, 12.5) and write down the results.
+8. First migration: organizations, people, admins, sign-in log, people-limit trigger.
+9. Access tests with two test clients before any client screen.
+10. Demo on UAT.
+
+Phase 1 is done when invite-only access, client separation, admin two-step sign-in and login control have been shown working, not when the app shell appears.
+
+---
+
+## 16. Tests and launch checklist
+
+### 16.1 Sign-in and access
+
+- Unknown email: neutral message, no account created, no email sent.
+- Invited email gets a code; code expires and can't be reused.
+- 11th code request in a day is refused (or flagged, if the fallback is used).
+- Inviting one person over the people limit is refused, also when two invitations are sent at once.
+- Admin areas refuse access without the authenticator code.
+- Removed person loses access on their next click and can't get file links.
+- A token refresh does not count as a new sign-in.
+- Idle for 30 minutes signs out.
+
+### 16.2 Client separation
+
+- Two test clients, several people each, one approver each.
+- Client A can't read any of Client B's records, files, comments, decisions, invoices or notifications, even by changing IDs in requests.
+- A non-approver can't approve. An approver can't approve another client's deliverable or an earlier round.
+- No client can read private notes.
+
+### 16.3 Files
+
+- Unauthorized upload or download refused; expired link refused.
+- Client can't overwrite a signed document.
+- Wrong file type and oversized files refused; a renamed program is refused by its content.
+- Odd file names can't change where the file is stored.
+- No signed links or keys in logs.
+- Download log shows the right person, document and client.
+- An interrupted upload doesn't leave duplicate records.
+
+### 16.4 Workflow
+
+- Steps show in order; "Your next step" is always the first open step for that person.
+- A module can't count as signed off without its approval.
+- Round 1 freezes after a decision; round 2 has its own thread and decision; "Extra round" appears after the included rounds.
+- A change request isn't authorized until the approver approves.
+- Invoice status shows, with no payment button.
+
+### 16.5 Accessibility and usability
+
+- Onboarding and a review round done with the keyboard only.
+- Screen reader labels and status messages.
+- Contrast and focus checked; phone layout and phone upload checked.
+- You review the wording; a first-time portal user tries it.
+
+### 16.6 Before launch
+
+- Backup exists and a restore has been rehearsed.
+- No service key in the app bundle; all keys are secrets.
+- Failed emails and errors are visible to you.
+- No "Lorem", "Acme", "TODO" or sample names anywhere.
+- Portal is noindex and not in the website menu.
+- Production and UAT are separate; prices rechecked.
+
+---
+
+## 17. Risks
+
+| Risk | Effect | What we do |
+| :---- | :---- | :---- |
+| A gap in access rules | One client sees another's data | Default deny, two-client tests for every table, review of every migration |
+| Email hook or token hook behave differently than documented | Code cap or sign-in log weaker | Proof-first tests in Phase 1; named fallbacks |
+| Supabase Free pauses or loses data | Portal down or data lost | Keep-awake and nightly backup; Pro recommended before the first real client |
+| File link shared on | Someone else downloads within 5 minutes | Short links, membership check, private bucket, links never logged |
+| No virus scanning | A harmful file is uploaded | Narrow type list checked by content; you open files as you do today |
+| 1 GB uploads fail on phones | Frustrated client | Tested in Phase 4; 250 MB fallback with a clear message |
+| Code emails land in spam | Client can't sign in | Verified domain with SPF, DKIM, DMARC; you can resend the invitation; delivery failures shown to you |
+| Sign-out only in the browser | Token works a bit longer | Short tokens, live active checks; server timeout on Pro |
+| "View as client" turns into signing in as the client | Privacy and audit problem | Read-only preview with a banner, logged, never uses their session |
+| Too many features | Hard for a solo practice to run | Five fixed step types, no branching, scope changes only with your OK |
+| Too many emails | Client stress | One email per event, no comment text, reminders can be turned off |
+| Unclear extra work | Unpaid work | Change requests with impact note and approver approval |
+
+---
+
+## 18. Requirements (build against these IDs)
+
+R1 to R27 keep their numbers from the agent brief so earlier references still work. R3 is clarified, and R28 to R32 are new from the merge.
+
+**Access and security**
+
+- R1 Invite-only accounts; codes only for invited emails (shouldCreateUser false); neutral message for unknown emails.
+- R2 Sign-in by 6-digit email code via Supabase Auth and Resend; single use, short expiry; no passwords, no sign-in links.
+- R3 (clarified) Per-client people limit stored on the organization, enforced by a database trigger with row locking; changeable only by admin; changes logged. Codes and sign-ins are counted, not capped (apart from R5).
+- R4 Own sign-in log: code requested, code refused, signed in, idle sign-out; person, client, time. Admin view: per person and per client counts this month and last month, last sign-in.
+- R5 Code cap 10 per person per day, enforced on the server (Send Email hook), plus Supabase's own limits.
+- R6 Remove person = access ends on the next request (active flag checked by every access rule and Worker endpoint) and sessions signed out.
+- R7 Row-level security: a person reads only their own organization's rows; private notes in a separate table; tested with two test clients for read, insert, update and delete.
+- R8 Admin requires authenticator code (aal2) for all admin data and actions; sensitive admin actions ask again.
+- R9 Sign out after 30 minutes of inactivity in the app; short access tokens; server inactivity timeout if on Pro.
+- R10 Files in a private R2 bucket; 5-minute upload and download links after a membership check; max 1 GB (subject to the Phase 4 test); allow-listed types checked by content; random storage names.
+- R11 Signed documents read-only for clients; every download logged.
+- R12 Activity log (append-only) for uploads, approvals, status changes, access changes and first views of deliverables.
+- R13 Portal is noindex and not in the website menus.
+
+**Data design**
+
+- R14 Core model is the typed steps table (upload request, external link, acknowledge, approval, info), with for whom, order, due date and status; templates are saved step lists.
+- R15 Other records as in section 11, including deliverable rounds, decisions with exact link shown, requirements with CR numbers, notifications with a unique event key, and the logs.
+
+**Client experience**
+
+- R16 Overview: phase strip, "Your next step", "Decisions needed from you", who has the ball.
+- R17 Onboarding steps: welcome, proposal (read-only), Services Agreement (PandaDoc link, then signed PDF), deposit invoice (25%), itemized document requests, course material review (admin reviews; client comments on requests, cannot approve), book kickoff (Cal.com).
+- R18 Project phase: modules with sign-off gates; deliverable rounds ("Round 1 of 2 included", "Extra round"); one thread per round; only the named approver decides; decided rounds frozen.
+- R19 Requirements tab: New, Small, In scope, Change request (CR-n, impact note, approver approval), Done.
+- R20 Files: From you, From Saige, Signed documents.
+- R21 Invoices: label, amount, module, link, status; no payments.
+- R22 Optional "This week" note written by you.
+- R23 Notifications: bell plus one email per event; no comment text in emails; reminder 2 days before (can be turned off); 3 business days overdue goes to the top of your list; no duplicate emails.
+- R24 Trauma-responsive UI and WCAG 2.2 AA as in section 6.2, with the phone layout from section 6.1.
+
+**Admin console**
+
+- R25 As in section 7, including change approver, raise people limit, logs, step templates, and "View as client" as a read-only, logged preview (Phase 9).
+
+**Quality gates**
+
+- R26 No placeholder text before launch; all templates tested with real and empty values.
+- R27 Each phase demoed on UAT and approved by you before the next.
+
+**New from the merge**
+
+- R28 Secrets only in Worker or Supabase settings; never in the app or Git; nothing sensitive in logs (section 12.9).
+- R29 Separate UAT and production environments; no real client data in UAT; database changes as migrations.
+- R30 Proof-first tests (12.2, 12.3, 12.5) done and written up before Phase 1 is approved.
+- R31 Backups: nightly encrypted copy kept 30 days in a separate bucket, plus a restore drill before launch.
+- R32 Business days are Monday to Friday, US Eastern, skipping US federal holidays.
+
+**Out of scope** (do not build without new approval): see section 14.
+
+### Where each requirement is built
+
+| Requirements | Phase |
+| :---- | :---- |
+| R1 to R9, R28 to R30, R31 (backup job) | 1 |
+| R3, R4 admin views, R25 core | 2 |
+| R14 to R17 | 3 |
+| R10 to R12, R20 | 4 |
+| R18 | 5 |
+| R19, R21, R22 | 6 |
+| R23, R24, R32 | 7 |
+| R13, R26, R31 (restore drill) | 8 |
+| R25 (View as client) | 9 |
+| R27 | Every phase |
+
+---
+
+## Appendix A. LaunchBay and ShareFile research notes
+
+Full reads of the feature pages, kept for reference during the build. "Use" is in scope; "Later" and "Skip" are recorded on purpose so they don't creep back in.
+
+**A1. LaunchBay client portal page**
+
+- Use: progress tracker with all stages, current stage, done and next. Ours: phase strip plus "Your next step".
+- Use: stages built once from a template. Ours: default step templates.
+- Use: tasks carry the documents and approvals the client needs. Ours: each step holds its own button (PandaDoc, upload, invoice, Cal.com).
+- Use: messages tied to a task or deliverable. Ours: thread per round plus one project conversation.
+- Use: own domain and sending address. Ours: portal subdomain and Resend from your domain.
+- Use: audit-ready record. Ours: activity log.
+- Later: custom pages or embedded dashboards per project.
+- Skip: loginless magic links (corporate email scanners break them).
+
+**A2. LaunchBay test of 7 portals** (Rocketlane, Dock, Content Snare, Assembly, SuiteDash, Sydnee, LaunchBay; one 10-week onboarding brief tested as a non-technical client on desktop and phone). Their lessons and our answers:
+
+- "Money and sign-offs are where portals break": keep both simple and clear (invoice link and status, signed PDF, logged approvals).
+- "AI builders are fast and confidently wrong": every phase tested by you on UAT.
+- "The client view is where the grades were lost": build and test the client view first, on a phone too.
+- "Default content leaks to clients": placeholder search before launch.
+- "Recurring work is only half solved": not needed now; noted for future retainer clients.
+- Failures to avoid are in section 6.3. Positive patterns: Sydnee's phone layout; Dock's and Assembly's client preview; LaunchBay's proofing with versions (ours: rounds; pinned comments stay in Review 360; team-only replies are your private notes).
+
+**A3. LaunchBay pricing** ($29 / $59 / $79 per team member a month; $19 / $49 / $69 yearly). In this plan: branded portal, templates, reminders, client directory, service requests, team 2FA, custom domains, no "powered by", proofing, versioning. Later: announcement banner, calendar or Kanban views, task dependencies, reporting, Zapier or Slack, AI meeting summaries. Skip: payments, time tracking, conditional intake forms (Tally stays), AI builders.
+
+**A4. LaunchBay client requests** — Use: a tab for asking for more work anytime; each request lands on your list tied to the right project and module; the client sees its status. Ours: Requirements tab.
+
+**A5. ShareFile client portal** — Use: structured document requests with due dates; one dashboard of tasks and due dates; reminders about what is outstanding; clients reach only their own data; works in any browser and on phones; audit of views, comments and approvals (ours includes "first viewed" for deliverables). Skip: mobile apps, document scanning, HIPAA or FINRA compliance.
+
+**A6. ShareFile e-signature in the portal** — Use: signing tasks move from open to completed (ours: "Ready to sign", then "Signed"); requests visible to the signer (ours: everyone sees "Waiting for [signer name]", only the signer gets the PandaDoc email); signed copy can't change and includes its certificate (ours: PandaDoc's signed PDF, read-only). Skip: making the client create a password before signing.
+
+**A7. ShareFile approval workflow guide** — rules for deliverables: name who does what (you post, team comments, approver approves, approver can be switched); define what counts as a change (a change request never silently changes an approved deliverable); make the current version obvious (round number and date; older rounds "Earlier round"); due dates with one reminder, overdue to the top of your list; "Request changes" sends it back for the next round, "Extra round" after the included ones; keep review, approval and signed records in one place, not email. An approval record stores who, which decision, date and time, deliverable and round, the link reviewed, and their note.
+
+## Appendix B. Moxo research notes
+
+Moxo is a workflow platform for larger firms (from about $5,000 a year). An independent review says it doesn't fit solo consultants, so we borrow ideas, not the product. Product screens are behind a login and were not seen.
+
+- **B1. Typed actions** (task, form, file request, acknowledgement, decision, approval, e-signature, payment), each with an assignee, due date and reminder rules, saved as templates. Ours: the five step types (R14). Keeps the app small, lets you change checklists without code, makes "next step" easy to calculate.
+- **B2. Sign-off gates** at milestones. Ours: an Approval step ends each module; the next shows "Starts after approval"; the module invoice can appear once approved.
+- **B3. Change requests** with a threshold (Moxo suggests more than 2 hours or $500) and a record of ID, who and when, description, reason, impact on scope, time and budget, approval and effective date. Ours: Small vs Change request, CR-n, impact note, approver approval (D6 sets your threshold).
+- **B4. Weekly update** at a fixed time: summary, progress, next milestone, decisions needed, links. Ours: the optional "This week" note.
+- **B5. Decisions list** visible to clients. Ours: "Decisions needed from you" (no separate risk log).
+- **B6. Audit of what the approver saw.** Ours: decisions store the exact link and round shown.
+- **B7. Kickoff email headings**: goals, timeline, roles and response times, communication rhythm, "the portal is the source of truth", next 7 days, items to confirm. Ours: invitation email and the Welcome step.
+- **B8. Reminders and escalation.** Ours: one reminder 2 days before; 3 business days overdue escalates to you, not more emails to the client.
+- **B9. Not taken:** AI agents, branching and sub-flows, payments, native apps, office hours (Cal.com covers it), multi-team features.
+
+## Appendix C. Technical research findings (official docs)
+
+- **Frontend: (switched** to Vue on November 12) Use the latest stable Vue 3 with Vite and TypeScript, pin versions in the lockfile and keep dependencies few. Vue escapes text by default; never show client-written text with v-html. Route guards are not security; the API and database decide access. The Angular support-policy notes from the independent plan no longer apply.
+- **Supabase email codes:** shouldCreateUser false stops unknown emails being registered. The built-in email sender is for testing only (2 emails an hour, team addresses only), so custom SMTP (Resend) is a launch requirement; custom SMTP starts with a conservative rate limit you can raise.
+- **Supabase row-level security:** turn it on for every exposed table, grant only what is needed, keep helper functions in a private schema with a fixed empty search_path and schema-qualified names, and test allowed and refused cases.
+- **Supabase MFA:** TOTP factors; the token carries the assurance level (aal2) that access rules can require.
+- **Supabase auth hooks:** Send Email hook (take over sending auth emails) and Custom Access Token hook (runs when tokens are issued, can add claims or refuse). Basis of the Proof-first items.
+- **Supabase plans:** Free pauses after about 7 days of low activity and has no automatic backups; Pro from $25 a month, not paused, daily backups kept 7 days.
+- **Cloudflare R2 presigned links:** GET, HEAD, PUT, DELETE; expiry from 1 second to 7 days; anyone holding the link can use it until it expires; they work on the R2 S3 endpoint, not a custom domain; they can't be revoked individually.
+- **OWASP file upload:** allow-list extensions, check real file type not just the browser's claim, generate storage names, limit size, check authorization, store files away from the app.
+- **OWASP session management:** log sign-in and session events, never raw session IDs or secrets.
+
+## Appendix D. Owner prompts and answers (record)
+
+**Prompts (November 11, 2026):**
+
+- P1 Research the best client portal features from other platforms and make them our own; use Business Hub, Client Onboarding and BACKLOG IDEAS; create "ideas and features" and move BACKLOG IDEAS there; write a plan.
+- P2 Goal: clients get access to my documents and theirs, signed docs and project comments.
+- P3 Barrier-free; nothing new to learn; one place, one login.
+- P4 Robust stack like Angular and Supabase.
+- P5 Lifecycle: Onboarding (proposal, service agreement, learning documents, course material to review), then Project (upload links, comment on deliverables, upload extra requirements, notifications). Admin console plus client login.
+- P6 Ask before assuming; only include what is 90% sure to work; no to low monthly cost.
+- P7 Pull everything useful from the LaunchBay and ShareFile pages.
+- P8 Control of logins per client and how many codes were used (not simultaneous sessions), for security because of signed documents.
+- P9 Insights from moxo.com.
+- P10 Agent-format summary.
+- P11 Merge the current plan with the independent implementation plan into one best version; ask only what can't be decided.
+
+**Answers:** A1 to A11 are in section 2.1. Merge decisions are in section 2.2; open items in section 2.3.
+
+## Appendix E. Sources
+
+**Internal:** BACKLOG IDEAS (item 1 names LaunchBay, ChurnZero, Sydnee, ShareFile); Client Onboarding Process (25% deposit, 75% across modules, 2 review rounds, 3-business-day replies, Tally intake); Business Hub Plan (one database, Cloudflare and Supabase, Resend for portal notices); earlier portal plans and the October 27 Sydnee study; the independent implementation plan (client-portal-implementation-plan.md, November 11, 2026).
+
+**Read in full:**
+
+- [https://launchbay.com/client-portal](https://launchbay.com/client-portal)
+- [https://launchbay.com/blog/5-best-client-portal-software](https://launchbay.com/blog/5-best-client-portal-software)
+- [https://launchbay.com/pricing](https://launchbay.com/pricing)
+- [https://launchbay.com/blog/automate-client-requests](https://launchbay.com/blog/automate-client-requests)
+- [https://www.sharefile.com/product-feature/client-portal](https://www.sharefile.com/product-feature/client-portal)
+- [https://docs.sharefile.com/en-us/sharefile/client_portal/esign_client_portal](https://docs.sharefile.com/en-us/sharefile/client_portal/esign_client_portal)
+- [https://www.sharefile.com/blogs/document-approval-workflow-practical-guide-review-routing-revisions-sign-off](https://www.sharefile.com/blogs/document-approval-workflow-practical-guide-review-routing-revisions-sign-off)
+- [https://www.moxo.com](https://www.moxo.com) and [https://www.moxo.com/product](https://www.moxo.com/product)
+- [https://www.moxo.com/blog/client-facing-project-management](https://www.moxo.com/blog/client-facing-project-management)
+- [https://www.moxo.com/blog/onboarding-automation-best-practices](https://www.moxo.com/blog/onboarding-automation-best-practices)
+- [https://thedigitalprojectmanager.com/tools/moxo-review/](https://thedigitalprojectmanager.com/tools/moxo-review/)
+
+**Official technical documentation (from the independent plan):**
+
+- [https://angular.dev/reference/releases](https://angular.dev/reference/releases)
+- [https://angular.dev/reference/versions](https://angular.dev/reference/versions)
+- [https://supabase.com/docs/guides/auth/auth-email-passwordless](https://supabase.com/docs/guides/auth/auth-email-passwordless)
+- [https://supabase.com/docs/guides/auth/auth-smtp](https://supabase.com/docs/guides/auth/auth-smtp)
+- [https://supabase.com/docs/guides/auth/rate-limits](https://supabase.com/docs/guides/auth/rate-limits)
+- [https://supabase.com/docs/guides/auth/auth-hooks](https://supabase.com/docs/guides/auth/auth-hooks)
+- [https://supabase.com/docs/guides/auth/auth-mfa](https://supabase.com/docs/guides/auth/auth-mfa)
+- [https://supabase.com/docs/guides/database/postgres/row-level-security](https://supabase.com/docs/guides/database/postgres/row-level-security)
+- [https://supabase.com/docs/guides/database/functions](https://supabase.com/docs/guides/database/functions)
+- [https://supabase.com/pricing](https://supabase.com/pricing)
+- [https://supabase.com/docs/guides/platform/free-project-pausing](https://supabase.com/docs/guides/platform/free-project-pausing)
+- [https://supabase.com/docs/guides/platform/backups](https://supabase.com/docs/guides/platform/backups)
+- [https://supabase.com/partners/catalog/resend](https://supabase.com/partners/catalog/resend)
+- [https://developers.cloudflare.com/r2/api/s3/presigned-urls/](https://developers.cloudflare.com/r2/api/s3/presigned-urls/)
+- [https://developers.cloudflare.com/r2/pricing/](https://developers.cloudflare.com/r2/pricing/)
+- [https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html)
+- [https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
+
+**Search excerpts only:** clinked.com, droova-workflow.com, appdeck.com, launchthedamnthing.com (Kitchen), clientproof.app, assembly.com, softr.io, churnzero.com; github.com/supabase/auth/issues/1214 (sign-in links used up by email scanners); resend.com/pricing; PandaDoc Free plan guide.
+
+**Not accessed:** any product's logged-in screens or trials. Prices and limits were checked November 11, 2026 and must be rechecked before launch.
+
+## Addendum: Architecture decision B, two repos (November 12, 2026)
+
+Decision (owner, November 12, 2026): because the portal holds client data, the browser never talks to the database. All data goes through our own API, and the code lives in two repos. This addendum overrides sections 10 to 12 and 15 wherever they say "one Worker", "one repo" or "the browser reads through Supabase".
+
+### B1. The two repos (you create both, each with main and uat)
+- trts-portal-web: the Vue 3 app. Screens only; no keys, no database access; talks only to /api. Deployed as static files on a Cloudflare Worker at portal.traumaresponsive-trainingsolutions.com.
+- trts-portal-api: a TypeScript API on a second Cloudflare Worker (Hono framework), served at portal.traumaresponsive-trainingsolutions.com/api through a Cloudflare route, so the app and API share one address (no cross-site setup). Holds all secrets (database connection, R2 keys, Resend key, Supabase keys) and owns the database: migrations, rules and their tests live here.
+
+### B2. How a request works
+1. The browser calls /api with the person's session (kept in a secure, httpOnly cookie that page scripts cannot read; a second safety gain from having our own API).
+2. The API checks the session token with Supabase's public signing keys, then checks the person is active and belongs to that client (and for admins: the authenticator step).
+3. The API runs the query as that person (it sets the person's identity in the database session), so row-level security still applies as a second lock. The master service key is used only for the few admin jobs that need it (creating sign-in accounts, signing out a removed person).
+4. The API returns only the fields that screen needs.
+
+### B3. Database exposure
+- App tables live in a schema that Supabase's public Data API does not expose. Only the API reaches them, through a direct database connection (Cloudflare Hyperdrive). Check in Phase 0 that Hyperdrive is included in the Workers free plan; fallback: the API calls Supabase's Data API with the person's token, and the rules still apply.
+- Sign-in still uses Supabase Auth (email code, admin authenticator). The browser asks /api for a code and sends the code to /api; the API talks to Supabase Auth. The 10-a-day cap stays on Supabase's Send Email hook (pointed at the API), because Supabase Auth itself stays reachable on the internet.
+
+### B4. Keeping the two repos in step
+- The API publishes an endpoint list (OpenAPI). The web app generates typed calls from it, so a mismatch fails the build, not the client.
+- A feature that touches both repos gets two PRs, each feature/topic into uat. The API PR ships first and stays backward compatible, so the live app never breaks.
+- UAT: web uat preview talks to api uat preview, which talks to the UAT Supabase project. Production: main to main to the production Supabase project.
+
+### B5. Security rules that come with B
+- Every endpoint declares who may call it (client team, approver, admin) and is denied by default.
+- Input checked on every endpoint (types, lengths, allowed values) before any query.
+- Rate limits on sign-in endpoints and file-link endpoints.
+- No secrets, tokens, codes or signed file links in logs.
+- Automated tests per endpoint: allowed caller, wrong client, removed person, non-approver, no session.
+
+### B6. Effect on phases and hours
+- Phase 0: create both repos; set up the /api route; check Hyperdrive.
+- Phase 1: API skeleton (session check, membership check, error handling, logging, rate limits, endpoint list) next to the sign-in work: about +8 to 10 hours.
+- Phases 2 to 6: one endpoint group per feature (clients, steps, files, deliverables, requirements, invoices): about +17 to 25 hours in total.
+- New total for phases 1 to 8: about 135 to 190 build hours (was 110 to 155). Monthly cost unchanged: $0 until go-live.
+
+### B7. New requirements
+- R33 The browser never calls the database directly; all data goes through trts-portal-api.
+- R34 App tables are not exposed by Supabase's public Data API.
+- R35 Each API endpoint checks session, active status, membership and role before any query, and the database rules apply as a second lock.
+- R36 Sessions kept in secure httpOnly cookies on the portal domain.
+- R37 Two repos with an OpenAPI contract and generated typed client; API changes ship first and stay backward compatible.
+- R38 (added November 12, from the Assembly comparison) Approval record export: on the client page, the admin downloads one client's approvals, change requests and activity log as PDF or CSV (who, what, when, round number and the exact link shown). Each export is itself logged. Built in Phase 5, about 4 to 6 extra hours.
+- R39 (added November 12) "What you've approved" list for clients: a read-only list of every approval and change request decision on the project, newest first, each linking to its frozen round. Built in Phase 5, about 2 to 3 extra hours.
+Payments in the portal and in-portal signing (November 12): options and effort were researched but not decided; both stay out of scope (section 14) until you choose.
+
+### Note, 12 November 2026: go-live reminder for the default branch
+The API repo's default branch was switched from main to uat on 12 November 2026, because GitHub runs scheduled and manual workflows (keep-awake and the nightly backup) only from the default branch, and main is still empty. At go-live: merge uat into main with a pull request, switch the default branch back to main, protect main, switch the Cloudflare production branch from uat to main for both Workers, and check that the two scheduled jobs still appear in the Actions tab.
+
+## Build progress checklist (updated 18 November 2026)
+
+- [x] = done, - [ ] = still to do
+
+### Phase 0: Setup
+- [x] Two code repositories created: trts-client-portal-web (screens) and trts-client-portal-service (API)
+- [x] Branch rule set: feature branch, then pull request into uat, then uat into main only after you approve
+- [x] Supabase project created (trts-client-portal-service) and the portal tables added
+- [x] Sign-up turned off, 6-digit email code turned on
+- [x] Resend account and sender domain verified (mail.traumaresponsive-trainingsolutions.com), connected to Supabase
+- [x] Cloudflare Workers created for the web app and the API, secrets added, routes set (portal address and /api)
+- [x] Pull-request preview builds turned on
+- [x] Decision: one Supabase project until launch; add a second test project (or Pro) at the start of Phase 8
+- [x] Decision: Hyperdrive skipped for now; revisited at Phase 2 and still skipped (the API reaches the database through Supabase's REST interface with the service key)
+- [ ] R2 file bucket (needed in Phase 4)
+- [ ] Protect the main branch (needs GitHub Pro or a public repo)
+
+### Phase 1: Secure foundation
+- [x] Web app shell with sign-in screen
+- [x] Email code sign-in for admin and clients; same neutral message for everyone
+- [x] Unknown email gets no code and no hint
+- [x] Sign-in log written (code requested, signed in, signed out)
+- [x] People limit per client enforced in the database
+- [x] Every request re-checks the person is still active
+- [x] 30-minute sign-out
+- [x] Admin authenticator app step built, tested live and working
+- [x] Two test clients signed in and each saw only their own name (Test Client Co and Second Test Co)
+- [x] Client sent away from the admin page
+- [x] Supabase rate limits set: 20 emails an hour, 10 sign-ins per 5 minutes, 60 seconds between codes per person
+- [x] Daily keep-awake job so the free database does not pause
+- [x] Nightly encrypted database backup (kept 30 days), tested
+- [x] Default branch of the API repo switched to uat so the scheduled jobs run (switch back at launch)
+- [x] Git history cleaned: no AI credit in any commit or pull-request text
+- [ ] Practice restoring a backup (Phase 8 drill)
+- [ ] Sign-in log for direct Supabase sign-ins (access-token hook); low priority, can be skipped
+- [ ] Send Email hook for a true 10-codes-a-day cap per person (parked to Phase 8)
+- [ ] Server-side idle timeout (only on Supabase Pro); until then the browser and cookie enforce the 30 minutes
+- [ ] Two-client data separation test (needs client data from Phases 2 and 3)
+
+### Phase 2: Admin console (started and passed 12 November 2026)
+- [x] Phase 2 plan approved (12 November)
+- [x] Database change written: projects with the named approver, default onboarding steps, steps, private notes, activity log that cannot be changed, invitations
+- [x] Admin API: all clients, client page, Add client wizard, invitations, add and remove people, approver, people limit, notes, default steps (API pull request #8, 62 tests passing)
+- [x] Removing a person, changing the approver and changing the people limit ask for the authenticator code again
+- [x] Admin screens: all clients, Add client wizard, client page, default onboarding steps (web pull request #5, 19 tests passing, checked on phone width)
+- [x] Database change applied to Supabase (12 November, run in the SQL Editor) and checked
+- [x] Resend API key added to the API Worker as RESEND_API_KEY
+- [x] Both pull requests reviewed and merged into uat (API #8 to #11, web #5 to #8): config files instead of hardcoded values, email wording in text blocks, shared request and response checks, environments local, dev, uat and prod
+- [x] Exit test on UAT passed (12 November): test client added with the wizard, welcome email received, client signed in with the 6-digit code, client page showed 1 code and 1 sign-in
+- [x] Follow-ups from the test: wizard sections are clickable links (web #10, merged); welcome email reworded with a contact address (API #13, waits on Cloudflare Email Routing for hello@)
+
+### Phase 3: Steps and onboarding (DONE 18 November 2026, owner asked to mark complete; exit evidence below)
+- [x] Phase 3 plan written: `docs/phases/phase-3-plan-2026-11-17.md` (17 November); technical parts added as section 15 of `docs/architecture.md`
+- [x] Phase 3 plan approved by you (17 November 2026)
+- [x] Database change written: 0005_onboarding_steps.sql (copy in client-portal/migrations/)
+- [x] Steps engine: step types, order, status in words (Not started, Waiting on Saige, In progress, Can start after your deposit, Done), "Your next step" card (API pull request #22, 112 tests)
+- [x] Client Home and Getting started screens, built against design.md, with the sidebar and phone tab bar (web pull request #11, 48 tests, accessibility check passes at desktop and phone width)
+- [x] Services Agreement link with signing tool (PandaDoc or Documenso), deposit invoice link with Mark paid, kickoff unlocks after the deposit
+- [x] Itemized document requests, acknowledgement step, Cal.com step, welcome step
+- [x] Signing provider counter on the admin client page and in the Add client wizard
+- [x] Two-client data separation test with real step data (automated)
+- [x] Added: the portal notes when a client opens an outside link, so the step reads "Waiting on Saige"
+- [x] 0005 applied in Supabase (checked 17 November); API #22 and web #11 merged into uat (17 November)
+- [x] Exit evidence (18 November, on UAT, confirmed by owner): comments on a step work for both sides (owner switches a step's comments on, client sees and posts), and the client page refreshes itself, so owner changes show without a reload. Service #28 and web #18 and #19 merged into uat; migration 0008 in place (checked 18 November).
+- [x] Onboarding run-through on UAT by a test client with real and empty values: owner confirmed on 18 November 2026 that onboarding is complete for one client. Client: New Panda (owner confirmed the name on 18 November 2026).
+- Moved to Phase 4 (as decided): proposal PDF, signed agreement PDF and client uploads. Until then clients email requested documents to the contact address and you mark them Received.
+
+### Phase 4: Files and audit (later)
+- [ ] R2 setup, done once for both uses (owner decided 16 November 2026 to do this in Phase 4): payment method on R2, private bucket for client files, private bucket `trts-portal-backups` with a 30-day delete rule, an R2 API token limited to the backup bucket, GitHub secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
+- [ ] Nightly backup moved from GitHub artifacts to the `trts-portal-backups` bucket (still encrypted, 30 days), run once and a restore checked. Until then the GitHub artifact backup stays in use.
+
+### To do (portal)
+- [x] Plan, screen design, architecture doc and e-signing comparison moved from Drive into the web repo on 18 November 2026; the repo files are the source of truth. Section 6.1 updated to the DESIGN.md menu names
+- [x] Phase 3 plan moved from Drive into `docs/phases/` (18 November 2026)
+- [ ] API repo README: point to these files instead of Drive
+- [x] SUPABASE_SERVICE_KEY and RESEND_API_KEY added as Previews Base secrets on the API Worker (owner, 17 November 2026). Applies to previews built from now on; first check is the next pull request preview.
+
+### Still to decide (none block Phase 1)
+- [ ] D1 Supabase Pro at launch (recommended)
+- [ ] D2 how long files are kept
+- [ ] D3 review days per round
+- [ ] D5 sign-in link in the website footer
+- [ ] D6 change request threshold
+
+### At launch
+- [ ] Merge uat into main, switch default branch back to main, protect main
+- [ ] Switch the Cloudflare production branch from uat to main for both Workers
+- [ ] Add the second test project (or Pro)
+- [ ] Move the ledgerline-books project into your private Supabase account (to-do step 6a)
+
+## Addendum, November 13, 2026: Backup signing provider
+
+**Decision:** Keep PandaDoc Free for the Services Agreement. When its 5 documents for the month are used up, send further agreements from Documenso's free hosted plan (another 5 a month, up to 10 signers each). That allows up to 10 free agreements a month.
+**Why:** PandaDoc Free blocks new documents after 5 a month until the limit resets. Upgrading (Starter, $19 a month billed yearly or $35 monthly) is the other choice for a busy month. Documenso's hosted service signs with a certificate Adobe trusts, according to Documenso's own blog (August 2026).
+**How it works in the portal (about 2 to 4 build hours, in the admin console phase):**
+
+* The signature step stores which provider was used (PandaDoc or Documenso) and the date it was sent.
+* The admin console shows a counter, for example "PandaDoc: 4 of 5 used this month".
+* When you prepare an agreement, the portal suggests PandaDoc until 5 have been sent that month, then Documenso.
+* You create the agreement in that provider and paste its signing link, as today. The client's step says "Opens in PandaDoc" or "Opens in Documenso". You upload the signed PDF as today.
+* No automatic sending or status sync: on the free plans PandaDoc's API counts toward the same 5 and has no webhooks, and Documenso's free plan API access is not confirmed.
+
+**Set up once (owner):** put the same Services Agreement as a template in both tools; make sure the lawyer's OK covers signing with either provider; test sends count toward the 5, so test with drafts.
+**Open check (owner):** open an agreement signed in PandaDoc in Adobe Acrobat Reader. "Signed and all signatures are valid" means PandaDoc is trusted by Adobe. If it is not, consider making Documenso's hosted service the main tool ($0 for 5 a month, $25 a month unlimited).
+**Later option:** signing inside the portal with automatic status uses Documenso Cloud Teams ($40 a month, Vue embed component and webhooks). Self-hosting Documenso is not recommended. Details: `docs/esign-comparison.md`.

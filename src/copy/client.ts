@@ -11,7 +11,7 @@ export const PROVIDER_NAME: Record<SigningProvider, string> = {
   documenso: 'Documenso',
 };
 
-/** Status words (design.md section 6). Colour is never the only signal. */
+/** Status words (DESIGN.md section 6). Colour is never the only signal. */
 export function stateWord(step: Pick<ClientStep, 'state' | 'lockedBySlot'>): string {
   const words: Record<StepState, string> = {
     not_started: 'Not started',
@@ -56,7 +56,7 @@ export const PHASES = [
   { key: 'closed', label: 'Wrap-up' },
 ] as const;
 
-/** Getting started groups (design.md section 6). */
+/** Getting started groups (DESIGN.md section 6). */
 export const GROUPS = {
   portal: 'Get to know your portal',
   official: 'Make it official',
