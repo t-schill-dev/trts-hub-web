@@ -68,8 +68,8 @@ What the API now returns (service migration `0009_overview_approver_fields.sql`,
    (`waitingOnYou`, `waitingOnApprover`, `waitingOnOwner`) now has `type` and `linkSlot`.
 3. `nextStep` is left out of `waitingOnYou`, and `approverStep` out of `waitingOnApprover`: what is on
    the card is never listed again.
-4. **`approverFirstName` not added.** It needs the owner's decision on showing a teammate's first name to
-   the client team. Home keeps saying "your approver" until then.
+4. **`approverFirstName` not added (owner decision, 18 November 2026).** Home does not show the approver's
+   name to the rest of the client team; it keeps saying "your approver".
 
 Service tests added: approver and non-approver on the same project, a teammate's card once they have
 nothing of their own, the card's step never listed again, no steps and finished onboarding.
