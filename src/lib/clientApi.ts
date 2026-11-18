@@ -11,7 +11,6 @@ const post = (body: unknown = {}) => ({ method: 'POST', body });
 export const clientApi = {
   overview: () => api('/me/overview', {}, c.overviewResponse),
   steps: () => api('/me/steps', {}, c.clientStepsResponse),
-  acknowledge: (stepId: string) => api(`/me/steps/${stepId}/acknowledge`, post(), c.okResponse),
   /** Note that the person opened the step's link (it opens in a new tab). */
   opened: (stepId: string) => api(`/me/steps/${stepId}/opened`, post(), c.okResponse),
 };

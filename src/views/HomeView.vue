@@ -60,7 +60,7 @@ const phaseWord = (i: number) => (i < phaseIndex.value ? 'Done' : i === phaseInd
               <StepLinkButton :step="{ ...next, link: next.link }" @opened="overview.load()" />
             </template>
             <router-link v-else class="main-button" :to="{ name: 'getting-started', hash: `#step-${next.id}` }">
-              {{ next.type === 'acknowledge' ? 'Go to the review step' : next.type === 'upload_request' ? 'See the documents needed' : 'Open this step' }}
+              {{ next.type === 'acknowledge' ? 'See the status' : next.type === 'upload_request' ? 'See the documents needed' : 'Open this step' }}
             </router-link>
           </template>
           <p v-else>{{ copy.nothingNeeded }}</p>

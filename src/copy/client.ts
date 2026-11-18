@@ -80,8 +80,7 @@ export const copy = {
   sendItems: (email: string) =>
     `Uploading here comes in a later update. For now, please email them to ${email}. ${owner} marks each one Received.`,
   approverOnly: 'This step is for your named approver.',
-  reviewed: "I've reviewed this",
-  reviewedSaved: 'Thank you. We noted that you reviewed it.',
+  reviewWaiting: 'Your course material is being reviewed. It shows as Done here when the review is finished. You do not need to do anything.',
   newTab: '(opens in a new tab)',
 } as const;
 

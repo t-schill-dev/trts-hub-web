@@ -207,30 +207,22 @@ describe('Getting started', () => {
     expect(kickoff.text()).toContain('Opens the booking calendar, outside the portal');
   });
 
-  it('confirms "I\'ve reviewed this" and announces it', async () => {
-    let steps = sevenSteps();
-    mockApi({
-      ...routes(),
-      'GET /api/me/steps': () => json(200, { phase: 'onboarding', steps }),
-      'POST /api/me/steps/s6/acknowledge': () => {
-        steps = steps.map((s) => (s.id === 's6' ? { ...s, state: 'done', completedByName: 'Dana Reyes', completedAt: '2026-11-12T15:00:00Z' } : s));
-        return json(200, { ok: true });
-      },
-    });
+  it('shows the course review as Saige reviewing, with no button for the client', async () => {
+    mockApi(routes());
     const w = await mountWith(GettingStartedView);
-    await w.get('#step-s6 button').trigger('click');
-    await flushPromises();
-    expect(w.get('[role="status"]').text()).toContain('We noted that you reviewed it');
-    expect(w.get('#step-s6').text()).toContain('Confirmed by Dana Reyes on');
     expect(w.find('#step-s6 button').exists()).toBe(false);
+    expect(w.get('#step-s6').text()).toContain('is being reviewed');
   });
 
-  it('says when a teammate already confirmed it', async () => {
-    mockApi({ ...routes(), 'POST /api/me/steps/s6/acknowledge': () => json(409, { error: 'step_not_open' }) });
+  it('shows the course review as Done once Saige has marked it', async () => {
+    mockApi({
+      ...routes(),
+      'GET /api/me/steps': () =>
+        json(200, { phase: 'onboarding', steps: sevenSteps().map((s) => (s.id === 's6' ? { ...s, state: 'done', completedAt: '2026-11-12T15:00:00Z' } : s)) }),
+    });
     const w = await mountWith(GettingStartedView);
-    await w.get('#step-s6 button').trigger('click');
-    await flushPromises();
-    expect(w.get('[role="alert"]').text()).toContain('Someone on your team already confirmed this');
+    expect(w.get('#step-s6').text()).toContain('Done');
+    expect(w.get('#step-s6').text()).not.toContain('is being reviewed');
   });
 
   it('tells the client when the link or the document list is still to come (empty values)', async () => {

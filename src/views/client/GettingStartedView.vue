@@ -6,15 +6,12 @@ import { useRoute } from 'vue-router';
 import PortalIcon from '../../components/PortalIcon.vue';
 import StepLinkButton from '../../components/StepLinkButton.vue';
 import { clientApi, type ClientSteps, type ClientStep } from '../../lib/clientApi';
-import { ApiError } from '../../lib/api';
 import { useOverview } from '../../stores/overview';
 import { copy, GROUPS, groupOf, stateTone, stateWord, whereItHappens, type GroupKey } from '../../copy/client';
 import { formatDateTime } from '../../lib/format';
 
 const data = ref<ClientSteps | null>(null);
 const failed = ref(false);
-const busy = ref(false);
-const status = ref('');
 const problem = ref('');
 const overview = useOverview();
 const route = useRoute();
@@ -51,25 +48,6 @@ const groups = computed(() =>
 const contactEmail = computed(() => overview.data?.contact.email ?? '');
 const received = (s: ClientStep) => s.items.filter((i) => i.status === 'received').length;
 
-async function acknowledge(s: ClientStep) {
-  busy.value = true;
-  status.value = '';
-  problem.value = '';
-  try {
-    await clientApi.acknowledge(s.id);
-    status.value = copy.reviewedSaved;
-  } catch (e) {
-    problem.value =
-      e instanceof ApiError && e.code === 'step_not_open'
-        ? 'Someone on your team already confirmed this. The list below is up to date.'
-        : 'That did not save just now. Please try again in a moment.';
-  } finally {
-    busy.value = false;
-    await load();
-    overview.load();
-  }
-}
-
 function refresh() {
   load();
   overview.load();
@@ -85,8 +63,6 @@ function refresh() {
   <template v-else>
     <p class="progress-line"><strong>{{ doneCount }} of {{ steps.length }} done</strong></p>
     <p v-if="allDone" class="ok-note"><PortalIcon name="check" /> {{ copy.allSet }}</p>
-    <p class="sr-only" role="status" aria-live="polite">{{ status }}</p>
-    <p v-if="status" class="ok-note" aria-hidden="true"><PortalIcon name="check" /> {{ status }}</p>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
 
     <details v-for="g in groups" :key="g.key" class="step-group" :open="g.done < g.steps.length || allDone">
@@ -127,13 +103,9 @@ function refresh() {
           </template>
 
           <template v-if="s.type === 'acknowledge'">
-            <button v-if="s.state === 'not_started' && s.forYou" type="button" class="main-button" :disabled="busy"
-              @click="acknowledge(s)">
-              {{ copy.reviewed }}
-            </button>
-            <p v-else-if="s.state === 'done'" class="hint">
-              Confirmed<template v-if="s.completedByName"> by {{ s.completedByName }}</template>
-              on {{ formatDateTime(s.completedAt) }}.
+            <p v-if="s.state !== 'done'" class="hint">{{ copy.reviewWaiting }}</p>
+            <p v-else class="hint">
+              Done<template v-if="s.completedAt"> on {{ formatDateTime(s.completedAt) }}</template>.
             </p>
           </template>
         </li>
