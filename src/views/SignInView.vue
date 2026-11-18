@@ -27,7 +27,8 @@ async function sendCode() {
   problem.value = '';
   try {
     await session.requestCode(email.value.trim());
-    message.value = 'If this email has access, a code is on its way. It can take a minute to arrive.';
+    message.value =
+      'If this email has access, a code is on its way. It can take a minute to arrive. If you cannot find it, please check your spam or junk folder.';
     step.value = 'code';
     await nextTick();
     codeInput.value?.focus();
