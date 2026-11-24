@@ -107,6 +107,11 @@ export const adminApi = {
     api(`/admin/crm/deals/${dealId}/follow-up`, json('POST', requestBody(c.setFollowUpRequest, { followUpOn, nextStep })), c.okResponse),
   crmAddNote: (organizationId: string, body: string) =>
     api(`/admin/crm/contacts/${organizationId}/notes`, json('POST', requestBody(c.addCrmNoteRequest, { body })), c.okResponse),
+  crmToday: () => api('/admin/crm/today', {}, c.crmTodayResponse),
+  crmAddTask: (body: z.input<typeof c.addTaskRequest>) =>
+    api('/admin/crm/tasks', json('POST', requestBody(c.addTaskRequest, body)), c.addTaskResponse),
+  crmSetTaskDone: (id: string, done: boolean) =>
+    api(`/admin/crm/tasks/${id}/done`, json('POST', requestBody(c.setTaskDoneRequest, { done })), c.okResponse),
   moveToProjectPhase: (projectId: string) =>
     api(`/admin/projects/${projectId}/phase`, json('POST', requestBody(c.movePhaseRequest, { to: 'project' })), c.okResponse),
 };

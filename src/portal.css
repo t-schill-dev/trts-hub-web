@@ -215,3 +215,7 @@
 .settings-list li:last-child { border-bottom: 0; }
 .settings-list .hint { margin: .25rem 0 0; }
 .more-list button.link { display: flex; gap: .75rem; align-items: center; width: 100%; min-height: 48px; margin: 0; padding: .5rem 0; border-bottom: 1px solid var(--row-line); text-align: left; }
+
+/* Today: a task row is one big tap target. */
+.task-row { display: flex; gap: .75rem; align-items: center; min-height: 44px; margin: 0; font-weight: 400; }
+.task-row input[type='checkbox'] { width: 24px; height: 24px; margin: 0; flex: none; }
