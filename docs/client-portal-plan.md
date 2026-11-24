@@ -43,6 +43,7 @@ Build one branded portal at portal.traumaresponsive-trainingsolutions.com, with 
 - **Stack:** Vue 3 app and a separate API (two repos, decided November 12, see the addendum at the end), both on Cloudflare Workers, Supabase for login and data, Cloudflare R2 for files, Resend for emails. PandaDoc stays for signing, Cal.com for booking, Tally for intake.
 - **How it works inside:** every onboarding and project item is a "step" of one of five types (upload request, external link, acknowledge, approval, info). The client always sees one clear next step. This idea comes from Moxo.
 - **Running cost:** $0 a month while building and testing. For real clients, we recommend Supabase Pro at $25 a month (section 13). Everything else stays at $0 at your volume.
+- **Direction change (24 November 2026):** the owner's sales work (contacts, pipeline, team messages with the assistant) is built inside this portal, replacing Macro. Section 2.4 has the decisions; the CRM phases are in `docs/phases/crm-phases-2026-11-24.md`.
 - **Build:** about 135 to 190 hours with the separate API (option B), mostly written by Claude, in 8 phases plus one later phase. Plan on about 25 to 35 hours of your own time for decisions, reviews and UAT testing. The estimate is higher than the first plan's 90 to 140 hours because security tests, a backup restore drill and an accessibility check are now full steps rather than extras.
 - **Most important rule:** the hard part is not the screens. It is keeping each client's data separate, controlling logins, protecting files and keeping approvals unchangeable. Those are built and tested first, before any client screens.
 
@@ -99,6 +100,21 @@ The independent plan listed 12 open questions. Most can be answered from what yo
 | D6 | Change-request threshold | Phase 6 | More than 2 hours of work, or anything that changes price or timeline, becomes a formal change request. |
 
 ---
+
+### 2.4 Decisions made 24 November 2026 (CRM inside the portal)
+
+The owner decided that the sales CRM is part of this same system, not a separate app. Read the rest of this plan with these decisions:
+
+| # | Decision | Effect on this plan |
+| :---- | :---- | :---- |
+| S1 | The CRM is built inside this portal, one system, one database. It replaces Macro for contacts, pipeline and team messages. | Section 11 (new tables), section 12.7 (matrix), section 15 (CRM phases) |
+| S2 | Three roles only: owner, assistant, client. The approver is a flag on a client, not a role. | `admins` becomes `staff` with a role (section 11.1); matrix simplified to three columns (section 12.7) |
+| S3 | The assistant reads everything the owner reads, and writes only messages and comments. Private notes are owner-only. | Section 12.7 |
+| S4 | The CRM starts after the portal's first real client is live (decision C1). | Section 15 |
+| S5 | One design master for the app, `DESIGN.md`, and one product summary, `PRODUCT.md`, both merged 24 November 2026. | Repo root |
+| S6 | The app is named **trts-relationship-management** (working short name in links: `trts-relationships`). The client-facing screens keep the name "Client portal" for clients, unless the owner decides otherwise. | Repo names and interface text (checklist, "Rename") |
+
+The full CRM plan, with its build phases, costs and open decisions (C1 to C7), is in `docs/phases/crm-phases-2026-11-24.md`.
 
 ## 3. How the two plans were merged
 
@@ -201,6 +217,7 @@ Updated 18 November 2026 to match DESIGN.md (D3, D4, D12) and the built portal.
 - **Getting started** stays in the menu after onboarding, marked "Complete", so the menu never moves.
 - **Phones (narrower than 768 px):** a bottom tab bar with five labelled tabs: Home, Project, Messages, Files, More. "More" opens the other items. Groups and modules fold open and closed with counts ("2 of 3 done").
 - New items go in the bottom group, never between existing items.
+- **Staff menu (owner and assistant, desktop):** Today, Pipeline, Contacts, Clients, Messages, Funnel, Settings. Phones: Today, Pipeline, Contacts, Messages, More. The staff menu is built from `DESIGN.md` (merged 24 November 2026); the client menu above is unchanged.
 
 **Names used elsewhere in this plan:** "Overview" is now **Home**, "Onboarding" is **Getting started**, "Project" is **Your project**, the "Requirements tab" is **Requests**, and "Notifications" (the bell) is **Updates**. Requirement IDs (R16, R19, R23 and so on) keep their old wording; the screens use the new names.
 
@@ -234,7 +251,7 @@ Updated 18 November 2026 to match DESIGN.md (D3, D4, D12) and the built portal.
 
 ## 7. Admin console (your view)
 
-Same email code sign-in, plus an authenticator app code (two-step sign-in), because the admin sees all clients.
+Same email code sign-in, plus an authenticator app code (two-step sign-in), because the admin sees all clients. The owner and the assistant (staff) use the same sign-in. The assistant sees the same screens read-only: no buttons that change anything. Internal team messages are on their own screen and never appear in the client views.
 
 - **All clients:** stage, waiting on (client, approver or you), last client sign-in, open items, overdue items, next milestone. Whoever has waited longest is at the top; items 3 business days overdue jump to the top.
 - **Client page:** project phase and modules; people, approver and people limit; codes and sign-ins this month and last month; invitations and remove access; documents and read-only flags; deliverables and rounds; requirements and change requests; invoice links and statuses; private notes; weekly note; activity, sign-in and download logs.
@@ -368,7 +385,7 @@ UUID keys, created_at and updated_at on every table, foreign keys, check constra
 | :---- | :---- | :---- |
 | organizations | One client | name, status, people_limit |
 | people | Client contacts | auth_user_id, organization_id, email (unique), display_name, role, active, reminders_on |
-| admins | You | auth_user_id, active |
+| staff | Owner and assistant (internal accounts) | auth_user_id, role (owner or assistant), active |
 | sign_in_log | Codes requested and sign-ins | person_id, organization_id, event (code_requested, code_refused_cap, signed_in, signed_out_idle), created_at, safe request ID |
 
 The approver is stored on the project (approver_person_id), not as a flag people can set on themselves. Roles and active status come only from these tables, never from editable user metadata.
@@ -466,22 +483,24 @@ A database trigger refuses to insert or reactivate a person when the organizatio
 
 ### 12.6 Admin two-step sign-in
 
-Admin = row in admins plus a verified authenticator code (Supabase "aal2" level). Every admin rule in the database and every admin Worker endpoint requires both. A client can never make themselves admin.
+Staff = an active row in staff (role owner or assistant) plus a verified authenticator code (Supabase "aal2" level). Every staff rule in the database and every staff Worker endpoint requires both. Owner-only actions (invites, access, settings, deletes) also check the owner role. A client can never make themselves staff.
 
 ### 12.7 Who can do what (row-level security matrix)
 
-| Item | Client team member | Named approver | You (admin) |
+| Item | Client (approver is a flag on the client) | Owner | Assistant |
 | :---- | :---- | :---- | :---- |
-| Organization profile | Read own, limited fields | Same | Full |
-| Steps | Read own project; complete own client actions | Same, plus approval steps | Full |
-| Client documents | Read own org; upload where requested | Same | Full |
-| Signed documents | Read only | Read only | Upload and manage |
-| Comments | Read and write current round | Same | Full |
-| Approve or request changes | No | Yes, current round of own project only | Can record on behalf of approver, logged as such |
-| Requirements | Submit, read own org | Same, plus approve change requests | Triage and update |
-| Invoices | Read own org | Same | Manage |
-| Private notes | No access | No access | Full |
-| Logs | No raw logs | No raw logs | Read |
+| Organization, contacts, deals, pipeline | Own organization, limited fields | Full | Read only |
+| Project and steps (phase, modules, next step) | Own project; complete own client steps; approver also approves | Full | Read only |
+| Client documents and files | Read own organization; upload where requested | Full | Read only; each download logged |
+| Signed documents | Read only | Upload and manage | Read only; each download logged |
+| Deliverable comments and rounds | Comment on current round; approver decides | Full; may record a decision for the approver, logged as such | Read only |
+| Approve or request changes | Approver only, current round of own project | Records on the approver's behalf, logged | No |
+| Requests and change requests | Submit; approver approves change requests | Triage and update | Read only |
+| Invoices | Read own organization | Manage | Read only |
+| Private notes | No access | Full (only the owner sees them) | No access |
+| Team messages and comments on records | No access | Read and write | Read and write |
+| Invites, people limit, access, approver, settings, deletes | No | Full; authenticator asked again for risky actions | No |
+| Logs (sign-in, activity, downloads) | No access | Read | Read |
 
 Default is deny. Each table is tested for read, insert, update and delete, for both allowed and refused cases.
 
@@ -524,6 +543,7 @@ Cost controls: files in R2, not Supabase Storage; only file details in the datab
 
 ## 14. Not in this plan (less than 90% sure, or later)
 
+- Texting and phone calls (not part of the CRM).
 - Signing inside the portal (needs a lawyer's OK first). If wanted later, the preferred route is Documenso Cloud Teams at $40 a month (see `docs/esign-comparison.md`).
 - Automatic PandaDoc status sync (needs PandaDoc's paid API).
 - Comments pinned to a spot on a slide or video (Review 360 does this).
@@ -555,6 +575,7 @@ Each phase ends with a demo on UAT and your go or stop. Inside each phase the or
 | 7. Notifications and polish | Bell, one email per event, reminder 2 days before, overdue sorting, phone layout, accessibility review, wording review | Notification tests and accessibility review passed | 10 to 15 |
 | 8. Hardening and launch | Backup restore drill, full security test list, placeholder search, noindex, production settings, D1 and D2 decided, pilot with a test client start to finish | You approve going live with the first real client | 10 to 15 |
 | 9. Later | "View as client" read-only preview | Separate approval | 4 to 6 |
+| CRM 1 to 7 (after launch, decision C1) | Contacts and pipeline, Today and follow-ups, inbound website form and Cal.com, sources and funnel, newsletter, staff roles and assistant, team messages, Macro import and switch-over, hardening | See `docs/phases/crm-phases-2026-11-24.md` | 90 to 140 in total |
 
 **Total for phases 1 to 8:** about 110 to 155 build hours for the one-repo design; about 135 to 190 with option B (chosen November 12; extra hours in Phases 1 to 6, see addendum).
 
@@ -887,6 +908,11 @@ Decision (owner, November 12, 2026): because the portal holds client data, the b
 - R37 Two repos with an OpenAPI contract and generated typed client; API changes ship first and stay backward compatible.
 - R38 (added November 12, from the Assembly comparison) Approval record export: on the client page, the admin downloads one client's approvals, change requests and activity log as PDF or CSV (who, what, when, round number and the exact link shown). Each export is itself logged. Built in Phase 5, about 4 to 6 extra hours.
 - R39 (added November 12) "What you've approved" list for clients: a read-only list of every approval and change request decision on the project, newest first, each linking to its frozen round. Built in Phase 5, about 2 to 3 extra hours.
+- R40 (added 24 November 2026) Three staff roles: owner and assistant inside `staff`, client; the approver is a flag on a client. Deny by default.
+- R41 (added 24 November 2026) The assistant can read everything the owner can read except private notes, and can write only team messages and comments. Tested for read, insert, update and delete, allowed and refused, for each role.
+- R42 (added 24 November 2026) Team messages and comments live in their own tables and routes (`/api/team/*`). Client messages stay on `/api/me/messages`. Neither role's rules read the other's tables.
+- R43 (added 24 November 2026) Lead and client are one organization record, with a lifecycle field (lead, client, past client). Winning a deal opens the Add client wizard with the details filled in.
+- R44 (added 24 November 2026) The website form and the Cal.com webhook are signed or verified, rate-limited, spam-checked, and stored raw for 30 days for troubleshooting.
 Payments in the portal and in-portal signing (November 12): options and effort were researched but not decided; both stay out of scope (section 14) until you choose.
 
 ### Note, 12 November 2026: go-live reminder for the default branch
@@ -997,6 +1023,28 @@ This checklist is also the owner's to-do list. The separate Drive file `portal-o
   - [ ] All migrations applied in order, then the two-client separation tests run against it
   - [ ] Cloudflare API Worker secrets and the GitHub keep-awake and backup secrets point at the right project for uat and for production (keys are never pasted in chat)
 - [x] Move the ledgerline-books project into your private Supabase account (done 13 November 2026)
+
+## CRM (added 24 November 2026, starts after the first real client)
+
+Build plan: `docs/phases/crm-phases-2026-11-24.md`. Nothing here is built yet.
+
+- [ ] Rename to trts-relationship-management (decided 24 November 2026), done before launch and not during a build phase:
+  - [ ] Rename both GitHub repos (service and web) and update the links in the docs
+  - [ ] Reconnect the Cloudflare Workers Builds and check the preview URLs
+  - [ ] Check the GitHub Actions secrets and scheduled jobs after the rename
+  - [ ] Change the app title, page titles and staff menu text in the interface (the public address stays portal.traumaresponsive-trainingsolutions.com)
+  - [ ] Update DESIGN.md and PRODUCT.md titles
+  - [ ] Rename the Supabase project label (the project ID does not change)
+- [ ] Decisions C1 to C7 answered by the owner (C7: what the assistant may see of client projects)
+- [ ] CRM 1: contacts and pipeline, with lifecycle on organizations
+- [ ] CRM 2: follow-ups and Today
+- [ ] CRM 3: website form and Cal.com webhook
+- [ ] CRM 3a: sources and funnel with tracked links
+- [ ] CRM 3b: newsletter (consent wording first, decision C6)
+- [ ] CRM 4: staff roles, assistant sign-in, read-only rules and refused-change tests
+- [ ] CRM 5: team messages and comments, kept apart from client messages
+- [ ] CRM 6: Macro import and switch-over
+- [ ] CRM 7: hardening, then Macro closed
 
 ## Addendum, November 13, 2026: Backup signing provider
 

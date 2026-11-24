@@ -1,62 +1,83 @@
-# Product
+# Product: trts-relationship-management
 
 <!-- impeccable:product-schema 1 -->
 
 ## Platform
 
-web
+web (desktop and phone). One app, one database, three views: **owner**, **assistant** (read-only, plus messages and comments) and **client** (portal only).
 
 ## Users
 
-- **Client people** (primary): staff at client organizations and individual clients of Trauma Responsive Training Solutions who have commissioned custom training content. Mostly non-technical; they sign in occasionally to see where their project stands, do the one thing asked of them next (review, sign, pay a deposit, book a kickoff, send documents) and get back to their day. Each client has a named approver who signs off on key steps.
-- **The owner / admin** (Saige): runs every client engagement from the admin console — adds clients and people, sets up onboarding steps and links, marks steps done, manages access.
+- **Primary: Saige, the owner.** Runs sales, delivery and the client relationship alone. Needs every lead's next step in seconds and every client's status without switching tools. Works at a desk, checks the phone between calls.
+- **Secondary: the assistant.** Follows up, answers client questions and works alongside Saige in team messages. Sees everything the owner sees, changes nothing except messages and comments.
+- **Clients** (the portal's users): staff at nonprofits, public agencies and health organizations who buy custom eLearning, plus the named approver on each project. They sign in with an emailed code, mostly on a phone, and need to know their next step without a lecture or a deadline countdown.
+- **Prospects** fill in the website form or sign up for the newsletter. They never get an account. Only an invitation from Saige creates one.
 
 ## Product Purpose
 
-A private client portal that carries each engagement from onboarding to wrap-up in one calm place: what phase the project is in, the single next step that needs the client, what is waiting on the owner, and how to get help. Success means clients always know where things stand and what (if anything) they need to do, without chasing email, and the owner spends less time on status updates and logistics.
+The one place where Trauma Responsive Training Solutions keeps its sales work and its client work together. It replaces Macro for contacts, the pipeline and team messages. It does not replace email, calendar, documents or bookkeeping (Ledgerline stays separate).
+
+A lead and a client are the same record. When a deal is won, Saige sends the portal invitation from it, with nothing retyped. The client's project, steps, approvals and invoices then appear in the client view, and the owner and assistant see the same record in the sales view.
+
+Success means Saige always knows each lead's and each client's next step and next date, clients always know what they need to do (if anything), and the owner spends less time on status updates and logistics.
 
 ## Positioning
 
-Built by and for a trauma-responsive learning-design practice, so the portal itself shows clients how the practice designs learning. It follows trauma-informed principles — predictability, transparency, choice and no pressure. It shows one next step at a time, says plainly who is waiting on whom, never uses urgency, and keeps the menu and layout identical on every visit.
+Built by and for a trauma-responsive learning-design practice, so the product shows clients how the practice designs learning: predictable, transparent, one next step at a time, no pressure.
+
+Two things a shared sales tool cannot do well here:
+
+- **Client work and sales in one record.** The organization that is a lead today is the client whose project and approvals appear in the portal tomorrow.
+- **Client data is treated as sensitive.** Clients never see leads, the pipeline, team messages or private notes. The assistant can see everything but change nothing. The access rules are in `crm-plan.md` section 3.4 and are tested for every role.
 
 ## Operating Context
 
-- Phases: Onboarding → Project → Wrap-up.
-- Onboarding steps in three groups: "Get to know your portal", "Make it official" (agreement, deposit invoice), "Get ready to start" (kickoff booking, documents asked for). Some steps can only start after the deposit.
-- External tools: agreements signed in PandaDoc or Documenso; invoices and the kickoff booking calendar open outside the portal in a new tab.
-- Project phase (later): custom training / eLearning modules delivered in order. Deliverables are shared as links (for example Review 360 or a demo) or files, in numbered review rounds ("Round 1 of 2 included"); one comment thread per round; only the named approver sees Approve and Request changes. Each module ends in a sign-off gate and has its own invoice link. Requests and change requests (CR-1, CR-2) need the approver's approval before work counts as authorized.
-- Before the portal: inquiry, discovery call, Tally intake form and proposal. Clients are invited only after the proposal is approved; the approved proposal shows as a read-only document.
-- Portal address: portal.traumaresponsive-trainingsolutions.com. A client usually signs in a few times a month.
-- Sign-in by email + 6-digit code; admins also use an authenticator code. Idle sign-out after 30 minutes.
-- Environments local / dev / uat / prod; the portal is hidden from search engines.
+- **How a lead arrives:** website contact form, Cal.com booking, a referral, an event, a LinkedIn or Instagram post (through a tracked link), or the newsletter sign-up.
+- **How a deal moves:** To contact, Contacted, Meeting scheduled, In conversation, Proposal sent, Won (or Nurture, or Partner / referral).
+- **How a client starts:** Won, then Invite to portal. The client completes onboarding in the portal: proposal, agreement, deposit, documents, kickoff booking.
+- **How a project runs:** phases Onboarding, Project, Wrap-up. Modules with two included review rounds, a named approver for sign-off, change requests, and invoice links. Requests and change requests need the approver's approval before work counts as authorized.
+- **Hosting and data:** Cloudflare Workers, Supabase (Postgres) in the owner's own project, Resend for email, Cloudflare R2 for files. Backups nightly, with a restore test before launch.
+- **Timing:** the CRM starts after the portal's first real client is live (decision C1 in `crm-plan.md`). Until then the portal's own build continues.
 
 ## Capabilities and Constraints
 
-- Live today: sign-in, client Home (phase strip, Your next step, where things stand, contact), Getting started, Help and contact, Your account, More (phones); admin console (all clients, Add client wizard, client page, default onboarding steps, archive/restore).
-- Planned, shown as calm "Coming soon" pages: Project, Requests, Messages, Files, Invoices, Updates. Uploading documents is not available yet (clients email them).
-- Vue 3 + TypeScript + Vite SPA served by a Cloudflare Worker; talks only to the portal API under `/api`. No secrets in the client, no `v-html` for client-written text.
-- Business values (brand name, owner name, reply days, time zone, visual variant) come from `.env`, never hard-coded.
-- All client-facing words live in `src/copy/client.ts`.
-- Open product decisions (undecided, see plan section 2.3): D1 Supabase Pro at launch, D2 how long files are kept after a project closes, D3 default review days per round, D5 sign-in link in the website footer, D6 change-request threshold. Do not design as if they were settled.
-- Not planned (plan section 14): signing or payments inside the portal, live chat, Google/Microsoft sign-in, native apps, daily summary emails, engagement scores.
-- Source documents (the source of truth, in this repo): `docs/client-portal-plan.md` (master plan: scope, decisions, phases, requirements), `DESIGN.md` (screen design master and the two visual variants), `docs/architecture.md` (how it is built), `docs/esign-comparison.md`. When this file and the plan disagree, the plan wins.
+- **Stack:** Vue 3 and TypeScript screens in `trts-client-portal-web`; a Hono API on a Cloudflare Worker in `trts-client-portal-service`; the browser never talks to the database directly. The CRM adds its own schema and routes in the same repositories. It is not a separate app.
+- **Access:** deny by default. Three roles only: owner, assistant, client (approver is a flag on a client). Row-level security is tested for read, insert, update and delete, for each role, both allowed and refused.
+- **Sign-in:** emailed 6-digit code for clients; code plus authenticator app for the owner and assistant. No passwords, no magic links. Idle sign-out after 30 minutes.
+- **Live in the portal today:** sign-in, client Home, Getting started, Help and contact, Your account, More (phones); admin console (All clients, Add client wizard, client page, default onboarding steps, archive and restore).
+- **Planned in the portal:** Project, Requests, Messages, Files, Invoices, Updates. Shown as calm "Coming soon" pages until built.
+- **CRM to build (in order):** contacts and pipeline, Today and follow-ups, website form and Cal.com webhook, staff roles and assistant account, team messages and comments, sources and funnel with tracked links, newsletter (see `crm-plan.md` section 5).
+- **Open product decisions (not settled, do not design as if they were):** portal D1 Supabase Pro at launch; D2 how long files are kept after a project closes; D3 default review days per round; D5 sign-in link in the website footer; D6 change-request threshold. CRM C1 to C6 and C7 (what the assistant may see of client projects, currently read-only with logging).
+- **Not built, and not planned:** texting or calls, a website or funnel builder, memberships or courses, review widgets, an app marketplace, a native app, payments inside the app, live chat with clients, signing or payments inside the portal, AI that writes to clients without a person pressing send, cold outreach email (Resend's rules forbid it), Google or Microsoft sign-in, daily summary emails, engagement scores.
+- **Newsletter:** opt-in only, sent through Resend, one-click unsubscribe, consent record kept. Built even though no email marketing tool is in use yet (owner decision, 24 November 2026).
+- **Build rule:** each feature must retire a tool or a manual step Saige uses today. Exception: the newsletter, by owner choice.
 
 ## Brand Commitments
 
-- Name: Trauma Responsive Training Solutions (from `.env`).
-- Voice: plain language, calm, warm, never urgent. Specific verbs on buttons ("Open the invoice", "Book your kickoff"), never "Go". Status is always a word, never colour alone. Say who is acting ("Waiting on Saige", "Saige is working on it"). Reply promise: "Saige replies within 3 business days."
+- **Name:** Trauma Responsive Training Solutions. The public short name is never "TRTS" alone. The brand name comes from configuration, not hard-coded text.
+- **Voice (clients):** plain language at about an 8th-grade reading level. Warm, calm, practical. No urgency words, no exclamation marks, no "you're behind". Specific verbs on buttons ("Open the storyboard", not "Go"). Status is always a word. Say who is acting ("Waiting on Saige", "Saige is working on it").
+- **Voice (owner and assistant):** dense, direct and quick. "Overdue" may appear in plain words on owner screens only.
+- **Clients are described by type of organization, never by name,** in anything public. Sample data in mockups is marked "(sample)". Nothing a client can see shows sample names, "Lorem", "Acme" or "TODO".
+- **Look:** the same navy, sea, copper and linen as the business website. See `DESIGN.md`.
 
 ## Evidence on Hand
 
-- No testimonials, case studies or client logos in the repo. Never show sample names, "Lorem", "Acme" or "TODO" anywhere a client can see.
+- The portal is partly built: organizations and people, invite-only sign-in, the admin console, the Add client wizard (exit test passed), private notes, the activity log, Resend welcome emails, onboarding steps (merged, UAT exit test pending).
+- The clickable mockup of the combined owner, assistant and client views (Design canvas): https://claude.ai/artifact/Mthh9d3VCqPnfCPXYbWQoZ. Funnel numbers in the mockup are sample values.
+- Not available, so never fabricate: testimonials, named clients, conversion rates, pipeline values, response-time figures, case studies, logos.
 
 ## Product Principles
 
-1. **One clear next step.** The client should never have to work out what to do; show the single thing that needs them, or say plainly that nothing does.
-2. **Predictable and transparent.** Same menu, same places, every visit; always show who is waiting on whom and what comes later.
-3. **No pressure.** No urgency, countdowns or alarm language; errors are calm and keep what the person entered.
-4. **The owner's time matters too.** Admin flows favour fast, confident control with re-confirmation only on consequential actions.
+1. **Client data first.** If a feature could show a client something they should not see, it does not ship until the access test passes for every role.
+2. **One record, one next step.** Every lead, client and project shows its next step and next date. Nothing sits without an owner. Clients see one next step at a time, or are told plainly that nothing needs them.
+3. **Keep the menu still.** Navigation never moves or changes with progress. Done items stay in place and say "Done".
+4. **Show, don't pressure.** No countdowns, red progress bars or "overdue" alarms on client screens. Owner screens may say "Overdue" plainly, in words.
+5. **Mobile first for clients, dense and fast for the owner.** Clients act on a phone. Saige and the assistant get tables, filters and keyboard shortcuts on a laptop.
+6. **Replace, don't pile on.** A feature earns its place by retiring a tool or a manual step. Otherwise it waits.
 
 ## Accessibility & Inclusion
 
-WCAG 2.2 AA is the floor (axe checks run in tests), plus trauma-informed calm: predictable layout, consistent help, 44px targets, visible focus, reduced-motion respected, hyperlegible body type, status never by colour alone.
+- WCAG 2.2 AA across owner, assistant and client screens, with the 2.2 rules listed in `DESIGN.md`.
+- Every table, board and chat works by keyboard and screen reader. Drag is never required; every board card has a "Move to" control.
+- Plain language on client screens. Reduced motion respected. Tap targets at least 44 by 44 px on phones.
+- Checked with an automated test in each pull request, plus a manual keyboard and screen-reader pass before launch.
