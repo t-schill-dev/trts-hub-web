@@ -2,18 +2,25 @@
 // The staff frame (owner and assistant): the same navy sidebar as the client
 // portal, with a small "Staff" marker under the logo. The menu shows every
 // planned item (staffMenu.ts); items not built yet open a "Not built yet" page.
-import { computed } from 'vue';
+import { computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import PortalIcon from './PortalIcon.vue';
 import { STAFF_BOTTOM, STAFF_MAIN, STAFF_MORE, STAFF_TABS, type StaffItem } from './staffMenu';
 import { site } from '../config/site';
 import { useSession } from '../stores/session';
 import { useOverview } from '../stores/overview';
+import { useTeamUnread } from '../stores/teamUnread';
+import { usePolling } from '../lib/usePolling';
 
 const route = useRoute();
 const router = useRouter();
 const session = useSession();
 const overview = useOverview();
+const team = useTeamUnread();
+// Unread team messages: checked on load and every 30 seconds while the tab is visible.
+onMounted(() => team.load());
+usePolling(() => team.load(), 30_000);
+const badge = (i: StaffItem) => (i.name === 'admin-messages' ? team.total : 0);
 
 const isCurrent = (i: StaffItem) => i.current.includes(String(route.name));
 
@@ -24,6 +31,7 @@ const initial = computed(() => person.value.trim().charAt(0).toUpperCase() || '?
 async function signOut() {
   await session.signOut();
   overview.clear();
+  team.clear();
   router.push({ name: 'sign-in' });
 }
 </script>
@@ -45,6 +53,7 @@ async function signOut() {
               :aria-current="isCurrent(i) ? 'page' : undefined">
               <PortalIcon :name="i.icon" />
               <span>{{ i.label }}</span>
+              <span v-if="badge(i)" class="nav-badge">{{ badge(i) }}<span class="sr-only"> unread</span></span>
             </router-link>
           </li>
         </ul>
@@ -98,6 +107,7 @@ async function signOut() {
             :aria-current="isMore ? 'page' : undefined">
             <PortalIcon name="more" />
             <span>More</span>
+            <span v-if="team.total" class="nav-badge">{{ team.total }}<span class="sr-only"> unread messages</span></span>
           </router-link>
         </li>
       </ul>

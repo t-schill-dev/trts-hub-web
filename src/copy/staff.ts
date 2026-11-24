@@ -6,15 +6,6 @@
 export type StaffSoon = { title: string; text: string; parts: string[] };
 
 export const STAFF_COMING_SOON: Record<string, StaffSoon> = {
-  messages: {
-    title: 'Messages',
-    text: 'Team messages between you and your assistant, so talk about a lead stays with the lead. Clients never see these.',
-    parts: [
-      'One shared team conversation',
-      'Comments on a contact or a deal',
-      '@mentions, unread counts and an email alert for messages left unread',
-    ],
-  },
   'preview-client': {
     title: 'Preview client view',
     text: 'See the portal exactly as one client sees it, without signing in as them.',

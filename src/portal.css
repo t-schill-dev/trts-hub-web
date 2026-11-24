@@ -219,3 +219,7 @@
 /* Today: a task row is one big tap target. */
 .task-row { display: flex; gap: .75rem; align-items: center; min-height: 44px; margin: 0; font-weight: 400; }
 .task-row input[type='checkbox'] { width: 24px; height: 24px; margin: 0; flex: none; }
+
+/* Unread count beside a menu item (Messages). */
+.nav-badge { margin-left: auto; min-width: 1.4rem; padding: 0 .4rem; border-radius: 999px; font-size: var(--text-caption); font-weight: 700; text-align: center; background: var(--waiting-bg); color: var(--waiting-fg); }
+.tab .nav-badge { margin-left: .25rem; }
