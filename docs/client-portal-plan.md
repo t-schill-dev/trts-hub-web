@@ -10,7 +10,7 @@
 | Architecture and dependencies | `docs/architecture.md` |
 | Phase plans | `docs/phases/` (Phase 2: `docs/phases/phase-2-plan-2026-11-12.md`, Phase 3: `docs/phases/phase-3-plan-2026-11-17.md`) |
 | Research records | `docs/research/` (Assembly comparison: `docs/research/assembly-comparison-2026-11-12.md`) |
-| Screen design (master plus two visual variants) | `DESIGN.md` |
+| Screen design (one master, the look of the clickable mockup) | `DESIGN.md` |
 | Product summary for design work | `PRODUCT.md` |
 | E-signing comparison (Documenso vs PandaDoc) | `docs/esign-comparison.md` |
 | Code | t-schill-dev/trts-client-portal-service (API) and t-schill-dev/trts-client-portal-web (web), feature branches into uat |
@@ -97,6 +97,7 @@ The independent plan listed 12 open questions. Most can be answered from what yo
 | D3 | Default review time per round | Phase 5 | 5 business days, changeable per deliverable. |
 | D4 | Email sender and reply-to | Phase 1 | Sender [notifications@traumaresponsive-trainingsolutions.com](mailto:notifications@traumaresponsive-trainingsolutions.com), reply-to your business address. |
 | D5 | Show a "Client sign-in" link in the website footer? | Phase 8 | Yes, footer only, never in the main menu. |
+| D18 | CLOSED 24 November 2026: neither Playful nor Soft modern. The look of the clickable mockup ships (navy sidebar, serif titles, flat cards). The variant switch is removed. | Phase 3 UAT | The owner is regenerating `DESIGN.md` to match. |
 | D6 | Change-request threshold | Phase 6 | More than 2 hours of work, or anything that changes price or timeline, becomes a formal change request. |
 
 ---
@@ -211,7 +212,7 @@ The screen always says whether an action happens outside the portal (PandaDoc, i
 
 ### 6.1 Navigation
 
-Updated 18 November 2026 to match DESIGN.md (D3, D4, D12) and the built portal.
+Updated 24 November 2026 to match DESIGN.md §4 and §6.1 (one design master). Earlier decision labels (D3, D4, D12) now live in the DESIGN.md decisions table (§11).
 
 - **Sidebar (768 px and wider):** Home, Getting started, Your project, Requests, Messages, Files, Invoices. Bottom group: Updates, Help and contact, Your account.
 - **Getting started** stays in the menu after onboarding, marked "Complete", so the menu never moves.
@@ -974,7 +975,7 @@ The API repo's default branch was switched from main to uat on 12 November 2026,
 - [x] Phase 3 plan approved by you (17 November 2026)
 - [x] Database change written: 0005_onboarding_steps.sql (copy in client-portal/migrations/)
 - [x] Steps engine: step types, order, status in words (Not started, Waiting on Saige, In progress, Can start after your deposit, Done), "Your next step" card (API pull request #22, 112 tests)
-- [x] Client Home and Getting started screens, built against design.md, with the sidebar and phone tab bar (web pull request #11, 48 tests, accessibility check passes at desktop and phone width)
+- [x] Client Home and Getting started screens, built against DESIGN.md, with the sidebar and phone tab bar (web pull request #11, 48 tests, accessibility check passes at desktop and phone width)
 - [x] Services Agreement link with signing tool (PandaDoc or Documenso), deposit invoice link with Mark paid, kickoff unlocks after the deposit
 - [x] Itemized document requests, acknowledgement step, Cal.com step, welcome step
 - [x] Signing provider counter on the admin client page and in the Add client wizard
@@ -1033,7 +1034,7 @@ Build plan: `docs/phases/crm-phases-2026-11-24.md`. Nothing here is built yet.
   - [ ] Reconnect the Cloudflare Workers Builds and check the preview URLs
   - [ ] Check the GitHub Actions secrets and scheduled jobs after the rename
   - [ ] Change the app title, page titles and staff menu text in the interface (the public address stays portal.traumaresponsive-trainingsolutions.com)
-  - [ ] Update DESIGN.md and PRODUCT.md titles
+  - [x] Update DESIGN.md and PRODUCT.md titles
   - [ ] Rename the Supabase project label (the project ID does not change)
 - [ ] Decisions C1 to C7 answered by the owner (C7: what the assistant may see of client projects)
 - [ ] CRM 1: contacts and pipeline, with lifecycle on organizations

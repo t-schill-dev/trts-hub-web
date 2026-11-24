@@ -330,7 +330,7 @@ Added November 17, 2026. Scope, screens and the exit test are in phase-3-plan-20
 
 ### Web app
 
-- New client layout: navy sidebar with logo section, bottom tab bar under 768 px, Home and Getting started views, "Coming soon" view for later areas. Theme tokens for both visual variants; VITE_PORTAL_VARIANT in .env picks one (soft-modern or playful).
+- New client layout: navy sidebar with logo section, bottom tab bar under 768 px, Home and Getting started views, "Coming soon" view for later areas. One look for every screen, applied 24 November 2026 from the clickable mockup (navy sidebar, Source Serif 4 titles, Atkinson body, flat cards). The Playful and Soft modern variants and VITE_PORTAL_VARIANT were removed; colours, type and corners are tokens in `src/tokens.css`. The staff frame (`StaffLayout.vue`) uses the same sidebar as the client frame.
 - Admin client page: steps panel with Mark done, Skip, Reopen, Edit link, signing provider and counter, document request items, Move to Project phase.
 
 ### Not in Phase 3

@@ -7,6 +7,8 @@ import { site } from './config/site';
 import { api } from './lib/api';
 import { healthResponse } from './contract';
 import PortalLayout from './components/PortalLayout.vue';
+import StaffLayout from './components/StaffLayout.vue';
+import PortalIcon from './components/PortalIcon.vue';
 import { useOverview } from './stores/overview';
 
 /** Which environment this is, from the API. Shown everywhere except prod. */
@@ -40,12 +42,6 @@ watch(
 );
 onUnmounted(() => stopIdle?.());
 
-const overview = useOverview();
-async function signOut() {
-  await session.signOut();
-  overview.clear();
-  router.push({ name: 'sign-in' });
-}
 </script>
 
 <template>
@@ -56,19 +52,21 @@ async function signOut() {
   <PortalLayout v-if="session.signedIn && !session.isAdmin">
     <router-view />
   </PortalLayout>
-  <template v-else>
-  <header class="site-header">
-    <p class="brand">{{ site.brandName }}</p>
-    <nav v-if="session.signedIn" aria-label="Main">
-      <router-link :to="{ name: 'admin' }">Admin</router-link>
-      <button type="button" class="link" @click="signOut">Sign out</button>
-    </nav>
-  </header>
-  <main id="main" tabindex="-1">
+  <StaffLayout v-else-if="session.signedIn && session.isAdmin">
     <router-view />
-  </main>
-  <footer class="site-footer">
-    <p>{{ site.replyPromise }}</p>
-  </footer>
-  </template>
+  </StaffLayout>
+  <div v-else class="signed-out">
+    <header class="site-header">
+      <p class="brand">
+        <span class="logo-tile"><PortalIcon name="click" /></span>
+        {{ site.brandName }}
+      </p>
+    </header>
+    <main id="main" tabindex="-1">
+      <router-view />
+    </main>
+    <footer class="site-footer">
+      <p>{{ site.replyPromise }}</p>
+    </footer>
+  </div>
 </template>
