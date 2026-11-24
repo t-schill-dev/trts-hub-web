@@ -178,7 +178,7 @@ The token names are `waiting` and `working` (not `you` and `owner`). Code rename
 
 - **Titles:** Montserrat Bold (700), with system-ui and sans-serif fallbacks. Page and card titles.
 - **Body and labels:** Atkinson Hyperlegible (400 and 700). All other text, staff and client.
-- **Not used:** Roboto, system fonts as a visible face, and Source Serif 4. Anton is not part of the base system (section 7 covers the one place it may return).
+- **Not used:** Roboto, system fonts as a visible face, and Source Serif 4. Anton is used only by the Playful variant, for page and card titles and the logo wordmark (section 7).
 
 Sizes and sentence case:
 - Display: Montserrat 700, 28px client and 30px staff, one per page.
@@ -269,7 +269,9 @@ Say what the area is for and give the next action: "Nothing here yet. Files you 
 
 ## 7. Visual variants
 
-Two variants exist: **Playful** and **Soft modern**. Both change only the decorative layer. They may override these tokens and nothing else:
+**Decision D18 (24 November 2026, owner): the Playful variant ships.** It is the look the original portal intended. Soft modern stays in this file as a record of the option, but is not built.
+
+The Playful variant changes only the decorative layer. They may override these tokens and nothing else:
 
 | Token | Base | Playful | Soft modern |
 | :---- | :---- | :---- | :---- |
@@ -278,7 +280,7 @@ Two variants exist: **Playful** and **Soft modern**. Both change only the decora
 | Icons | Outline icons, 20px | Two-tone sticker tiles, 36px | Outline icons, 20px |
 | Main button | Copper, 10px radius | Copper, 2px navy border, 4px navy offset shadow | Copper pill, no border |
 | Page background | Linen | Cream with a faint navy dot grid | Linen with pale sea and copper shapes |
-| Titles | Montserrat | Montserrat (Anton only if installed, see below) | Montserrat |
+| Titles | Montserrat | Anton for page and card titles; Montserrat for section headings | Montserrat |
 
 Rules for both variants:
 - Decoration is `aria-hidden`. Labels carry the meaning.
@@ -286,9 +288,9 @@ Rules for both variants:
 - Forms, tables and deliverable pages stay plain in both variants.
 - No motion is added. Reduced motion is respected.
 
-**Anton:** not installed. The Playful logo wordmark may use Anton only after it is self-hosted and added to the font list. Until then Playful uses Montserrat.
+**Anton:** Playful uses Anton for page and card titles and the logo wordmark. It is loaded from the Google Fonts stylesheet, the same source the app already uses (font source rule), and added to the font list before the Playful theme ships.
 
-**Open:** which variant (or none) ships is decision D18 in the client portal plan. Both stay in the tokens so either can be shown.
+**Decided:** D18 in the client portal plan (24 November 2026): Playful ships.
 
 ## 8. Accessibility
 
@@ -336,10 +338,9 @@ The design file is now the target. These code changes follow from it, grouped by
 9. Width: client content up to 1040px; reading blocks at 720px.
 10. Nine comments in `src/` cite "DESIGN.md section 10 / 11". Change each to the section number above (for example "DESIGN.md §5" for flat cards).
 11. Shadows and gradients: remove the base card edge shadow; keep the Playful exception only inside the variant file.
+12. Playful ships (D18): make it the default theme, load Anton from the Google Fonts stylesheet, and leave Soft modern out of the shipped build (its tokens stay in this file).
 
 ## 11. Open decisions
 
-- **D18:** which visual variant ships (Playful, Soft modern, or base only). Until decided, the tokens for both stay.
 - **Business website fonts:** the website template uses Anton, Montserrat and Roboto. The app uses Montserrat and Atkinson. Whether the website changes is a separate decision.
-- **Anton:** whether the Playful wordmark gets Anton (needs self-hosting first).
 - **Overdue token:** kept for staff screens; no screen uses it yet.
