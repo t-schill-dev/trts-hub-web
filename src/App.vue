@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useSession } from './stores/session';
 import { watchIdle } from './lib/idle';
 import { site } from './config/site';
@@ -24,6 +24,7 @@ onMounted(async () => {
 
 const session = useSession();
 const router = useRouter();
+const route = useRoute();
 
 let stopIdle: (() => void) | undefined;
 watch(
@@ -49,7 +50,8 @@ onUnmounted(() => stopIdle?.());
   <p v-if="environment && ENV_LABEL[environment]" class="env-banner" role="note">
     {{ ENV_LABEL[environment] }} environment. Not the live portal.
   </p>
-  <PortalLayout v-if="session.signedIn && !session.isAdmin">
+  <router-view v-if="route.meta.preview" />
+  <PortalLayout v-else-if="session.signedIn && !session.isAdmin">
     <router-view />
   </PortalLayout>
   <StaffLayout v-else-if="session.signedIn && session.isAdmin">

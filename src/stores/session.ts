@@ -9,6 +9,8 @@ export interface Me {
   displayName?: string;
   isApprover?: boolean;
   needsSecondStep?: boolean;
+  /** Owner changes records; assistant reads everything and changes nothing. */
+  staffRole?: 'owner' | 'assistant';
 }
 
 export const useSession = defineStore('session', {
@@ -16,6 +18,7 @@ export const useSession = defineStore('session', {
   getters: {
     signedIn: (s) => s.me !== null,
     isAdmin: (s) => s.me?.role === 'admin',
+    isOwner: (s) => s.me?.role === 'admin' && (s.me.staffRole ?? 'owner') === 'owner',
   },
   actions: {
     /** Ask the API who we are. 401/403 simply means "not signed in". */

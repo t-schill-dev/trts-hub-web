@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { useSession } from './stores/session';
+import { previewAllowed } from './preview/previewGate';
 
 const comingSoon = () => import('./views/client/ComingSoonView.vue');
 /** A client area that arrives in a later phase (menu stays the same, D3). */
@@ -45,12 +46,32 @@ export const router = createRouter({
       component: () => import('./views/admin/ClientView.vue'),
       props: true,
     },
+    { path: '/admin/pipeline', name: 'admin-pipeline', component: () => import('./views/admin/CrmPipelineView.vue') },
+    { path: '/admin/contacts', name: 'admin-contacts', component: () => import('./views/admin/CrmContactsView.vue') },
+    { path: '/admin/contacts/:id', name: 'admin-contact', component: () => import('./views/admin/CrmContactView.vue'), props: true },
     { path: '/admin/steps', name: 'admin-steps', component: () => import('./views/admin/DefaultStepsView.vue') },
+    // Relationship-management preview: sample data only, never on prod (see previewGate).
+    { path: '/preview/client', name: 'preview-client', component: () => import('./preview/ClientPreviewView.vue'), meta: { preview: true } },
+    {
+      path: '/preview',
+      component: () => import('./preview/PreviewShell.vue'),
+      meta: { preview: true },
+      redirect: { name: 'preview-today' },
+      children: [
+        { path: 'today', name: 'preview-today', component: () => import('./preview/TodayView.vue'), meta: { preview: true } },
+        { path: 'pipeline', name: 'preview-pipeline', component: () => import('./preview/PipelineView.vue'), meta: { preview: true } },
+        { path: 'funnel', name: 'preview-funnel', component: () => import('./preview/FunnelView.vue'), meta: { preview: true } },
+        { path: 'contacts', name: 'preview-contacts', component: () => import('./preview/ContactsView.vue'), meta: { preview: true } },
+        { path: 'contacts/youth-camp', name: 'preview-contact', component: () => import('./preview/ContactView.vue'), meta: { preview: true } },
+        { path: 'messages', name: 'preview-messages', component: () => import('./preview/MessagesView.vue'), meta: { preview: true } },
+      ],
+    },
     { path: '/:rest(.*)*', name: 'not-found', component: () => import('./views/NotFoundView.vue') },
   ],
 });
 
 router.beforeEach(async (to) => {
+  if (to.matched.some((r) => r.meta.preview)) return (await previewAllowed()) ? true : { name: 'not-found' };
   const session = useSession();
   if (!session.loaded) await session.load();
   if (to.name === 'sign-in') return session.signedIn ? { name: session.isAdmin ? 'admin' : 'home' } : true;

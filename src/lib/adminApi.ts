@@ -93,6 +93,18 @@ export const adminApi = {
     api(`/admin/steps/${stepId}/comments-on`, json('PUT', requestBody(c.setCommentsRequest, { enabled })), c.okResponse),
   markItemReceived: (itemId: string, received: boolean) =>
     api(`/admin/upload-items/${itemId}/received`, json('POST', requestBody(c.itemReceivedRequest, { received })), c.okResponse),
+  // CRM Phase 1: leads, contacts and the pipeline
+  crmBoard: () => api('/admin/crm/board', {}, c.crmBoardResponse).then((r) => r.cards),
+  crmContacts: () => api('/admin/crm/contacts', {}, c.crmContactsResponse).then((r) => r.contacts),
+  crmRecord: (organizationId: string) => api(`/admin/crm/contacts/${organizationId}`, {}, c.crmRecordResponse),
+  crmAddLead: (body: z.input<typeof c.createLeadRequest>) =>
+    api('/admin/crm/leads', json('POST', requestBody(c.createLeadRequest, body)), c.createLeadResponse),
+  crmMoveStage: (dealId: string, stage: c.CrmStage) =>
+    api(`/admin/crm/deals/${dealId}/stage`, json('POST', requestBody(c.moveStageRequest, { stage })), c.okResponse),
+  crmSetFollowUp: (dealId: string, followUpOn: string | null, nextStep: string) =>
+    api(`/admin/crm/deals/${dealId}/follow-up`, json('POST', requestBody(c.setFollowUpRequest, { followUpOn, nextStep })), c.okResponse),
+  crmAddNote: (organizationId: string, body: string) =>
+    api(`/admin/crm/contacts/${organizationId}/notes`, json('POST', requestBody(c.addCrmNoteRequest, { body })), c.okResponse),
   moveToProjectPhase: (projectId: string) =>
     api(`/admin/projects/${projectId}/phase`, json('POST', requestBody(c.movePhaseRequest, { to: 'project' })), c.okResponse),
 };
@@ -132,6 +144,9 @@ export function explain(code: string, field?: string): string {
       return 'This project has already moved on from onboarding.';
     case 'wrong_step_type':
       return 'That does not apply to this kind of step.';
+    case 'not_owner':
+    case 'forbidden':
+      return 'Only the owner can change this. You can read everything and comment.';
     case 'invalid_input':
       return field ? `Please check this field: ${fieldLabel(field)}.` : 'Please check the form.';
     default:
@@ -150,6 +165,9 @@ function fieldLabel(field: string): string {
     approverIndex: 'approver',
     displayName: 'name',
     email: 'email',
+    organizationName: 'organization name',
+    contactName: 'contact name',
+    followUpOn: 'follow-up date',
     body: 'note',
     totpCode: 'authenticator code',
     peopleLimit: 'people limit',
