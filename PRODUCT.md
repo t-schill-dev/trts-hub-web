@@ -60,7 +60,7 @@ Two things a shared sales tool cannot do well here:
 - **Voice (clients):** plain language at about an 8th-grade reading level. Warm, calm, practical. No urgency words, no exclamation marks, no "you're behind". Specific verbs on buttons ("Open the storyboard", not "Go"). Status is always a word. Say who is acting ("Waiting on Saige", "Saige is working on it").
 - **Voice (owner and assistant):** dense, direct and quick. "Overdue" may appear in plain words on owner screens only.
 - **Clients are described by type of organization, never by name,** in anything public. Sample data in mockups is marked "(sample)". Nothing a client can see shows sample names, "Lorem", "Acme" or "TODO".
-- **Look:** the same navy, sea, copper and linen as the business website. See `DESIGN.md`.
+- **Look:** the Playful variant, shipped (decision D18, 24 November 2026). It uses the navy, sea, copper and linen of the business website, with Anton for titles and the logo. The base rules in `DESIGN.md` apply everywhere else. See `DESIGN.md` §7.
 
 ## Evidence on Hand
 

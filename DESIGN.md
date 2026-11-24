@@ -340,7 +340,21 @@ The design file is now the target. These code changes follow from it, grouped by
 11. Shadows and gradients: remove the base card edge shadow; keep the Playful exception only inside the variant file.
 12. Playful ships (D18): make it the default theme, load Anton from the Google Fonts stylesheet, and leave Soft modern out of the shipped build (its tokens stay in this file).
 
-## 11. Open decisions
+## 11. Decisions
+
+Decided, and binding for any build or review:
+
+| Decision | Date | Effect |
+| :---- | :---- | :---- |
+| The app is named trts-relationship-management (client plan S6) | 24 November 2026 | Titles, repo and labels; the public address stays portal.traumaresponsive-trainingsolutions.com |
+| One design master (this file); one token set in `portal.css` | 24 November 2026 | No second token set; `style.css` uses tokens only (§10) |
+| Playful variant ships (D18) | 24 November 2026 | Anton for page and card titles and the logo; decorative shadows and dot grid allowed only in the variant (§5, §7) |
+| Montserrat and Atkinson for everything else | 24 November 2026 | No Roboto, no system fonts as the visible face, no Source Serif 4 (§3) |
+| Flat base; no shadows on cards, forms or tables | 24 November 2026 | §5 |
+| Staff screens use the navy staff frame | 24 November 2026 | §4.1, §6.1 (§10 item 3) |
+| Private notes are owner-only | 24 November 2026 | Client plan section 12.7; staff frame shows no notes to the assistant |
+
+## 12. Open decisions
 
 - **Business website fonts:** the website template uses Anton, Montserrat and Roboto. The app uses Montserrat and Atkinson. Whether the website changes is a separate decision.
 - **Overdue token:** kept for staff screens; no screen uses it yet.
