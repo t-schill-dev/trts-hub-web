@@ -13,7 +13,7 @@
 
 ## 1. What the portal is
 
-A private portal for each client. The owner creates a client, its people and its onboarding steps in an admin console. Each person signs in with a 6-digit email code and sees their own project.
+A private portal for each client. The owner creates a client, its people and its onboarding steps in an admin console. From 24 November 2026 the same app also holds the owner's sales work (contacts, pipeline, team messages with the assistant); see section 16. Each person signs in with a 6-digit email code and sees their own project.
 
 > **DECISION**  **Two repositories.**
 >
@@ -223,7 +223,7 @@ The service repository's default branch is uat, so its scheduled workflows run. 
 1. The API asks Supabase Auth to send a code. Supabase sends it through Resend SMTP. Requests are rate limited per visitor by Cloudflare.
 1. The visitor enters the 6 digits. The web app calls `POST /api/auth/verify-code`. Supabase checks the code and returns tokens.
 1. The API verifies the access token (jose) and sets the httpOnly session cookie.
-1. Admins also need an authenticator app code before the admin screens open. The code is asked again for risky actions: removing a person, changing the approver, changing the people limit.
+1. Staff (the owner and the assistant) also need an authenticator app code before the staff screens open. The assistant's screens are read-only. The code is asked again for risky actions: removing a person, changing the approver, changing the people limit.
 1. Clients never see admin screens. The API decides on every request. The web app's route guard is only for convenience.
 
 > **DECISION**  **Codes, not passwords or magic links.**
@@ -256,6 +256,8 @@ The service repository's default branch is uat, so its scheduled workflows run. 
 | **13 Nov 2026** | Restyled into this formatted version with diagrams, tables and links. No decisions changed. The original plain-text doc is kept unchanged. |
 | **18 Nov 2026** | Moved into the web repo as `docs/architecture.md`; this file is now the source of truth. Figures kept as text (section 14). |
 
+- 24 Nov 2026: decisions S1 to S5 in the plan (section 2.4). CRM added inside the portal (section 16); `admins` becomes `staff` with roles owner and assistant; diagrams and sign-in text updated.
+
 ## 14. Diagrams in text form
 
 The same flows as the figures above, in plain text, for quick copying or screen readers.
@@ -279,8 +281,8 @@ Contact address: hello@ → Cloudflare Email Routing → owner's Gmail
 ```text
 email → POST /api/auth/request-code → Supabase Auth → code email
 6 digits → POST /api/auth/verify-code → Supabase tokens → API checks token (jose)
-→ httpOnly cookie → GET /api/me gives the role (admin or client)
-Admin: authenticator code before admin screens; asked again for risky actions
+→ httpOnly cookie → GET /api/me gives the role (owner, assistant or client)
+Owner and assistant: authenticator code before staff screens; asked again for risky actions (owner only for the risky ones)
 ```
 
 ### Invitation
@@ -334,3 +336,41 @@ Added November 17, 2026. Scope, screens and the exit test are in phase-3-plan-20
 ### Not in Phase 3
 
 - Files (proposal PDF, signed agreement, client uploads): Phase 4 with R2. Emails for step changes: Phase 7. Automatic status from PandaDoc, Documenso, invoices or Cal.com: not planned.
+
+## 16. CRM additions (decided 24 November 2026, not built yet)
+
+The sales CRM lives in this same app, same Supabase project, same Worker API and same web app. It replaces Macro for contacts, the pipeline and team messages. Build plan: `docs/phases/crm-phases-2026-11-24.md`.
+
+### 16.1 Roles
+
+Three roles: owner, assistant and client. The approver is a flag on a client, not a role. Staff (owner and assistant) sign in with an email code plus an authenticator code. Clients use an email code only. Who may do what: plan section 12.7.
+
+### 16.2 Database changes (proposed, one migration per phase)
+
+| Table | Change | Purpose |
+| :---- | :---- | :---- |
+| organizations | add lifecycle (lead, client, past_client), source, tags | One record for leads and clients |
+| people | add phone, title, linkedin, tags (optional) | Contact details for leads |
+| staff | replaces admins: auth_user_id, role (owner or assistant), active | Internal accounts |
+| deals, deal_stage_history | new; history is append-only | Pipeline and time in stage |
+| tasks | new | Follow-ups and Today |
+| timeline_entries | new (or extend activity_log) | Notes, calls, bookings, form messages |
+| channels, messages, message_mentions, message_reads | new; staff only | Team messages and comments on records |
+| sources, tracked_links | new | Source list and per-post links |
+| subscribers, newsletter_sends, email_events | new | Opt-in list with consent record; sends, opens, clicks |
+| inbound_events | new; raw website-form and Cal.com records, kept 30 days | Troubleshooting |
+
+Every new table has row-level security, tested for read, insert, update and delete, for each role, allowed and refused.
+
+### 16.3 New endpoints
+
+- `/api/crm/*`: contacts, deals, tasks, timeline (owner write; assistant read).
+- `/api/team/*`: team messages and comments (owner and assistant). Never shares a route or a table with client messages.
+- `/api/hooks/website-form` and `/api/hooks/calcom`: signed or verified, rate-limited, spam-checked. Deny by default.
+
+### 16.4 Separation rules
+
+- Client database rules never read team tables; team rules never return client-only rows.
+- The client menu never shows team messages, even in preview.
+- Owner-only components are not in the client bundle (checked in CI).
+
