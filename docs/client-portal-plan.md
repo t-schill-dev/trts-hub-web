@@ -9,7 +9,6 @@
 | This plan (scope, decisions, phases, requirements, tests, progress) | `docs/client-portal-plan.md` (this file) |
 | Architecture and dependencies | `docs/architecture.md` |
 | Phase plans | `docs/phases/` (Phase 2: `docs/phases/phase-2-plan-2026-11-12.md`, Phase 3: `docs/phases/phase-3-plan-2026-11-17.md`) |
-| Research records | `docs/research/` (Assembly comparison: `docs/research/assembly-comparison-2026-11-12.md`) |
 | Screen design (one master, the look of the clickable mockup) | `DESIGN.md` |
 | Product summary for design work | `PRODUCT.md` |
 | E-signing comparison (Documenso vs PandaDoc) | `docs/esign-comparison.md` |
@@ -998,7 +997,7 @@ This checklist is also the owner's to-do list. The separate Drive file `portal-o
 - [x] Plan, screen design, architecture doc and e-signing comparison moved from Drive into the web repo on 18 November 2026; the repo files are the source of truth. Section 6.1 updated to the DESIGN.md menu names
 - [x] Phase 3 plan moved from Drive into `docs/phases/` (18 November 2026)
 - [ ] API repo README: point to these files instead of Drive
-- [x] Home approver fields (handover `docs/handovers/2026-11-18-overview-approver-fields.md`, 18 November 2026): GET /me/overview says which steps are for the named approver (migration 0009, `approverStep`, `waitingOnApprover`, `type` and `linkSlot` on list items); Home no longer calls GET /me/steps
+- [x] Home approver fields (18 November 2026): GET /me/overview says which steps are for the named approver (migration 0009, `approverStep`, `waitingOnApprover`, `type` and `linkSlot` on list items); Home no longer calls GET /me/steps
 - [x] 0009 applied in Supabase, then the service and web pull requests for the approver fields merged into uat (service #29, web #24, owner confirmed 18 November 2026)
 - [x] Decision (owner, 18 November 2026): Home never shows the approver's name to the rest of the client team; it says "your approver"
 - [x] SUPABASE_SERVICE_KEY and RESEND_API_KEY added as Previews Base secrets on the API Worker (owner, 17 November 2026). Applies to previews built from now on; first check is the next pull request preview.
