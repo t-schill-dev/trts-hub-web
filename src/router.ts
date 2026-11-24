@@ -3,6 +3,14 @@ import { useSession } from './stores/session';
 import { previewAllowed } from './preview/previewGate';
 
 const comingSoon = () => import('./views/client/ComingSoonView.vue');
+const staffSoon = () => import('./views/admin/StaffComingSoonView.vue');
+/** A staff area from the plan that is not built yet (the menu still shows it). */
+const staffLater = (area: string, path: string) => ({
+  path: `/admin/${path}`,
+  name: `admin-${area}`,
+  component: staffSoon,
+  props: { area },
+});
 /** A client area that arrives in a later phase (menu stays the same, D3). */
 const later = (name: string) => ({
   path: `/${name}`,
@@ -49,6 +57,12 @@ export const router = createRouter({
     { path: '/admin/pipeline', name: 'admin-pipeline', component: () => import('./views/admin/CrmPipelineView.vue') },
     { path: '/admin/contacts', name: 'admin-contacts', component: () => import('./views/admin/CrmContactsView.vue') },
     { path: '/admin/contacts/:id', name: 'admin-contact', component: () => import('./views/admin/CrmContactView.vue'), props: true },
+    staffLater('today', 'today'),
+    staffLater('messages', 'messages'),
+    staffLater('funnel', 'funnel'),
+    staffLater('preview-client', 'preview-client'),
+    { path: '/admin/settings', name: 'admin-settings', component: () => import('./views/admin/SettingsView.vue') },
+    { path: '/admin/more', name: 'admin-more', component: () => import('./views/admin/StaffMoreView.vue') },
     { path: '/admin/steps', name: 'admin-steps', component: () => import('./views/admin/DefaultStepsView.vue') },
     // Relationship-management preview: sample data only, never on prod (see previewGate).
     { path: '/preview/client', name: 'preview-client', component: () => import('./preview/ClientPreviewView.vue'), meta: { preview: true } },

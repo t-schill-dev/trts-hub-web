@@ -1,11 +1,11 @@
 <script setup lang="ts">
 // The staff frame (owner and assistant): the same navy sidebar as the client
-// portal, with a small "Staff" marker under the logo. The menu holds only what
-// exists today; the sales items (Today, Pipeline, Contacts, Messages, Funnel)
-// join it, in place, as those phases are built.
+// portal, with a small "Staff" marker under the logo. The menu shows every
+// planned item (staffMenu.ts); items not built yet open a "Not built yet" page.
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import PortalIcon, { PATHS } from './PortalIcon.vue';
+import PortalIcon from './PortalIcon.vue';
+import { STAFF_BOTTOM, STAFF_MAIN, STAFF_MORE, STAFF_TABS, type StaffItem } from './staffMenu';
 import { site } from '../config/site';
 import { useSession } from '../stores/session';
 import { useOverview } from '../stores/overview';
@@ -15,18 +15,9 @@ const router = useRouter();
 const session = useSession();
 const overview = useOverview();
 
-type Item = { name: string; label: string; icon: keyof typeof PATHS; current: string[] };
-const sales: Item[] = [
-  { name: 'admin-pipeline', label: 'Pipeline', icon: 'board', current: ['admin-pipeline'] },
-  { name: 'admin-contacts', label: 'Contacts', icon: 'users', current: ['admin-contacts', 'admin-contact'] },
-];
-const items: Item[] = [
-  { name: 'admin', label: 'All clients', icon: 'list', current: ['admin', 'admin-client'] },
-  { name: 'admin-new-client', label: 'Add client', icon: 'plus', current: ['admin-new-client'] },
-  { name: 'admin-steps', label: 'Step templates', icon: 'layers', current: ['admin-steps'] },
-];
-const isCurrent = (i: Item) => i.current.includes(String(route.name));
+const isCurrent = (i: StaffItem) => i.current.includes(String(route.name));
 
+const isMore = computed(() => route.name === 'admin-more' || STAFF_MORE.some(isCurrent));
 const person = computed(() => session.me?.displayName || session.me?.email || '');
 const initial = computed(() => person.value.trim().charAt(0).toUpperCase() || '?');
 
@@ -48,19 +39,8 @@ async function signOut() {
           </span>
         </router-link>
         <p class="staff-marker">Staff</p>
-        <p class="group-label">Sales</p>
         <ul class="nav-list">
-          <li v-for="i in sales" :key="i.name">
-            <router-link :to="{ name: i.name }" class="nav-item"
-              :aria-current="isCurrent(i) ? 'page' : undefined">
-              <PortalIcon :name="i.icon" />
-              <span>{{ i.label }}</span>
-            </router-link>
-          </li>
-        </ul>
-        <p class="group-label">Clients</p>
-        <ul class="nav-list">
-          <li v-for="i in items" :key="i.name">
+          <li v-for="i in STAFF_MAIN" :key="i.name">
             <router-link :to="{ name: i.name }" class="nav-item"
               :aria-current="isCurrent(i) ? 'page' : undefined">
               <PortalIcon :name="i.icon" />
@@ -69,6 +49,13 @@ async function signOut() {
           </li>
         </ul>
         <ul class="nav-list nav-bottom">
+          <li v-for="i in STAFF_BOTTOM" :key="i.name">
+            <router-link :to="{ name: i.name }" class="nav-item"
+              :aria-current="isCurrent(i) ? 'page' : undefined">
+              <PortalIcon :name="i.icon" />
+              <span>{{ i.label }}</span>
+            </router-link>
+          </li>
           <li>
             <button type="button" class="nav-item nav-button" @click="signOut">
               <PortalIcon name="signout" />
@@ -100,17 +87,18 @@ async function signOut() {
 
     <nav class="tabbar" aria-label="Staff tabs">
       <ul>
-        <li v-for="i in [...sales, ...items.slice(0, 1)]" :key="i.name">
+        <li v-for="i in STAFF_TABS" :key="i.name">
           <router-link :to="{ name: i.name }" class="tab" :aria-current="isCurrent(i) ? 'page' : undefined">
             <PortalIcon :name="i.icon" />
             <span>{{ i.label }}</span>
           </router-link>
         </li>
         <li>
-          <button type="button" class="tab tab-button" @click="signOut">
-            <PortalIcon name="signout" />
-            <span>Sign out</span>
-          </button>
+          <router-link :to="{ name: 'admin-more' }" class="tab"
+            :aria-current="isMore ? 'page' : undefined">
+            <PortalIcon name="more" />
+            <span>More</span>
+          </router-link>
         </li>
       </ul>
     </nav>
