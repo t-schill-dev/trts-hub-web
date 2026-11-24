@@ -54,6 +54,12 @@ export const router = createRouter({
       component: () => import('./views/admin/ClientView.vue'),
       props: true,
     },
+    {
+      path: '/admin/contacts/:leadId/invite',
+      name: 'admin-invite',
+      component: () => import('./views/admin/AddClientView.vue'),
+      props: true,
+    },
     { path: '/admin/pipeline', name: 'admin-pipeline', component: () => import('./views/admin/CrmPipelineView.vue') },
     { path: '/admin/contacts', name: 'admin-contacts', component: () => import('./views/admin/CrmContactsView.vue') },
     { path: '/admin/contacts/:id', name: 'admin-contact', component: () => import('./views/admin/CrmContactView.vue'), props: true },

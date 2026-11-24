@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 7f965d972bef524cda159ada2aa6722124d3302e8339270350c777a61e129821
+// Do not edit here: change the API's contract, then sync. sha256: 794f8f28fc4802083aad7dfb490a2e91c839f40d52246f4b552463420fe8fd9c
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -352,6 +352,9 @@ export const createClientResponse = z.object({
   invitationError: z.string().optional(),
 });
 
+/** POST /admin/crm/contacts/:id/invite: turns a lead into a client (same body as Add client). */
+export const inviteLeadRequest = createClientRequest;
+
 export const okResponse = ok;
 
 /** Comments on a step (optional per step). Replies to the client and the owner read the same list. */
@@ -599,7 +602,7 @@ export const crmRecordResponse = z.object({
   })),
   timeline: z.array(z.object({
     id: z.number(),
-    kind: z.enum(['note', 'call', 'email', 'lead_created', 'stage_change']),
+    kind: z.enum(['note', 'call', 'email', 'lead_created', 'stage_change', 'invited']),
     title: z.string(),
     body: z.string().nullable(),
     createdAt: z.string(),

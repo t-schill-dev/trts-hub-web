@@ -9,7 +9,7 @@ export type StaffItem = { name: string; label: string; icon: keyof typeof PATHS;
 export const STAFF_MAIN: StaffItem[] = [
   { name: 'admin-today', label: 'Today', icon: 'calendar', current: ['admin-today'] },
   { name: 'admin-pipeline', label: 'Pipeline', icon: 'board', current: ['admin-pipeline'] },
-  { name: 'admin-contacts', label: 'Contacts', icon: 'users', current: ['admin-contacts', 'admin-contact'] },
+  { name: 'admin-contacts', label: 'Contacts', icon: 'users', current: ['admin-contacts', 'admin-contact', 'admin-invite'] },
   { name: 'admin', label: 'Clients', icon: 'list', current: ['admin', 'admin-client', 'admin-new-client'] },
   { name: 'admin-messages', label: 'Messages', icon: 'message', current: ['admin-messages'] },
   { name: 'admin-funnel', label: 'Funnel', icon: 'funnel', current: ['admin-funnel'] },
