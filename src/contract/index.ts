@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 3f3870c49ee72c9c2fdf095d7746a997a44f03eee273e73cef12e634a698c4f7
+// Do not edit here: change the API's contract, then sync. sha256: 33aa4fa1d90d10b39072c8d563418a60076d3f44c14cc40089976a0f3ad99f21
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -602,7 +602,7 @@ export const crmRecordResponse = z.object({
   })),
   timeline: z.array(z.object({
     id: z.number(),
-    kind: z.enum(['note', 'call', 'email', 'lead_created', 'stage_change', 'invited']),
+    kind: z.enum(['note', 'call', 'email', 'lead_created', 'stage_change', 'invited', 'booking']),
     title: z.string(),
     body: z.string().nullable(),
     createdAt: z.string(),
@@ -635,7 +635,18 @@ export const crmFollowUp = z.object({
   followUpOn: isoDate,
   nextStep: z.string().nullable(),
 });
-export const crmTodayResponse = z.object({ tasks: z.array(crmTask), followUps: z.array(crmFollowUp) });
+export const crmCall = z.object({
+  uid: z.string(),
+  title: z.string(),
+  startsAt: z.string(),
+  organizationId: z.string(),
+  organizationName: z.string(),
+});
+export const crmTodayResponse = z.object({
+  tasks: z.array(crmTask),
+  followUps: z.array(crmFollowUp),
+  calls: z.array(crmCall),
+});
 
 /** POST /admin/crm/tasks */
 export const addTaskRequest = z.object({
@@ -649,6 +660,7 @@ export const setTaskDoneRequest = z.object({ done: z.boolean() });
 
 export type CrmTask = z.output<typeof crmTask>;
 export type CrmFollowUp = z.output<typeof crmFollowUp>;
+export type CrmCall = z.output<typeof crmCall>;
 /** GET /admin/crm/funnel: counts by source and stage, and the tracked links. */
 export const funnelRow = z.object({
   source: z.string(),

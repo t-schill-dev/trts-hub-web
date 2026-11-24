@@ -5,7 +5,8 @@
 import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
-import type { CrmFollowUp, CrmTask } from '../../contract';
+import type { CrmCall, CrmFollowUp, CrmTask } from '../../contract';
+import { site } from '../../config/site';
 import { STAGE_LABEL, followUp } from '../../lib/crm';
 import { useSession } from '../../stores/session';
 import '../../preview/preview.css';
@@ -13,6 +14,7 @@ import '../../preview/preview.css';
 const session = useSession();
 const tasks = ref<CrmTask[]>([]);
 const followUps = ref<CrmFollowUp[]>([]);
+const calls = ref<CrmCall[]>([]);
 const loading = ref(true);
 const problem = ref('');
 const busy = ref(false);
@@ -24,6 +26,7 @@ async function load() {
     const r = await adminApi.crmToday();
     tasks.value = r.tasks;
     followUps.value = r.followUps;
+    calls.value = r.calls;
   } catch (e) {
     problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not load Today. Please reload.';
   } finally {
@@ -59,9 +62,19 @@ const openTasks = computed(() => tasks.value.filter((t) => !t.done).length);
 const summary = computed(() => {
   const n = due.value.length;
   const t = openTasks.value;
-  if (!n && !t) return 'Nothing needs you right now.';
-  return `${n} ${n === 1 ? 'follow-up' : 'follow-ups'} due, ${t} open ${t === 1 ? 'task' : 'tasks'}.`;
+  const c = todaysCalls.value.length;
+  if (!n && !t && !c) return 'Nothing needs you right now.';
+  const calls = c ? `, ${c} ${c === 1 ? 'call' : 'calls'} today` : '';
+  return `${n} ${n === 1 ? 'follow-up' : 'follow-ups'} due, ${t} open ${t === 1 ? 'task' : 'tasks'}${calls}.`;
 });
+const dayOf = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: site.timeZone }).format(new Date(iso));
+const callTime = (iso: string) =>
+  new Intl.DateTimeFormat('en-US', { timeZone: site.timeZone, hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+const callDay = (iso: string) =>
+  new Intl.DateTimeFormat('en-US', { timeZone: site.timeZone, weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(iso));
+const todayKey = () => new Intl.DateTimeFormat('en-CA', { timeZone: site.timeZone }).format(new Date());
+const todaysCalls = computed(() => calls.value.filter((k) => dayOf(k.startsAt) === todayKey()));
+const laterCalls = computed(() => calls.value.filter((k) => dayOf(k.startsAt) > todayKey()));
 const tone = (on: string | null) => { const t = followUp(on).tone; return t === 'none' ? 'soon' : t; };
 </script>
 
@@ -103,6 +116,17 @@ const tone = (on: string | null) => { const t = followUp(on).tone; return t === 
       </section>
 
       <section class="panel" aria-labelledby="tk">
+        <h2 id="cl">Calls</h2>
+        <p v-if="!todaysCalls.length && !laterCalls.length" class="note">No calls booked. Calls booked through Cal.com show here.</p>
+        <ul v-else class="row-list">
+          <li v-for="k in [...todaysCalls, ...laterCalls]" :key="k.uid">
+            <span class="row-main">
+              <router-link :to="{ name: 'admin-contact', params: { id: k.organizationId } }"><strong>{{ k.title }}</strong></router-link>
+              <span class="row-sub">{{ k.organizationName }}</span>
+            </span>
+            <span class="tag" :class="dayOf(k.startsAt) === todayKey() ? 'tag-today' : 'tag-soon'">{{ dayOf(k.startsAt) === todayKey() ? callTime(k.startsAt) : `${callDay(k.startsAt)}, ${callTime(k.startsAt)}` }}</span>
+          </li>
+        </ul>
         <h2 id="tk">Tasks</h2>
         <p v-if="!tasks.length" class="note">No tasks yet.{{ session.isOwner ? ' Add one below.' : '' }}</p>
         <ul v-else class="row-list">

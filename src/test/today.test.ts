@@ -7,7 +7,9 @@ import { useSession } from '../stores/session';
 const json = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
 const ORG = '11111111-1111-4111-8111-111111111111';
+const soon = new Date(Date.now() + 3 * 86400_000).toISOString();
 const data = {
+  calls: [{ uid: 'c1', title: 'Discovery call', startsAt: soon, organizationId: ORG, organizationName: 'Youth camp nonprofit' }],
   tasks: [{ id: 't1', title: 'Send the proposal', dueOn: '2020-01-01', done: false, organizationId: ORG, organizationName: 'Youth camp nonprofit' }],
   followUps: [{ dealId: 'd1', organizationId: ORG, organizationName: 'Youth camp nonprofit', stage: 'contacted', followUpOn: '2020-01-01', nextStep: 'Call Jordan' }],
 };
@@ -31,6 +33,7 @@ describe('Today', () => {
     expect(w.text()).toContain('1 follow-up due, 1 open task.');
     expect(w.text()).toContain('Call Jordan');
     expect(w.text()).toContain('Overdue');
+    expect(w.text()).toContain('Discovery call');
     expect(w.find('#task-title').exists()).toBe(true);
     expect(w.find('input[type=checkbox]').attributes('disabled')).toBeUndefined();
   });
