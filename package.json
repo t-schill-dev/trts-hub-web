@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible": "^5.3.0",
-    "@fontsource/montserrat": "^5.3.0",
+    "@fontsource/source-serif-4": "^5.3.1",
     "pinia": "^3.0.0",
     "vue": "^3.5.45",
     "vue-router": "^4.5.0",

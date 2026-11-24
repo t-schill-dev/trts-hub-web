@@ -77,15 +77,6 @@ const phaseWord = (i: number) =>
         </section>
 
         <template v-else>
-          <ol class="phase-strip" aria-label="Project phases">
-            <li v-for="(p, i) in PHASES" :key="p.key" :class="`phase-${phaseWord(i).toLowerCase()}`"
-              :aria-current="i === phaseIndex && !closed ? 'step' : undefined">
-              <span class="phase-dot" aria-hidden="true"><PortalIcon v-if="phaseWord(i) === 'Done'" name="check" /></span>
-              <span class="phase-label">{{ p.label }}</span>
-              <span class="phase-word">{{ phaseWord(i) }}</span>
-            </li>
-          </ol>
-
           <section class="next-step" aria-labelledby="next-heading">
             <h2 id="next-heading">{{ closed ? 'Your project' : 'Your next step' }}</h2>
             <template v-if="next">
@@ -111,7 +102,19 @@ const phaseWord = (i: number) =>
             </p>
           </section>
 
-          <section v-if="!closed" class="stand" aria-labelledby="stand-heading">
+          <section class="panel" aria-labelledby="path-heading">
+            <h2 id="path-heading">Where we are</h2>
+            <ol class="phase-strip" aria-label="Project phases">
+              <li v-for="(p, i) in PHASES" :key="p.key" :class="`phase-${phaseWord(i).toLowerCase()}`"
+                :aria-current="i === phaseIndex && !closed ? 'step' : undefined">
+                <span class="phase-dot" aria-hidden="true"><PortalIcon v-if="phaseWord(i) === 'Done'" name="check" /></span>
+                <span class="phase-label">{{ p.label }}</span>
+                <span class="phase-word">{{ phaseWord(i) }}</span>
+              </li>
+            </ol>
+          </section>
+
+          <section v-if="!closed" class="panel stand" aria-labelledby="stand-heading">
             <h2 id="stand-heading">Where things stand</h2>
             <div class="two-col">
               <div>

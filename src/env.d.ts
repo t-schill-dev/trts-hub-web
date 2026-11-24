@@ -10,5 +10,4 @@ interface ImportMetaEnv {
   readonly VITE_OWNER_NAME: string;
   readonly VITE_REPLY_BUSINESS_DAYS: string;
   readonly VITE_TIME_ZONE: string;
-  readonly VITE_PORTAL_VARIANT: string;
 }

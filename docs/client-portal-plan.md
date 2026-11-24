@@ -10,7 +10,7 @@
 | Architecture and dependencies | `docs/architecture.md` |
 | Phase plans | `docs/phases/` (Phase 2: `docs/phases/phase-2-plan-2026-11-12.md`, Phase 3: `docs/phases/phase-3-plan-2026-11-17.md`) |
 | Research records | `docs/research/` (Assembly comparison: `docs/research/assembly-comparison-2026-11-12.md`) |
-| Screen design (one master; Playful variant shipped, D18) | `DESIGN.md` |
+| Screen design (one master, the look of the clickable mockup) | `DESIGN.md` |
 | Product summary for design work | `PRODUCT.md` |
 | E-signing comparison (Documenso vs PandaDoc) | `docs/esign-comparison.md` |
 | Code | t-schill-dev/trts-client-portal-service (API) and t-schill-dev/trts-client-portal-web (web), feature branches into uat |
@@ -97,7 +97,7 @@ The independent plan listed 12 open questions. Most can be answered from what yo
 | D3 | Default review time per round | Phase 5 | 5 business days, changeable per deliverable. |
 | D4 | Email sender and reply-to | Phase 1 | Sender [notifications@traumaresponsive-trainingsolutions.com](mailto:notifications@traumaresponsive-trainingsolutions.com), reply-to your business address. |
 | D5 | Show a "Client sign-in" link in the website footer? | Phase 8 | Yes, footer only, never in the main menu. |
-| D18 | DECIDED 24 November 2026: the Playful visual variant ships. Soft modern stays as a token set only. | Phase 3 UAT | See `DESIGN.md` §7 and §11. |
+| D18 | CLOSED 24 November 2026: neither Playful nor Soft modern. The look of the clickable mockup ships (navy sidebar, serif titles, flat cards). The variant switch is removed. | Phase 3 UAT | The owner is regenerating `DESIGN.md` to match. |
 | D6 | Change-request threshold | Phase 6 | More than 2 hours of work, or anything that changes price or timeline, becomes a formal change request. |
 
 ---

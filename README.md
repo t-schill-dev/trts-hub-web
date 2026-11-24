@@ -8,8 +8,7 @@ at the same address under `/api`. It holds no keys and never talks to the databa
 
 - [`docs/client-portal-plan.md`](docs/client-portal-plan.md): the master plan (scope, decisions, phases, requirements, tests, progress),
   including the addendum "Architecture decision B". Read it before portal work; update it when a decision or checklist item changes.
-- [`DESIGN.md`](DESIGN.md): the screen design master (sidebar, Home, client screens, phones, colours, type, accessibility)
-  and the two visual variants in section 11.
+- [`DESIGN.md`](DESIGN.md): the screen design master (sidebar, Home, client screens, phones, colours, type, accessibility).
 - [`docs/architecture.md`](docs/architecture.md): how the system is built (services, routes, environments, config, data flow).
 - [`docs/phases/`](docs/phases/): one plan per build phase (Phase 3 so far).
 - [`docs/esign-comparison.md`](docs/esign-comparison.md): Documenso vs PandaDoc research and the backup signing decision.
@@ -52,7 +51,7 @@ phases open a calm "Coming soon" page.
   the signing tool, PandaDoc/Documenso counter, document request items, Move to Project phase). The Add
   client wizard asks which signing tool the agreement link is from.
 
-Words on client screens are in `src/copy/client.ts`; the look is `src/portal.css` (tokens per variant).
+Words on client screens are in `src/copy/client.ts`; the look is `src/tokens.css` (colours, type, corners), `src/portal.css` (sidebar frame and client screens) and `src/style.css` (base and admin).
 `src/test/clientScreens.test.ts` runs the axe accessibility check on Home, Getting started and the steps panel.
 
 ## Run it
@@ -110,7 +109,6 @@ built pages, so never put a secret there) and are read by `src/config/site.ts`:
 - `VITE_BRAND_NAME`: header and page title (`index.html` uses `%VITE_BRAND_NAME%`)
 - `VITE_OWNER_NAME`, `VITE_REPLY_BUSINESS_DAYS`: the footer reply promise and the "You (name)" step label
 - `VITE_TIME_ZONE`: dates in the admin console and on client screens
-- `VITE_PORTAL_VARIANT`: `soft-modern` (default) or `playful`, the two looks from DESIGN.md section 11
 - `DEV_API_URL`: development only, where `npm run dev` sends `/api`
 
 Keep the brand, owner name and reply days in step with the service's `wrangler.jsonc`. A per-mode override

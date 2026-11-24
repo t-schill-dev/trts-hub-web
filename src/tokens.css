@@ -1,0 +1,51 @@
+/* Design tokens (DESIGN.md sections 2 to 5). The one set for every screen:
+   client, owner and assistant. Components use these names, never a raw hex. */
+:root {
+  /* Navy surfaces */
+  --navy: #1f3345;
+  --navy-deep: #16283a;
+  --navy-hover: #2b4459;
+  --navy-line: #36506a;
+  --on-navy-muted: #b3c6c7;
+
+  /* Sea and linen grounds */
+  --sea: #85abab;
+  --sea-soft: #dce8e8;
+  --linen: #f6f3ee;
+  --white: #ffffff;
+  --warm-soft: #fbf7ef;
+  --warm-line: #e3d3bc;
+  --avatar: #f3e6d7;
+  --bg: var(--linen);
+
+  /* Text, lines and the one accent */
+  --ink: var(--navy);
+  --muted: #51666a;
+  --line: #d9dedc;
+  --row-line: #ecefee;
+  --pebble: #7a838c;
+  --accent: #8a5a28; /* dark copper: eyebrow text, link hover, focus ring */
+
+  /* Status pairs. Always shown with a word. */
+  --done-fg: #2f6b4f; --done-bg: #e2efe8;
+  --waiting-fg: #8a5420; --waiting-bg: #f6e7d6;
+  --working-fg: #3d5a73; --working-bg: #e3eaf0;
+  --later-fg: #5e6670; --later-bg: #ecebe6;
+  --problem-fg: #8a3b12; --problem-bg: #fbf3ec;
+  --overdue-fg: #9b3b32; --overdue-bg: #f6deda; /* staff screens only */
+
+  /* Type */
+  --font-body: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --font-serif: 'Source Serif 4', Georgia, serif;
+
+  /* Shape */
+  --radius-card: 16px;
+  --radius-panel: 12px;
+  --radius-button: 10px;
+  --radius-nav: 8px;
+  --radius-input: 6px;
+
+  /* Layout */
+  --sidebar: 248px;
+  --tabbar: 64px;
+}
