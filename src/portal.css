@@ -208,3 +208,10 @@
   html { scroll-padding-bottom: calc(var(--tabbar) + 1rem); }
 }
 @media (prefers-reduced-motion: reduce) { .portal * { transition: none !important; } }
+
+/* Staff settings rows. */
+.settings-list { list-style: none; padding: 0; margin: 0; }
+.settings-list li { padding: .75rem 0; border-bottom: 1px solid var(--row-line); }
+.settings-list li:last-child { border-bottom: 0; }
+.settings-list .hint { margin: .25rem 0 0; }
+.more-list button.link { display: flex; gap: .75rem; align-items: center; width: 100%; min-height: 48px; margin: 0; padding: .5rem 0; border-bottom: 1px solid var(--row-line); text-align: left; }
