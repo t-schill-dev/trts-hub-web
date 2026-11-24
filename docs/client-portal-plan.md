@@ -112,6 +112,7 @@ The owner decided that the sales CRM is part of this same system, not a separate
 | S3 | The assistant reads everything the owner reads, and writes only messages and comments. Private notes are owner-only. | Section 12.7 |
 | S4 | The CRM starts after the portal's first real client is live (decision C1). | Section 15 |
 | S5 | One design master for the app, `DESIGN.md`, and one product summary, `PRODUCT.md`, both merged 24 November 2026. | Repo root |
+| S6 | The app is named **trts-relationship-management** (working short name in links: `trts-relationships`). The client-facing screens keep the name "Client portal" for clients, unless the owner decides otherwise. | Repo names and interface text (checklist, "Rename") |
 
 The full CRM plan, with its build phases, costs and open decisions (C1 to C7), is in `docs/phases/crm-phases-2026-11-24.md`.
 
@@ -1027,6 +1028,13 @@ This checklist is also the owner's to-do list. The separate Drive file `portal-o
 
 Build plan: `docs/phases/crm-phases-2026-11-24.md`. Nothing here is built yet.
 
+- [ ] Rename to trts-relationship-management (decided 24 November 2026), done before launch and not during a build phase:
+  - [ ] Rename both GitHub repos (service and web) and update the links in the docs
+  - [ ] Reconnect the Cloudflare Workers Builds and check the preview URLs
+  - [ ] Check the GitHub Actions secrets and scheduled jobs after the rename
+  - [ ] Change the app title, page titles and staff menu text in the interface (the public address stays portal.traumaresponsive-trainingsolutions.com)
+  - [ ] Update DESIGN.md and PRODUCT.md titles
+  - [ ] Rename the Supabase project label (the project ID does not change)
 - [ ] Decisions C1 to C7 answered by the owner (C7: what the assistant may see of client projects)
 - [ ] CRM 1: contacts and pipeline, with lifecycle on organizations
 - [ ] CRM 2: follow-ups and Today

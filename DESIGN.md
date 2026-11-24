@@ -1,5 +1,5 @@
 ---
-name: TRTS Client Portal (with sales)
+name: trts-relationship-management
 description: One calm app for Saige's sales and client work. Owner and assistant views are dense and quick; client views are guided, plain and phone-first. Same palette, type and rules as the business website and the portal.
 colors:
   navy: "#1F3345"
@@ -118,7 +118,7 @@ components:
     padding: "0.65rem 0.75rem"
 ---
 
-# Design System: TRTS Client Portal (with sales)
+# Design System: trts-relationship-management
 
 ## Overview
 
