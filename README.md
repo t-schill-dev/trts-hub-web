@@ -108,6 +108,7 @@ built pages, so never put a secret there) and are read by `src/config/site.ts`:
 
 - `VITE_BRAND_NAME`: header and page title (`index.html` uses `%VITE_BRAND_NAME%`)
 - `VITE_OWNER_NAME`, `VITE_REPLY_BUSINESS_DAYS`: the footer reply promise and the "You (name)" step label
+- `VITE_WEBSITE_URL`: the public website that tracked links on the Funnel page point to.
 - `VITE_TIME_ZONE`: dates in the admin console and on client screens
 - `DEV_API_URL`: development only, where `npm run dev` sends `/api`
 

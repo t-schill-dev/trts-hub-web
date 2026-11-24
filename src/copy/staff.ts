@@ -15,15 +15,6 @@ export const STAFF_COMING_SOON: Record<string, StaffSoon> = {
       '@mentions, unread counts and an email alert for messages left unread',
     ],
   },
-  funnel: {
-    title: 'Funnel',
-    text: 'Where leads come from and how far they get.',
-    parts: [
-      'Tracked links for social posts, carried through the website form and Cal.com',
-      'Counts by source and stage, with the lead-to-won rate per source',
-      'The opt-in newsletter, sent through Resend',
-    ],
-  },
   'preview-client': {
     title: 'Preview client view',
     text: 'See the portal exactly as one client sees it, without signing in as them.',

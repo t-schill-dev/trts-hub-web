@@ -13,6 +13,9 @@ const timeZone = required('VITE_TIME_ZONE', env.VITE_TIME_ZONE);
 // Throws a RangeError right away on an unknown zone name.
 new Intl.DateTimeFormat('en-US', { timeZone });
 
+const websiteUrl = required('VITE_WEBSITE_URL', env.VITE_WEBSITE_URL).replace(/\/+$/, '');
+if (new URL(websiteUrl).protocol !== 'https:') throw new Error('VITE_WEBSITE_URL must start with https://');
+
 const ownerName = required('VITE_OWNER_NAME', env.VITE_OWNER_NAME);
 
 export const site = {
@@ -23,4 +26,5 @@ export const site = {
   /** For example "Robin replies within 2 business days." */
   replyPromise: `${ownerName.split(/\s+/)[0]} replies within ${days} business ${days === 1 ? 'day' : 'days'}.`,
   timeZone,
+  websiteUrl,
 } as const;
