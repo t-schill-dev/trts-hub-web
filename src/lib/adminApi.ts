@@ -112,6 +112,9 @@ export const adminApi = {
     api('/admin/crm/tasks', json('POST', requestBody(c.addTaskRequest, body)), c.addTaskResponse),
   crmSetTaskDone: (id: string, done: boolean) =>
     api(`/admin/crm/tasks/${id}/done`, json('POST', requestBody(c.setTaskDoneRequest, { done })), c.okResponse),
+  crmFunnel: () => api('/admin/crm/funnel', {}, c.crmFunnelResponse),
+  crmAddLink: (label: string) =>
+    api('/admin/crm/links', json('POST', requestBody(c.addLinkRequest, { label })), c.addLinkResponse),
   moveToProjectPhase: (projectId: string) =>
     api(`/admin/projects/${projectId}/phase`, json('POST', requestBody(c.movePhaseRequest, { to: 'project' })), c.okResponse),
 };

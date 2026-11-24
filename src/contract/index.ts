@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 075fea7ab1915c6495cc43277ec561e26e7a7b6e2089823f91962bda511e00bc
+// Do not edit here: change the API's contract, then sync. sha256: 3f3870c49ee72c9c2fdf095d7746a997a44f03eee273e73cef12e634a698c4f7
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -649,6 +649,31 @@ export const setTaskDoneRequest = z.object({ done: z.boolean() });
 
 export type CrmTask = z.output<typeof crmTask>;
 export type CrmFollowUp = z.output<typeof crmFollowUp>;
+/** GET /admin/crm/funnel: counts by source and stage, and the tracked links. */
+export const funnelRow = z.object({
+  source: z.string(),
+  lead: z.number(),
+  meeting: z.number(),
+  proposal: z.number(),
+  won: z.number(),
+  other: z.number(),
+  total: z.number(),
+});
+export const trackedLink = z.object({
+  id: z.string(),
+  slug: z.string(),
+  label: z.string(),
+  createdAt: z.string(),
+  leads: z.number(),
+});
+export const crmFunnelResponse = z.object({ sources: z.array(funnelRow), links: z.array(trackedLink) });
+
+/** POST /admin/crm/links. The slug is made from the label (lowercase words joined by hyphens). */
+export const addLinkRequest = z.object({ label: requiredText(60) });
+export const addLinkResponse = z.object({ id: z.string(), slug: z.string() });
+
+export type FunnelRow = z.output<typeof funnelRow>;
+export type TrackedLink = z.output<typeof trackedLink>;
 export type CrmRecord = z.output<typeof crmRecordResponse>;
 export type CrmBoardCard = z.output<typeof crmBoardCard>;
 export type CrmContactRow = z.output<typeof crmContactRow>;
