@@ -63,7 +63,7 @@ export const router = createRouter({
     { path: '/admin/pipeline', name: 'admin-pipeline', component: () => import('./views/admin/CrmPipelineView.vue') },
     { path: '/admin/contacts', name: 'admin-contacts', component: () => import('./views/admin/CrmContactsView.vue') },
     { path: '/admin/contacts/:id', name: 'admin-contact', component: () => import('./views/admin/CrmContactView.vue'), props: true },
-    staffLater('today', 'today'),
+    { path: '/admin/today', name: 'admin-today', component: () => import('./views/admin/TodayView.vue') },
     staffLater('messages', 'messages'),
     staffLater('funnel', 'funnel'),
     staffLater('preview-client', 'preview-client'),

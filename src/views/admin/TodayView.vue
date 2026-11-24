@@ -1,0 +1,129 @@
+<script setup lang="ts">
+// Today: what needs the owner now. Follow-ups come from the pipeline (open
+// deals with a follow-up date); tasks are the owner's own to-dos. The assistant
+// sees the same lists and changes nothing.
+import { computed, onMounted, ref } from 'vue';
+import { adminApi, explain } from '../../lib/adminApi';
+import { ApiError } from '../../lib/api';
+import type { CrmFollowUp, CrmTask } from '../../contract';
+import { STAGE_LABEL, followUp } from '../../lib/crm';
+import { useSession } from '../../stores/session';
+import '../../preview/preview.css';
+
+const session = useSession();
+const tasks = ref<CrmTask[]>([]);
+const followUps = ref<CrmFollowUp[]>([]);
+const loading = ref(true);
+const problem = ref('');
+const busy = ref(false);
+const title = ref('');
+const dueOn = ref('');
+
+async function load() {
+  try {
+    const r = await adminApi.crmToday();
+    tasks.value = r.tasks;
+    followUps.value = r.followUps;
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not load Today. Please reload.';
+  } finally {
+    loading.value = false;
+  }
+}
+onMounted(load);
+
+async function run(fn: () => Promise<unknown>) {
+  busy.value = true;
+  problem.value = '';
+  try {
+    await fn();
+    await load();
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not save that. Please try again.';
+  } finally {
+    busy.value = false;
+  }
+}
+const addTask = () =>
+  run(async () => {
+    if (!title.value.trim()) return;
+    await adminApi.crmAddTask({ title: title.value.trim(), dueOn: dueOn.value || null });
+    title.value = '';
+    dueOn.value = '';
+  });
+const toggle = (t: CrmTask) => run(() => adminApi.crmSetTaskDone(t.id, !t.done));
+
+const due = computed(() => followUps.value.filter((f) => ['overdue', 'today'].includes(followUp(f.followUpOn).tone)));
+const later = computed(() => followUps.value.filter((f) => followUp(f.followUpOn).tone === 'soon'));
+const openTasks = computed(() => tasks.value.filter((t) => !t.done).length);
+const summary = computed(() => {
+  const n = due.value.length;
+  const t = openTasks.value;
+  if (!n && !t) return 'Nothing needs you right now.';
+  return `${n} ${n === 1 ? 'follow-up' : 'follow-ups'} due, ${t} open ${t === 1 ? 'task' : 'tasks'}.`;
+});
+const tone = (on: string | null) => { const t = followUp(on).tone; return t === 'none' ? 'soon' : t; };
+</script>
+
+<template>
+  <div class="page-head">
+    <div>
+      <h1>Today</h1>
+      <p class="lead-line" role="status">{{ loading ? 'Loading…' : summary }}</p>
+    </div>
+  </div>
+  <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+
+  <template v-if="!loading">
+    <div class="today-grid">
+      <section class="panel" aria-labelledby="fu">
+        <h2 id="fu">Follow-ups due</h2>
+        <p v-if="!due.length" class="note">No follow-ups are due. Set a follow-up date on a deal and it appears here.</p>
+        <ul v-else class="row-list">
+          <li v-for="f in due" :key="f.dealId">
+            <span class="row-main">
+              <router-link :to="{ name: 'admin-contact', params: { id: f.organizationId } }"><strong>{{ f.nextStep || 'Follow up' }}</strong></router-link>
+              <span class="row-sub">{{ f.organizationName }} · {{ STAGE_LABEL[f.stage] }}</span>
+            </span>
+            <span class="tag" :class="`tag-${tone(f.followUpOn)}`">{{ followUp(f.followUpOn).text }}</span>
+          </li>
+        </ul>
+        <template v-if="later.length">
+          <h3>Coming up</h3>
+          <ul class="row-list">
+            <li v-for="f in later" :key="f.dealId">
+              <span class="row-main">
+                <router-link :to="{ name: 'admin-contact', params: { id: f.organizationId } }"><strong>{{ f.nextStep || 'Follow up' }}</strong></router-link>
+                <span class="row-sub">{{ f.organizationName }} · {{ STAGE_LABEL[f.stage] }}</span>
+              </span>
+              <span class="tag tag-soon">{{ followUp(f.followUpOn).text }}</span>
+            </li>
+          </ul>
+        </template>
+      </section>
+
+      <section class="panel" aria-labelledby="tk">
+        <h2 id="tk">Tasks</h2>
+        <p v-if="!tasks.length" class="note">No tasks yet.{{ session.isOwner ? ' Add one below.' : '' }}</p>
+        <ul v-else class="row-list">
+          <li v-for="t in tasks" :key="t.id">
+            <label class="task-row">
+              <input type="checkbox" :checked="t.done" :disabled="busy || !session.isOwner" @change="toggle(t)" />
+              <span class="row-main">
+                <strong :style="t.done ? 'text-decoration: line-through' : ''">{{ t.title }}</strong>
+                <span v-if="t.organizationName" class="row-sub">{{ t.organizationName }}</span>
+              </span>
+            </label>
+            <span v-if="t.dueOn && !t.done" class="tag" :class="`tag-${tone(t.dueOn)}`">{{ followUp(t.dueOn).text }}</span>
+            <span v-else-if="t.done" class="tag tag-soon">Done</span>
+          </li>
+        </ul>
+        <form v-if="session.isOwner" class="two-col" @submit.prevent="addTask">
+          <div><label for="task-title">New task</label><input id="task-title" v-model="title" maxlength="300" /></div>
+          <div><label for="task-due">Due on (optional)</label><input id="task-due" v-model="dueOn" type="date" /></div>
+          <div><button type="submit" :disabled="busy || !title.trim()">Add task</button></div>
+        </form>
+      </section>
+    </div>
+  </template>
+</template>

@@ -32,10 +32,10 @@ describe('staff menu', () => {
 
   it('unbuilt areas say plainly that they are not built yet', () => {
     const w = mount(StaffComingSoonView, {
-      props: { area: 'today' },
+      props: { area: 'funnel' },
       global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } },
     });
     expect(w.text()).toContain('Not built yet');
-    expect(w.text()).toContain(STAFF_COMING_SOON.today!.parts[0]!);
+    expect(w.text()).toContain(STAFF_COMING_SOON.funnel!.parts[0]!);
   });
 });

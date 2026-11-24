@@ -6,15 +6,6 @@
 export type StaffSoon = { title: string; text: string; parts: string[] };
 
 export const STAFF_COMING_SOON: Record<string, StaffSoon> = {
-  today: {
-    title: 'Today',
-    text: 'One list of what needs you today, so nothing sits without a next step.',
-    parts: [
-      'Follow-ups due today and overdue next steps, from the pipeline',
-      'Your own tasks, with a due date and the contact they belong to',
-      "Today's calls from Cal.com",
-    ],
-  },
   messages: {
     title: 'Messages',
     text: 'Team messages between you and your assistant, so talk about a lead stays with the lead. Clients never see these.',
