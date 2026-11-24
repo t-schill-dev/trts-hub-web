@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 270d9118086b3794909b246e6c80a9331c091949e8d18c21b8984ec1991077e8
+// Do not edit here: change the API's contract, then sync. sha256: 7f965d972bef524cda159ada2aa6722124d3302e8339270350c777a61e129821
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -117,7 +117,7 @@ export const meResponse = z.discriminatedUnion('role', [
     email: z.string(),
     needsSecondStep: z.boolean(),
     /** Owner can change records; assistant sees everything and changes nothing (CRM plan 3.4). */
-    staffRole: z.enum(['owner', 'assistant']),
+    staffRole: z.enum(['owner', 'assistant']).optional(),
   }),
   z.object({ role: z.literal('client'), email: z.string(), displayName: z.string(), isApprover: z.boolean() }),
 ]);
@@ -404,6 +404,15 @@ export const signingCounterResponse = z.object({
   suggested: z.enum(SIGNING_PROVIDERS).nullable(),
 });
 
+/** GET /admin/documenso/counts. Signed documents from Documenso webhook events (US Eastern months). */
+export const documensoCountsResponse = z.object({
+  monthStart: timestamp,
+  thisMonth: z.number(),
+  lastMonth: z.number(),
+  allTime: z.number(),
+  recipientsSignedThisMonth: z.number(),
+});
+
 export const uploadItemsResponse = z.object({ items: z.array(uploadItem) });
 
 // ------------------------------------------------------- client screens
@@ -503,6 +512,7 @@ export type StepState = (typeof STEP_STATES)[number];
 export type SigningProvider = (typeof SIGNING_PROVIDERS)[number];
 export type UploadItem = z.output<typeof uploadItem>;
 export type SigningCounter = z.output<typeof signingCounterResponse>;
+export type DocumensoCounts = z.output<typeof documensoCountsResponse>;
 export type Overview = z.output<typeof overviewResponse>;
 export type ClientStep = z.output<typeof clientStep>;
 export type ClientSteps = z.output<typeof clientStepsResponse>;
