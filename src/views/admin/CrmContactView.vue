@@ -6,6 +6,7 @@ import type { CrmRecord, CrmStage } from '../../contract';
 import { BOARD_STAGES, LIFECYCLE_LABEL, OTHER_STAGES, STAGE_LABEL, followUp } from '../../lib/crm';
 import { formatDateTime } from '../../lib/format';
 import { useSession } from '../../stores/session';
+import TeamThread from '../../components/TeamThread.vue';
 import '../../preview/preview.css';
 
 const props = defineProps<{ id: string }>();
@@ -105,6 +106,12 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
           </div>
         </div>
         <p v-if="record.organization.lifecycle === 'lead'" class="hint">These people have no portal access until they are invited as a client.</p>
+      </section>
+
+      <section class="card" aria-labelledby="team-comments">
+        <h2 id="team-comments">Team comments</h2>
+        <p class="hint">Only you and your assistant see these. They are not on the client's timeline.</p>
+        <TeamThread :organization-id="record.organization.id" label="Team comments on this contact" />
       </section>
 
       <section class="card">

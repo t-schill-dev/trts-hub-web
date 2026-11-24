@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 33aa4fa1d90d10b39072c8d563418a60076d3f44c14cc40089976a0f3ad99f21
+// Do not edit here: change the API's contract, then sync. sha256: 6a103e6988efc1bff91c585882c12b5b3e1c194afaa433eac3808eb1069de709
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -697,3 +697,36 @@ export function fieldName(path: readonly PropertyKey[]): string {
     .map((p, i) => (typeof p === 'number' ? `[${p}]` : i === 0 ? String(p) : `.${String(p)}`))
     .join('');
 }
+
+// ------------------------------------------------------- team messages
+// One team chat plus a comment thread on each contact's record. Staff only.
+
+export const teamMessage = z.object({
+  id: z.string(),
+  body: z.string(),
+  createdAt: z.string(),
+  authorRole: z.enum(['owner', 'assistant']),
+  authorEmail: z.string(),
+  mine: z.boolean(),
+  mentionsMe: z.boolean(),
+});
+export const teamListResponse = z.object({
+  messages: z.array(teamMessage),
+  /** When this person last opened the conversation (before this open), to mark where new ones start. */
+  previousReadAt: z.string().nullable(),
+});
+/** POST /admin/team/messages. No organizationId = the team chat. */
+export const postTeamMessageRequest = z.object({
+  organizationId: z.string().optional(),
+  body: requiredText(4000),
+});
+export const teamSummaryResponse = z.object({
+  teamUnread: z.number(),
+  mentionsUnread: z.number(),
+  totalUnread: z.number(),
+  records: z.array(z.object({ organizationId: z.string(), organizationName: z.string(), unread: z.number() })),
+  /** The other staff roles an @mention can name. */
+  staff: z.array(z.enum(['owner', 'assistant'])),
+});
+export type TeamMessage = z.output<typeof teamMessage>;
+export type TeamSummaryResponse = z.output<typeof teamSummaryResponse>;

@@ -112,6 +112,11 @@ export const adminApi = {
     api('/admin/crm/tasks', json('POST', requestBody(c.addTaskRequest, body)), c.addTaskResponse),
   crmSetTaskDone: (id: string, done: boolean) =>
     api(`/admin/crm/tasks/${id}/done`, json('POST', requestBody(c.setTaskDoneRequest, { done })), c.okResponse),
+  teamSummary: () => api('/admin/team/summary', {}, c.teamSummaryResponse),
+  teamMessages: (organizationId?: string) =>
+    api(`/admin/team/messages${organizationId ? `?organizationId=${encodeURIComponent(organizationId)}` : ''}`, {}, c.teamListResponse),
+  teamPost: (body: string, organizationId?: string) =>
+    api('/admin/team/messages', json('POST', requestBody(c.postTeamMessageRequest, { body, organizationId })), c.okResponse),
   crmFunnel: () => api('/admin/crm/funnel', {}, c.crmFunnelResponse),
   crmAddLink: (label: string) =>
     api('/admin/crm/links', json('POST', requestBody(c.addLinkRequest, { label })), c.addLinkResponse),

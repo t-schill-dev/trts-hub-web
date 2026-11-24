@@ -1042,7 +1042,7 @@ Build plan: `docs/phases/crm-phases-2026-11-24.md`. Nothing here is built yet.
 - [ ] CRM 3a: sources and funnel with tracked links
 - [ ] CRM 3b: newsletter (consent wording first, decision C6)
 - [ ] CRM 4: staff roles, assistant sign-in, read-only rules and refused-change tests
-- [ ] CRM 5: team messages and comments, kept apart from client messages
+- [x] CRM 5: team messages and comments, kept apart from client messages (built on `feature/team-messages`: team chat, comments on a contact, @mentions, unread counts, email alert after 10 minutes unread; polling every 15 s, no live connection; no reactions or voice notes)
 - [ ] CRM 6: Macro import and switch-over
 - [ ] CRM 7: hardening, then Macro closed
 
