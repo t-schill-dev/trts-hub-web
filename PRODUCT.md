@@ -4,7 +4,9 @@
 
 ## Platform
 
-web (desktop and phone). One app, one database, three views: **owner**, **assistant** (read-only, plus messages and comments) and **client** (portal only).
+web
+
+Three views in one app and one database: owner, assistant (read-only, plus messages and comments) and client (portal only).
 
 ## Users
 
@@ -28,7 +30,7 @@ Built by and for a trauma-responsive learning-design practice, so the product sh
 Two things a shared sales tool cannot do well here:
 
 - **Client work and sales in one record.** The organization that is a lead today is the client whose project and approvals appear in the portal tomorrow.
-- **Client data is treated as sensitive.** Clients never see leads, the pipeline, team messages or private notes. The assistant can see everything but change nothing. The access rules are in `crm-plan.md` section 3.4 and are tested for every role.
+- **Client data is treated as sensitive.** Clients never see leads, the pipeline, team messages or private notes. The assistant can see everything but change nothing. The access rules are in `docs/phases/crm-phases-2026-11-24.md` section 3.4 and are tested for every role.
 
 ## Operating Context
 
@@ -37,7 +39,7 @@ Two things a shared sales tool cannot do well here:
 - **How a client starts:** Won, then Invite to portal. The client completes onboarding in the portal: proposal, agreement, deposit, documents, kickoff booking.
 - **How a project runs:** phases Onboarding, Project, Wrap-up. Modules with two included review rounds, a named approver for sign-off, change requests, and invoice links. Requests and change requests need the approver's approval before work counts as authorized.
 - **Hosting and data:** Cloudflare Workers, Supabase (Postgres) in the owner's own project, Resend for email, Cloudflare R2 for files. Backups nightly, with a restore test before launch.
-- **Timing:** the CRM starts after the portal's first real client is live (decision C1 in `crm-plan.md`). Until then the portal's own build continues.
+- **Timing:** the CRM starts after the portal's first real client is live (decision C1 in `docs/phases/crm-phases-2026-11-24.md`). Until then the portal's own build continues.
 
 ## Capabilities and Constraints
 
@@ -46,7 +48,7 @@ Two things a shared sales tool cannot do well here:
 - **Sign-in:** emailed 6-digit code for clients; code plus authenticator app for the owner and assistant. No passwords, no magic links. Idle sign-out after 30 minutes.
 - **Live in the portal today:** sign-in, client Home, Getting started, Help and contact, Your account, More (phones); admin console (All clients, Add client wizard, client page, default onboarding steps, archive and restore).
 - **Planned in the portal:** Project, Requests, Messages, Files, Invoices, Updates. Shown as calm "Coming soon" pages until built.
-- **CRM to build (in order):** contacts and pipeline, Today and follow-ups, website form and Cal.com webhook, staff roles and assistant account, team messages and comments, sources and funnel with tracked links, newsletter (see `crm-plan.md` section 5).
+- **CRM to build (in order):** contacts and pipeline, Today and follow-ups, website form and Cal.com webhook, staff roles and assistant account, team messages and comments, sources and funnel with tracked links, newsletter (see `docs/phases/crm-phases-2026-11-24.md` section 5).
 - **Open product decisions (not settled, do not design as if they were):** portal D1 Supabase Pro at launch; D2 how long files are kept after a project closes; D3 default review days per round; D5 sign-in link in the website footer; D6 change-request threshold. CRM C1 to C6 and C7 (what the assistant may see of client projects, currently read-only with logging).
 - **Not built, and not planned:** texting or calls, a website or funnel builder, memberships or courses, review widgets, an app marketplace, a native app, payments inside the app, live chat with clients, signing or payments inside the portal, AI that writes to clients without a person pressing send, cold outreach email (Resend's rules forbid it), Google or Microsoft sign-in, daily summary emails, engagement scores.
 - **Newsletter:** opt-in only, sent through Resend, one-click unsubscribe, consent record kept. Built even though no email marketing tool is in use yet (owner decision, 24 November 2026).
