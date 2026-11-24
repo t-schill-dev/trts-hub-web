@@ -217,7 +217,7 @@ Updated 24 November 2026 to match the Layout section of DESIGN.md (one design ma
 - **Getting started** stays in the menu after onboarding, marked "Complete", so the menu never moves.
 - **Phones (narrower than 768 px):** a bottom tab bar with five labelled tabs: Home, Project, Messages, Files, More. "More" opens the other items. Groups and modules fold open and closed with counts ("2 of 3 done").
 - New items go in the bottom group, never between existing items.
-- **Staff menu (owner and assistant, desktop):** Today, Pipeline, Contacts, Clients, Messages, Funnel, Settings. Phones: Today, Pipeline, Contacts, Messages, More. This is the staff menu the CRM grows into; today the staff sidebar has only the Clients items and Sign out, as `DESIGN.md` describes. The client menu above is unchanged.
+- **Staff menu (owner and assistant, desktop):** Today, Pipeline, Contacts, Clients, Messages, Funnel, Settings. Phones: Today, Pipeline, Contacts, Clients, More (Messages and the rest sit under More). The whole menu is built and every item is always shown; Settings partly and Preview client view still open a "Not built yet" page. The client menu above is unchanged.
 
 **Names used elsewhere in this plan:** "Overview" is now **Home**, "Onboarding" is **Getting started**, "Project" is **Your project**, the "Requirements tab" is **Requests**, and "Notifications" (the bell) is **Updates**. Requirement IDs (R16, R19, R23 and so on) keep their old wording; the screens use the new names.
 
@@ -1036,15 +1036,16 @@ Build plan: `docs/phases/crm-phases-2026-11-24.md`. Nothing here is built yet.
   - [x] Update DESIGN.md and PRODUCT.md titles
   - [ ] Rename the Supabase project label (the project ID does not change)
 - [ ] Decisions C1 to C7 answered by the owner (C7: what the assistant may see of client projects)
-- [ ] CRM 1: contacts and pipeline, with lifecycle on organizations
-- [ ] CRM 2: follow-ups and Today
-- [ ] CRM 3: website form and Cal.com webhook
-- [ ] CRM 3a: sources and funnel with tracked links
-- [ ] CRM 3b: newsletter (consent wording first, decision C6)
-- [ ] CRM 4: staff roles, assistant sign-in, read-only rules and refused-change tests
-- [x] CRM 5: team messages and comments, kept apart from client messages (built on `feature/team-messages`: team chat, comments on a contact, @mentions, unread counts, email alert after 10 minutes unread; polling every 15 s, no live connection; no reactions or voice notes)
+- [x] CRM 1: contacts and pipeline, with lifecycle on organizations (board, list, stage history, notes, tags, search; Won or Invite to portal opens the Add client wizard prefilled)
+- [x] CRM 2: follow-ups and Today (tasks with due dates, follow-up dates on deals, booked calls). Not built: the optional morning email
+- [x] CRM 3: Cal.com webhook built and tested live on 24 November 2026 (a real booking made a lead from source Cal.com (website), with its contact, a timeline entry and the deal moved to Meeting scheduled; Cal.com's test ping answers 200). A booking shows on Today from 7 days before the call. Website contact form skipped by owner choice (24 November 2026)
+- [x] CRM 3a: sources and funnel with tracked links (link builder with Copy link, source on every lead, Funnel page). Not built: visit counting per link
+- [ ] CRM 3b: newsletter (consent wording first, decision C6). Funnel page says "Not built yet"
+- [~] CRM 4: staff roles built (owner full access, assistant read only, both need the authenticator step); refused-change tests exist. Not confirmed: file download logging for the assistant, the Settings page for team and roles (shows "Not built yet")
 - [ ] CRM 6: Macro import and switch-over
 - [ ] CRM 7: hardening, then Macro closed
+
+**Where the CRM build stands (24 November 2026):** CRM 1, 2, 3, 3a and 5 are built (CRM 3 is the Cal.com half; the website form was skipped by choice). CRM 4 is mostly built. CRM 3b (newsletter), CRM 6 (Macro import) and CRM 7 (hardening) are not started. Migrations 0012 to 0016 are applied. Open item for the owner: use Messages with the assistant for a week before Macro is closed. `[x]` done, `[~]` partly, `[ ]` not started.
 
 ## Addendum, November 13, 2026: Backup signing provider
 
