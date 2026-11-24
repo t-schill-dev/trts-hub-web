@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The client portal frame (DESIGN.md sections 4 and 7): navy sidebar with the
+// The client portal frame (DESIGN.md: Layout, Components): navy sidebar with the
 // logo section from 768 px, a bottom tab bar below that. The menu never
 // changes: areas that come in later phases open a calm "Coming soon" page.
 import { computed, onMounted } from 'vue';

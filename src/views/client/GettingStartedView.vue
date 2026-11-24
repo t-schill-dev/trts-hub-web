@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Getting started (DESIGN.md section 6, D10, D11): the onboarding steps in
+// Getting started (DESIGN.md: Components; decisions D10, D11): the onboarding steps in
 // three groups, each with what to do, where it happens and its status in words.
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
@@ -101,7 +101,7 @@ function refresh() {
               <ul class="item-list">
                 <li v-for="i in s.items" :key="i.id">
                   <span>{{ i.label }}</span>
-                  <span class="tag" :class="i.status === 'received' ? 'tag-done' : 'tag-you'">
+                  <span class="tag" :class="i.status === 'received' ? 'tag-done' : 'tag-waiting'">
                     {{ i.status === 'received' ? 'Received' : 'Still needed' }}
                   </span>
                 </li>

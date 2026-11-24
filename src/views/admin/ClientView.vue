@@ -180,8 +180,8 @@ function activityText(a: ClientPage['activity'][number]) {
 </script>
 
 <template>
-  <section class="card stack">
-    <p><router-link :to="{ name: 'admin' }">Back to all clients</router-link></p>
+  <div class="record">
+    <p class="back"><router-link :to="{ name: 'admin' }">Back to all clients</router-link></p>
     <p v-if="loadProblem" class="problem" role="alert">{{ loadProblem }}</p>
     <p v-else-if="!page" role="status">Loading…</p>
 
@@ -201,7 +201,7 @@ function activityText(a: ClientPage['activity'][number]) {
           <button type="button" class="secondary" @click="renaming = false">Cancel</button>
         </div>
       </form>
-      <p v-if="project">Project: <strong>{{ project.name }}</strong> ({{ PHASE_LABEL[project.phase] }})</p>
+      <p v-if="project" class="record-sub">Project: <strong>{{ project.name }}</strong> ({{ PHASE_LABEL[project.phase] }})</p>
 
       <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" role="status">{{ notice.text }}</p>
 
@@ -213,6 +213,7 @@ function activityText(a: ClientPage['activity'][number]) {
         <button type="button" :disabled="busy" @click="sendInvitations">Send invitations</button>
       </div>
 
+      <section class="card" aria-labelledby="people-heading">
       <h2 id="people-heading">People ({{ activePeople.length }} of {{ page.organization.peopleLimit }})</h2>
       <div class="table-wrap">
         <table class="stack-table" aria-labelledby="people-heading">
@@ -228,7 +229,7 @@ function activityText(a: ClientPage['activity'][number]) {
           </thead>
           <tbody>
             <tr v-for="p in page.people" :key="p.id">
-              <td>
+              <td class="person-cell">
                 {{ p.displayName || '(no name)' }}<br /><span class="hint">{{ p.email }}</span>
                 <strong v-if="project?.approverPersonId === p.id"><br />Named approver</strong>
               </td>
@@ -240,7 +241,7 @@ function activityText(a: ClientPage['activity'][number]) {
               <td data-label="Last sign-in">{{ formatDateTime(p.lastSignInAt) }}</td>
               <td data-label="Sign-ins (this / last month)">{{ p.signInsThisMonth }} / {{ p.signInsLastMonth }}</td>
               <td data-label="Codes (this / last month)">{{ p.codesThisMonth }} / {{ p.codesLastMonth }}</td>
-              <td>
+              <td class="actions-cell">
                 <div v-if="p.active" class="row-actions">
                   <button type="button" class="secondary" :disabled="busy" @click="resend(p)">
                     {{ p.invitedAt ? 'Send invitation again' : 'Send invitation' }}<span class="sr-only"> to {{ p.displayName || p.email }}</span>
@@ -304,8 +305,10 @@ function activityText(a: ClientPage['activity'][number]) {
         </form>
       </div>
       <p class="hint">Removing access, changing the approver and changing the limit ask for your authenticator code again.</p>
+      </section>
 
-      <h2>Private notes</h2>
+      <section class="card" aria-labelledby="notes-heading">
+      <h2 id="notes-heading">Private notes</h2>
       <p class="hint">Only you see these. They are never shown to the client.</p>
       <form novalidate @submit.prevent="addNote">
         <label for="note">New note</label>
@@ -332,14 +335,19 @@ function activityText(a: ClientPage['activity'][number]) {
           </template>
         </li>
       </ul>
+      </section>
 
-      <StepsPanel v-if="project" :organization-id="props.id" :project="project" @changed="load" />
+      <section v-if="project" class="card">
+        <StepsPanel :organization-id="props.id" :project="project" @changed="load" />
+      </section>
 
-      <h2>Recent activity</h2>
+      <section class="card" aria-labelledby="activity-heading">
+      <h2 id="activity-heading">Recent activity</h2>
       <p v-if="page.activity.length === 0">Nothing yet.</p>
       <ul v-else>
         <li v-for="(a, i) in page.activity" :key="i">{{ formatDateTime(a.at) }}: {{ activityText(a) }}</li>
       </ul>
+      </section>
     </template>
-  </section>
+  </div>
 </template>

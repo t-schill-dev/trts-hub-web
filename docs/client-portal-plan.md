@@ -96,7 +96,7 @@ The independent plan listed 12 open questions. Most can be answered from what yo
 | D3 | Default review time per round | Phase 5 | 5 business days, changeable per deliverable. |
 | D4 | Email sender and reply-to | Phase 1 | Sender [notifications@traumaresponsive-trainingsolutions.com](mailto:notifications@traumaresponsive-trainingsolutions.com), reply-to your business address. |
 | D5 | Show a "Client sign-in" link in the website footer? | Phase 8 | Yes, footer only, never in the main menu. |
-| D18 | CLOSED 24 November 2026: neither Playful nor Soft modern. The look of the clickable mockup ships (navy sidebar, serif titles, flat cards). The variant switch is removed. | Phase 3 UAT | The owner is regenerating `DESIGN.md` to match. |
+| D18 | CLOSED 24 November 2026: neither Playful nor Soft modern. The look of the clickable mockup ships (navy sidebar, serif titles, flat cards). The variant switch is removed. | Phase 3 UAT | `DESIGN.md` regenerated from the shipped code on 24 November 2026. |
 | D6 | Change-request threshold | Phase 6 | More than 2 hours of work, or anything that changes price or timeline, becomes a formal change request. |
 
 ---
@@ -211,13 +211,13 @@ The screen always says whether an action happens outside the portal (PandaDoc, i
 
 ### 6.1 Navigation
 
-Updated 24 November 2026 to match DESIGN.md §4 and §6.1 (one design master). Earlier decision labels (D3, D4, D12) now live in the DESIGN.md decisions table (§11).
+Updated 24 November 2026 to match the Layout section of DESIGN.md (one design master). DESIGN.md no longer has numbered sections or a decisions table: it was regenerated from the shipped code on 24 November 2026, and the design decisions that still bind are written into it as rules.
 
 - **Sidebar (768 px and wider):** Home, Getting started, Your project, Requests, Messages, Files, Invoices. Bottom group: Updates, Help and contact, Your account.
 - **Getting started** stays in the menu after onboarding, marked "Complete", so the menu never moves.
 - **Phones (narrower than 768 px):** a bottom tab bar with five labelled tabs: Home, Project, Messages, Files, More. "More" opens the other items. Groups and modules fold open and closed with counts ("2 of 3 done").
 - New items go in the bottom group, never between existing items.
-- **Staff menu (owner and assistant, desktop):** Today, Pipeline, Contacts, Clients, Messages, Funnel, Settings. Phones: Today, Pipeline, Contacts, Messages, More. The staff menu is built from `DESIGN.md` (merged 24 November 2026); the client menu above is unchanged.
+- **Staff menu (owner and assistant, desktop):** Today, Pipeline, Contacts, Clients, Messages, Funnel, Settings. Phones: Today, Pipeline, Contacts, Messages, More. This is the staff menu the CRM grows into; today the staff sidebar has only the Clients items and Sign out, as `DESIGN.md` describes. The client menu above is unchanged.
 
 **Names used elsewhere in this plan:** "Overview" is now **Home**, "Onboarding" is **Getting started**, "Project" is **Your project**, the "Requirements tab" is **Requests**, and "Notifications" (the bell) is **Updates**. Requirement IDs (R16, R19, R23 and so on) keep their old wording; the screens use the new names.
 
