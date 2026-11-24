@@ -26,7 +26,7 @@ describe('admin second step', () => {
       if (path === '/api/admin/mfa/enroll') return json(200, { factorId: 'f1', qrCode: 'data:image/svg+xml;utf8,qr', secret: 'KEY123' });
       if (path === '/api/admin/mfa/verify') return json(200, { ok: true });
       if (path === '/api/admin/clients') return json(200, { clients: [] });
-      return json(200, { role: 'admin', email: 'owner@trts.example', needsSecondStep: false });
+      return json(200, { role: 'admin', email: 'owner@trts.example', needsSecondStep: false, staffRole: 'owner' });
     });
     const w = mountAdmin(true);
     await flushPromises();

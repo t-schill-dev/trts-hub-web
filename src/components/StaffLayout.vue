@@ -16,6 +16,10 @@ const session = useSession();
 const overview = useOverview();
 
 type Item = { name: string; label: string; icon: keyof typeof PATHS; current: string[] };
+const sales: Item[] = [
+  { name: 'admin-pipeline', label: 'Pipeline', icon: 'board', current: ['admin-pipeline'] },
+  { name: 'admin-contacts', label: 'Contacts', icon: 'users', current: ['admin-contacts', 'admin-contact'] },
+];
 const items: Item[] = [
   { name: 'admin', label: 'All clients', icon: 'list', current: ['admin', 'admin-client'] },
   { name: 'admin-new-client', label: 'Add client', icon: 'plus', current: ['admin-new-client'] },
@@ -44,6 +48,16 @@ async function signOut() {
           </span>
         </router-link>
         <p class="staff-marker">Staff</p>
+        <p class="group-label">Sales</p>
+        <ul class="nav-list">
+          <li v-for="i in sales" :key="i.name">
+            <router-link :to="{ name: i.name }" class="nav-item"
+              :aria-current="isCurrent(i) ? 'page' : undefined">
+              <PortalIcon :name="i.icon" />
+              <span>{{ i.label }}</span>
+            </router-link>
+          </li>
+        </ul>
         <p class="group-label">Clients</p>
         <ul class="nav-list">
           <li v-for="i in items" :key="i.name">
@@ -66,7 +80,7 @@ async function signOut() {
           <span class="who-avatar" aria-hidden="true">{{ initial }}</span>
           <span class="who-text">
             <span>{{ person }}</span>
-            <span class="who-role">Owner</span>
+            <span class="who-role">{{ session.isOwner ? 'Owner' : 'Assistant, read only' }}</span>
           </span>
         </div>
       </nav>
@@ -86,7 +100,7 @@ async function signOut() {
 
     <nav class="tabbar" aria-label="Staff tabs">
       <ul>
-        <li v-for="i in items" :key="i.name">
+        <li v-for="i in [...sales, ...items.slice(0, 1)]" :key="i.name">
           <router-link :to="{ name: i.name }" class="tab" :aria-current="isCurrent(i) ? 'page' : undefined">
             <PortalIcon :name="i.icon" />
             <span>{{ i.label }}</span>
