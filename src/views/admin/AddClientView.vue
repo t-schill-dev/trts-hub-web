@@ -2,6 +2,8 @@
 // Add client wizard (plan section 5, step 0). One section at a time, with
 // Back and Next, or a jump to any section from the list at the top. Nothing
 // is saved until the last screen: Save draft, or Send invitations.
+// With a leadId (Invite to portal) the same wizard turns an existing lead into a
+// client: the name and the people come from the lead's record.
 import { computed, nextTick, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import StepListEditor from '../../components/StepListEditor.vue';
@@ -13,12 +15,14 @@ import {
   FOR_WHOM_LABEL,
   PROVIDER_LABEL,
   type LinkSlot,
+  type NewClient,
   type SigningCounter,
   type SigningProvider,
   type StepItem,
 } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 
+const props = defineProps<{ leadId?: string }>();
 const router = useRouter();
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}$/;
 
@@ -42,6 +46,24 @@ const problem = ref('');
 const busy = ref(false);
 
 onMounted(async () => {
+  if (props.leadId) {
+    try {
+      const rec = await adminApi.crmRecord(props.leadId);
+      if (rec.organization.lifecycle !== 'lead') {
+        router.replace({ name: 'admin-contact', params: { id: props.leadId } });
+        return;
+      }
+      form.name = rec.organization.name;
+      form.projectName = rec.deals[0]?.need ?? '';
+      const withEmail = rec.contacts.filter((x) => x.email);
+      if (withEmail.length) {
+        form.contacts = withEmail.map((x) => ({ displayName: x.name, email: x.email ?? '' }));
+        form.approverIndex = Math.max(0, withEmail.findIndex((x) => x.isMain));
+      }
+    } catch {
+      problem.value = 'The lead could not be loaded. Reload the page to try again.';
+    }
+  }
   try {
     steps.value = (await adminApi.getDefaultSteps()).items;
   } catch {
@@ -173,7 +195,7 @@ async function submit(send: boolean) {
   try {
     const links: Partial<Record<LinkSlot, string>> = {};
     for (const s of slots.value) if (form.links[s].trim()) links[s] = form.links[s].trim();
-    const r = await adminApi.createClient({
+    const payload: NewClient = {
       organization: { name: form.name.trim(), peopleLimit: form.peopleLimit },
       project: { name: form.projectName.trim() },
       contacts: form.contacts.map((c) => ({ displayName: c.displayName.trim(), email: c.email.trim() })),
@@ -182,7 +204,8 @@ async function submit(send: boolean) {
       signingProvider: form.signingProvider,
       steps: steps.value.map((s) => ({ ...s, title: s.title.trim(), link: s.link?.trim() || null })),
       send,
-    });
+    };
+    const r = props.leadId ? await adminApi.crmInviteLead(props.leadId, payload) : await adminApi.createClient(payload);
     let message = 'Saved as a draft. You can send the invitations from the client page.';
     let ok = true;
     if (r.invitationError) {
@@ -209,7 +232,8 @@ async function submit(send: boolean) {
 
 <template>
   <section class="card">
-    <p><router-link :to="{ name: 'admin' }">Back to all clients</router-link></p>
+    <p v-if="leadId"><router-link :to="{ name: 'admin-contact', params: { id: leadId } }">Back to the contact</router-link></p>
+    <p v-else><router-link :to="{ name: 'admin' }">Back to all clients</router-link></p>
 
     <template v-if="result">
       <h1 ref="heading" tabindex="-1">{{ form.name }} is set up</h1>
@@ -220,7 +244,7 @@ async function submit(send: boolean) {
     </template>
 
     <template v-else>
-      <h1>Add client</h1>
+      <h1>{{ leadId ? 'Invite to portal' : 'Add client' }}</h1>
       <nav aria-label="Wizard sections">
         <ol class="wizard-progress">
           <li v-for="(s, i) in sections" :key="s" :aria-current="i === current ? 'step' : undefined">
@@ -235,7 +259,8 @@ async function submit(send: boolean) {
 
         <div v-if="current === 0">
           <label for="client-name">Client name (organization)</label>
-          <input id="client-name" v-model="form.name" maxlength="200" autocomplete="organization" />
+          <input id="client-name" v-model="form.name" maxlength="200" autocomplete="organization" :readonly="!!leadId" />
+          <p v-if="leadId" class="hint">This is the lead's name. It does not change here.</p>
           <label for="people-limit">People limit</label>
           <input id="people-limit" v-model.number="form.peopleLimit" type="number" min="1" max="50"
             aria-describedby="people-limit-hint" />

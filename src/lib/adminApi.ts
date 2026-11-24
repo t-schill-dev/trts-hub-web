@@ -99,6 +99,8 @@ export const adminApi = {
   crmRecord: (organizationId: string) => api(`/admin/crm/contacts/${organizationId}`, {}, c.crmRecordResponse),
   crmAddLead: (body: z.input<typeof c.createLeadRequest>) =>
     api('/admin/crm/leads', json('POST', requestBody(c.createLeadRequest, body)), c.createLeadResponse),
+  crmInviteLead: (organizationId: string, body: NewClient) =>
+    api(`/admin/crm/contacts/${organizationId}/invite`, json('POST', requestBody(c.inviteLeadRequest, body)), c.createClientResponse),
   crmMoveStage: (dealId: string, stage: c.CrmStage) =>
     api(`/admin/crm/deals/${dealId}/stage`, json('POST', requestBody(c.moveStageRequest, { stage })), c.okResponse),
   crmSetFollowUp: (dealId: string, followUpOn: string | null, nextStep: string) =>

@@ -61,6 +61,12 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
           </p>
         </div>
       </div>
+      <p v-if="record.organization.lifecycle === 'lead' && session.isOwner" class="row-actions">
+        <router-link class="button-link" :to="{ name: 'admin-invite', params: { leadId: record.organization.id } }">Invite to portal</router-link>
+      </p>
+      <p v-else-if="record.organization.lifecycle !== 'lead'">
+        <router-link :to="{ name: 'admin-client', params: { id: record.organization.id } }">Open the client page</router-link>
+      </p>
       <p v-if="!session.isOwner" class="readonly-band" role="note">
         <strong>Read-only access.</strong> You can see everything. Changes to records are made by the owner.
       </p>
