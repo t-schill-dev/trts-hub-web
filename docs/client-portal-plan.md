@@ -1038,14 +1038,14 @@ Build plan: `docs/phases/crm-phases-2026-11-24.md`. Nothing here is built yet.
 - [ ] Decisions C1 to C7 answered by the owner (C7: what the assistant may see of client projects)
 - [x] CRM 1: contacts and pipeline, with lifecycle on organizations (board, list, stage history, notes, tags, search; Won or Invite to portal opens the Add client wizard prefilled)
 - [x] CRM 2: follow-ups and Today (tasks with due dates, follow-up dates on deals, booked calls). Not built: the optional morning email
-- [~] CRM 3: Cal.com webhook built (a booking finds or creates the contact, adds a timeline entry, moves an early deal to Meeting scheduled, shows on Today). Website contact form skipped by owner choice (24 November 2026). Still open: set `CALCOM_WEBHOOK_SECRET` on the Worker and pass a live test booking
+- [x] CRM 3: Cal.com webhook built and tested live on 24 November 2026 (a real booking made a lead from source Cal.com (website), with its contact, a timeline entry and the deal moved to Meeting scheduled; Cal.com's test ping answers 200). A booking shows on Today from 7 days before the call. Website contact form skipped by owner choice (24 November 2026)
 - [x] CRM 3a: sources and funnel with tracked links (link builder with Copy link, source on every lead, Funnel page). Not built: visit counting per link
 - [ ] CRM 3b: newsletter (consent wording first, decision C6). Funnel page says "Not built yet"
 - [~] CRM 4: staff roles built (owner full access, assistant read only, both need the authenticator step); refused-change tests exist. Not confirmed: file download logging for the assistant, the Settings page for team and roles (shows "Not built yet")
 - [ ] CRM 6: Macro import and switch-over
 - [ ] CRM 7: hardening, then Macro closed
 
-**Where the CRM build stands (24 November 2026):** CRM 1, 2, 3a and 5 are built. CRM 3 has the Cal.com half built (live test pending) and the form skipped. CRM 4 is mostly built. CRM 3b (newsletter), CRM 6 (Macro import) and CRM 7 (hardening) are not started. Open items for the owner: tap yes to apply migration 0016, set the Cal.com secret on the Worker and make a test booking, then use Messages with the assistant for a week before Macro is closed. `[x]` done, `[~]` partly, `[ ]` not started.
+**Where the CRM build stands (24 November 2026):** CRM 1, 2, 3, 3a and 5 are built (CRM 3 is the Cal.com half; the website form was skipped by choice). CRM 4 is mostly built. CRM 3b (newsletter), CRM 6 (Macro import) and CRM 7 (hardening) are not started. Migrations 0012 to 0016 are applied. Open item for the owner: use Messages with the assistant for a week before Macro is closed. `[x]` done, `[~]` partly, `[ ]` not started.
 
 ## Addendum, November 13, 2026: Backup signing provider
 
