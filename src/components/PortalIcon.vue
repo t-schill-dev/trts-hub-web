@@ -22,7 +22,7 @@ export const PATHS = {
   plus: ['M12 5v14', 'M5 12h14'],
   list: ['M8 6h13', 'M8 12h13', 'M8 18h13', 'M3 6h.01', 'M3 12h.01', 'M3 18h.01'],
   signout: ['M9 21H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h4', 'm16 17 5-5-5-5', 'M21 12H9'],
-  /** The click icon from the websites: a cursor with rays (DESIGN.md D17). */
+  /** The click icon from the websites: a cursor with rays (decision D17; DESIGN.md: Shapes). */
   click: ['M10 10l9.5 3.6-4.2 1.6-1.6 4.2z', 'M7 3.5v3', 'M3.5 7h3', 'M4.4 4.4l2.1 2.1', 'M10.5 4.8l-1 1.7', 'M4.8 10.5l1.7-1'],
 } as const;
 </script>

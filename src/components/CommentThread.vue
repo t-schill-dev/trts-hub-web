@@ -2,7 +2,7 @@
 // One comment thread on a step. The client sees it only when the owner has it
 // on (the component renders nothing for a client while it is off). The owner
 // always sees it and can switch it on or off for the step.
-import { onMounted, ref } from 'vue';
+import { nextTick, onMounted, ref } from 'vue';
 import { formatDateTime } from '../lib/format';
 import { usePolling } from '../lib/usePolling';
 
@@ -33,6 +33,23 @@ const draft = ref('');
 const busy = ref(false);
 const problem = ref('');
 const ready = ref(false);
+// The form stays folded until someone asks for it, so a long step list stays short.
+// Folding it keeps the draft, so nothing typed is lost.
+const composing = ref(false);
+const field = ref<HTMLTextAreaElement | null>(null);
+const opener = ref<HTMLButtonElement | null>(null);
+const fieldId = `comment-${props.stepTitle.replace(/\W+/g, '-')}`;
+
+async function openCompose() {
+  composing.value = true;
+  await nextTick();
+  field.value?.focus();
+}
+async function closeCompose() {
+  composing.value = false;
+  await nextTick();
+  opener.value?.focus();
+}
 
 async function refresh() {
   try {
@@ -57,6 +74,7 @@ async function send() {
   try {
     thread.value = await props.post(text);
     draft.value = '';
+    await closeCompose();
   } catch {
     problem.value = 'That comment did not save. Your text is still here, so you can try again.';
   } finally {
@@ -115,39 +133,51 @@ onMounted(refresh);
     </ul>
     <p v-else class="hint">No comments yet.</p>
 
-    <form v-if="thread.enabled || ownerMode" class="compose" novalidate @submit.prevent="send">
-      <label :for="`comment-${stepTitle.replace(/\W+/g, '-')}`">Add a comment</label>
-      <textarea
-        :id="`comment-${stepTitle.replace(/\W+/g, '-')}`"
-        v-model="draft"
-        maxlength="2000"
-        :disabled="busy"
-      ></textarea>
-      <div class="actions">
+    <template v-if="thread.enabled || ownerMode">
+      <button
+        v-if="!composing"
+        ref="opener"
+        type="button"
+        class="secondary add-comment"
+        :aria-controls="fieldId"
+        aria-expanded="false"
+        @click="openCompose"
+      >
+        Add a comment<span class="sr-only"> on {{ stepTitle }}</span>
+      </button>
+      <form v-else class="compose" novalidate @submit.prevent="send" @keydown.esc="closeCompose">
+        <label :for="fieldId">Add a comment</label>
+        <textarea :id="fieldId" ref="field" v-model="draft" maxlength="2000" :disabled="busy"></textarea>
         <p class="hint">
           {{ ownerMode ? 'Visible to the client on this step.' : 'Comments can’t approve or sign off this step.' }}
         </p>
-        <button type="submit" class="main-button" :disabled="busy || !draft.trim()">Post comment</button>
-      </div>
-    </form>
+        <div class="actions">
+          <button type="submit" class="main-button" :disabled="busy || !draft.trim()">Post comment</button>
+          <button type="button" class="secondary" :disabled="busy" @click="closeCompose">Cancel</button>
+        </div>
+      </form>
+    </template>
 
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
   </section>
 </template>
 
 <style scoped>
-.comment-thread { margin-top: 14px; border-top: 1px solid var(--line, #d9d3c5); padding-top: 12px; min-width: 0; }
+.comment-thread { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; min-width: 0; }
 .comment-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
-.comment-head h3 { font-size: .95rem; margin: 0; }
-.switch { display: flex; align-items: center; gap: 8px; font-size: .9rem; }
+.comment-head h3 { font-size: var(--text-ui); margin: 0; }
+.switch { display: flex; align-items: center; gap: 8px; font-size: var(--text-caption); }
 .switch input { width: auto; min-height: auto; margin: 0; }
 .comment-list { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 8px; }
-.comment { padding: 10px 12px; border-radius: 8px; background: var(--bg, #f4f1ea); }
-.comment .who { font-weight: 700; font-size: .9rem; }
-.comment .when { color: var(--muted, #5b6573); font-size: .85rem; margin-left: 6px; }
+.comment { padding: 10px 12px; border-radius: var(--radius-nav); background: var(--linen); }
+.comment .who { font-weight: 700; font-size: var(--text-caption); }
+.comment .when { color: var(--muted); font-size: var(--text-caption); margin-left: 6px; }
 .comment p { margin: 4px 0 0; overflow-wrap: anywhere; }
 .compose { display: grid; gap: 8px; margin-top: 10px; }
+.compose label { margin: 0; }
+.comment-thread .add-comment { margin-top: 4px; }
 .compose textarea { width: 100%; min-height: 72px; }
-.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
-.hint { color: var(--muted, #5b6573); font-size: .85rem; margin: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.comment-thread .compose .actions button { margin-top: 0; }
+.hint { color: var(--muted); font-size: var(--text-caption); margin: 0; }
 </style>

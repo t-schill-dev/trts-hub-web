@@ -45,12 +45,38 @@ describe('comment thread on a step', () => {
     expect(w.text()).toContain('Which handbook version?');
     expect(w.text()).toContain('Dana Reyes');
 
+    // The form is folded until asked for.
+    expect(w.find('textarea').exists()).toBe(false);
+    const opener = w.get('button.add-comment');
+    expect(opener.attributes('aria-expanded')).toBe('false');
+    await opener.trigger('click');
     await w.get('textarea').setValue('  The 2026 one, please.  ');
     await w.get('form').trigger('submit');
     await flushPromises();
     expect(post).toHaveBeenCalledWith('The 2026 one, please.');
-    expect(w.get('textarea').element.value).toBe('');
     expect(w.text()).toContain('You');
+    // After posting, the form folds again and opens empty next time.
+    expect(w.find('textarea').exists()).toBe(false);
+    await w.get('button.add-comment').trigger('click');
+    expect((w.get('textarea').element as HTMLTextAreaElement).value).toBe('');
+  });
+
+  it('keeps the draft when the form is folded with Cancel', async () => {
+    const w = mount(CommentThread, {
+      props: {
+        stepTitle: 'Review the course material',
+        ownerMode: false,
+        load: async () => ({ enabled: true, comments: [] }),
+        post: vi.fn(),
+      },
+    });
+    await flushPromises();
+    await w.get('button.add-comment').trigger('click');
+    await w.get('textarea').setValue('Half a thought');
+    await w.findAll('button').find((b) => b.text() === 'Cancel')!.trigger('click');
+    expect(w.find('textarea').exists()).toBe(false);
+    await w.get('button.add-comment').trigger('click');
+    expect((w.get('textarea').element as HTMLTextAreaElement).value).toBe('Half a thought');
   });
 
   it('lets the owner switch the thread on and off, and keeps comments while off', async () => {

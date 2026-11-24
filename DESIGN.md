@@ -1,360 +1,417 @@
 ---
 name: trts-relationship-management
-description: One calm app for Saige's sales and client work. Staff screens are dense and quick; client screens are guided, plain and phone-first. One token set, one type system and one set of components for every screen.
+description: One calm app for the practice's sales and client work. Staff screens are dense and quick; client screens are guided, plain and phone-first. One token set, one type system, one frame.
 colors:
-  navy: "#1F3345"
-  navy-admin: "#14212D"
-  navy-hover: "#2A4359"
-  sea: "#85ABAB"
-  sea-soft: "#DCE8E7"
-  copper: "#C78F57"
-  copper-dark: "#8A5A28"
-  linen: "#F6F3EE"
-  cream: "#F8F4EB"
-  white: "#FFFFFF"
-  charcoal: "#1F2A36"
-  slate: "#4F5B66"
-  sand: "#D6D1C6"
-  pebble: "#7A838C"
-  link: "#2E5E5E"
-  done-ink: "#2F6B4F"
-  done-soft: "#E2EFE8"
-  waiting-ink: "#8A5420"
-  waiting-soft: "#F6E7D6"
-  working-ink: "#3D5A73"
-  working-soft: "#E3EAF0"
-  later-ink: "#5E6670"
-  later-soft: "#ECEAE6"
-  problem-ink: "#8A3B12"
-  overdue-ink: "#9B3B32"
-  overdue-soft: "#F6DEDA"
+  navy: "#1f3345"
+  navy-deep: "#16283a"
+  navy-hover: "#2b4459"
+  navy-line: "#36506a"
+  on-navy-muted: "#b3c6c7"
+  sea: "#85abab"
+  sea-soft: "#dce8e8"
+  linen: "#f6f3ee"
+  white: "#ffffff"
+  warm-soft: "#fbf7ef"
+  warm-line: "#e3d3bc"
+  avatar: "#f3e6d7"
+  muted: "#51666a"
+  line: "#d9dedc"
+  row-line: "#ecefee"
+  pebble: "#7a838c"
+  accent: "#8a5a28"
+  done-fg: "#2f6b4f"
+  done-bg: "#e2efe8"
+  waiting-fg: "#8a5420"
+  waiting-bg: "#f6e7d6"
+  working-fg: "#3d5a73"
+  working-bg: "#e3eaf0"
+  later-fg: "#5e6670"
+  later-bg: "#ecebe6"
+  problem-fg: "#8a3b12"
+  problem-bg: "#fbf3ec"
+  overdue-fg: "#9b3b32"
+  overdue-bg: "#f6deda"
 typography:
   display:
-    fontFamily: "Montserrat, system-ui, sans-serif"
-    fontSize: "1.75rem"
-    fontWeight: 700
+    fontFamily: "Source Serif 4, Georgia, serif"
+    fontSize: "2.25rem"
+    fontWeight: 600
     lineHeight: 1.2
-  title:
-    fontFamily: "Montserrat, system-ui, sans-serif"
-    fontSize: "1.3rem"
-    fontWeight: 700
+  display-phone:
+    fontFamily: "Source Serif 4, Georgia, serif"
+    fontSize: "1.75rem"
+    fontWeight: 600
+    lineHeight: 1.2
+  headline:
+    fontFamily: "Source Serif 4, Georgia, serif"
+    fontSize: "1.625rem"
+    fontWeight: 600
     lineHeight: 1.25
+  title:
+    fontFamily: "Source Serif 4, Georgia, serif"
+    fontSize: "1.375rem"
+    fontWeight: 600
+    lineHeight: 1.25
+  subtitle:
+    fontFamily: "Atkinson Hyperlegible, system-ui, sans-serif"
+    fontSize: "1.125rem"
+    fontWeight: 700
+    lineHeight: 1.3
   body:
     fontFamily: "Atkinson Hyperlegible, system-ui, sans-serif"
-    fontSize: "1.0625rem"
+    fontSize: "1rem"
     fontWeight: 400
-    lineHeight: 1.6
+    lineHeight: 1.55
   label:
     fontFamily: "Atkinson Hyperlegible, system-ui, sans-serif"
-    fontSize: "0.9375rem"
+    fontSize: "1rem"
     fontWeight: 700
     lineHeight: 1.4
+  ui:
+    fontFamily: "Atkinson Hyperlegible, system-ui, sans-serif"
+    fontSize: "0.9375rem"
+    fontWeight: 400
+    lineHeight: 1.45
+  caption:
+    fontFamily: "Atkinson Hyperlegible, system-ui, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 400
+    lineHeight: 1.45
+  micro:
+    fontFamily: "Atkinson Hyperlegible, system-ui, sans-serif"
+    fontSize: "0.8125rem"
+    fontWeight: 700
+    lineHeight: 1.3
+    letterSpacing: "0.08em"
 rounded:
-  sm: "6px"
-  md: "10px"
-  lg: "14px"
+  input: "6px"
+  nav: "8px"
+  button: "10px"
+  panel: "12px"
+  card: "16px"
   pill: "999px"
 spacing:
-  xs: "0.5rem"
-  sm: "1rem"
-  md: "1.5rem"
-  lg: "2rem"
+  xs: "8px"
+  sm: "12px"
+  md: "16px"
+  lg: "24px"
+  xl: "32px"
+  xxl: "40px"
   sidebar: "248px"
+  sidebar-tablet: "216px"
+  tabbar: "64px"
 components:
   sidebar:
     backgroundColor: "{colors.navy}"
     textColor: "{colors.linen}"
     width: "{spacing.sidebar}"
-  sidebar-admin:
-    backgroundColor: "{colors.navy-admin}"
+    padding: "20px 14px"
+  sidebar-logo:
+    backgroundColor: "{colors.navy-deep}"
     textColor: "{colors.linen}"
-  sidebar-item-current:
-    backgroundColor: "{colors.sea}"
-    textColor: "{colors.charcoal}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.panel}"
+    padding: "12px"
+  nav-item:
+    textColor: "{colors.linen}"
+    rounded: "{rounded.nav}"
+    height: "44px"
+    padding: "10px 12px"
+  nav-item-hover:
+    backgroundColor: "{colors.navy-hover}"
+    textColor: "{colors.linen}"
+  nav-item-current:
+    backgroundColor: "{colors.linen}"
+    textColor: "{colors.navy}"
+    rounded: "{rounded.nav}"
+  tabbar:
+    backgroundColor: "{colors.navy}"
+    textColor: "{colors.linen}"
+    height: "{spacing.tabbar}"
   button-primary:
     backgroundColor: "{colors.navy}"
     textColor: "{colors.white}"
     typography: "{typography.label}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.button}"
     height: "44px"
-  button-client:
-    backgroundColor: "{colors.copper}"
-    textColor: "{colors.charcoal}"
-    typography: "{typography.label}"
-    rounded: "{rounded.md}"
-    height: "44px"
-  next-step-card:
+    padding: "0 18px"
+  button-primary-hover:
+    backgroundColor: "{colors.navy-hover}"
+    textColor: "{colors.white}"
+  button-secondary:
     backgroundColor: "{colors.white}"
-    rounded: "{rounded.lg}"
-    padding: "{spacing.md}"
-  read-only-band:
-    backgroundColor: "{colors.waiting-soft}"
-    textColor: "{colors.waiting-ink}"
-    rounded: "{rounded.md}"
-  preview-band:
-    backgroundColor: "{colors.navy}"
-    textColor: "{colors.linen}"
-  chip-source:
-    backgroundColor: "{colors.later-soft}"
     textColor: "{colors.navy}"
-    rounded: "{rounded.pill}"
     typography: "{typography.label}"
-  chip-lead:
+    rounded: "{rounded.button}"
+    height: "44px"
+  button-secondary-hover:
     backgroundColor: "{colors.sea-soft}"
     textColor: "{colors.navy}"
-    rounded: "{rounded.pill}"
-  chip-won:
-    backgroundColor: "{colors.done-soft}"
-    textColor: "{colors.done-ink}"
-    rounded: "{rounded.pill}"
-  chip-overdue:
-    backgroundColor: "{colors.overdue-soft}"
-    textColor: "{colors.overdue-ink}"
-    rounded: "{rounded.pill}"
+  card:
+    backgroundColor: "{colors.white}"
+    rounded: "{rounded.card}"
+    padding: "22px 28px"
+  next-step-card:
+    backgroundColor: "{colors.white}"
+    rounded: "{rounded.card}"
+    padding: "24px 28px"
+  contact-card:
+    backgroundColor: "{colors.sea-soft}"
+    textColor: "{colors.navy}"
+    rounded: "{rounded.card}"
+    padding: "22px 28px"
+  phase-tile:
+    backgroundColor: "{colors.linen}"
+    rounded: "{rounded.panel}"
+    padding: "14px"
+  phase-tile-current:
+    backgroundColor: "{colors.sea-soft}"
+    textColor: "{colors.navy}"
   input:
     backgroundColor: "{colors.white}"
-    textColor: "{colors.charcoal}"
-    rounded: "{rounded.sm}"
-    padding: "0.65rem 0.75rem"
+    textColor: "{colors.navy}"
+    rounded: "{rounded.input}"
+    height: "44px"
+    padding: "8px 12px"
+  tag-done:
+    backgroundColor: "{colors.done-bg}"
+    textColor: "{colors.done-fg}"
+    rounded: "{rounded.pill}"
+  tag-waiting:
+    backgroundColor: "{colors.waiting-bg}"
+    textColor: "{colors.waiting-fg}"
+    rounded: "{rounded.pill}"
+  tag-working:
+    backgroundColor: "{colors.working-bg}"
+    textColor: "{colors.working-fg}"
+    rounded: "{rounded.pill}"
+  tag-later:
+    backgroundColor: "{colors.later-bg}"
+    textColor: "{colors.later-fg}"
+    rounded: "{rounded.pill}"
+  notice-problem:
+    backgroundColor: "{colors.problem-bg}"
+    textColor: "{colors.problem-fg}"
+    rounded: "{rounded.panel}"
+    padding: "12px 16px"
+  notice-ok:
+    backgroundColor: "{colors.done-bg}"
+    textColor: "{colors.done-fg}"
+    rounded: "{rounded.panel}"
+    padding: "12px 16px"
+  notice-info:
+    backgroundColor: "{colors.sea-soft}"
+    textColor: "{colors.navy}"
+    rounded: "{rounded.panel}"
+    padding: "12px 16px"
+  confirm-box:
+    backgroundColor: "{colors.warm-soft}"
+    rounded: "{rounded.panel}"
+    padding: "12px 16px"
 ---
 
 # Design System: trts-relationship-management
 
-This is the single design master for the app. Every screen, client or staff, is built from the tokens and components below. Section numbers are referenced from code comments (for example "DESIGN.md §6"). Where this file and a screen differ, the screen is wrong, unless section 11 lists it as an open decision.
+## Overview
 
-## 1. Overview
+**Creative North Star: "The Working Desk"**
 
-**Creative North Star: "The Working Desk."** One desk for Saige's sales and client work. The staff side is dense enough to scan a whole pipeline in one look. The client side is quieter, with one clear next step. Both are built from the same few pieces, so learning one teaches the other.
+One desk for the practice's sales work and its client work. The staff side is dense enough to read a client list or a step list at a glance. The client side is quieter and shows one clear next step. Both sides sit in the same frame and use the same few pieces, so learning one side teaches the other.
 
-Navy holds the structure, sea marks where the work is, linen is the ground, and copper is kept for the one thing a person can press. The mood is calm, plain and honest, the same as the business website.
+Navy holds the structure: the sidebar, the titles, the buttons and the outline on the one card that matters. Linen is the ground, white is the working surface, and sea marks where things are and who to talk to. Dark copper is the only accent. It is small, used for eyebrow words, link hovers and the focus ring, and never fills an area. The mood is calm, plain and sure, the same as the business website. Source Serif 4 gives the titles a considered, editorial voice; Atkinson Hyperlegible keeps everything else easy to read for anyone.
 
-Key characteristics:
-- A navy sidebar that never moves. Client and staff sidebars differ only in their items.
-- Montserrat Bold for titles, Atkinson Hyperlegible for everything else.
-- Flat cards with 1px borders. No shadows, no gradients.
+Components are plain and sure: flat, bordered, solid fills, no effects. Confidence comes from clear order and plain words, not from depth or motion. Every source code value comes from `src/tokens.css`. `src/style.css` (base and staff screens) and `src/portal.css` (the frame and client screens) use only those tokens.
+
+**Key Characteristics:**
+- A navy sidebar that never moves. Client and staff sidebars differ only in their items and the "Staff" marker.
+- Source Serif 4 for page and card titles, Atkinson Hyperlegible for all other text.
+- Flat white cards with 1px borders on linen. No shadows, gradients, blur or glass.
+- One prominent card per screen, outlined 2px in navy.
 - Every status is a word first, with colour second.
-- Three modes of one frame: owner, assistant (read-only, with messages and comments), and client.
+- One look. There are no visual variants or themes.
 
-## 2. Colour
+## Colors
 
-### 2.1 Tokens
+A quiet, warm-neutral palette taken from the business website: deep navy structure, sea for place, linen for ground, and a dark copper accent used sparingly.
 
-All colour values are defined once, in `src/portal.css` as `--p-*` custom properties. The names in the front matter above are the design names; the code maps them one to one. No component uses a hex value directly, and `src/style.css` uses tokens only.
+### Primary
+- **Harbour Navy** (`navy`): the sidebar, the phone top bar and tab bar, all body and heading text (it is also the `--ink` token), primary button fills, the next-step card's outline, and the focus ring on inputs. It is the most-used colour after the grounds.
+- **Night Navy** (`navy-deep`): the logo block at the top of the sidebar and the signed-out footer. Gives the sidebar a darker head without adding a new colour.
+- **Navy Hover** (`navy-hover`): hover fill for sidebar items, tabs and primary buttons.
+- **Navy Rule** (`navy-line`): divider lines inside the sidebar, above the bottom group and the signed-in person.
+- **Mist on Navy** (`on-navy-muted`): secondary text on navy: "Client portal" under the brand name, the "Staff" marker, group labels, the project name, the person's role.
 
-### 2.2 Roles
+### Secondary
+- **Sea Glass** (`sea`): the logo tile and the 3px rule under the phone top bar and signed-out header.
+- **Sea Wash** (`sea-soft`): the "Your contact" card, the current phase tile, the secondary-button hover, info notes, inline code and neutral badges. It marks "where you are" and "who to talk to".
 
-- **Navy** (`navy`): sidebar, page titles, owner primary buttons, focus on light grounds.
-- **Navy admin** (`navy-admin`): staff sidebar only, so the staff frame is never mistaken for the client view.
-- **Sea** (`sea`): the current item, the phase "Done" fill, funnel bars, the Lead chip.
-- **Copper** (`copper`): one button fill per screen, with charcoal text. Never text on linen.
-- **Copper dark** (`copper-dark`): copper text, the next-step card's top edge, and copper outlines on light grounds.
-- **Linen** (`linen`): page ground. **White**: cards, tables, inputs. **Charcoal**: all body text. **Slate**: secondary text. **Sand**: decorative dividers only. **Pebble**: input borders (3:1 on white and linen). **Link**: links, underlined.
+### Tertiary
+- **Dark Copper** (`accent`): the one accent. Eyebrow words such as "Your next step", link hover colour, and the default 3px focus ring on light grounds. It is never a fill and never body text. Its contrast on linen is about 5.3:1.
 
-### 2.3 Status (always a word, then colour)
+### Neutral
+- **Linen** (`linen`): the page ground on every screen, phase tiles and the current sidebar item.
+- **White** (`white`): cards, tables, inputs and secondary buttons.
+- **Slate Teal** (`muted`): hints, captions, table headers, counts and secondary lines. About 6:1 on white.
+- **Card Line** (`line`): 1px card, fieldset and stacked-row borders.
+- **Row Line** (`row-line`): the lighter dividers between list rows and table rows inside a card.
+- **Pebble** (`pebble`): input borders only, so fields keep 3:1 against white and linen.
+- **Warm Paper** (`warm-soft`) and **Warm Rule** (`warm-line`): the confirm box before an irreversible staff action, and the environment banner on local, dev and UAT.
+- **Peach Avatar** (`avatar`): the initial circle for the signed-in person in the staff sidebar.
 
-| Status | Words on screen | Ink on soft |
+### Status pairs
+Each status is an ink (`-fg`) on its soft ground (`-bg`), and is always shown with its word.
+
+| Status | Words on screen | Tokens |
 | :---- | :---- | :---- |
-| done | Done, Won, Invited | done-ink on done-soft |
-| waiting | Waiting on you, Due today | waiting-ink on waiting-soft |
-| working | Saige is working on it | working-ink on working-soft |
-| later | Later, Not started | later-ink on later-soft |
-| problem | Errors (plain sentence with what to do) | problem-ink on white |
-| overdue | Overdue (staff screens only) | overdue-ink on overdue-soft |
+| Done | Done, Complete, Won | `done-fg` on `done-bg` |
+| Waiting | Waiting on you, Draft | `waiting-fg` on `waiting-bg` |
+| Working | Saige is working on it | `working-fg` on `working-bg` |
+| Later | Later, Not started | `later-fg` on `later-bg` |
+| Problem | A plain sentence saying what to do | `problem-fg` on `problem-bg` |
+| Overdue | Overdue (staff screens only) | `overdue-fg` on `overdue-bg` |
 
-The token names are `waiting` and `working` (not `you` and `owner`). Code renames the two in the build list at section 10.
+### Named Rules
+**The Words Before Colour Rule.** Every status, phase, due date and badge carries a word. Colour only reinforces it. A screen that loses its colour must still say the same thing.
 
-### 2.4 Named rules
+**The Copper Whisper Rule.** Dark copper is the only accent, and it stays small: eyebrow words, link hover, focus ring. It never fills a button, a band or a card.
 
-**The Words Before Colour Rule.** Every status, stage, source and due date carries a word. Colour reinforces it.
+**The Red Stays Home Rule.** `overdue-fg` appears only on staff screens, only next to the word "Overdue". Client screens never use red for money, progress, deadlines or errors. Errors use `problem-fg` with a sentence.
 
-**The Copper Never Speaks Rule.** Copper is never text on linen (contrast 2.5:1). Copper is a button fill with charcoal text, or a rule in copper-dark. Thin copper lines fail the 3:1 non-text contrast on linen, so the next-step card's top edge uses copper-dark.
+**The One Token Set Rule.** Components never use a raw hex value. A new colour is added to `src/tokens.css` first, or it is not used.
 
-**The Red Stays Home Rule.** Brick (overdue-ink) appears only on staff screens, only for "Overdue". Client screens never use red for money, progress, deadlines or errors. Errors use problem-ink with a sentence.
+## Typography
 
-**The Staff Marker Rule.** Staff frames show a small "Staff" marker under the logo. Assistant screens also show the read-only band. Client screens show neither.
+**Display Font:** Source Serif 4 (with Georgia, serif), self-hosted weight 600
+**Body Font:** Atkinson Hyperlegible (with system-ui, sans-serif), self-hosted weights 400 and 700
 
-## 3. Typography
+**Character:** A calm, considered serif for the things a person reads first, paired with a typeface designed for legibility for everything they read next. The serif gives warmth and authority; Atkinson makes sure nobody struggles.
 
-- **Titles:** Montserrat Bold (700), with system-ui and sans-serif fallbacks. Page and card titles.
-- **Body and labels:** Atkinson Hyperlegible (400 and 700). All other text, staff and client.
-- **Not used:** Roboto, system fonts as a visible face, and Source Serif 4. Anton is used only by the Playful variant, for page and card titles and the logo wordmark (section 7).
+### Hierarchy
+Every size is a `--text-*` token in `src/tokens.css`, set in rem so the reader's browser text size and zoom carry through. The root size is 100%, never a fixed pixel value. Nothing is smaller than micro (13px).
 
-Sizes and sentence case:
-- Display: Montserrat 700, 28px client and 30px staff, one per page.
-- Title: Montserrat 700, 20 to 22px.
-- Body: Atkinson 400, 17px client and 16px staff, line height 1.55 to 1.6, 45 to 75 characters a line.
-- Label: Atkinson 700, 14 to 15px.
-- Caption: Atkinson 400, 14px, slate. Never below 13px.
+- **Display** (Source Serif 4, 600, 36px, line height 1.2): the page title, one `h1` per page. 28px on phones (`--text-display` changes below 768px, so signed-out pages follow too).
+- **Headline** (Source Serif 4, 600, 26px, 1.25): the next-step card's title only ("Sign the Services Agreement").
+- **Title** (Source Serif 4, 600, 22px, 1.25): card and section headings (`h2`).
+- **Subtitle** (Atkinson, 700, 18px, 1.3): sub-section headings inside a card (`h3`), the client name in staff lists, the contact's name, the progress line ("2 of 7 done").
+- **Body** (Atkinson, 400, 16px, 1.55): all running text. Notes and descriptions stop at 70 characters (`max-width: 70ch`, or 640px in the next-step card).
+- **Label** (Atkinson, 700, 16px): form labels, button text, bold list items.
+- **UI** (Atkinson, 15px): sidebar items, tables, the facts line under a client, wizard progress, the brand name in the sidebar, the comments heading. The dense staff size.
+- **Caption** (Atkinson, 14px): hints, status tags and badges (bold), counts, table headers (bold), timestamps, the "where it opens" line, the environment banner. Muted unless it is a tag.
+- **Micro** (Atkinson, 700, 13px, 0.08em tracking, uppercase): the dark-copper eyebrow above the next-step title, the sidebar's group labels and "Staff" marker in Mist on Navy, and the phone tab labels (regular weight, sentence case).
 
-Named rules:
-- **The Plain Words Rule.** Headings and labels say what the thing is ("Contacts", "Next follow-up"). Client screens never show system terms ("Entities", "Records"). Sentence case everywhere, no all-caps labels.
-- **The Font Source Rule.** Fonts are self-hosted or come from the Google Fonts stylesheet the app already loads. No fourth family in the base system.
+**Wrapping and numbers.** Headings use `text-wrap: balance`; paragraphs, list items and definitions use `text-wrap: pretty`. Tables and counts use tabular numbers. Atkinson's zero has a slash by design, for legibility; keep it.
 
-## 4. Layout
+### Named Rules
+**The Two Faces Rule.** Source Serif 4 for `h1`, `h2`, the next-step title and the brand name. Atkinson for everything else, including `h3`. No third family; no Montserrat, Anton or Roboto. Load only the weights in use: Source Serif 4 600, Atkinson 400 and 700.
 
-### 4.1 Frames
+**The Nine Steps Rule.** Font sizes come only from the nine `--text-*` tokens. A new size is a new token and a line in this section, or it is not used.
 
-- **Staff frame** (owner and assistant): navy sidebar, 248px at 1024px and up, 216px from 768 to 1023px. Never collapses to icons only. Below 768px, a bottom tab bar with five labelled tabs: Today, Pipeline, Contacts, Messages, More.
-- **Client frame:** the same navy sidebar with client items. Below 768px, a bottom tab bar: Home, Project, Messages, Files, More.
-- **Assistant frame:** staff frame plus the read-only band at the top of every screen.
-- **Preview frame** (later phase): client frame with the preview band. Renders only client routes.
+**The Plain Words Rule.** Headings and labels say what the thing is ("Your contact", "Where things stand"). Sentence case everywhere. Uppercase is reserved for the small eyebrow and sidebar group labels.
 
-### 4.2 Widths and grids
+## Layout
 
-- Staff content: up to 1440px.
-- Client content: up to 1040px, so Home can use its two columns. Reading text blocks inside it stop at 720px.
-- Padding: 32px on desktop, 16px on phones.
-- Client Home: main column plus a 280px side column from 900px up; one column below 900px.
-- Staff Today and Record: two columns from 900px up; one column below.
-- Tables scroll inside their own box on narrow screens, never the whole page.
-- Spacing on an 8px base. Tight inside a card (8 to 16px), generous between cards (24 to 32px).
+**The frame.** Every signed-in screen uses one frame: a fixed navy sidebar on the left and a linen content column on the right.
+- **Desktop, 1024px and up:** sidebar 248px, sticky and full height. Content padding 32px top and bottom, 40px left and right, up to 1100px wide.
+- **Tablet, 768 to 1023px:** sidebar narrows to 216px; content padding 28px.
+- **Phone, below 768px:** the sidebar is replaced by a navy top bar (logo and name, 3px sea rule underneath) and a fixed 64px bottom tab bar with five labelled tabs. Content padding 16px, with room at the bottom for the tab bar. Navigation never hides behind a hamburger.
 
-## 5. Shape and depth
+**Sidebar order.** The logo block, then (client) the organization and project or (staff) the "Staff" marker, then the main items, then a bottom group pushed to the foot of the sidebar by a divider. Client main items: Home, Getting started, Your project, Requests, Messages, Files, Invoices. Client bottom group: Updates, Help and contact, Your account. Staff: Clients items, then Sign out and the signed-in person. Items never move or reorder with progress; later items open a calm "Coming soon" page.
 
-- **Flat by default.** Depth comes from the navy sidebar against linen and from 1px sand or pebble borders. No drop shadows, no blur, no gradients, no glass.
-- **Radii (base):** cards and next-step card 14px; panels 10px; buttons and the current sidebar item 10px; inputs 6px; chips fully round.
-- **Outlines:** 1px on cards and inputs. 2px only for focus-related states and the record's lead highlight.
-- **Focus:** a 3px outline. Navy on light grounds, linen on navy.
+**Client Home.** A main column and a 280px side column (for "Your contact") from 1024px up; one column below.
 
-Variant exception (see section 7): the Playful variant may add its decorative offset shadows and dot grid to the logo, the main button and key cards. These are never on forms, tables, or text blocks.
+**Staff pages.** The page title and its actions sit on linen, not inside a card. Each section below is its own white card, 24px apart (on a client record: People, Private notes, Onboarding steps, Recent activity). Never put a whole page in one card; sections then run together. In the All clients list, each row puts the name and status first, then the facts with "Waiting on…" leading, and the row action in a right-hand column (below the facts on phones).
 
-## 6. Components
+**Signed-out pages** (sign-in, not found): a slim navy header with a 3px sea rule, a centred column up to 56rem, and the sign-in card at 28rem.
 
-### 6.1 Sidebar item
-44px tall, icon and label always together. States: default, hover (navy-hover), current (sea background, bold charcoal text, a 4px linen bar on the left edge, `aria-current="page"`), focus (3px linen outline). The sidebar is a `nav` landmark with a "Skip to main content" link before it.
+**Rhythm.** Spacing sits on a loose 8px base: tight inside a card (8 to 16px), generous between cards (24px). Card padding is 22px by 28px. Two-column forms split at 40rem.
 
-**Client menu:** Home, Getting started, Your project, Requests, Messages, Files, Invoices. Bottom group: Updates, Help and contact, Your account.
+**Tables.** Wrapped in their own scroll box so the page never scrolls sideways. Below 768px, data tables restack into bordered row cards with each cell labelled.
 
-**Staff menu:** Today, Pipeline, Contacts, Clients, Messages, Funnel, Settings. Bottom group: Preview client view, Sign out, the signed-in person.
+## Elevation & Depth
 
-Getting started stays in the client menu after onboarding, marked "Complete". Items never move. New items go in the bottom group.
+The system is flat. Depth comes only from tone and line: the navy sidebar against linen, white cards on linen, and 1px borders. There are no box shadows, no gradients, no blur and no translucency anywhere in the shipped code.
 
-### 6.2 Buttons
-- Primary (staff): navy fill, white text, 44px.
-- Client action: copper fill, charcoal text, 44px. One per screen. The verb is specific ("Open the storyboard", not "Go").
-- Secondary: white fill, navy text and a 1px pebble border.
+Emphasis is made with a heavier outline, not a lift. The next-step card is the one element with a 2px navy border. Focus is shown with a 3px outline offset by 2px.
 
-### 6.3 Next-step card
-White card, 4px copper-dark top edge, one heading, one sentence, one copper button. Used first on client Home ("Your next step") and first on staff Today, where the edge is a sea bar instead. Empty state: "Nothing needs you right now."
+### Named Rules
+**The Flat Desk Rule.** Nothing floats. If something needs more attention, give it a stronger border or a soft tinted ground, never a shadow.
 
-### 6.4 Page header
-Title, one context line in slate ("Sales · Sample data", "Your project · Round 1 of 2"), up to two actions on the right. Filters go in a white bar underneath.
+## Shapes
 
-### 6.5 Inputs
-White background, 1px pebble border, 6px radius, persistent labels above the field. Focus: 3px navy outline offset 2px. Errors: 2px problem-ink border and a plain sentence below the field, with the typed value kept.
+Gently rounded, never pill-shaped except for small tags. The radius grows with the size of the surface: inputs are crispest (6px), nav items 8px, buttons 10px, panels, tiles and fieldsets 12px, and cards are the softest (16px). Status tags, badges and avatars are fully round.
 
-### 6.6 Tables and boards
-- Table: white box, header row in slate on linen (13px bold), sand row hover, organization as the link. A caption above says how many rows are shown. Empty filtered state: "No contacts match. Clear filters."
-- Lead card (board): white card with organization in bold, person, source chip and due chip. Won cards have a done-ink border and an "Invite to portal" button. Every card has a "Move to" control; drag is optional.
-- Funnel bar: track in muted, filled bar with the count inside, the rate after it in slate.
+Borders are 1px and quiet (`line` on cards, `pebble` on inputs, `row-line` between rows). The one heavier stroke is the next-step card's 2px navy outline. Nothing has a coloured edge on one side only: notices, callouts and list items are marked by a tinted ground and their words.
 
-### 6.7 Tabs and chips
-- Tab chips: pill buttons with a count. On: navy fill, white text. Off: white fill, navy text. `aria-pressed`.
-- Status and source chips: see section 2.3 and the chip tokens.
+Icons are simple outline drawings on a 24px grid, 1.8px stroke with round caps and joins, drawn at 18 to 24px. The brand mark is the "click" icon from the website (a cursor with rays) on a sea tile. Icons are decoration only: each sits next to a word and is hidden from screen readers.
 
-### 6.8 Bands
-- Read-only band: waiting-soft band with an eye icon and "Read only. You can see everything and leave comments and messages."
-- Preview band: navy band with "Previewing as client" and an Exit link.
+## Components
 
-### 6.9 Records and timeline
-- Record panels: white cards with a Montserrat heading and a definition list. Private notes carry the words "Only Saige can see this."
-- Timeline item: a small coloured dot with the event type in words, the title, and a meta line that says whether it was automatic or written by a person.
+### Buttons
+Plain and sure: solid fills, a clear verb, no effects.
+- **Shape:** gently rounded (10px), at least 44px tall, 18px side padding, text and an optional icon with an 8px gap.
+- **Primary:** navy fill, white bold text, 1px navy border. The default button everywhere, client and staff.
+- **Hover:** Navy Hover fill. **Focus:** 3px dark-copper outline, offset 2px. **Disabled:** 60% opacity with a not-allowed cursor.
+- **Secondary:** white fill, navy text, the same navy border. Hover tints to Sea Wash.
+- **Link button:** no fill or border, underlined, inherits the text colour; hover turns dark copper.
+- **Copy:** a specific verb ("Open the agreement in PandaDoc", "Post comment"), never "Go" or "Submit".
 
-### 6.10 Messages and comments
-Initial avatar (32px), name and time in slate, message text, an optional linked-record chip. Own messages get a sea-soft tint. Team messages appear on staff screens only, never in the client Messages screen.
+### Tags and badges
+- **Status tag:** a pill with the status word in bold at caption size (14px), ink on its soft ground (see Colors). Never colour alone.
+- **Badge:** a smaller pill beside a client's name in staff lists. Sea Wash by default; the waiting pair for "Draft".
 
-### 6.11 Client empty states
-Say what the area is for and give the next action: "Nothing here yet. Files you upload and files Saige shares appear here. [Upload a file]".
+### Cards / Containers
+- **Corner Style:** 16px.
+- **Background:** white on linen.
+- **Shadow Strategy:** none (see Elevation & Depth).
+- **Border:** 1px `line`.
+- **Internal Padding:** 22px by 28px; 24px between cards.
+- **Contact card:** Sea Wash ground with a matching border; the person's name in bold 18px.
+- **Fieldsets and contact blocks** inside forms use the 12px panel radius and the same 1px line.
 
-## 7. Visual variants
+### Next-step card (signature)
+The one prominent card on a client screen. White, 2px navy outline, 16px radius, padding 24px by 28px. Inside, in order: a dark-copper eyebrow ("Your next step"), one serif headline, one or two sentences (up to 640px wide), a muted "where it opens" line with an icon, one primary button, and a caption with the progress in words ("2 of 7 onboarding steps done. See all steps"). When nothing needs the client, it says so plainly.
 
-**Decision D18 (24 November 2026, owner): the Playful variant ships.** It is the look the original portal intended. Soft modern stays in this file as a record of the option, but is not built.
+### Phase strip (signature)
+"Where we are" as a row of tiles, not a progress bar. Each tile is a 12px-radius linen panel with the phase name in bold and its state in words underneath ("Done", "Now", "Later"). The current tile turns Sea Wash with the word in navy; done tiles show the word in `done-fg`. Tiles wrap at a minimum of 160px each.
 
-The Playful variant changes only the decorative layer. They may override these tokens and nothing else:
+### Inputs / Fields
+- **Style:** white background, 1px pebble border, 6px radius, at least 44px tall, 8px by 12px padding. Labels sit above the field in bold and never disappear.
+- **Focus:** 3px navy outline, offset 2px.
+- **Error:** a problem notice with a plain sentence; the typed value is kept.
+- **Radios and checkboxes:** native controls at their own size, label beside them in regular weight.
 
-| Token | Base | Playful | Soft modern |
-| :---- | :---- | :---- | :---- |
-| Card radius | 14px | 12px, 2px navy border | 20px, no border |
-| Logo section | Click icon, name, "Client portal" | Cream card with the click icon, sea offset shadow | Darker navy band with a sea icon tile |
-| Icons | Outline icons, 20px | Two-tone sticker tiles, 36px | Outline icons, 20px |
-| Main button | Copper, 10px radius | Copper, 2px navy border, 4px navy offset shadow | Copper pill, no border |
-| Page background | Linen | Cream with a faint navy dot grid | Linen with pale sea and copper shapes |
-| Titles | Montserrat | Anton for page and card titles; Montserrat for section headings | Montserrat |
+### Notices
+A tinted panel with the 12px panel radius and 12px by 16px padding, with no border. Info: Sea Wash. Success: the done pair. Problem: the problem pair, in a sentence that says what to do, announced to screen readers. The confirm box before an irreversible staff action is Warm Paper with a Warm Rule border and the 12px panel radius.
 
-Rules for both variants:
-- Decoration is `aria-hidden`. Labels carry the meaning.
-- Decoration never sits under text without a solid backing.
-- Forms, tables and deliverable pages stay plain in both variants.
-- No motion is added. Reduced motion is respected.
+### Navigation
+- **Sidebar item:** at least 44px tall, 18px outline icon plus label, 15px linen text, 8px radius. Hover: Navy Hover. Current: linen fill, navy bold text, `aria-current="page"`. A note can sit at the right end of an item (for example "Complete" with a check on Getting started).
+- **Focus on navy:** 3px linen outline, offset 2px.
+- **Phone tab bar:** fixed, 64px, navy, five equal tabs with a 22px icon over a 13px label. Current tab: linen fill, navy bold text. The page scroll padding keeps the focused item clear of the bar.
+- **Skip link:** "Skip to main content" sits before the sidebar and appears on focus.
 
-**Anton:** Playful uses Anton for page and card titles and the logo wordmark. It is loaded from the Google Fonts stylesheet, the same source the app already uses (font source rule), and added to the font list before the Playful theme ships.
+### Lists and tables
+- **Row lists** (clients, tasks, steps): rows divided by 1px `row-line`, the main link in bold at about 18px, a muted facts line underneath.
+- **Tables:** full width, 0.95rem text, header cells in bold muted 0.85rem, 8px cell padding, `row-line` dividers.
+- **Comments:** each comment on a linen panel with an 8px radius: the name in bold, the time muted, then the text. Under the list, the form stays folded behind a secondary "Add a comment" button, so a long step list stays short. Opening it moves focus to the field; it holds the field, a hint, a primary "Post comment" and a "Cancel". Cancel and Escape fold it and keep the draft; posting folds it and returns focus to the button.
 
-**Decided:** D18 in the client portal plan (24 November 2026): Playful ships.
+## Do's and Don'ts
 
-## 8. Accessibility
+### Do:
+- **Do** take every colour, radius and font from `src/tokens.css`. Add a token before using a new value.
+- **Do** give each client screen one next step in the next-step card, or say plainly that nothing needs them.
+- **Do** write every status as a word, then add its colour pair.
+- **Do** keep the sidebar and tab bar items in the same place and order for every role and every stage.
+- **Do** keep text at WCAG 2.2 AA: body text in navy, secondary text in `muted`, never lighter.
+- **Do** keep tap targets at least 44 by 44px and show a 3px focus outline on every interactive element (dark copper on light, linen on navy, navy on inputs).
+- **Do** meet the WCAG 2.2 additions: the tab bar never covers the focused item, every drag has a button, targets are 44px, "Help and contact" stays in the same place, forms keep typed values after an error, and the sign-in code field allows paste and one-time-code autofill.
+- **Do** mark sample data "(sample)" in mockups and screenshots.
 
-WCAG 2.2 AA across every screen. The six new 2.2 rules are built in:
-- Focus not obscured: the bottom tab bar and sticky bars never cover focus.
-- Dragging movements: every move has a button; nothing needs a drag.
-- Target size: 44 by 44px on phones and touch controls.
-- Consistent help: "Help and contact" stays in the same place on every page.
-- Redundant entry: forms keep what was typed after an error.
-- Accessible authentication: the code field allows paste and one-time-code autofill.
-
-Other rules: one h1 per page; sidebar as `nav`; content as `main`; status messages announced without moving focus; every status and the current page shown in words or shape, not colour alone; reduced motion respected; checked with axe in each pull request and by hand (VoiceOver and NVDA) before launch.
-
-## 9. Do and don't
-
-Do:
-- Show one next step on every client screen.
-- Write the status in words, then colour.
-- Keep the menu in the same place and order, for every role.
-- Mark sample data "(sample)"; use [PLACEHOLDER] for unknowns.
-- Keep text pairs at WCAG AA or better.
-
-Don't:
-- Show charts, number gauges or revenue tiles to clients.
-- Use red for anything a client sees.
-- Put copper text on linen.
-- Add shadows, gradients or blur to base cards or forms.
-- Hide navigation behind a hamburger on phones.
-- Show the assistant a write button they cannot use. Hide it; don't disable it.
-- Use countdowns, pop-ups on arrival, or "All caught up!" while work is open.
-- Show staff items, team messages or private notes in the client view, not even in preview.
-
-## 10. Build list (code changes this file requires)
-
-The design file is now the target. These code changes follow from it, grouped by file. None are made yet.
-
-1. `src/style.css`: replace every hard-coded colour with a `--p-*` token. Remove the second token set (`--copper`, `--ok`, `--problem`) and map each to a token in `src/portal.css`.
-2. `src/style.css`: use Montserrat and Atkinson on sign-in and admin screens. Remove Roboto and system fonts from the visible stack.
-3. Staff frame: replace the admin top header and sea footer with the navy staff sidebar, the "Staff" marker and the staff menu (section 6.1). Build the read-only band and preview band.
-4. Card radius: client cards 14px, not 20px. Buttons 10px, not pill, except Soft modern.
-5. Inputs: 1px pebble border and 6px radius. Focus carries the 3px outline.
-6. Body text: charcoal, not navy. Navy for headings and sidebar only.
-7. Next-step card: copper-dark top edge (not copper).
-8. Rename status tokens `you` to `waiting` and `owner` to `working`.
-9. Width: client content up to 1040px; reading blocks at 720px.
-10. Nine comments in `src/` cite "DESIGN.md section 10 / 11". Change each to the section number above (for example "DESIGN.md §5" for flat cards).
-11. Shadows and gradients: remove the base card edge shadow; keep the Playful exception only inside the variant file.
-12. Playful ships (D18): make it the default theme, load Anton from the Google Fonts stylesheet, and leave Soft modern out of the shipped build (its tokens stay in this file).
-
-## 11. Decisions
-
-Decided, and binding for any build or review:
-
-| Decision | Date | Effect |
-| :---- | :---- | :---- |
-| The app is named trts-relationship-management (client plan S6) | 24 November 2026 | Titles, repo and labels; the public address stays portal.traumaresponsive-trainingsolutions.com |
-| One design master (this file); one token set in `portal.css` | 24 November 2026 | No second token set; `style.css` uses tokens only (§10) |
-| Playful variant ships (D18) | 24 November 2026 | Anton for page and card titles and the logo; decorative shadows and dot grid allowed only in the variant (§5, §7) |
-| Montserrat and Atkinson for everything else | 24 November 2026 | No Roboto, no system fonts as the visible face, no Source Serif 4 (§3) |
-| Flat base; no shadows on cards, forms or tables | 24 November 2026 | §5 |
-| Staff screens use the navy staff frame | 24 November 2026 | §4.1, §6.1 (§10 item 3) |
-| Private notes are owner-only | 24 November 2026 | Client plan section 12.7; staff frame shows no notes to the assistant |
-
-## 12. Open decisions
-
-- **Business website fonts:** the website template uses Anton, Montserrat and Roboto. The app uses Montserrat and Atkinson. Whether the website changes is a separate decision.
-- **Overdue token:** kept for staff screens; no screen uses it yet.
+### Don't:
+- **Don't** add shadows, gradients, blur, glass or dot-grid backgrounds to any surface.
+- **Don't** mark a notice, card or list item with a coloured edge on one side; use the tinted ground and a word.
+- **Don't** use dark copper as a fill, a band or body text.
+- **Don't** use red for anything a client sees; `overdue-fg` is for the word "Overdue" on staff screens only.
+- **Don't** add a third typeface or bring back Montserrat, Anton or Roboto.
+- **Don't** add visual variants, themes or decorative sticker icons; there is one look.
+- **Don't** show charts, gauges, countdowns or revenue tiles to clients.
+- **Don't** hide navigation behind a hamburger on phones.
+- **Don't** show staff items, team messages or private notes in the client frame.

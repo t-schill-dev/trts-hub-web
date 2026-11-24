@@ -1,4 +1,4 @@
-/* Design tokens (DESIGN.md sections 2 to 5). The one set for every screen:
+/* Design tokens (DESIGN.md: Colors, Typography, Layout, Shapes). The one set for every screen:
    client, owner and assistant. Components use these names, never a raw hex. */
 :root {
   /* Navy surfaces */
@@ -38,6 +38,17 @@
   --font-body: 'Atkinson Hyperlegible', system-ui, sans-serif;
   --font-serif: 'Source Serif 4', Georgia, serif;
 
+  /* Type scale (DESIGN.md: Typography). In rem, so browser text size and zoom
+     carry through. Nothing smaller than --text-micro. */
+  --text-display: 2.25rem;   /* 36px page title (h1); 28px on phones */
+  --text-headline: 1.625rem; /* 26px next-step title */
+  --text-title: 1.375rem;    /* 22px card and section headings (h2) */
+  --text-subtitle: 1.125rem; /* 18px headings inside a card (h3), lead lines */
+  --text-body: 1rem;         /* 16px running text */
+  --text-ui: 0.9375rem;      /* 15px menu items, tables, dense facts */
+  --text-caption: 0.875rem;  /* 14px hints, tags, counts, timestamps */
+  --text-micro: 0.8125rem;   /* 13px eyebrow, group labels, tab labels */
+
   /* Shape */
   --radius-card: 16px;
   --radius-panel: 12px;
@@ -48,4 +59,8 @@
   /* Layout */
   --sidebar: 248px;
   --tabbar: 64px;
+}
+
+@media (max-width: 47.99rem) {
+  :root { --text-display: 1.75rem; }
 }

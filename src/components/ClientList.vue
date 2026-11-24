@@ -39,7 +39,7 @@ onMounted(async () => {
 
 <template>
   <div class="page-head">
-    <h2 id="clients-heading">All clients</h2>
+    <h1 id="clients-heading">All clients</h1>
     <div class="row-actions">
       <router-link :to="{ name: 'admin-steps' }">Default onboarding steps</router-link>
       <router-link class="button-link" :to="{ name: 'admin-new-client' }">Add client</router-link>
@@ -53,12 +53,14 @@ onMounted(async () => {
   <p v-if="clients === null && !problem" role="status">Loading clients…</p>
   <p v-else-if="clients !== null && clients.length === 0">No clients yet. Use <strong>Add client</strong> to set up the first one.</p>
   <p v-else-if="clients !== null && visible.length === 0">No active clients. Tick “Show archived clients” to see the archived ones.</p>
-  <ul v-else-if="clients !== null" class="client-list" aria-labelledby="clients-heading">
-    <li v-for="c in visible" :key="c.id">
-      <router-link :to="{ name: 'admin-client', params: { id: c.id } }">{{ c.name }}</router-link>
-      <span class="badge" :class="{ draft: c.status === 'draft' }">{{ STATUS_LABEL[c.status] }}</span>
-      <span v-if="c.archivedAt" class="badge">Archived</span>
-      <div class="row-actions">
+  <ul v-else-if="clients !== null" class="card client-list" aria-labelledby="clients-heading">
+    <li v-for="c in visible" :key="c.id" class="client-row">
+      <div class="client-name">
+        <router-link :to="{ name: 'admin-client', params: { id: c.id } }">{{ c.name }}</router-link>
+        <span class="badge" :class="{ draft: c.status === 'draft' }">{{ STATUS_LABEL[c.status] }}</span>
+        <span v-if="c.archivedAt" class="badge">Archived</span>
+      </div>
+      <div class="row-actions client-action">
         <button v-if="!c.archivedAt" type="button" class="secondary" :disabled="busy" @click="setArchived(c, true)">
           Archive<span class="sr-only"> {{ c.name }}</span>
         </button>
@@ -67,14 +69,14 @@ onMounted(async () => {
         </button>
       </div>
       <ul class="facts">
+        <li v-if="c.waitingOn"><strong>{{ c.waitingOn === 'owner' ? 'Waiting on you' : 'Waiting on the client' }}</strong></li>
+        <li v-if="c.overdueSteps > 0"><strong>Overdue steps: {{ c.overdueSteps }}</strong></li>
         <li v-if="c.projectName">Project: {{ c.projectName }}</li>
         <li>People: {{ c.peopleActive }} of {{ c.peopleLimit }}</li>
         <li v-if="c.notInvited > 0">Not invited yet: {{ c.notInvited }}</li>
         <li>Last client sign-in: {{ formatDate(c.lastClientSignIn) }}</li>
         <li>This month: {{ c.signInsThisMonth }} sign-ins, {{ c.codesThisMonth }} codes</li>
         <li>Open steps: {{ c.openSteps }}</li>
-        <li v-if="c.waitingOn"><strong>{{ c.waitingOn === 'owner' ? 'Waiting on you' : 'Waiting on the client' }}</strong></li>
-        <li v-if="c.overdueSteps > 0"><strong>Overdue steps: {{ c.overdueSteps }}</strong></li>
       </ul>
     </li>
   </ul>

@@ -72,10 +72,9 @@ async function checkCode() {
 </script>
 
 <template>
-  <section v-if="stage === 'done'" class="card wide-card">
-    <h1>Admin</h1>
+  <div v-if="stage === 'done'" class="record">
     <ClientList />
-  </section>
+  </div>
   <section v-else class="card narrow">
     <h1>Admin</h1>
 

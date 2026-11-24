@@ -11,7 +11,7 @@ export const PROVIDER_NAME: Record<SigningProvider, string> = {
   documenso: 'Documenso',
 };
 
-/** Status words (DESIGN.md section 6). Colour is never the only signal. */
+/** Status words (DESIGN.md: Colors, Status pairs). Colour is never the only signal. */
 export function stateWord(step: Pick<ClientStep, 'state' | 'lockedBySlot'>): string {
   const words: Record<StepState, string> = {
     not_started: 'Not started',
@@ -24,12 +24,12 @@ export function stateWord(step: Pick<ClientStep, 'state' | 'lockedBySlot'>): str
   return words[step.state];
 }
 
-/** The tone of a status tag: done, waiting on you, owner working, later. */
-export function stateTone(state: StepState): 'done' | 'you' | 'owner' | 'later' {
+/** The tone of a status tag, named after its token pair: done, waiting (on you), working (owner), later. */
+export function stateTone(state: StepState): 'done' | 'waiting' | 'working' | 'later' {
   if (state === 'done' || state === 'skipped') return 'done';
-  if (state === 'waiting_on_owner') return 'owner';
+  if (state === 'waiting_on_owner') return 'working';
   if (state === 'locked') return 'later';
-  return 'you';
+  return 'waiting';
 }
 
 /** Where an external step happens, for the "Opens outside the portal" note. */
@@ -68,7 +68,7 @@ export const PHASES = [
   { key: 'closed', label: 'Wrap-up' },
 ] as const;
 
-/** Getting started groups (DESIGN.md section 6). */
+/** Getting started groups (DESIGN.md: Components). */
 export const GROUPS = {
   portal: 'Get to know your portal',
   official: 'Make it official',
