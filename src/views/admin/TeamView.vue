@@ -8,6 +8,7 @@ import { adminApi, explain, formatDateTime } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { StaffMember } from '../../contract';
 import { useSession } from '../../stores/session';
+import '../../preview/preview.css';
 
 const ROLE_LABEL = { owner: 'Owner, full access', assistant: 'Assistant, read only (can send team messages)' } as const;
 

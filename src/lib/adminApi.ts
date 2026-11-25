@@ -251,6 +251,11 @@ export const ACTIVITY_LABEL: Record<string, string> = {
   client_archived: 'Client archived (now a past client)',
   client_restored: 'Client restored',
   first_sign_in: 'First sign-in',
+  lead_created: 'Lead added',
+  lead_invited: 'Lead set up as a client',
+  crm_note_added: 'Sales note added',
+  crm_task_added: 'Task added',
+  deal_stage_changed: 'Deal stage changed',
 };
 
 /** How a step stands, from the owner's side. */
