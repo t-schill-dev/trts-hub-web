@@ -1,21 +1,52 @@
 // Words for the CRM screens (stages, status) and the follow-up tone.
-import type { CrmStage } from '../contract';
+import type { CrmStage, Lifecycle, Origin } from '../contract';
 import { site } from '../config/site';
 
+// The simple lifecycle (docs/client-lifecycle.md): a contact's category comes from
+// what has happened, never from who reached out first (that is the origin).
 export const STAGE_LABEL: Record<CrmStage, string> = {
-  to_contact: 'To contact',
+  to_contact: 'New',
   contacted: 'Contacted',
-  meeting_scheduled: 'Meeting scheduled',
-  in_conversation: 'In conversation',
+  meeting_scheduled: 'Call booked',
+  in_conversation: 'Qualified',
   proposal_sent: 'Proposal sent',
   won: 'Won',
   nurture: 'Nurture',
-  partner_referral: 'Partner / referral',
   lost: 'Lost',
 };
+export type Category = 'lead' | 'opportunity' | 'client' | 'past_client' | 'closed';
+export const CATEGORY_LABEL: Record<Category, string> = {
+  lead: 'Lead', opportunity: 'Opportunity', client: 'Client', past_client: 'Past client', closed: 'Lost',
+};
+/** Which category a stage belongs to. Nurture counts as a Lead; Lost is closed. */
+export const STAGE_CATEGORY: Record<CrmStage, Category> = {
+  to_contact: 'lead', contacted: 'lead', meeting_scheduled: 'lead',
+  in_conversation: 'opportunity', proposal_sent: 'opportunity',
+  won: 'client', nurture: 'lead', lost: 'closed',
+};
+/** A record's category: clients and past clients by lifecycle, leads by their deal's stage. */
+export function categoryOf(lifecycle: Lifecycle, stage: CrmStage | null): Category {
+  if (lifecycle !== 'lead') return lifecycle;
+  return stage ? STAGE_CATEGORY[stage] : 'lead';
+}
+/** Board columns, grouped by category. */
+export const BOARD_GROUPS: { category: Category; label: string; stages: CrmStage[] }[] = [
+  { category: 'lead', label: 'Lead', stages: ['to_contact', 'contacted', 'meeting_scheduled'] },
+  { category: 'opportunity', label: 'Opportunity', stages: ['in_conversation', 'proposal_sent'] },
+  { category: 'client', label: 'Client', stages: ['won'] },
+  { category: 'closed', label: 'Later', stages: ['nurture'] },
+];
 export const BOARD_STAGES: CrmStage[] = ['to_contact', 'contacted', 'meeting_scheduled', 'in_conversation', 'proposal_sent', 'won'];
-export const OTHER_STAGES: CrmStage[] = ['nurture', 'partner_referral'];
+export const OTHER_STAGES: CrmStage[] = ['nurture'];
+/** Every stage a deal can be moved to, in order. */
+export const MOVE_STAGES: CrmStage[] = [...BOARD_STAGES, ...OTHER_STAGES, 'lost'];
 export const LIFECYCLE_LABEL = { lead: 'Lead', client: 'Client', past_client: 'Past client' } as const;
+export const ORIGIN_LABEL: Record<Origin | 'unknown', string> = {
+  inbound: 'Inbound (they reached out)', outbound: 'Outbound (you reached out)', unknown: 'Not set',
+};
+export const ORIGIN_SHORT: Record<Origin, string> = { inbound: 'Inbound', outbound: 'Outbound' };
+/** Reasons offered when a deal is marked Lost. */
+export const LOST_REASONS = ['Not a fit', 'No reply', 'Chose someone else', 'Budget or timing'] as const;
 
 const dayFmt = new Intl.DateTimeFormat('en-CA', { timeZone: site.timeZone }); // YYYY-MM-DD
 const shortFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' });

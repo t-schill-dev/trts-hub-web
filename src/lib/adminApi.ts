@@ -101,8 +101,8 @@ export const adminApi = {
     api('/admin/crm/leads', json('POST', requestBody(c.createLeadRequest, body)), c.createLeadResponse),
   crmInviteLead: (organizationId: string, body: NewClient) =>
     api(`/admin/crm/contacts/${organizationId}/invite`, json('POST', requestBody(c.inviteLeadRequest, body)), c.createClientResponse),
-  crmMoveStage: (dealId: string, stage: c.CrmStage) =>
-    api(`/admin/crm/deals/${dealId}/stage`, json('POST', requestBody(c.moveStageRequest, { stage })), c.okResponse),
+  crmMoveStage: (dealId: string, stage: c.CrmStage, lostReason?: string) =>
+    api(`/admin/crm/deals/${dealId}/stage`, json('POST', requestBody(c.moveStageRequest, { stage, lostReason })), c.okResponse),
   crmSetFollowUp: (dealId: string, followUpOn: string | null, nextStep: string) =>
     api(`/admin/crm/deals/${dealId}/follow-up`, json('POST', requestBody(c.setFollowUpRequest, { followUpOn, nextStep })), c.okResponse),
   crmAddNote: (organizationId: string, body: string) =>

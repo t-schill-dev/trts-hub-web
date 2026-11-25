@@ -52,5 +52,5 @@ const cols = computed(() =>
       </div>
     </section>
   </div>
-  <p class="hint">Nurture and Partner / referral are on a second row in the real app, hidden here to keep the board readable. Drag is never required: each card has a Move to menu.</p>
+  <p class="hint">Nurture is on a second row in the real app, hidden here to keep the board readable. Drag is never required: each card has a Move to menu.</p>
 </template>

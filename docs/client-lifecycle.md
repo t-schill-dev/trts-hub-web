@@ -100,7 +100,11 @@ Notes on where things are kept:
 
 ---
 
-## 6. System changes this needs (not built)
+## 6. System changes
+
+Built on 25 November 2026 (service migration 0020, waiting for the owner's OK to apply): the stage words, the Lead, Opportunity and Client groups on the board, Contacts and Funnel, inbound or outbound on every lead, Lost reasons, Partner as a tag, price estimator requests starting as Qualified, and a cancelled call moving the deal back. The price estimator's "Request my custom proposal" button now plays the custom proposal role on the website; the Tally form behind other "Request a custom proposal" links is still not connected.
+
+The original list:
 
 | Change | Database migration? | Size |
 | --- | --- | --- |

@@ -9,9 +9,9 @@ const json = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
 const ORG = '11111111-1111-4111-8111-111111111111';
 const record = (lifecycle: string) => ({
-  organization: { id: ORG, name: 'Youth camp nonprofit', lifecycle, source: 'Cal.com', tags: [], createdAt: '2026-11-17T12:00:00Z', archivedAt: null },
+  organization: { id: ORG, name: 'Youth camp nonprofit', lifecycle, source: 'Cal.com', origin: 'inbound', tags: [], createdAt: '2026-11-17T12:00:00Z', archivedAt: null },
   contacts: [{ id: '33333333-3333-4333-8333-333333333333', name: 'Jordan P.', email: 'jordan@camp.example', title: null, phone: null, isMain: true }],
-  deals: [{ id: '22222222-2222-4222-8222-222222222222', title: 'Youth camp nonprofit', need: 'Staff training', stage: 'won', nextStep: null, followUpOn: null, valueEstimate: null, wonAt: null }],
+  deals: [{ id: '22222222-2222-4222-8222-222222222222', title: 'Youth camp nonprofit', need: 'Staff training', stage: 'won', nextStep: null, followUpOn: null, valueEstimate: null, wonAt: null, lostReason: null }],
   timeline: [],
   portal: lifecycle === 'lead' ? null : {
     status: 'active', projectName: 'Staff training course', phase: 'onboarding', stepsDone: 2, stepsTotal: 7, waitingOnOwner: 1,

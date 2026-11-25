@@ -4,7 +4,7 @@ import { adminApi, explain } from '../lib/adminApi';
 import { ApiError } from '../lib/api';
 
 const emit = defineEmits<{ saved: []; cancel: [] }>();
-const f = reactive({ organizationName: '', contactName: '', email: '', title: '', source: '', need: '', followUpOn: '', nextStep: '' });
+const f = reactive({ organizationName: '', contactName: '', email: '', title: '', source: '', origin: '' as '' | 'inbound' | 'outbound', need: '', followUpOn: '', nextStep: '' });
 const busy = ref(false);
 const problem = ref('');
 
@@ -18,6 +18,7 @@ async function save() {
       email: f.email || undefined,
       title: f.title,
       source: f.source,
+      origin: f.origin || null,
       need: f.need,
       nextStep: f.nextStep,
       followUpOn: f.followUpOn || null,
@@ -47,6 +48,11 @@ async function save() {
           <option>LinkedIn</option><option>Event</option><option>Newsletter</option>
         </select>
       </div>
+      <fieldset class="choice-group">
+        <legend>Who reached out first?</legend>
+        <label><input v-model="f.origin" type="radio" name="al-origin" value="inbound" required /> They did (inbound)</label>
+        <label><input v-model="f.origin" type="radio" name="al-origin" value="outbound" /> I did (outbound)</label>
+      </fieldset>
       <div><label for="al-follow">Follow up on (optional)</label><input id="al-follow" v-model="f.followUpOn" type="date" /></div>
     </div>
     <label for="al-need">What they need (optional)</label>
