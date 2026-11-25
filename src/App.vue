@@ -50,6 +50,10 @@ onUnmounted(() => stopIdle?.());
   <p v-if="environment && ENV_LABEL[environment]" class="env-banner" role="note">
     {{ ENV_LABEL[environment] }} environment. Not the live portal.
   </p>
+  <p v-if="session.me?.testMode" class="test-mode-banner" role="note">
+    <strong>TEST MODE</strong> Signed in without code or authenticator, for testing the screens only.
+    Changes are saved to the portal database.
+  </p>
   <router-view v-if="route.meta.preview" />
   <PortalLayout v-else-if="session.signedIn && !session.isAdmin">
     <router-view />

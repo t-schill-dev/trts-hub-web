@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { api, ApiError, requestBody } from '../lib/api';
-import { meResponse, requestCodeRequest, verifyCodeRequest } from '../contract';
+import { requestCodeRequest, verifyCodeRequest } from '../contract';
+import { meWithTestMode, testSignInRequest, testSignInResponse } from '../lib/testMode';
 
 /** Who is signed in. Checked against the shared contract (GET /me). */
 export interface Me {
@@ -11,6 +12,8 @@ export interface Me {
   needsSecondStep?: boolean;
   /** Owner changes records; assistant reads everything and changes nothing. */
   staffRole?: 'owner' | 'assistant';
+  /** Signed in through test mode (preview links only): every page shows a TEST MODE banner. */
+  testMode?: boolean;
 }
 
 export const useSession = defineStore('session', {
@@ -24,7 +27,7 @@ export const useSession = defineStore('session', {
     /** Ask the API who we are. 401/403 simply means "not signed in". */
     async load() {
       try {
-        this.me = (await api('/me', {}, meResponse)) as Me;
+        this.me = (await api('/me', {}, meWithTestMode)) as Me;
       } catch (e) {
         if (!(e instanceof ApiError) || ![401, 403].includes(e.status)) throw e;
         this.me = null;
@@ -36,6 +39,11 @@ export const useSession = defineStore('session', {
     },
     async verifyCode(email: string, code: string) {
       await api('/auth/verify-code', { method: 'POST', body: requestBody(verifyCodeRequest, { email, code }) });
+      await this.load();
+    },
+    /** Test mode only (preview links): email plus the test key, no code or authenticator. */
+    async testSignIn(email: string, key: string) {
+      await api('/auth/test-sign-in', { method: 'POST', body: requestBody(testSignInRequest, { email, key }) }, testSignInResponse);
       await this.load();
     },
     async signOut() {
