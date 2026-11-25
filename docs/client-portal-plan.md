@@ -6,6 +6,7 @@
 
 | What | Where |
 | :---- | :---- |
+| Business hub plan (the whole system: hub, email, Books link to Ledgerline, Claude, lead sources; decisions of 25 November 2026) | `docs/business-hub-plan.md` |
 | This plan (scope, decisions, phases, requirements, tests, progress) | `docs/client-portal-plan.md` (this file) |
 | Architecture and dependencies | `docs/architecture.md` |
 | Phase plans | `docs/phases/` (Phase 2: `docs/phases/phase-2-plan-2026-11-12.md`, Phase 3: `docs/phases/phase-3-plan-2026-11-17.md`) |
@@ -13,6 +14,8 @@
 | Product summary for design work | `PRODUCT.md` |
 | E-signing comparison (Documenso vs PandaDoc) | `docs/esign-comparison.md` |
 | Code | t-schill-dev/trts-client-portal-service (API) and t-schill-dev/trts-client-portal-web (web), feature branches into uat |
+
+**Business hub:** since 25 November 2026 the portal and CRM are the business hub. `docs/business-hub-plan.md` sets the hub's scope (email, Books, Claude, lead sources) and wins on those; this file keeps the build details.
 
 **Which one wins:** for how the system is built (services, routes, environments, config, data flow) `docs/architecture.md` is the reference; section 10 and the addendum "Architecture decision B" below are the original decisions. For scope, phases, requirements, tests and progress, this file wins. For screens and the visual system, `DESIGN.md` wins. When the architecture changes, update `docs/architecture.md` and add one line here.
 
@@ -996,7 +999,7 @@ This checklist is also the owner's to-do list. The separate Drive file `portal-o
 - [x] Owner to-do list (12 November) folded into this checklist (18 November 2026)
 - [x] Plan, screen design, architecture doc and e-signing comparison moved from Drive into the web repo on 18 November 2026; the repo files are the source of truth. Section 6.1 updated to the DESIGN.md menu names
 - [x] Phase 3 plan moved from Drive into `docs/phases/` (18 November 2026)
-- [ ] API repo README: point to these files instead of Drive
+- [x] API repo README: point to these files instead of Drive (service PR, 25 November 2026)
 - [x] Home approver fields (18 November 2026): GET /me/overview says which steps are for the named approver (migration 0009, `approverStep`, `waitingOnApprover`, `type` and `linkSlot` on list items); Home no longer calls GET /me/steps
 - [x] 0009 applied in Supabase, then the service and web pull requests for the approver fields merged into uat (service #29, web #24, owner confirmed 18 November 2026)
 - [x] Decision (owner, 18 November 2026): Home never shows the approver's name to the rest of the client team; it says "your approver"

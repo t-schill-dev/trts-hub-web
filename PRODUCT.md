@@ -6,6 +6,8 @@
 
 web
 
+Scope: this app is the business hub, see `docs/business-hub-plan.md` (25 November 2026). Books (Ledgerline) stays a separate app; the hub shows it read-only to the owner.
+
 Three views in one app and one database: owner, assistant (read-only, plus messages and comments) and client (portal only).
 
 ## Users

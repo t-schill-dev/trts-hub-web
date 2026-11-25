@@ -1,11 +1,12 @@
 # trts-client-portal-web
 
-The client portal web app (Vue 3, TypeScript, Vite, Vue Router, Pinia).
+The business hub web app (CRM and client portal; see the hub plan below) (Vue 3, TypeScript, Vite, Vue Router, Pinia).
 It talks **only** to the API in [trts-client-portal-service](https://github.com/t-schill-dev/trts-client-portal-service),
 at the same address under `/api`. It holds no keys and never talks to the database.
 
 ## Plan and design
 
+- [`docs/business-hub-plan.md`](docs/business-hub-plan.md): the business hub plan (since 25 November 2026). This app is the hub: CRM, client portal, email inbox, Books view of Ledgerline, Claude automations and lead sources. Start here for scope.
 - [`docs/client-portal-plan.md`](docs/client-portal-plan.md): the master plan (scope, decisions, phases, requirements, tests, progress),
   including the addendum "Architecture decision B". Read it before portal work; update it when a decision or checklist item changes.
 - [`DESIGN.md`](DESIGN.md): the screen design master (sidebar, Home, client screens, phones, colours, type, accessibility).

@@ -1,0 +1,163 @@
+# Business Hub Plan
+
+Trauma Responsive Training Solutions LLC · 25 November 2026 · Agreed with the owner, not built yet.
+
+This file is the master plan for the whole business hub. It replaces the Business Hub Plan of 27 October 2026 and the Hub Suite Plan of 19 November 2026. Those were removed on 25 November 2026. The portal's own build details (phases, requirements, tests, checklist) stay in `docs/client-portal-plan.md`. Where the two files disagree about the hub's scope, this file wins.
+
+## 1. Short answer
+
+The business hub is the app that already exists: the CRM and client portal, working name trts-relationship-management. No new shell goes on top of it. Ledgerline stays its own app with its own database, and it shows up in the hub as **Books**.
+
+Four things are new:
+
+1. **Email:** a full inbox in the hub for a Google Workspace hello@ mailbox, with templates and sending from the hub.
+2. **Books:** a read-only summary page and transactions list in the hub. Settings, details and every edit open Ledgerline, which asks for the authenticator code.
+3. **Claude:** it summarizes each email and portal conversation into the contact's notes, checks new mail for leads and suggests stage changes.
+4. **More lead sources:** the website form, the price estimator and email. Cal.com bookings also tick the client's kickoff step.
+
+Estimate: about 80 to 120 extra build hours. Running cost goes up by about $8 to $13 a month (Workspace about $7, Claude API about $1 to $5).
+
+It retires Macro (already planned), handling business mail in Gmail by hand, the Gmail "Send as" workaround (that feature ends in January 2027), and typing notes up after conversations. All hours and costs are estimates.
+
+## 2. Owner decisions (25 November 2026)
+
+| # | Question | Decision |
+| --- | --- | --- |
+| Q1 | Email in the hub | Whole inbox: read, reply, forward, write new, with templates and sending from the hub |
+| Q2 | Mailbox | Move hello@ to Google Workspace (about $7 a month) |
+| Q3 | Books with the hub sign-in | Summary page and transactions list, read-only. Settings and all details need the authenticator code |
+| Q4 | Second code for Books | The authenticator app code |
+| Q5 | Assistant and Books | Full Books access (read and write) with their own Ledgerline login and authenticator. The assistant is responsible for taxes. The hub's admin sign-in, and its Books handoff, are owner-only |
+| Q6 | Claude summaries | Saved straight into the contact's notes, labeled "Summary by Claude", editable |
+| Q7 | Which conversations get summaries | Emails and portal messages with contacts. Team chat is left out |
+| Q8 | Website form and price estimator | Both create leads (reverses the skip of 24 November) |
+| Q9 | Client kickoff booking | The hub ticks the client's "Book kickoff" step automatically |
+| Q10 | First-time sales emails | Sent from the hub, one at a time from hello@, with the outreach rules in section 4. No automatic sequences |
+
+## 3. What's in the hub
+
+| Menu entry (staff) | Job | Status | Retires |
+| --- | --- | --- | --- |
+| Today | What needs you today | Built. New: emails waiting for a reply, key Books numbers (owner only) | Macro home |
+| Contacts (Leads, Clients, Past) | Every person and organization, with a timeline | Built. New: email threads and Claude summaries on the timeline | Macro contacts |
+| Pipeline | Deals by stage | Built | Macro pipeline |
+| **Email** | Inbox, templates, reply, write new, linked to contacts | New | Business Gmail by hand, "Send as" workaround |
+| Messages | Team chat with the assistant, comments on records | Built | Macro messaging |
+| Clients (delivery) | Portal admin: steps, files, approvals | Phases 1 to 3 built, 4 to 8 planned | Client Onboarding Hub sheet |
+| Funnel | Sources by stage, tracked links | Built | Nothing yet (new insight) |
+| **Books** (owner only) | Read-only summary and transactions, link to Ledgerline | New | Opening Ledgerline just to check numbers |
+| **Claude** (settings page) | Turn automations on or off, see what Claude wrote | New | Typing notes by hand |
+| Settings, Team and roles | Owner and assistant | Built | — |
+
+Clients see none of this. They keep the portal screens (Home, Getting started, Your project, Messages, Files, Invoices).
+
+## 4. Prospects and outreach
+
+There is no separate Prospects screen. In the 19 November mockup, **Prospects** meant the people and organizations who hadn't signed yet, each with a stage, a fit rating and a next step. That is now the Leads tab plus the Pipeline board, and it's already built. **Outreach** meant writing short personal sales emails from your own address. It now lives inside Email.
+
+Outreach rules:
+
+- Write from a contact's record, or from a quiet deal on Today. Claude drafts it only if you ask, and you always press Send.
+- At most 20 first-time sales emails a day.
+- Every first-time sales email has an opt-out line and a mailing address. This is a CAN-SPAM requirement; Legal to confirm the wording.
+- A "Do not contact" flag blocks all future sales email to that person.
+- No automatic sequences.
+
+## 5. Email
+
+**Chosen: a Google Workspace hello@ mailbox that the hub keeps in sync.** It's the only approach where the hub and Gmail always show the same mail and nothing breaks if the hub is down.
+
+| Approach | How it works | Cost a month | Build hours | Catch |
+| --- | --- | --- | --- | --- |
+| **1. Hub syncs a Google Workspace mailbox (chosen)** | The hub reads and writes the hello@ mailbox through Google's mail connection. Changes show within seconds both ways | About $7 | 25 to 35 | You move hello@ to Google (about 2 hours of your time) |
+| 2. Hub syncs any standard mailbox (Zoho Mail, iCloud+, Fastmail) | A scheduled job checks the mailbox every 1 to 5 minutes using the standard mail protocol (IMAP) | About $1 to $5 | 35 to 50 | Slower, and more upkeep |
+| 3. The hub is the mailbox | Resend receives hello@ mail and the hub stores it. Replies go out through Resend | $0 to $20 | 40 to 60 | Resend forbids cold sales email. If the hub is down, you can't read mail anywhere else |
+| 4. Gmail shown inside the hub | Not possible: Gmail refuses to be shown inside another website | — | — | — |
+
+Free Gmail is not an option for the connection. Google stops it every 7 days unless the app passes a paid security review.
+
+**What the inbox covers:** Inbox, Sent, Archive, Drafts and labels, plus search, reply, forward and write new. Attachments open from Gmail and aren't copied into the hub. Each thread is linked to its contact. Spam and Trash stay in Gmail. Message text is stored in the hub's database so it can be searched, and kept under the same rule as decision D2.
+
+**Templates:** a library in the hub with fields that fill themselves (first name, organization, deal stage, Cal.com link, signature). Starter templates: first contact, follow-up after a call, proposal sent, gentle check-in on a quiet deal, welcome to the portal. Claude can personalize a template from the contact's notes when asked. About 4 to 6 build hours, included in the estimate above.
+
+**Fallback only, if Workspace is ever dropped:** Cloudflare (which already receives hello@) passes a copy of each incoming email to the hub and still forwards it to Gmail. The hub sends through Resend. This costs $0 and takes about 15 to 22 build hours. The gaps: mail sent from Gmail only shows in the hub if you Bcc a hub address, and cold sales emails can't go through Resend.
+
+## 6. Sign-in
+
+1. **Hub sign-in (owner, as now):** an email code plus an authenticator code, with a 15-minute session that renews while you're active.
+2. **Books inside the hub (owner only):** the hub's server reads Ledgerline through a read-only database user that can see only the summary and transactions views. The browser never gets a Ledgerline key, and nothing can be changed this way.
+3. **Settings, details or editing in Books (owner):** a button opens Ledgerline with a one-time sign-in pass from the hub (valid for 60 seconds, usable once). Ledgerline then asks for the authenticator code before it shows settings and details or allows any change.
+4. **Ledgerline on its own:** keeps its own sign-in, with two-step sign-in added. That was planned before but isn't built yet.
+5. **Assistant:** keeps the hub's staff role for Messages and the CRM (read-only plus messages, as built). For Books they sign in to Ledgerline directly, with their own login and authenticator, and get full read and write access. They don't use the hub's Books handoff. Every Books change is logged under the name of whoever made it.
+
+About 10 to 16 build hours, including Ledgerline's two-step sign-in.
+
+## 7. Books (Ledgerline)
+
+Ledgerline stays a separate app with its own database, in its own Supabase account. The hub reads from it but never writes to it, and no data is copied over. Bank files, tax figures and the EIN stay in their own protected space.
+
+| Piece | What it does | Build hours |
+| --- | --- | --- |
+| Books in the menu | Opens the read-only Books page, with an "Open in Books" button | 1 |
+| Read-only views in Ledgerline | Summary (net profit this year, cash, next estimated tax, review queue count, income and expenses by month) and transactions, plus the read-only database user | 3 to 5 |
+| Books page and Today numbers | Shows those views in the hub's look | 4 to 6 |
+| Shared client ID | Ledgerline's customer payees store the hub's client ID, so income lines up with the right client | 2 to 3 |
+| Paid status | When a matched income line comes in, the client's invoice in the hub can show "Paid" (the owner confirms it) | 3 to 5 |
+| Assistant access | Members list with owner and assistant roles, and new access rules. Today every Ledgerline row belongs to one owner. One Ledgerline migration, which the owner approves first | 4 to 8 |
+| Same look (optional) | Ledgerline takes the hub's colors and fonts (settles its design question D19) | 4 to 8 |
+
+About 17 to 28 build hours without the look. The assistant will see bank files, tax figures and the EIN, so their confidentiality agreement should name Books explicitly (Legal to check).
+
+## 8. Leads and automatic status updates
+
+| Source | How the lead arrives | Status | Build hours |
+| --- | --- | --- | --- |
+| Cal.com booking | New contact plus a deal moved to Meeting scheduled. Reschedules and cancellations show too | Built, tested live 24 November | — |
+| Website contact form | New lead in To contact, with the message on its timeline and a spam check | New (Q8) | 4 to 6 |
+| Price estimator | New lead with the estimate range and the options picked | New (Q8) | 3 to 5 |
+| Email to hello@ | Unknown sender: Claude marks "Looks like a lead", and you add it in one click | New, needs Email | 4 to 6 |
+| LinkedIn | Tracked links on posts (built). LinkedIn's notification emails reach hello@ and Claude suggests the lead. Otherwise you add it by hand with source LinkedIn. LinkedIn doesn't let small apps read messages | Partly built | 2 to 3 |
+| Newsletter sign-up | Subscriber becomes a contact | Optional, later | 10 to 15 |
+
+Status updates the hub makes on its own:
+
+- A lead books a call: the deal moves to Meeting scheduled. Built.
+- A signed client books their kickoff: the "Book kickoff" step is ticked and Today shows the call. New (Q9), 2 to 3 hours. Today a booking is matched to the client, but the step isn't ticked.
+- A lead replies to an email: Claude suggests moving the deal from Contacted to In conversation, and you accept it with one click. Stage changes always stay a person's decision.
+
+## 9. Claude in the hub
+
+**Stage 1: automations inside the hub (10 to 16 build hours, about $1 to $5 a month)**
+
+- **Conversation summaries:** once an email thread or portal conversation with a contact has been quiet for an hour, Claude writes 3 to 5 lines into that contact's notes: what was asked, what was agreed, the open next step. They're labeled "Summary by Claude" and can be edited. Private notes are never sent to Claude.
+- **Lead check** on new mail from unknown senders, with the reason in one line.
+- **Stage suggestions** that you accept or ignore.
+- **Drafts on request** from templates or from scratch.
+
+Rules:
+
+- Claude never sends an email, changes a stage or deletes anything on its own.
+- Everything Claude writes is in the activity log, marked "by Claude".
+- Each automation has its own on/off switch on the Claude settings page.
+- Client messages may mention hard experiences. Anthropic's API terms say business data isn't used for training by default. Legal confirms the privacy policy wording before summaries are switched on.
+
+**Stage 2, optional:** a claude.ai connector, read-only at first (12 to 20 build hours).
+
+## 10. Order of work
+
+Each step ends with a test on UAT and the owner's go-ahead, as now. Steps 2 to 6 can run alongside portal Phases 4 to 8, and the first real client's launch doesn't wait on them.
+
+1. **Finish the CRM steps already planned** in `docs/client-portal-plan.md` ("CRM: next steps, in order", steps 1 to 8).
+2. **Workspace mailbox** (owner, about 2 hours, about $7 a month). Gate: mail to hello@ arrives in Workspace, and sending passes the domain mail checks.
+3. **Email module (whole inbox, templates) plus outreach rules** (25 to 35 hours). Gate: a week of business mail handled in the hub instead of Gmail.
+4. **Lead sources plus kickoff auto-tick** (15 to 23 hours). Gate: a test form, estimator and email each create the right lead.
+5. **Claude stage 1** (10 to 16 hours, plus a Legal check on wording). Gate: a week of summaries is accurate enough that you stop writing notes by hand.
+6. **Books and sign-in** (27 to 44 hours, including Ledgerline's two-step sign-in and the assistant's access). Gate: Books numbers match Ledgerline, the assistant signs in to Ledgerline with their own code, and settings, details and editing ask for the authenticator.
+7. **Rename, then portal Phases 4 to 8 and launch**, as already planned.
+8. **Macro import and Macro closed**, then optional extras: Claude connector (12 to 20 hours), newsletter (10 to 15 hours), shared look for Ledgerline (4 to 8 hours).
+
+**New work in steps 2 to 6: about 80 to 120 build hours (estimate).**
+
+## 11. Sources
+
+Business Hub Plan (27 October 2026) and Hub Suite Plan (19 November 2026), both superseded; `docs/client-portal-plan.md` and `docs/phases/crm-phases-2026-11-24.md`; the API's Cal.com webhook (migration 0015); Ledgerline's code on uat (no two-step sign-in, single-owner access rules). Google's 7-day limit for unreviewed apps and Resend's ban on cold email come from earlier project research and weren't re-checked on 25 November.
