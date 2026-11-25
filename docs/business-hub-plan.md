@@ -110,7 +110,7 @@ About 17 to 28 build hours without the look. The assistant will see bank files, 
 
 ## 8. Leads and automatic status updates
 
-Which action moves a contact into each stage (Lead, Prospect, Client) is in the draft [client-lifecycle.md](client-lifecycle.md).
+Which action moves a contact into each stage (Lead, Opportunity, Client, Past client) is in [client-lifecycle.md](client-lifecycle.md).
 
 | Source | How the lead arrives | Status | Build hours |
 | --- | --- | --- | --- |
