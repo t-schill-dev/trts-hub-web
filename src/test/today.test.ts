@@ -10,6 +10,7 @@ const ORG = '11111111-1111-4111-8111-111111111111';
 const soon = new Date(Date.now() + 3 * 86400_000).toISOString();
 const data = {
   calls: [{ uid: 'c1', title: 'Discovery call', startsAt: soon, organizationId: ORG, organizationName: 'Youth camp nonprofit' }],
+  clientSteps: [],
   tasks: [{ id: 't1', title: 'Send the proposal', dueOn: '2020-01-01', done: false, organizationId: ORG, organizationName: 'Youth camp nonprofit' }],
   followUps: [{ dealId: 'd1', organizationId: ORG, organizationName: 'Youth camp nonprofit', stage: 'contacted', followUpOn: '2020-01-01', nextStep: 'Call Jordan' }],
 };
@@ -45,5 +46,20 @@ describe('Today', () => {
     expect(w.text()).toContain('Send the proposal');
     expect(w.find('#task-title').exists()).toBe(false);
     expect(w.find('input[type=checkbox]').attributes('disabled')).toBeDefined();
+  });
+});
+
+describe('Today with client steps', () => {
+  it('lists onboarding steps waiting on the owner and counts them in the summary', async () => {
+    as('owner');
+    vi.mocked(fetch).mockImplementation(() => json(200, {
+      ...data,
+      clientSteps: [{ stepId: 's1', title: 'Add the signing link', dueAt: null, organizationId: ORG, organizationName: 'Harbor Health' }],
+    }));
+    const w = mount(TodayView, { global: { stubs } });
+    await flushPromises();
+    expect(w.text()).toContain('1 client step waiting on you');
+    expect(w.text()).toContain('Add the signing link');
+    expect(w.text()).toContain('Harbor Health');
   });
 });

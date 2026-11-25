@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
-import { adminApi, explain } from '../../lib/adminApi';
+import { computed, onMounted, ref } from 'vue';
+import { ACTIVITY_LABEL, adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { CrmRecord, CrmStage } from '../../contract';
 import { BOARD_STAGES, LIFECYCLE_LABEL, OTHER_STAGES, STAGE_LABEL, followUp } from '../../lib/crm';
@@ -44,6 +44,21 @@ async function run(fn: () => Promise<unknown>) {
 }
 const setStage = (dealId: string, stage: CrmStage) => run(() => adminApi.crmMoveStage(dealId, stage));
 const saveFollow = (dealId: string) => run(() => adminApi.crmSetFollowUp(dealId, followOn.value || null, nextStep.value));
+/** Sales notes and portal events in one timeline, newest first. */
+const timeline = computed(() => {
+  const r = record.value;
+  if (!r) return [];
+  const sales = r.timeline.map((t) => ({ key: `t${t.id}`, title: t.title, body: t.body, at: t.createdAt, portal: false }));
+  const portal = r.portalActivity.map((a, i) => ({
+    key: `p${i}`,
+    title: [ACTIVITY_LABEL[a.event] ?? a.event.replace(/_/g, ' '), a.stepTitle ?? a.who].filter(Boolean).join(': '),
+    body: a.stepTitle && a.who ? `By ${a.who}` : null,
+    at: a.at,
+    portal: true,
+  }));
+  return [...sales, ...portal].sort((x, y) => y.at.localeCompare(x.at));
+});
+const PORTAL_STATUS: Record<string, string> = { draft: 'Draft, not invited yet', active: 'Active', paused: 'Paused' };
 const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note.value); note.value = ''; });
 </script>
 
@@ -65,12 +80,34 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
       <p v-if="record.organization.lifecycle === 'lead' && session.isOwner" class="row-actions">
         <router-link class="button-link" :to="{ name: 'admin-invite', params: { leadId: record.organization.id } }">Invite to portal</router-link>
       </p>
-      <p v-else-if="record.organization.lifecycle !== 'lead'">
-        <router-link :to="{ name: 'admin-client', params: { id: record.organization.id } }">Open the client page</router-link>
-      </p>
       <p v-if="!session.isOwner" class="readonly-band" role="note">
         <strong>Read-only access.</strong> You can see everything. Changes to records are made by the owner.
       </p>
+
+      <section v-if="record.portal" class="card" aria-labelledby="portal-heading">
+        <h2 id="portal-heading">Client portal</h2>
+        <dl class="facts-list two-col">
+          <div><dt>Portal</dt><dd>{{ record.organization.archivedAt ? 'Archived' : PORTAL_STATUS[record.portal.status] ?? record.portal.status }}</dd></div>
+          <div><dt>Project</dt><dd>{{ record.portal.projectName ?? 'No open project' }}</dd></div>
+          <div v-if="record.portal.stepsTotal"><dt>Onboarding</dt><dd>{{ record.portal.stepsDone }} of {{ record.portal.stepsTotal }} steps done</dd></div>
+          <div v-if="record.portal.waitingOnOwner"><dt>Waiting on you</dt><dd>{{ record.portal.waitingOnOwner }} {{ record.portal.waitingOnOwner === 1 ? 'step' : 'steps' }}</dd></div>
+        </dl>
+        <h3>People with portal access</h3>
+        <p v-if="!record.portal.people.length" class="hint">No one yet.</p>
+        <ul v-else class="row-list">
+          <li v-for="p in record.portal.people" :key="p.email">
+            <span class="row-main">
+              <strong>{{ p.name ?? p.email }}</strong>
+              <span class="row-sub">{{ p.name ? p.email : '' }}</span>
+            </span>
+            <span class="row-sub">{{ p.lastSignInAt ? `Last signed in ${formatDateTime(p.lastSignInAt)}` : p.invitedAt ? 'Invited, not signed in yet' : 'Not invited yet' }}</span>
+          </li>
+        </ul>
+        <p class="row-actions">
+          <router-link class="button-link" :to="{ name: 'admin-client', params: { id: record.organization.id } }">Open the client page</router-link>
+          <router-link class="button-link secondary" :to="{ name: 'admin-preview-client', query: { client: record.organization.id } }">Preview as this client</router-link>
+        </p>
+      </section>
 
       <section v-for="d in record.deals" :key="d.id" class="card">
         <h2>Stage</h2>
@@ -96,8 +133,8 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         </form>
       </section>
 
-      <section class="card">
-        <h2>People</h2>
+      <section v-if="record.contacts.length || !record.portal" class="card">
+        <h2>{{ record.portal ? 'Sales contacts' : 'People' }}</h2>
         <div class="two-col">
           <div v-for="c in record.contacts" :key="c.id">
             <h3>{{ c.name }}</h3>
@@ -116,10 +153,11 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
 
       <section class="card">
         <h2>Timeline</h2>
+        <p v-if="!timeline.length" class="hint">Nothing yet.</p>
         <ul class="tl">
-          <li v-for="t in record.timeline" :key="t.id">
+          <li v-for="t in timeline" :key="t.key">
             <strong>{{ t.title }}</strong>
-            <div class="row-sub">{{ formatDateTime(t.createdAt) }}</div>
+            <div class="row-sub">{{ formatDateTime(t.at) }}<template v-if="t.portal"> · Portal</template></div>
             <p v-if="t.body" style="margin:.25rem 0 0">{{ t.body }}</p>
           </li>
         </ul>
