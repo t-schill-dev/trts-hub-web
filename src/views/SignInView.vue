@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ApiError } from '../lib/api';
 import PortalIcon from '../components/PortalIcon.vue';
 import { useSession } from '../stores/session';
+import { testModeAvailable } from '../lib/testMode';
 
 const session = useSession();
 const router = useRouter();
@@ -61,6 +62,30 @@ async function checkCode() {
   }
 }
 
+// Test mode (your own computer only, while TEST_MODE=on in the API's .dev.vars).
+const testMode = ref(false);
+const testEmail = ref('');
+const testProblem = ref('');
+onMounted(async () => {
+  testMode.value = await testModeAvailable();
+});
+
+async function testSignIn() {
+  busy.value = true;
+  testProblem.value = '';
+  try {
+    await session.testSignIn(testEmail.value.trim());
+    await router.push({ name: session.isAdmin ? 'admin' : 'home' });
+  } catch (e) {
+    testProblem.value =
+      e instanceof ApiError && e.code === 'too_many_requests'
+        ? TOO_MANY
+        : 'Test sign-in did not work. Check that this email belongs to an active admin or client.';
+  } finally {
+    busy.value = false;
+  }
+}
+
 function back() {
   step.value = 'email';
   code.value = '';
@@ -102,5 +127,19 @@ function back() {
     </form>
 
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+  </section>
+
+  <section v-if="testMode" class="card narrow test-mode-card" aria-labelledby="test-mode-title">
+    <h2 id="test-mode-title">Test mode</h2>
+    <p>
+      For testing the screens on your own computer only. Signs in without the emailed code or the
+      authenticator. It never works on the live portal.
+    </p>
+    <form novalidate @submit.prevent="testSignIn">
+      <label for="test-email">Email of an admin or client in the portal</label>
+      <input id="test-email" v-model="testEmail" type="email" autocomplete="off" inputmode="email" required />
+      <button type="submit" :disabled="busy || !testEmail">Sign in for testing</button>
+    </form>
+    <p v-if="testProblem" class="problem" role="alert">{{ testProblem }}</p>
   </section>
 </template>

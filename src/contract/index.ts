@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 9e3ced49a272c4a14c3a0f35e17c3adb5a12a8b141613f4f9ab61818123c3388
+// Do not edit here: change the API's contract, then sync. sha256: 39917d196074327aa70998aff2012e6dc72408070366b3f43a77c9529430093d
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -88,6 +88,8 @@ const peopleLimit = z.number().int().min(PEOPLE_LIMIT_MIN).max(PEOPLE_LIMIT_MAX)
 export const healthResponse = z.object({
   ok: z.literal(true),
   environment: z.enum(['local', 'dev', 'uat', 'prod']).nullable(),
+  /** Test mode is on (your own computer only, see the API's src/lib/testMode.ts). */
+  testMode: z.boolean().optional(),
 });
 
 // ---------------------------------------------------------------- sign-in
@@ -98,6 +100,9 @@ export const healthResponse = z.object({
 export const requestCodeRequest = z.object({ email });
 /** POST /auth/verify-code */
 export const verifyCodeRequest = z.object({ email, code: totpCode });
+/** POST /auth/test-sign-in (test mode only, on your own computer). */
+export const testSignInRequest = z.object({ email });
+export const testSignInResponse = z.object({ role: z.enum(['admin', 'client']) });
 /** POST /admin/mfa/verify. factorId only while setting up the authenticator. */
 export const verifyAuthenticatorRequest = z.object({ code: totpCode, factorId: z.string().max(100).optional() });
 
@@ -118,8 +123,16 @@ export const meResponse = z.discriminatedUnion('role', [
     needsSecondStep: z.boolean(),
     /** Owner can change records; assistant sees everything and changes nothing (CRM plan 3.4). */
     staffRole: z.enum(['owner', 'assistant']).optional(),
+    /** Signed in through test mode: the page shows a TEST MODE banner. */
+    testMode: z.boolean().optional(),
   }),
-  z.object({ role: z.literal('client'), email: z.string(), displayName: z.string(), isApprover: z.boolean() }),
+  z.object({
+    role: z.literal('client'),
+    email: z.string(),
+    displayName: z.string(),
+    isApprover: z.boolean(),
+    testMode: z.boolean().optional(),
+  }),
 ]);
 export type Me = z.output<typeof meResponse>;
 

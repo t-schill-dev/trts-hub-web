@@ -25,7 +25,7 @@ describe('sign-in screen', () => {
     await w.get('form').trigger('submit');
     await flushPromises();
 
-    expect(String(fetchMock.mock.calls[0]![0])).toBe('/api/auth/request-code');
+    expect(fetchMock.mock.calls.map((c) => String(c[0]))).toContain('/api/auth/request-code');
     expect(w.text()).toContain('If this email has access, a code is on its way.');
     expect(w.find('#code').exists()).toBe(true);
   });

@@ -94,6 +94,13 @@ environment it is (`GET /api/health`) and shows a small label on every environme
 
 A changed setting applies from the next build. `GET /api/health` shows which environment is live.
 
+## Test mode (UI testing on your own computer)
+
+Off by default. When the API runs on your computer with `TEST_MODE=on` in its `.dev.vars`, the sign-in page
+at http://localhost:5173 shows a "Test mode" box: an active admin or client email signs in without the
+emailed code or the authenticator, and every page shows a TEST MODE banner. It can never switch on in a
+deployed environment. Setup, on and off: the API's README, "Test mode".
+
 ## Preview links
 
 Each pull request gets a preview link. On the portal address, Cloudflare sends `/api/*` straight to the API
