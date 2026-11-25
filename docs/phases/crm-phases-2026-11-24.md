@@ -2,6 +2,8 @@
 
 Version 2.1 · 24 November 2026 (adds funnel, tracked links and newsletter) · Status: planning only, no code · Owner: Saige Schill
 
+**Scope update, 25 November 2026:** `docs/business-hub-plan.md` now sets the hub's scope. It brings back the website form, adds the price estimator and email as lead sources, adds an email inbox with templates, Claude summaries and a Books view. Where the two differ, the hub plan wins.
+
 Version 1 (the GoHighLevel feature map and the build-vs-buy comparison) is kept in `crm/archive/crm-plan-v1-2026-11-24.md`.
 
 ---

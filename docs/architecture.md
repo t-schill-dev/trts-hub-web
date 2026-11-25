@@ -9,6 +9,7 @@
 | **Repositories** | [trts-client-portal-service](https://github.com/t-schill-dev/trts-client-portal-service) (API)  ·  [trts-client-portal-web](https://github.com/t-schill-dev/trts-client-portal-web) (web app) |
 | **Portal address** | portal.traumaresponsive-trainingsolutions.com (planned route; previews use workers.dev) |
 | **Database** | [Supabase project evgtmsofjqlvulljppcl](https://supabase.com/dashboard/project/evgtmsofjqlvulljppcl) (free plan) |
+| **Hub plan** | [`docs/business-hub-plan.md`](business-hub-plan.md): the whole business hub (email, Books link to Ledgerline, Claude, lead sources), 25 November 2026 |
 | **Build plan** | [`docs/client-portal-plan.md`](client-portal-plan.md) (screen design: [`DESIGN.md`](../DESIGN.md)) |
 
 ## 1. What the portal is
