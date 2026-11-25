@@ -37,7 +37,7 @@ Two things a shared sales tool cannot do well here:
 ## Operating Context
 
 - **How a lead arrives:** website contact form, Cal.com booking, a referral, an event, a LinkedIn or Instagram post (through a tracked link), or the newsletter sign-up.
-- **How a deal moves:** To contact, Contacted, Meeting scheduled, In conversation, Proposal sent, Won (or Nurture, or Partner / referral).
+- **How a deal moves (simple lifecycle, docs/client-lifecycle.md):** Lead (New, Contacted, Call booked), Opportunity (Qualified, Proposal sent), Client (Won, then the portal steps), Past client. Closed: Nurture (counts as a lead) and Lost (always with a reason). Partner is a tag. Who reached out first (inbound or outbound) is kept apart from the stage.
 - **How a client starts:** Won, then Invite to portal. The client completes onboarding in the portal: proposal, agreement, deposit, documents, kickoff booking.
 - **How a project runs:** phases Onboarding, Project, Wrap-up. Modules with two included review rounds, a named approver for sign-off, change requests, and invoice links. Requests and change requests need the approver's approval before work counts as authorized.
 - **Hosting and data:** Cloudflare Workers, Supabase (Postgres) in the owner's own project, Resend for email, Cloudflare R2 for files. Backups nightly, with a restore test before launch.

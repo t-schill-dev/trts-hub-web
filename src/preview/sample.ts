@@ -7,22 +7,22 @@ import { site } from '../config/site';
 export const OWNER = site.ownerFirstName ?? 'Owner';
 
 export type Tone = 'overdue' | 'today' | 'soon';
-export type Lifecycle = 'Lead' | 'Client' | 'Past client';
+export type Lifecycle = 'Lead' | 'Opportunity' | 'Client' | 'Past client';
 
 export const toneOf = (due: string): Tone =>
   /overdue/i.test(due) ? 'overdue' : /today|new today|call/i.test(due) ? 'today' : 'soon';
 
 export const followUps = [
-  { task: 'Send proposal draft', org: 'County health department (sample)', stage: 'In conversation', due: 'Overdue 1 day' },
+  { task: 'Send proposal draft', org: 'County health department (sample)', stage: 'Qualified', due: 'Overdue 1 day' },
   { task: 'Check in after intro call', org: 'Workforce program (sample)', stage: 'Contacted', due: 'Today' },
   { task: 'Ask about budget timing', org: 'Victim services nonprofit (sample)', stage: 'Proposal sent', due: 'Today' },
   { task: 'Share accessibility audit example', org: 'School district (sample)', stage: 'Nurture', due: 'Thu' },
 ];
 
-export const stages = ['To contact', 'Contacted', 'Meeting scheduled', 'In conversation', 'Proposal sent', 'Won'] as const;
+export const stages = ['New', 'Contacted', 'Call booked', 'Qualified', 'Proposal sent', 'Won'] as const;
 
 export const board: { stage: (typeof stages)[number]; cards: { org: string; person: string; source: string; due: string }[] }[] = [
-  { stage: 'To contact', cards: [
+  { stage: 'New', cards: [
     { org: 'State housing services agency', person: 'Casey M.', source: 'Website form', due: 'New today' },
     { org: 'Reentry program', person: 'Riley T.', source: 'Referral', due: 'Fri' },
     { org: 'Camp association chapter', person: 'Sam K.', source: 'Event', due: 'Next week' },
@@ -31,8 +31,8 @@ export const board: { stage: (typeof stages)[number]; cards: { org: string; pers
     { org: 'Workforce program', person: 'Morgan L.', source: 'LinkedIn', due: 'Today' },
     { org: 'After-school network', person: 'Avery D.', source: 'Website form', due: 'Thu' },
   ] },
-  { stage: 'Meeting scheduled', cards: [{ org: 'Youth camp nonprofit', person: 'Jordan P.', source: 'Cal.com', due: 'Call 2:00 pm' }] },
-  { stage: 'In conversation', cards: [
+  { stage: 'Call booked', cards: [{ org: 'Youth camp nonprofit', person: 'Jordan P.', source: 'Cal.com', due: 'Call 2:00 pm' }] },
+  { stage: 'Qualified', cards: [
     { org: 'County health department', person: 'Taylor B.', source: 'Referral', due: 'Overdue' },
     { org: 'Hospital L&D team', person: 'Quinn H.', source: 'LinkedIn', due: 'Mon' },
   ] },
@@ -44,10 +44,10 @@ export interface ContactRow {
   org: string; tags: string[]; person: string; lifecycle: Lifecycle; stage: string; source: string; due: string; last: string;
 }
 export const contacts: ContactRow[] = [
-  { org: 'Youth camp nonprofit', tags: ['Youth-serving'], person: 'Jordan P.', lifecycle: 'Lead', stage: 'Meeting scheduled', source: 'Cal.com', due: 'Thu', last: 'Call booked, today' },
-  { org: 'State housing services agency', tags: ['Government'], person: 'Casey M.', lifecycle: 'Lead', stage: 'To contact', source: 'Website form', due: 'Today', last: 'Form message, 8:12 am' },
-  { org: 'County health department', tags: ['Healthcare', 'Government'], person: 'Taylor B.', lifecycle: 'Lead', stage: 'In conversation', source: 'Referral', due: 'Overdue 1 day', last: 'Note, 20 Nov' },
-  { org: 'Victim services nonprofit', tags: ['Accessibility'], person: 'Drew S.', lifecycle: 'Lead', stage: 'Proposal sent', source: 'Website form', due: 'Today', last: 'Proposal sent, 19 Nov' },
+  { org: 'Youth camp nonprofit', tags: ['Youth-serving'], person: 'Jordan P.', lifecycle: 'Lead', stage: 'Call booked', source: 'Cal.com', due: 'Thu', last: 'Call booked, today' },
+  { org: 'State housing services agency', tags: ['Government'], person: 'Casey M.', lifecycle: 'Lead', stage: 'New', source: 'Website form', due: 'Today', last: 'Form message, 8:12 am' },
+  { org: 'County health department', tags: ['Healthcare', 'Government'], person: 'Taylor B.', lifecycle: 'Opportunity', stage: 'Qualified', source: 'Referral', due: 'Overdue 1 day', last: 'Note, 20 Nov' },
+  { org: 'Victim services nonprofit', tags: ['Accessibility'], person: 'Drew S.', lifecycle: 'Opportunity', stage: 'Proposal sent', source: 'Website form', due: 'Today', last: 'Proposal sent, 19 Nov' },
   { org: 'Workforce program', tags: ['Government'], person: 'Morgan L.', lifecycle: 'Lead', stage: 'Contacted', source: 'LinkedIn post', due: 'Today', last: 'Email logged, 21 Nov' },
   { org: 'Behavioral health clinic', tags: ['Healthcare'], person: 'Robin A.', lifecycle: 'Client', stage: 'Project: Module 2 review', source: 'Referral', due: 'Mon', last: 'Deliverable posted, 22 Nov' },
   { org: 'After-school network', tags: ['Youth-serving'], person: 'Avery D.', lifecycle: 'Lead', stage: 'Contacted', source: 'Newsletter', due: 'Thu', last: 'Newsletter click, 18 Nov' },
@@ -57,7 +57,7 @@ export const contacts: ContactRow[] = [
 
 export const timeline = [
   { title: 'Call booked: Intro call, 30 min', meta: 'Cal.com · Today 2:00 pm · added automatically' },
-  { title: 'Stage: Contacted → Meeting scheduled', meta: 'Automatic, from the booking · 20 Nov' },
+  { title: 'Stage: Contacted → Call booked', meta: 'Automatic, from the booking · 20 Nov' },
   { title: 'Note: referred by a past client', meta: `${OWNER} · 18 Nov` },
   { title: 'Website message received', meta: 'Contact form · 17 Nov · "Looking for help with our counselor training…"' },
   { title: 'Lead created', meta: 'From website form · 17 Nov' },

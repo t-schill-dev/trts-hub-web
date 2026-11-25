@@ -8,8 +8,12 @@ const json = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
 const data = {
   sources: [
-    { source: 'Website form', lead: 2, meeting: 1, proposal: 0, won: 1, other: 0, total: 4 },
-    { source: 'No source', lead: 1, meeting: 0, proposal: 0, won: 0, other: 0, total: 1 },
+    { source: 'Website form', lead: 2, opportunity: 1, client: 1, closed: 0, total: 4 },
+    { source: 'No source', lead: 1, opportunity: 0, client: 0, closed: 0, total: 1 },
+  ],
+  origins: [
+    { origin: 'inbound', lead: 2, opportunity: 1, client: 1, closed: 0, total: 4 },
+    { origin: 'outbound', lead: 1, opportunity: 0, client: 0, closed: 0, total: 1 },
   ],
   links: [{ id: 'l1', slug: 'linkedin-post-accessibility', label: 'LinkedIn post: accessibility', createdAt: '2026-11-24T12:00:00Z', leads: 3 }],
 };
@@ -32,6 +36,9 @@ describe('Funnel', () => {
     expect(w.text()).toContain('Website form');
     expect(w.text()).toContain('25%');
     expect(w.text()).toContain('3 leads');
+    expect(w.text()).toContain('Opportunity');
+    expect(w.text()).toContain('Inbound (they reached out)');
+    expect(w.text()).toContain('Outbound (you reached out)');
     expect(w.text()).toContain('?src=linkedin-post-accessibility');
     expect(w.find('#link-label').exists()).toBe(true);
   });

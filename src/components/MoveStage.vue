@@ -1,0 +1,56 @@
+<script setup lang="ts">
+// "Move to" for one deal. Picking Lost asks for a reason first (Not a fit, No
+// reply, and so on); every other stage moves straight away.
+import { ref } from 'vue';
+import type { CrmStage } from '../contract';
+import { LOST_REASONS, MOVE_STAGES, STAGE_LABEL } from '../lib/crm';
+
+const props = defineProps<{ id: string; stage: CrmStage; name: string; disabled?: boolean; showLabel?: boolean }>();
+const emit = defineEmits<{ move: [stage: CrmStage, lostReason?: string] }>();
+
+const asking = ref(false);
+const reason = ref<string>(LOST_REASONS[0]);
+const other = ref('');
+
+function pick(e: Event) {
+  const select = e.target as HTMLSelectElement;
+  const next = select.value as CrmStage;
+  if (next === 'lost') {
+    asking.value = true;
+    select.value = props.stage; // stays put until a reason is saved
+    return;
+  }
+  asking.value = false;
+  emit('move', next);
+}
+function saveLost() {
+  const text = reason.value === 'Other' ? other.value.trim() : reason.value;
+  if (!text) return;
+  asking.value = false;
+  emit('move', 'lost', text);
+}
+</script>
+
+<template>
+  <div class="move-stage">
+    <label :class="{ 'sr-only': !showLabel }" :for="`mv-${id}`">{{ showLabel ? 'Move to' : `Move ${name} to` }}</label>
+    <select :id="`mv-${id}`" :value="stage" :disabled="disabled" @change="pick">
+      <option v-for="s in MOVE_STAGES" :key="s" :value="s">{{ STAGE_LABEL[s] }}</option>
+    </select>
+    <form v-if="asking" class="lost-reason" @submit.prevent="saveLost">
+      <label :for="`lr-${id}`">Why is it lost?</label>
+      <select :id="`lr-${id}`" v-model="reason">
+        <option v-for="r in LOST_REASONS" :key="r">{{ r }}</option>
+        <option>Other</option>
+      </select>
+      <template v-if="reason === 'Other'">
+        <label :for="`lro-${id}`">Reason</label>
+        <input :id="`lro-${id}`" v-model="other" maxlength="500" required />
+      </template>
+      <div class="row-actions">
+        <button type="submit" :disabled="disabled">Mark as Lost</button>
+        <button type="button" class="secondary" @click="asking = false">Cancel</button>
+      </div>
+    </form>
+  </div>
+</template>

@@ -3,10 +3,11 @@ import { computed, onMounted, ref } from 'vue';
 import { ACTIVITY_LABEL, adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { CrmRecord, CrmStage } from '../../contract';
-import { BOARD_STAGES, LIFECYCLE_LABEL, OTHER_STAGES, STAGE_LABEL, followUp } from '../../lib/crm';
+import { BOARD_GROUPS, CATEGORY_LABEL, ORIGIN_SHORT, STAGE_LABEL, categoryOf, followUp } from '../../lib/crm';
 import { formatDateTime } from '../../lib/format';
 import { useSession } from '../../stores/session';
 import TeamThread from '../../components/TeamThread.vue';
+import MoveStage from '../../components/MoveStage.vue';
 import '../../preview/preview.css';
 
 const props = defineProps<{ id: string }>();
@@ -42,7 +43,8 @@ async function run(fn: () => Promise<unknown>) {
     busy.value = false;
   }
 }
-const setStage = (dealId: string, stage: CrmStage) => run(() => adminApi.crmMoveStage(dealId, stage));
+const setStage = (dealId: string, stage: CrmStage, lostReason?: string) => run(() => adminApi.crmMoveStage(dealId, stage, lostReason));
+const category = computed(() => record.value ? categoryOf(record.value.organization.lifecycle, record.value.deals[0]?.stage ?? null) : 'lead');
 const saveFollow = (dealId: string) => run(() => adminApi.crmSetFollowUp(dealId, followOn.value || null, nextStep.value));
 /** Sales notes and portal events in one timeline, newest first. */
 const timeline = computed(() => {
@@ -72,8 +74,9 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         <div>
           <h1>{{ record.organization.name }}</h1>
           <p class="record-sub">
-            <span class="tag" :class="`tag-${record.organization.lifecycle.replace('_', '-')}`">{{ LIFECYCLE_LABEL[record.organization.lifecycle] }}</span>
+            <span class="tag" :class="`tag-${category.replace('_', '-')}`">{{ CATEGORY_LABEL[category] }}</span>
             <span v-if="record.organization.source"> · {{ record.organization.source }}</span>
+            <span v-if="record.organization.origin"> · {{ ORIGIN_SHORT[record.organization.origin] }}</span>
           </p>
         </div>
       </div>
@@ -112,15 +115,15 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
       <section v-for="d in record.deals" :key="d.id" class="card">
         <h2>Stage</h2>
         <ol class="stage-steps">
-          <li v-for="s in [...BOARD_STAGES, ...OTHER_STAGES]" :key="s" :aria-current="s === d.stage ? 'step' : undefined">{{ STAGE_LABEL[s] }}</li>
+          <template v-for="g in BOARD_GROUPS" :key="g.category">
+            <li v-for="s in g.stages" :key="s" :aria-current="s === d.stage ? 'step' : undefined">
+              <span class="row-sub">{{ g.label }}</span> {{ STAGE_LABEL[s] }}
+            </li>
+          </template>
         </ol>
-        <p v-if="d.stage === 'lost'" class="hint">This deal is marked Lost.</p>
-        <template v-if="session.isOwner">
-          <label for="stage">Move to</label>
-          <select id="stage" :value="d.stage" :disabled="busy" @change="setStage(d.id, ($event.target as HTMLSelectElement).value as CrmStage)">
-            <option v-for="s in [...BOARD_STAGES, ...OTHER_STAGES, 'lost' as CrmStage]" :key="s" :value="s">{{ STAGE_LABEL[s] }}</option>
-          </select>
-        </template>
+        <p v-if="d.stage === 'lost'" class="hint">This deal is marked Lost{{ d.lostReason ? `: ${d.lostReason}` : '' }}.</p>
+        <MoveStage v-if="session.isOwner" :id="d.id" :stage="d.stage" :name="record.organization.name" :disabled="busy" show-label
+          @move="(s, r) => setStage(d.id, s, r)" />
         <dl class="facts-list two-col" style="margin-top:1rem">
           <div><dt>Need</dt><dd>{{ d.need ?? 'Not noted' }}</dd></div>
           <div><dt>Follow up</dt><dd>{{ followUp(d.followUpOn).text }}</dd></div>

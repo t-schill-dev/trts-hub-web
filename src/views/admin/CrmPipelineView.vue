@@ -3,9 +3,10 @@ import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { CrmBoardCard, CrmStage } from '../../contract';
-import { BOARD_STAGES, OTHER_STAGES, STAGE_LABEL, followUp } from '../../lib/crm';
+import { BOARD_GROUPS, STAGE_LABEL, followUp } from '../../lib/crm';
 import { useSession } from '../../stores/session';
 import AddLeadForm from '../../components/AddLeadForm.vue';
+import MoveStage from '../../components/MoveStage.vue';
 import '../../preview/preview.css';
 
 const session = useSession();
@@ -29,16 +30,18 @@ onMounted(load);
 
 const sources = computed(() => [...new Set(cards.value.map((c) => c.source).filter((s): s is string => !!s))]);
 const columns = computed(() =>
-  [...BOARD_STAGES, ...OTHER_STAGES].map((stage) => ({
+  BOARD_GROUPS.flatMap((g) => g.stages.map((stage) => ({
     stage,
+    group: g.label,
+    first: g.stages[0] === stage,
     cards: cards.value.filter((c) => c.stage === stage && (!source.value || c.source === source.value)),
-  })),
+  }))),
 );
 
-async function move(card: CrmBoardCard, stage: CrmStage) {
+async function move(card: CrmBoardCard, stage: CrmStage, lostReason?: string) {
   problem.value = '';
   try {
-    await adminApi.crmMoveStage(card.dealId, stage);
+    await adminApi.crmMoveStage(card.dealId, stage, lostReason);
     await load();
   } catch (e) {
     problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not move that card. Please try again.';
@@ -54,7 +57,7 @@ async function added() {
   <div class="page-head">
     <div>
       <h1>Pipeline</h1>
-      <p class="lead-line">Every lead and where it stands. Each move is logged on the record.</p>
+      <p class="lead-line">Lead, then Opportunity, then Client. Each move is logged on the record.</p>
     </div>
     <div v-if="session.isOwner" class="head-actions">
       <button type="button" @click="adding = !adding">{{ adding ? 'Close' : 'Add lead' }}</button>
@@ -77,19 +80,15 @@ async function added() {
     <p v-if="!cards.length" class="note">No leads yet. {{ session.isOwner ? 'Use Add lead to start.' : 'Leads the owner adds show here.' }}</p>
     <div class="board" role="list" aria-label="Pipeline stages">
       <section v-for="col in columns" :key="col.stage" class="board-col" :class="{ won: col.stage === 'won' }" role="listitem">
-        <h2><span>{{ STAGE_LABEL[col.stage] }}</span><span>{{ col.cards.length }}</span></h2>
+        <p class="board-group" aria-hidden="true">{{ col.first ? col.group : '\u00a0' }}</p>
+        <h2><span><span class="sr-only">{{ col.group }}: </span>{{ STAGE_LABEL[col.stage] }}</span><span>{{ col.cards.length }}</span></h2>
         <article v-for="d in col.cards" :key="d.dealId" class="deal">
           <router-link :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
           <span class="row-sub">{{ d.contactName ?? 'No contact' }}{{ d.source ? ` · ${d.source}` : '' }}</span>
           <span><span class="tag" :class="`tag-${followUp(d.followUpOn).tone === 'none' ? 'soon' : followUp(d.followUpOn).tone}`">{{ followUp(d.followUpOn).text }}</span></span>
           <router-link v-if="session.isOwner && d.lifecycle === 'lead' && d.stage === 'won'" class="button-link"
             :to="{ name: 'admin-invite', params: { leadId: d.organizationId } }">Invite to portal</router-link>
-          <template v-if="session.isOwner">
-            <label class="sr-only" :for="`mv-${d.dealId}`">Move {{ d.organizationName }} to</label>
-            <select :id="`mv-${d.dealId}`" :value="d.stage" @change="move(d, ($event.target as HTMLSelectElement).value as CrmStage)">
-              <option v-for="s in [...BOARD_STAGES, ...OTHER_STAGES, 'lost' as CrmStage]" :key="s" :value="s">{{ STAGE_LABEL[s] }}</option>
-            </select>
-          </template>
+          <MoveStage v-if="session.isOwner" :id="d.dealId" :stage="d.stage" :name="d.organizationName" @move="(s, r) => move(d, s, r)" />
         </article>
         <p v-if="!col.cards.length" class="empty-note">Nothing here.</p>
       </section>

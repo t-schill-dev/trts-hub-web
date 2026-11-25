@@ -3,14 +3,14 @@ import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { CrmContactRow } from '../../contract';
-import { LIFECYCLE_LABEL, STAGE_LABEL, followUp } from '../../lib/crm';
+import { CATEGORY_LABEL, ORIGIN_SHORT, STAGE_LABEL, categoryOf, followUp, type Category } from '../../lib/crm';
 import { formatDate } from '../../lib/format';
 import '../../preview/preview.css';
 
 const rows = ref<CrmContactRow[]>([]);
 const loading = ref(true);
 const problem = ref('');
-const tab = ref<'all' | CrmContactRow['lifecycle']>('all');
+const tab = ref<'all' | Category>('all');
 const q = ref('');
 
 onMounted(async () => {
@@ -24,12 +24,14 @@ onMounted(async () => {
 });
 
 const tabs = [
-  { key: 'all', label: 'All' }, { key: 'lead', label: 'Leads' }, { key: 'client', label: 'Clients' }, { key: 'past_client', label: 'Past clients' },
+  { key: 'all', label: 'All' }, { key: 'lead', label: 'Leads' }, { key: 'opportunity', label: 'Opportunities' },
+  { key: 'client', label: 'Clients' }, { key: 'past_client', label: 'Past clients' }, { key: 'closed', label: 'Lost' },
 ] as const;
-const count = (k: (typeof tabs)[number]['key']) => (k === 'all' ? rows.value.length : rows.value.filter((r) => r.lifecycle === k).length);
+const cat = (r: CrmContactRow) => categoryOf(r.lifecycle, r.stage);
+const count = (k: (typeof tabs)[number]['key']) => (k === 'all' ? rows.value.length : rows.value.filter((r) => cat(r) === k).length);
 const shown = computed(() =>
   rows.value.filter((r) =>
-    (tab.value === 'all' || r.lifecycle === tab.value) &&
+    (tab.value === 'all' || cat(r) === tab.value) &&
     (!q.value || `${r.name} ${r.contactName ?? ''}`.toLowerCase().includes(q.value.toLowerCase())),
   ),
 );
@@ -40,7 +42,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
   <div class="page-head">
     <div>
       <h1>Contacts</h1>
-      <p class="lead-line">Leads and clients in one list.</p>
+      <p class="lead-line">Everyone in one list: leads, opportunities, clients and past clients.</p>
     </div>
   </div>
   <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
@@ -55,7 +57,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
       <p class="hint" role="status">{{ shown.length }} contacts. Select a name to open the record.</p>
       <div class="table-wrap">
         <table class="stack-table">
-          <thead><tr><th>Organization</th><th>Main contact</th><th>Status</th><th>Stage</th><th>Source</th><th>Next follow-up</th><th>Last activity</th></tr></thead>
+          <thead><tr><th>Organization</th><th>Main contact</th><th>Category</th><th>Stage</th><th>Source</th><th>Next follow-up</th><th>Last activity</th></tr></thead>
           <tbody>
             <tr v-for="r in shown" :key="r.organizationId">
               <td data-label="Organization">
@@ -63,9 +65,9 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
                 <div v-if="r.tags.length" class="row-sub">{{ r.tags.join(' · ') }}</div>
               </td>
               <td data-label="Main contact">{{ r.contactName ?? '' }}</td>
-              <td data-label="Status"><span class="tag" :class="`tag-${r.lifecycle.replace('_', '-')}`">{{ LIFECYCLE_LABEL[r.lifecycle] }}</span></td>
+              <td data-label="Category"><span class="tag" :class="`tag-${cat(r).replace('_', '-')}`">{{ CATEGORY_LABEL[cat(r)] }}</span></td>
               <td data-label="Stage">{{ r.stage ? STAGE_LABEL[r.stage] : '' }}</td>
-              <td data-label="Source">{{ r.source ?? '' }}</td>
+              <td data-label="Source">{{ r.source ?? '' }}<div v-if="r.origin" class="row-sub">{{ ORIGIN_SHORT[r.origin] }}</div></td>
               <td data-label="Next follow-up"><span class="tag" :class="`tag-${tone(r)}`">{{ followUp(r.followUpOn).text }}</span></td>
               <td data-label="Last activity">{{ r.lastActivityAt ? formatDate(r.lastActivityAt) : '' }}</td>
             </tr>

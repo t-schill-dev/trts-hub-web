@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import { timeline, comments, stages, OWNER } from './sample';
 import { usePreview } from './usePreview';
 const preview = usePreview();
-const current = 'Meeting scheduled';
+const current = 'Call booked';
 const draft = ref('');
 const shown = ref([...comments]);
 function send() {

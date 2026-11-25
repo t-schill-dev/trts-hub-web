@@ -1,18 +1,20 @@
 <script setup lang="ts">
 // Funnel: where contacts come from and how far each source gets, plus tracked
-// links for social posts. Counts are real deals by their current stage. Leads
-// from the website form and Cal.com are labeled by those steps once they are built;
-// until then a source is whatever was typed when the lead was added.
+// links for social posts. Counts are real deals by their current stage, grouped
+// as Lead, Opportunity, Client and Closed (docs/client-lifecycle.md), by source
+// and by who reached out first (inbound or outbound).
 import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
-import type { FunnelRow, TrackedLink } from '../../contract';
+import type { FunnelOriginRow, FunnelRow, TrackedLink } from '../../contract';
+import { ORIGIN_LABEL } from '../../lib/crm';
 import { site } from '../../config/site';
 import { useSession } from '../../stores/session';
 import '../../preview/preview.css';
 
 const session = useSession();
 const rows = ref<FunnelRow[]>([]);
+const origins = ref<FunnelOriginRow[]>([]);
 const links = ref<TrackedLink[]>([]);
 const loading = ref(true);
 const problem = ref('');
@@ -24,6 +26,7 @@ async function load() {
   try {
     const r = await adminApi.crmFunnel();
     rows.value = r.sources;
+    origins.value = r.origins;
     links.value = r.links;
   } catch (e) {
     problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not load the funnel. Please reload.';
@@ -58,13 +61,13 @@ async function copy(l: TrackedLink) {
   }
 }
 
-const sum = (k: 'lead' | 'meeting' | 'proposal' | 'won' | 'total') => rows.value.reduce((n, r) => n + r[k], 0);
-const rate = (r: { won: number; total: number }) => (r.total ? `${Math.round((r.won / r.total) * 100)}%` : 'None yet');
+const sum = (k: 'lead' | 'opportunity' | 'client' | 'closed' | 'total') => rows.value.reduce((n, r) => n + r[k], 0);
+const rate = (r: { client: number; total: number }) => (r.total ? `${Math.round((r.client / r.total) * 100)}%` : 'None yet');
 const steps = computed(() => [
   { name: 'Lead', n: sum('lead') },
-  { name: 'Meeting', n: sum('meeting') },
-  { name: 'Proposal', n: sum('proposal') },
-  { name: 'Won', n: sum('won') },
+  { name: 'Opportunity', n: sum('opportunity') },
+  { name: 'Client', n: sum('client') },
+  { name: 'Lost', n: sum('closed') },
 ]);
 const widest = computed(() => Math.max(1, ...steps.value.map((s) => s.n)));
 </script>
@@ -95,18 +98,36 @@ const widest = computed(() => Math.max(1, ...steps.value.map((s) => s.n)));
       <h2>By source</h2>
       <div class="table-wrap">
         <table class="stack-table">
-          <thead><tr><th>Source</th><th>Lead</th><th>Meeting</th><th>Proposal</th><th>Won</th><th>Other</th><th>Won of all</th></tr></thead>
+          <thead><tr><th>Source</th><th>Lead</th><th>Opportunity</th><th>Client</th><th>Lost</th><th>Clients of all</th></tr></thead>
           <tbody>
             <tr v-for="r in rows" :key="r.source">
               <td data-label="Source"><strong>{{ r.source }}</strong></td>
-              <td data-label="Lead">{{ r.lead }}</td><td data-label="Meeting">{{ r.meeting }}</td>
-              <td data-label="Proposal">{{ r.proposal }}</td><td data-label="Won">{{ r.won }}</td>
-              <td data-label="Other">{{ r.other }}</td><td data-label="Won of all">{{ rate(r) }}</td>
+              <td data-label="Lead">{{ r.lead }}</td><td data-label="Opportunity">{{ r.opportunity }}</td>
+              <td data-label="Client">{{ r.client }}</td><td data-label="Lost">{{ r.closed }}</td>
+              <td data-label="Clients of all">{{ rate(r) }}</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="hint">Other is Nurture, Partner / referral and Lost.</p>
+      <p class="hint">Lead is New, Contacted, Call booked and Nurture. Opportunity is Qualified and Proposal sent. Client is Won.</p>
+    </section>
+
+    <section v-if="origins.length" class="card wide-card">
+      <h2>Inbound and outbound</h2>
+      <div class="table-wrap">
+        <table class="stack-table">
+          <thead><tr><th>Who reached out first</th><th>Lead</th><th>Opportunity</th><th>Client</th><th>Lost</th><th>Clients of all</th></tr></thead>
+          <tbody>
+            <tr v-for="r in origins" :key="r.origin">
+              <td data-label="Who reached out first"><strong>{{ ORIGIN_LABEL[r.origin] }}</strong></td>
+              <td data-label="Lead">{{ r.lead }}</td><td data-label="Opportunity">{{ r.opportunity }}</td>
+              <td data-label="Client">{{ r.client }}</td><td data-label="Lost">{{ r.closed }}</td>
+              <td data-label="Clients of all">{{ rate(r) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">Website messages and Cal.com bookings are inbound. For a lead you add by hand, you pick it.</p>
     </section>
 
     <div class="today-grid">
@@ -131,8 +152,8 @@ const widest = computed(() => Math.max(1, ...steps.value.map((s) => s.n)));
           <button type="submit" class="secondary" :disabled="busy || !label.trim()">Create tracked link</button>
         </form>
         <p class="hint">
-          Labeling leads from these links needs the website form and Cal.com step, which is not built yet.
-          Until then, type the link's name as the source when you add a lead by hand and it is counted here.
+          A Cal.com booking that came through a link is labeled with the link's name. For a lead you add by hand,
+          type the link's name as the source and it is counted here.
         </p>
       </section>
 

@@ -8,7 +8,7 @@ const q = ref('');
 const stage = ref('');
 const source = ref('');
 const tabs: { key: 'all' | Lifecycle; label: string }[] = [
-  { key: 'all', label: 'All' }, { key: 'Lead', label: 'Leads' }, { key: 'Client', label: 'Clients' }, { key: 'Past client', label: 'Past clients' },
+  { key: 'all', label: 'All' }, { key: 'Lead', label: 'Leads' }, { key: 'Opportunity', label: 'Opportunities' }, { key: 'Client', label: 'Clients' }, { key: 'Past client', label: 'Past clients' },
 ];
 const countOf = (k: 'all' | Lifecycle) => (k === 'all' ? contacts.length : contacts.filter((c) => c.lifecycle === k).length);
 const rows = computed(() =>
@@ -27,7 +27,7 @@ const sourceOptions = [...new Set(contacts.map((c) => c.source))];
   <div class="page-head">
     <div>
       <h1>Contacts</h1>
-      <p class="lead-line">Leads and clients in one list (sample).</p>
+      <p class="lead-line">Leads, opportunities and clients in one list (sample).</p>
     </div>
     <div v-if="!preview.readOnly" class="head-actions">
       <button type="button" class="secondary">Export CSV</button>
@@ -53,7 +53,7 @@ const sourceOptions = [...new Set(contacts.map((c) => c.source))];
     <div class="table-wrap">
       <table class="stack-table">
         <thead>
-          <tr><th>Organization</th><th>Main contact</th><th>Status</th><th>Stage or project</th><th>Source</th><th>Next follow-up</th><th>Last activity</th></tr>
+          <tr><th>Organization</th><th>Main contact</th><th>Category</th><th>Stage or project</th><th>Source</th><th>Next follow-up</th><th>Last activity</th></tr>
         </thead>
         <tbody>
           <tr v-for="r in rows" :key="r.org">
@@ -62,7 +62,7 @@ const sourceOptions = [...new Set(contacts.map((c) => c.source))];
               <div class="row-sub">{{ r.tags.join(' · ') }}</div>
             </td>
             <td data-label="Main contact">{{ r.person }}</td>
-            <td data-label="Status"><span class="tag" :class="`tag-${r.lifecycle.toLowerCase().replace(' ', '-')}`">{{ r.lifecycle }}</span></td>
+            <td data-label="Category"><span class="tag" :class="`tag-${r.lifecycle.toLowerCase().replace(' ', '-')}`">{{ r.lifecycle }}</span></td>
             <td data-label="Stage">{{ r.stage }}</td>
             <td data-label="Source">{{ r.source }}</td>
             <td data-label="Next follow-up"><span class="tag" :class="`tag-${toneOf(r.due)}`">{{ r.due }}</span></td>

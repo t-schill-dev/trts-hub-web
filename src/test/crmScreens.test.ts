@@ -12,9 +12,9 @@ const ORG = '11111111-1111-4111-8111-111111111111';
 const DEAL = '22222222-2222-4222-8222-222222222222';
 const card = { dealId: DEAL, organizationId: ORG, organizationName: 'Youth camp nonprofit', stage: 'to_contact', contactName: 'Jordan P.', source: 'Cal.com', followUpOn: null, nextStep: null, lifecycle: 'lead' };
 const record = {
-  organization: { id: ORG, name: 'Youth camp nonprofit', lifecycle: 'lead', source: 'Cal.com', tags: [], createdAt: '2026-11-17T12:00:00Z', archivedAt: null },
+  organization: { id: ORG, name: 'Youth camp nonprofit', lifecycle: 'lead', source: 'Cal.com', origin: 'inbound', tags: [], createdAt: '2026-11-17T12:00:00Z', archivedAt: null },
   contacts: [{ id: '33333333-3333-4333-8333-333333333333', name: 'Jordan P.', email: null, title: null, phone: null, isMain: true }],
-  deals: [{ id: DEAL, title: 'Youth camp nonprofit', need: null, stage: 'to_contact', nextStep: null, followUpOn: null, valueEstimate: null, wonAt: null }],
+  deals: [{ id: DEAL, title: 'Youth camp nonprofit', need: null, stage: 'to_contact', nextStep: null, followUpOn: null, valueEstimate: null, wonAt: null, lostReason: null }],
   timeline: [{ id: 1, kind: 'lead_created', title: 'Lead created', body: null, createdAt: '2026-11-17T12:00:00Z' }],
   portal: null,
   portalActivity: [],
@@ -48,7 +48,33 @@ describe('CRM screens by role', () => {
     const rec = mount(CrmContactView, { props: { id: ORG }, global: { stubs } });
     await flushPromises();
     expect(rec.find('#note').exists()).toBe(true);
-    expect(rec.find('#stage').exists()).toBe(true);
+    expect(rec.find('select[id^="mv-"]').exists()).toBe(true);
+  });
+
+  it('shows the stage words and categories; Lost asks for a reason before it saves', async () => {
+    as('owner');
+    const calls: { url: string; body: unknown }[] = [];
+    (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: unknown, init?: RequestInit) => {
+      const path = String(url);
+      if (init?.method === 'POST') {
+        calls.push({ url: path, body: JSON.parse(String(init.body)) });
+        return json(200, { ok: true });
+      }
+      if (path === '/api/admin/crm/board') return json(200, { cards: [card] });
+      return json(404, { error: 'not_found' });
+    });
+    const board = mount(CrmPipelineView, { global: { stubs } });
+    await flushPromises();
+    for (const word of ['Lead', 'Opportunity', 'Client', 'New', 'Call booked', 'Qualified']) expect(board.text()).toContain(word);
+    expect(board.text()).not.toContain('Partner');
+    const select = board.find(`#mv-${DEAL}`);
+    await select.setValue('lost');
+    expect(calls).toHaveLength(0);
+    expect(board.find(`#lr-${DEAL}`).exists()).toBe(true);
+    await board.find(`#lr-${DEAL}`).setValue('Not a fit');
+    await board.find('form.lost-reason').trigger('submit');
+    await flushPromises();
+    expect(calls[0]).toEqual({ url: `/api/admin/crm/deals/${DEAL}/stage`, body: { stage: 'lost', lostReason: 'Not a fit' } });
   });
 
   it('the assistant reads everything and sees no change controls', async () => {
@@ -63,6 +89,6 @@ describe('CRM screens by role', () => {
     await flushPromises();
     expect(rec.text()).toContain('Read-only access');
     expect(rec.find('#note').exists()).toBe(false);
-    expect(rec.find('#stage').exists()).toBe(false);
+    expect(rec.find('select[id^="mv-"]').exists()).toBe(false);
   });
 });
