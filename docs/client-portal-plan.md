@@ -162,6 +162,8 @@ The full CRM plan, with its build phases, costs and open decisions (C1 to C7), i
 
 ## 5. How the client lifecycle works
 
+> **Draft, 25 November 2026:** the unified lifecycle (Lead, Prospect, Client, Past client, with the exact action that moves a contact into each stage) is in [client-lifecycle.md](client-lifecycle.md). It waits on owner decisions L1 to L13. Until they're answered, this section stays as it is.
+
 ### Before the portal (no change)
 
 Inquiry, discovery call, intake form (Tally) and proposal stay as they are in the Client Onboarding Process doc.
