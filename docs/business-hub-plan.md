@@ -114,18 +114,18 @@ Which action moves a contact into each stage (Lead, Opportunity, Client, Past cl
 
 | Source | How the lead arrives | Status | Build hours |
 | --- | --- | --- | --- |
-| Cal.com booking | New contact plus a deal moved to Meeting scheduled. Reschedules and cancellations show too | Built, tested live 24 November | — |
-| Website contact form | New lead in To contact, with the message on its timeline and a spam check | New (Q8) | 4 to 6 |
-| Price estimator | New lead with the estimate range and the options picked | New (Q8) | 3 to 5 |
+| Cal.com booking | New contact (inbound) plus a deal moved to Call booked. Reschedules show too; a cancelled call with no other call booked moves the deal back to Contacted | Built, tested live 24 November; cancel rule 25 November | — |
+| Website contact form | New lead (inbound) in New, with the message on its timeline and a spam check | Built (service #44), live once the website forms change is merged | — |
+| Price estimator | New lead (inbound) in Qualified, because it is a custom proposal request, with "Send the proposal" due in 3 business days | Built (service #44 and #46), live with the website forms change | — |
 | Email to hello@ | Unknown sender: Claude marks "Looks like a lead", and you add it in one click | New, needs Email | 4 to 6 |
 | LinkedIn | Tracked links on posts (built). LinkedIn's notification emails reach hello@ and Claude suggests the lead. Otherwise you add it by hand with source LinkedIn. LinkedIn doesn't let small apps read messages | Partly built | 2 to 3 |
 | Newsletter sign-up | Subscriber becomes a contact | Optional, later | 10 to 15 |
 
 Status updates the hub makes on its own:
 
-- A lead books a call: the deal moves to Meeting scheduled. Built.
+- A lead books a call: the deal moves to Call booked. Built. A cancelled call with no other call booked moves it back to Contacted. Built.
 - A signed client books their kickoff: the "Book kickoff" step is ticked and Today shows the call. New (Q9), 2 to 3 hours. Today a booking is matched to the client, but the step isn't ticked.
-- A lead replies to an email: Claude suggests moving the deal from Contacted to In conversation, and you accept it with one click. Stage changes always stay a person's decision.
+- A lead replies to an email: Claude suggests the next stage (for example Contacted after your first reply), and you accept it with one click. Stage changes always stay a person's decision.
 
 ## 9. Claude in the hub
 

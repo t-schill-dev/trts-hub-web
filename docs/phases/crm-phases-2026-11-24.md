@@ -1,5 +1,7 @@
 # CRM inside the client portal: plan (replaces Macro)
 
+> **OLD: kept as the record of the CRM build plan.** Since 25 November 2026 the stages and lead rules are in [client-lifecycle.md](../client-lifecycle.md): Lead (New, Contacted, Call booked), Opportunity (Qualified, Proposal sent), Client (Won), closed Nurture and Lost. The old names below map as To contact = New, Meeting scheduled = Call booked, In conversation = Qualified; Partner / referral is now a tag. The hub's scope is in [business-hub-plan.md](../business-hub-plan.md).
+
 Version 2.1 · 24 November 2026 (adds funnel, tracked links and newsletter) · Status: planning only, no code · Owner: Saige Schill
 
 **Scope update, 25 November 2026:** `docs/business-hub-plan.md` now sets the hub's scope. It brings back the website form, adds the price estimator and email as lead sources, adds an email inbox with templates, Claude summaries and a Books view. Where the two differ, the hub plan wins.
