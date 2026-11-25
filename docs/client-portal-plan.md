@@ -6,6 +6,7 @@
 
 | What | Where |
 | :---- | :---- |
+| Business hub plan (the whole system: hub, email, Books link to Ledgerline, Claude, lead sources; decisions of 25 November 2026) | `docs/business-hub-plan.md` |
 | This plan (scope, decisions, phases, requirements, tests, progress) | `docs/client-portal-plan.md` (this file) |
 | Architecture and dependencies | `docs/architecture.md` |
 | Phase plans | `docs/phases/` (Phase 2: `docs/phases/phase-2-plan-2026-11-12.md`, Phase 3: `docs/phases/phase-3-plan-2026-11-17.md`) |
@@ -13,6 +14,8 @@
 | Product summary for design work | `PRODUCT.md` |
 | E-signing comparison (Documenso vs PandaDoc) | `docs/esign-comparison.md` |
 | Code | t-schill-dev/trts-client-portal-service (API) and t-schill-dev/trts-client-portal-web (web), feature branches into uat |
+
+**Business hub:** since 25 November 2026 the portal and CRM are the business hub. `docs/business-hub-plan.md` sets the hub's scope (email, Books, Claude, lead sources) and wins on those; this file keeps the build details.
 
 **Which one wins:** for how the system is built (services, routes, environments, config, data flow) `docs/architecture.md` is the reference; section 10 and the addendum "Architecture decision B" below are the original decisions. For scope, phases, requirements, tests and progress, this file wins. For screens and the visual system, `DESIGN.md` wins. When the architecture changes, update `docs/architecture.md` and add one line here.
 
