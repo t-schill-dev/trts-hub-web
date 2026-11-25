@@ -136,10 +136,10 @@ Each phase: feature branch → PR into `uat` → you test on UAT → merge only 
 | 2. Follow-ups and Today | Tasks, follow-up dates, Today page, optional morning email | Overdue follow-ups show up; morning email arrives | 8 to 12 | 1 to 2 h |
 | 3. Inbound | Website form → lead, Cal.com webhook → timeline and stage | Test form and test booking land on the right contact | 8 to 12 | 2 to 3 h |
 | 3a. Sources and funnel | Tracked links (link builder, tags carried through the website form and Cal.com), source on every contact, Funnel page | A test post link creates a lead with the right source; funnel counts match the pipeline | 12 to 18 | 1 to 2 h |
-| 3b. Newsletter | Sign-up form on the website, consent record, subscriber list, write and send through Resend, unsubscribe, opens and clicks | You send a test newsletter to yourself and unsubscribe in one click | 10 to 15 | 2 to 3 h (incl. sign-up wording) |
+| 3b. Newsletter (optional, later: skipped for now by owner choice, 25 Nov) | Sign-up form on the website, consent record, subscriber list, write and send through Resend, unsubscribe, opens and clicks | You send a test newsletter to yourself and unsubscribe in one click | 10 to 15 | 2 to 3 h (incl. sign-up wording) |
 | 4. Assistant role | Staff roles, assistant sign-in with authenticator, read-only rules, refused-change tests, download logging | Assistant can see everything and change nothing | 6 to 10 | 2 to 3 h |
 | 5. Messaging | Team chat, comments on contacts and deals, @mentions, unread counts, email alert | You and your assistant use it for a week instead of Macro | 15 to 25 | 2 to 4 h (incl. the test week) |
-| 6. Import and switch-over | Macro CSV import (contacts, companies, pipeline), duplicate check, spot-check list | Imported data matches Macro | 4 to 6 | 2 to 3 h |
+| 6. Import and switch-over (one-time task at the end, 25 Nov) | Macro CSV import (contacts, companies, pipeline), duplicate check, spot-check list | Imported data matches Macro | 4 to 6 | 2 to 3 h |
 | 7. Hardening | Backup and restore test, security tests, accessibility check, phone layout | All checks pass; you approve closing Macro | 6 to 10 | 1 to 2 h |
 | **Total** | | | **90 to 140** | **18 to 31 h** |
 
@@ -211,7 +211,7 @@ Checked 24 Nov 2026; recheck before launch.
 | C3 | Pipeline stages: keep the Macro stages from 3.1? | Yes, adjust if you like |
 | C4 | Morning "Today" email: on or off? | On, weekdays only |
 | C5 | Which add-ons, if any, after the core? | Phone alerts first |
-| C6 | Newsletter: who writes the privacy and consent wording? | Draft by Claude (Marketing), check by Legal |
+| C6 | Newsletter (optional, later): who writes the privacy and consent wording? | Draft by Claude (Marketing), check by Legal |
 
 ---
 
