@@ -13,7 +13,7 @@ export const STAFF_MAIN: StaffItem[] = [
   { name: 'admin', label: 'Clients', icon: 'list', current: ['admin', 'admin-client', 'admin-new-client'] },
   { name: 'admin-messages', label: 'Messages', icon: 'message', current: ['admin-messages'] },
   { name: 'admin-funnel', label: 'Funnel', icon: 'funnel', current: ['admin-funnel'] },
-  { name: 'admin-settings', label: 'Settings', icon: 'layers', current: ['admin-settings', 'admin-steps'] },
+  { name: 'admin-settings', label: 'Settings', icon: 'layers', current: ['admin-settings', 'admin-steps', 'admin-team'] },
 ];
 
 export const STAFF_BOTTOM: StaffItem[] = [

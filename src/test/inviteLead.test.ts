@@ -9,10 +9,15 @@ const json = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
 const ORG = '11111111-1111-4111-8111-111111111111';
 const record = (lifecycle: string) => ({
-  organization: { id: ORG, name: 'Youth camp nonprofit', lifecycle, source: 'Cal.com', tags: [], createdAt: '2026-11-17T12:00:00Z' },
+  organization: { id: ORG, name: 'Youth camp nonprofit', lifecycle, source: 'Cal.com', tags: [], createdAt: '2026-11-17T12:00:00Z', archivedAt: null },
   contacts: [{ id: '33333333-3333-4333-8333-333333333333', name: 'Jordan P.', email: 'jordan@camp.example', title: null, phone: null, isMain: true }],
   deals: [{ id: '22222222-2222-4222-8222-222222222222', title: 'Youth camp nonprofit', need: 'Staff training', stage: 'won', nextStep: null, followUpOn: null, valueEstimate: null, wonAt: null }],
   timeline: [],
+  portal: lifecycle === 'lead' ? null : {
+    status: 'active', projectName: 'Staff training course', phase: 'onboarding', stepsDone: 2, stepsTotal: 7, waitingOnOwner: 1,
+    people: [{ name: 'Jordan P.', email: 'jordan@camp.example', invitedAt: '2026-11-18T12:00:00Z', lastSignInAt: null }],
+  },
+  portalActivity: [],
 });
 const steps = { id: 'a', name: 'Default', stage: 'onboarding', updatedAt: '2026-11-17T12:00:00Z', items: [{ type: 'info', forWhom: 'client_team', title: 'Read the welcome', body: '', link: null, linkSlot: null }] };
 
@@ -45,6 +50,9 @@ describe('Invite to portal', () => {
     await flushPromises();
     expect(client.text()).not.toContain('Invite to portal');
     expect(client.text()).toContain('Open the client page');
+    expect(client.text()).toContain('2 of 7 steps done');
+    expect(client.text()).toContain('Invited, not signed in yet');
+    expect(client.text()).toContain('Preview as this client');
   });
 
   it('the wizard starts from the lead and posts to the invite route', async () => {

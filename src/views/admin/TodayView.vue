@@ -5,7 +5,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
-import type { CrmCall, CrmFollowUp, CrmTask } from '../../contract';
+import type { CrmCall, CrmClientStep, CrmFollowUp, CrmTask } from '../../contract';
 import { site } from '../../config/site';
 import { STAGE_LABEL, followUp } from '../../lib/crm';
 import { useSession } from '../../stores/session';
@@ -15,6 +15,7 @@ const session = useSession();
 const tasks = ref<CrmTask[]>([]);
 const followUps = ref<CrmFollowUp[]>([]);
 const calls = ref<CrmCall[]>([]);
+const clientSteps = ref<CrmClientStep[]>([]);
 const loading = ref(true);
 const problem = ref('');
 const busy = ref(false);
@@ -27,6 +28,7 @@ async function load() {
     tasks.value = r.tasks;
     followUps.value = r.followUps;
     calls.value = r.calls;
+    clientSteps.value = r.clientSteps;
   } catch (e) {
     problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not load Today. Please reload.';
   } finally {
@@ -63,9 +65,11 @@ const summary = computed(() => {
   const n = due.value.length;
   const t = openTasks.value;
   const c = todaysCalls.value.length;
-  if (!n && !t && !c) return 'Nothing needs you right now.';
+  const s = clientSteps.value.length;
+  if (!n && !t && !c && !s) return 'Nothing needs you right now.';
   const calls = c ? `, ${c} ${c === 1 ? 'call' : 'calls'} today` : '';
-  return `${n} ${n === 1 ? 'follow-up' : 'follow-ups'} due, ${t} open ${t === 1 ? 'task' : 'tasks'}${calls}.`;
+  const steps = s ? `, ${s} client ${s === 1 ? 'step' : 'steps'} waiting on you` : '';
+  return `${n} ${n === 1 ? 'follow-up' : 'follow-ups'} due, ${t} open ${t === 1 ? 'task' : 'tasks'}${calls}${steps}.`;
 });
 const dayOf = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: site.timeZone }).format(new Date(iso));
 const callTime = (iso: string) =>
@@ -113,6 +117,20 @@ const tone = (on: string | null) => { const t = followUp(on).tone; return t === 
             </li>
           </ul>
         </template>
+      </section>
+
+      <section class="panel" aria-labelledby="cs">
+        <h2 id="cs">Client steps waiting on you</h2>
+        <p v-if="!clientSteps.length" class="note">No onboarding steps are waiting on you.</p>
+        <ul v-else class="row-list">
+          <li v-for="k in clientSteps" :key="k.stepId">
+            <span class="row-main">
+              <router-link :to="{ name: 'admin-client', params: { id: k.organizationId }, hash: '#steps-heading' }"><strong>{{ k.title }}</strong></router-link>
+              <span class="row-sub">{{ k.organizationName }}</span>
+            </span>
+            <span v-if="k.dueAt" class="tag" :class="`tag-${tone(dayOf(k.dueAt))}`">{{ followUp(dayOf(k.dueAt)).text }}</span>
+          </li>
+        </ul>
       </section>
 
       <section class="panel" aria-labelledby="tk">

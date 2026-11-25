@@ -47,8 +47,8 @@ button, .button-link {
 }
 button:hover:not(:disabled), .button-link:hover { background: var(--navy-hover); color: var(--white); }
 button:disabled { opacity: .6; cursor: not-allowed; }
-button.secondary { background: var(--white); color: var(--navy); }
-button.secondary:hover:not(:disabled) { background: var(--sea-soft); color: var(--navy); }
+button.secondary, .button-link.secondary { background: var(--white); color: var(--navy); }
+button.secondary:hover:not(:disabled), .button-link.secondary:hover { background: var(--sea-soft); color: var(--navy); }
 button.small-link { font-size: var(--text-caption); }
 button.link { background: none; border: none; color: inherit; text-decoration: underline; padding: .5rem 0; margin-top: .5rem; font-weight: 400; }
 button.link:hover:not(:disabled) { background: none; color: var(--accent); }
