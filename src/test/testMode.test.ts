@@ -20,10 +20,10 @@ describe('test mode on the sign-in screen', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(200, { ok: true, environment: 'uat', testMode: false }));
     const w = mount(SignInView, { global: { plugins: [router] } });
     await flushPromises();
-    expect(w.find('#test-key').exists()).toBe(false);
+    expect(w.find('#test-email').exists()).toBe(false);
   });
 
-  it('signs in with email and test key when it is on', async () => {
+  it('signs in with just the email when it is on', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
       const u = String(url);
       if (u.endsWith('/health')) return json(200, { ok: true, environment: 'uat', testMode: true });
@@ -34,11 +34,10 @@ describe('test mode on the sign-in screen', () => {
     await flushPromises();
     expect(w.text()).toContain('Test mode');
     await w.get('#test-email').setValue('owner@x.example');
-    await w.get('#test-key').setValue('the-key');
     await w.get('.test-mode-card form').trigger('submit');
     await flushPromises();
     const call = fetchMock.mock.calls.find((c) => String(c[0]) === '/api/auth/test-sign-in');
-    expect(JSON.parse(String(call![1]!.body))).toEqual({ email: 'owner@x.example', key: 'the-key' });
+    expect(JSON.parse(String(call![1]!.body))).toEqual({ email: 'owner@x.example' });
   });
 
   it('explains a refused test sign-in', async () => {
@@ -50,7 +49,6 @@ describe('test mode on the sign-in screen', () => {
     const w = mount(SignInView, { global: { plugins: [router] } });
     await flushPromises();
     await w.get('#test-email').setValue('owner@x.example');
-    await w.get('#test-key').setValue('wrong');
     await w.get('.test-mode-card form').trigger('submit');
     await flushPromises();
     expect(w.text()).toContain('Test sign-in did not work');

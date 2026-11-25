@@ -94,12 +94,12 @@ environment it is (`GET /api/health`) and shows a small label on every environme
 
 A changed setting applies from the next build. `GET /api/health` shows which environment is live.
 
-## Test mode (UI testing)
+## Test mode (UI testing on your own computer)
 
-Off by default. When the owner sets the `TEST_MODE_KEY` secret on the API Worker, the sign-in page on a
-preview link (`*.workers.dev`) shows a "Test mode" box: an admin or client email plus the test key signs in
-without the emailed code or the authenticator, and every page shows a TEST MODE banner. It never works on
-the portal address or in prod. Turn on, turn off and the safety rules: the API's README, "Test mode".
+Off by default. When the API runs on your computer with `TEST_MODE=on` in its `.dev.vars`, the sign-in page
+at http://localhost:5173 shows a "Test mode" box: an active admin or client email signs in without the
+emailed code or the authenticator, and every page shows a TEST MODE banner. It can never switch on in a
+deployed environment. Setup, on and off: the API's README, "Test mode".
 
 ## Preview links
 
