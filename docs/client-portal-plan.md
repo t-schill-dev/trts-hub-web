@@ -1040,12 +1040,13 @@ Build plan: `docs/phases/crm-phases-2026-11-24.md`. Nothing here is built yet.
 - [x] CRM 2: follow-ups and Today (tasks with due dates, follow-up dates on deals, booked calls). Not built: the optional morning email
 - [x] CRM 3: Cal.com webhook built and tested live on 24 November 2026 (a real booking made a lead from source Cal.com (website), with its contact, a timeline entry and the deal moved to Meeting scheduled; Cal.com's test ping answers 200). A booking shows on Today from 7 days before the call. Website contact form skipped by owner choice (24 November 2026)
 - [x] CRM 3a: sources and funnel with tracked links (link builder with Copy link, source on every lead, Funnel page). Not built: visit counting per link
-- [ ] CRM 3b: newsletter (consent wording first, decision C6). Funnel page says "Not built yet"
 - [~] CRM 4: staff roles built (owner full access, assistant read only, both need the authenticator step); refused-change tests exist. Not confirmed: file download logging for the assistant, the Settings page for team and roles (shows "Not built yet")
+- [ ] CRM portal integration (owner priority, 25 November 2026): one record per client (sales panel on the client page, portal panel on the contact page), portal activity on the contact timeline, Archive = Past client, client steps waiting on the owner on Today, Preview client view with real data, Settings team and roles page
 - [ ] CRM 6: Macro import and switch-over
 - [ ] CRM 7: hardening, then Macro closed
+- [ ] Optional, later: CRM 3b newsletter (skipped for now by owner choice, 25 November 2026; consent wording decision C6 first). The Funnel page says "Not built yet"
 
-**Where the CRM build stands (24 November 2026):** CRM 1, 2, 3, 3a and 5 are built (CRM 3 is the Cal.com half; the website form was skipped by choice). CRM 4 is mostly built. CRM 3b (newsletter), CRM 6 (Macro import) and CRM 7 (hardening) are not started. Migrations 0012 to 0016 are applied. Open item for the owner: use Messages with the assistant for a week before Macro is closed. `[x]` done, `[~]` partly, `[ ]` not started.
+**Where the CRM build stands (24 November 2026):** CRM 1, 2, 3, 3a and 5 are built (CRM 3 is the Cal.com half; the website form was skipped by choice). CRM 4 is mostly built. CRM 6 (Macro import) and CRM 7 (hardening) are not started. On 25 November 2026 the owner moved the newsletter (CRM 3b) to an optional item at the end and put the CRM and portal integration first. Migrations 0012 to 0016 are applied. Open item for the owner: use Messages with the assistant for a week before Macro is closed. `[x]` done, `[~]` partly, `[ ]` not started.
 
 ## Addendum, November 13, 2026: Backup signing provider
 
