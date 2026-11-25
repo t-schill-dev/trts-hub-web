@@ -139,7 +139,7 @@ Each phase: feature branch → PR into `uat` → you test on UAT → merge only 
 | 3b. Newsletter (optional, later: skipped for now by owner choice, 25 Nov) | Sign-up form on the website, consent record, subscriber list, write and send through Resend, unsubscribe, opens and clicks | You send a test newsletter to yourself and unsubscribe in one click | 10 to 15 | 2 to 3 h (incl. sign-up wording) |
 | 4. Assistant role | Staff roles, assistant sign-in with authenticator, read-only rules, refused-change tests, download logging | Assistant can see everything and change nothing | 6 to 10 | 2 to 3 h |
 | 5. Messaging | Team chat, comments on contacts and deals, @mentions, unread counts, email alert | You and your assistant use it for a week instead of Macro | 15 to 25 | 2 to 4 h (incl. the test week) |
-| 6. Import and switch-over | Macro CSV import (contacts, companies, pipeline), duplicate check, spot-check list | Imported data matches Macro | 4 to 6 | 2 to 3 h |
+| 6. Import and switch-over (one-time task at the end, 25 Nov) | Macro CSV import (contacts, companies, pipeline), duplicate check, spot-check list | Imported data matches Macro | 4 to 6 | 2 to 3 h |
 | 7. Hardening | Backup and restore test, security tests, accessibility check, phone layout | All checks pass; you approve closing Macro | 6 to 10 | 1 to 2 h |
 | **Total** | | | **90 to 140** | **18 to 31 h** |
 
