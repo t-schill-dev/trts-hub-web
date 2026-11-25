@@ -110,6 +110,8 @@ About 17 to 28 build hours without the look. The assistant will see bank files, 
 
 ## 8. Leads and automatic status updates
 
+Which action moves a contact into each stage (Lead, Opportunity, Client, Past client) is in [client-lifecycle.md](client-lifecycle.md).
+
 | Source | How the lead arrives | Status | Build hours |
 | --- | --- | --- | --- |
 | Cal.com booking | New contact plus a deal moved to Meeting scheduled. Reschedules and cancellations show too | Built, tested live 24 November | — |

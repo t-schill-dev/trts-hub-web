@@ -162,6 +162,8 @@ The full CRM plan, with its build phases, costs and open decisions (C1 to C7), i
 
 ## 5. How the client lifecycle works
 
+> **Decided 25 November 2026:** contacts are sorted as Lead, Opportunity, Client and Past client, by what has happened, not by who reached out first (source holds inbound or outbound). Stages, entry actions and the system changes it needs are in [client-lifecycle.md](client-lifecycle.md).
+
 ### Before the portal (no change)
 
 Inquiry, discovery call, intake form (Tally) and proposal stay as they are in the Client Onboarding Process doc.
