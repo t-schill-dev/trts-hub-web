@@ -12,10 +12,12 @@ const ORG = '11111111-1111-4111-8111-111111111111';
 const DEAL = '22222222-2222-4222-8222-222222222222';
 const card = { dealId: DEAL, organizationId: ORG, organizationName: 'Youth camp nonprofit', stage: 'to_contact', contactName: 'Jordan P.', source: 'Cal.com', followUpOn: null, nextStep: null, lifecycle: 'lead' };
 const record = {
-  organization: { id: ORG, name: 'Youth camp nonprofit', lifecycle: 'lead', source: 'Cal.com', tags: [], createdAt: '2026-11-17T12:00:00Z' },
+  organization: { id: ORG, name: 'Youth camp nonprofit', lifecycle: 'lead', source: 'Cal.com', tags: [], createdAt: '2026-11-17T12:00:00Z', archivedAt: null },
   contacts: [{ id: '33333333-3333-4333-8333-333333333333', name: 'Jordan P.', email: null, title: null, phone: null, isMain: true }],
   deals: [{ id: DEAL, title: 'Youth camp nonprofit', need: null, stage: 'to_contact', nextStep: null, followUpOn: null, valueEstimate: null, wonAt: null }],
   timeline: [{ id: 1, kind: 'lead_created', title: 'Lead created', body: null, createdAt: '2026-11-17T12:00:00Z' }],
+  portal: null,
+  portalActivity: [],
 };
 
 beforeEach(() => {

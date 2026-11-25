@@ -107,6 +107,13 @@ export const adminApi = {
     api(`/admin/crm/deals/${dealId}/follow-up`, json('POST', requestBody(c.setFollowUpRequest, { followUpOn, nextStep })), c.okResponse),
   crmAddNote: (organizationId: string, body: string) =>
     api(`/admin/crm/contacts/${organizationId}/notes`, json('POST', requestBody(c.addCrmNoteRequest, { body })), c.okResponse),
+  clientPreview: (organizationId: string, personId?: string) =>
+    api(`/admin/clients/${organizationId}/preview${personId ? `?personId=${encodeURIComponent(personId)}` : ''}`, {}, c.clientPreviewResponse),
+  staffList: () => api('/admin/staff', {}, c.staffListResponse),
+  staffAddAssistant: (email: string, totpCode: string) =>
+    api('/admin/staff', json('POST', requestBody(c.addAssistantRequest, { email, totpCode })), c.addAssistantResponse),
+  staffRemove: (id: string, totpCode: string) =>
+    api(`/admin/staff/${id}/remove`, json('POST', requestBody(c.removeStaffRequest, { totpCode })), c.removePersonResponse),
   crmToday: () => api('/admin/crm/today', {}, c.crmTodayResponse),
   crmAddTask: (body: z.input<typeof c.addTaskRequest>) =>
     api('/admin/crm/tasks', json('POST', requestBody(c.addTaskRequest, body)), c.addTaskResponse),
@@ -129,6 +136,8 @@ export function explain(code: string, field?: string): string {
   switch (code) {
     case 'email_in_use':
       return 'That email address already belongs to someone in the portal. Each person can belong to one client only.';
+    case 'already_staff':
+      return 'That person is already on your team.';
     case 'people_limit':
       return "This would go over the client's people limit. Raise the limit first, or remove someone.";
     case 'limit_below_active':
@@ -237,6 +246,11 @@ export const ACTIVITY_LABEL: Record<string, string> = {
   item_received: 'Document received',
   item_still_needed: 'Document back to still needed',
   phase_changed: 'Moved to the Project phase',
+  person_reactivated: 'Access given back',
+  comment_added: 'Comment on a step',
+  client_archived: 'Client archived (now a past client)',
+  client_restored: 'Client restored',
+  first_sign_in: 'First sign-in',
 };
 
 /** How a step stands, from the owner's side. */

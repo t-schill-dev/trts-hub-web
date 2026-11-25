@@ -15,6 +15,8 @@ import {
   type Person,
 } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
+import type { CrmRecord } from '../../contract';
+import { LIFECYCLE_LABEL, STAGE_LABEL, followUp } from '../../lib/crm';
 
 const props = defineProps<{ id: string }>();
 const PHASE_LABEL = { onboarding: 'Onboarding phase', project: 'Project phase', closed: 'Closed' } as const;
@@ -29,7 +31,12 @@ const activePeople = computed(() => page.value?.people.filter((p) => p.active) ?
 const notInvited = computed(() => activePeople.value.filter((p) => !p.invitedAt));
 const personName = (id: string | null) => page.value?.people.find((p) => p.id === id)?.displayName || 'someone';
 
+/** The sales side of the same organization (CRM record). Optional: the page works without it. */
+const sales = ref<CrmRecord | null>(null);
+const deal = computed(() => sales.value?.deals.find((d) => d.stage !== 'lost') ?? sales.value?.deals[0] ?? null);
+
 async function load() {
+  adminApi.crmRecord(props.id).then((r) => (sales.value = r)).catch(() => (sales.value = null));
   try {
     page.value = await adminApi.getClient(props.id);
     limitChoice.value = page.value.organization.peopleLimit;
@@ -204,6 +211,28 @@ function activityText(a: ClientPage['activity'][number]) {
       <p v-if="project" class="record-sub">Project: <strong>{{ project.name }}</strong> ({{ PHASE_LABEL[project.phase] }})</p>
 
       <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" role="status">{{ notice.text }}</p>
+
+      <section v-if="sales" class="card" aria-labelledby="sales-heading">
+        <h2 id="sales-heading">Sales</h2>
+        <dl class="facts-list two-col">
+          <div><dt>Contact type</dt><dd>{{ LIFECYCLE_LABEL[sales.organization.lifecycle] }}</dd></div>
+          <div v-if="sales.organization.source"><dt>Source</dt><dd>{{ sales.organization.source }}</dd></div>
+          <div v-if="deal"><dt>Deal</dt><dd>{{ deal.title }} · {{ STAGE_LABEL[deal.stage] }}</dd></div>
+          <div v-if="deal?.followUpOn"><dt>Follow up</dt><dd>{{ followUp(deal.followUpOn).text }}</dd></div>
+          <div v-if="deal?.nextStep"><dt>Next step</dt><dd>{{ deal.nextStep }}</dd></div>
+        </dl>
+        <p v-if="!deal" class="hint">No deal yet. Add a note or a follow-up on the sales record.</p>
+        <template v-if="sales.timeline.length">
+          <h3>Latest sales notes</h3>
+          <ul>
+            <li v-for="t in sales.timeline.slice(0, 3)" :key="t.id">{{ formatDateTime(t.createdAt) }}: {{ t.title }}</li>
+          </ul>
+        </template>
+        <p class="row-actions">
+          <router-link class="button-link" :to="{ name: 'admin-contact', params: { id: props.id } }">Open the sales record</router-link>
+          <router-link class="button-link secondary" :to="{ name: 'admin-preview-client', query: { client: props.id } }">Preview as this client</router-link>
+        </p>
+      </section>
 
       <div v-if="notInvited.length > 0" class="note">
         <p>

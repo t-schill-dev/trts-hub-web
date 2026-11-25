@@ -21,6 +21,15 @@ const session = useSession();
         </li>
       </ul>
     </section>
+    <section class="panel" aria-labelledby="settings-team">
+      <h2 id="settings-team">Team</h2>
+      <ul class="settings-list">
+        <li>
+          <router-link :to="{ name: 'admin-team' }"><strong>Team and roles</strong></router-link>
+          <p class="hint">Who has owner or read-only access.{{ session.isOwner ? ' Add or remove your assistant.' : '' }}</p>
+        </li>
+      </ul>
+    </section>
     <section class="panel" aria-labelledby="settings-later">
       <h2 id="settings-later">Planned</h2>
       <ul class="settings-list">

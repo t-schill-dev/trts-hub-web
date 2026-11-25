@@ -66,9 +66,10 @@ export const router = createRouter({
     { path: '/admin/today', name: 'admin-today', component: () => import('./views/admin/TodayView.vue') },
     { path: '/admin/messages', name: 'admin-messages', component: () => import('./views/admin/MessagesView.vue') },
     { path: '/admin/funnel', name: 'admin-funnel', component: () => import('./views/admin/FunnelView.vue') },
-    staffLater('preview-client', 'preview-client'),
+    { path: '/admin/preview-client', name: 'admin-preview-client', component: () => import('./views/admin/PreviewClientView.vue') },
     { path: '/admin/settings', name: 'admin-settings', component: () => import('./views/admin/SettingsView.vue') },
     { path: '/admin/more', name: 'admin-more', component: () => import('./views/admin/StaffMoreView.vue') },
+    { path: '/admin/settings/team', name: 'admin-team', component: () => import('./views/admin/TeamView.vue') },
     { path: '/admin/steps', name: 'admin-steps', component: () => import('./views/admin/DefaultStepsView.vue') },
     // Relationship-management preview: sample data only, never on prod (see previewGate).
     { path: '/preview/client', name: 'preview-client', component: () => import('./preview/ClientPreviewView.vue'), meta: { preview: true } },

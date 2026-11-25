@@ -15,7 +15,6 @@ export const STAFF_COMING_SOON: Record<string, StaffSoon> = {
 
 /** Settings rows that are planned but not built yet. */
 export const SETTINGS_SOON: { title: string; text: string }[] = [
-  { title: 'Team and roles', text: 'Invite your assistant and see who has owner or read-only access.' },
   { title: 'Lead sources and tags', text: 'The source list used on contacts and in the funnel.' },
   { title: 'Website form and Cal.com', text: 'Connection status for the website contact form and Cal.com bookings.' },
 ];
