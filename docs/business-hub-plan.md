@@ -2,11 +2,23 @@
 
 Trauma Responsive Training Solutions LLC · 25 November 2026 · Agreed with the owner, not built yet.
 
+> **Change of 2 December 2026 (owner, plan v3): the portal CRM is the one place.** Macro closes once its data is imported into the production database. The **order of work** in `docs/client-portal-plan.md` ("Order of work from 2 December 2026") replaces section 10 below. Owner answers of the same day:
+>
+> - **Name:** the app is renamed **trts-business-hub** (was trts-business-hub). Repos keep their current names until the rename step.
+> - **Books:** a link from the hub to the Ledgerline platform only. Section 7 (summary page, numbers, handoff pass, shared client ID, paid status) is not planned. The assistant uses Ledgerline directly with their own login.
+> - **Email (section 5):** later. If the integration needs Google Workspace, the move happens then.
+> - **Claude (section 9):** works from outside the hub. After all clients are imported, a summary and a daily brief read from the database or from Drive, whichever is easier. Claude inside the hub stays paused.
+> - **RFP tracker:** a Claude scheduled job adds RFP leads to Macro for now; no portal screen.
+> - **Macro import:** production data only, into the production database, towards the end.
+> - **Website form and price estimator (section 8):** built, enabled at go-live only, so no website lead is lost in the move from Formspree.
+>
+> Sections 2 to 9 stay as the record of the 25 November decisions.
+
 This file is the master plan for the whole business hub. It replaces the Business Hub Plan of 27 October 2026 and the Hub Suite Plan of 19 November 2026. Those were removed on 25 November 2026. The portal's own build details (phases, requirements, tests, checklist) stay in `docs/client-portal-plan.md`. Where the two files disagree about the hub's scope, this file wins.
 
 ## 1. Short answer
 
-The business hub is the app that already exists: the CRM and client portal, working name trts-relationship-management. No new shell goes on top of it. Ledgerline stays its own app with its own database, and it shows up in the hub as **Books**.
+The business hub is the app that already exists: the CRM and client portal, working name trts-business-hub. No new shell goes on top of it. Ledgerline stays its own app with its own database, and it shows up in the hub as **Books**.
 
 Four things are new:
 
@@ -41,12 +53,12 @@ It retires Macro (already planned), handling business mail in Gmail by hand, the
 | Today | What needs you today | Built. New: emails waiting for a reply, key Books numbers (owner only) | Macro home |
 | Contacts (Leads, Clients, Past) | Every person and organization, with a timeline | Built. New: email threads and Claude summaries on the timeline | Macro contacts |
 | Pipeline | Deals by stage | Built | Macro pipeline |
-| **Email** | Inbox, templates, reply, write new, linked to contacts | New | Business Gmail by hand, "Send as" workaround |
+| **Email** | Inbox, templates, reply, write new, linked to contacts | Paused (2 December 2026) | Business Gmail by hand, "Send as" workaround |
 | Messages | Team chat with the assistant, comments on records | Built | Macro messaging |
 | Clients (delivery) | Portal admin: steps, files, approvals | Phases 1 to 3 built, 4 to 8 planned | Client Onboarding Hub sheet |
 | Funnel | Sources by stage, tracked links | Built | Nothing yet (new insight) |
-| **Books** (owner only) | Read-only summary and transactions, link to Ledgerline | New | Opening Ledgerline just to check numbers |
-| **Claude** (settings page) | Turn automations on or off, see what Claude wrote | New | Typing notes by hand |
+| **Books** | Link to Ledgerline only (owner, 2 December 2026) | New, small | Opening Ledgerline just to check numbers |
+| **Claude** (settings page) | Turn automations on or off, see what Claude wrote | Paused (2 December 2026); Claude works from outside (digest, daily brief) | Typing notes by hand |
 | Settings, Team and roles | Owner and assistant | Built | — |
 
 Clients see none of this. They keep the portal screens (Home, Getting started, Your project, Messages, Files, Invoices).
@@ -115,8 +127,8 @@ Which action moves a contact into each stage (Lead, Opportunity, Client, Past cl
 | Source | How the lead arrives | Status | Build hours |
 | --- | --- | --- | --- |
 | Cal.com booking | New contact (inbound) plus a deal moved to Call booked. Reschedules show too; a cancelled call with no other call booked moves the deal back to Contacted | Built, tested live 24 November; cancel rule 25 November | — |
-| Website contact form | New lead (inbound) in New, with the message on its timeline and a spam check | Built (service #44), live once the website forms change is merged | — |
-| Price estimator | New lead (inbound) in Qualified, because it is a custom proposal request, with "Send the proposal" due in 3 business days | Built (service #44 and #46), live with the website forms change | — |
+| Website contact form | New lead (inbound) in New, with the message on its timeline and a spam check | Built (service #44), enabled at go-live only (2 December 2026) | — |
+| Price estimator | New lead (inbound) in Qualified, because it is a custom proposal request, with "Send the proposal" due in 3 business days | Built (service #44 and #46), enabled at go-live only (2 December 2026) | — |
 | Email to hello@ | Unknown sender: Claude marks "Looks like a lead", and you add it in one click | New, needs Email | 4 to 6 |
 | LinkedIn | Tracked links on posts (built). LinkedIn's notification emails reach hello@ and Claude suggests the lead. Otherwise you add it by hand with source LinkedIn. LinkedIn doesn't let small apps read messages | Partly built | 2 to 3 |
 | Newsletter sign-up | Subscriber becomes a contact | Optional, later | 10 to 15 |
@@ -146,6 +158,8 @@ Rules:
 **Stage 2, optional:** a claude.ai connector, read-only at first (12 to 20 build hours).
 
 ## 10. Order of work
+
+**Replaced on 2 December 2026** by the order in `docs/client-portal-plan.md` ("Order of work from 2 December 2026 (plan v3)"). Kept below for the record.
 
 Each step ends with a test on UAT and the owner's go-ahead, as now. Steps 2 to 6 can run alongside portal Phases 4 to 8, and the first real client's launch doesn't wait on them.
 

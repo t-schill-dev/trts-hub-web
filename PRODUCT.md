@@ -1,4 +1,4 @@
-# Product: trts-relationship-management
+# Product: trts-business-hub
 
 <!-- impeccable:product-schema 1 -->
 

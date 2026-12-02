@@ -19,7 +19,7 @@
 
 **Which one wins:** for how the system is built (services, routes, environments, config, data flow) `docs/architecture.md` is the reference; section 10 and the addendum "Architecture decision B" below are the original decisions. For scope, phases, requirements, tests and progress, this file wins. For screens and the visual system, `DESIGN.md` wins. When the architecture changes, update `docs/architecture.md` and add one line here.
 
-**Progress:** see "Build progress checklist" near the end. Phase 3 is done (18 November 2026). Next up: Phase 4 (Files and audit). The CRM was built on UAT ahead of the portal launch (24 and 25 November 2026); its next steps, in order, are under "CRM: next steps, in order" at the end of the checklist. Your own to-dos are in the same checklist, under "To do (portal)", "Still to decide" and "At launch".
+**Progress:** see "Build progress checklist" near the end. Phase 3 is done (18 November 2026). Since 2 December 2026 the portal CRM is the one place for clients, leads and prospects, and Macro closes after its data is imported (owner decision, plan v3). The order of all remaining work is under "Order of work from 2 December 2026 (plan v3)" at the end of the checklist. Your own to-dos are in the same checklist, under "To do (portal)", "Still to decide" and "At launch".
 
 ---
 
@@ -115,7 +115,7 @@ The owner decided that the sales CRM is part of this same system, not a separate
 | S3 | The assistant reads everything the owner reads, and writes only messages and comments. Private notes are owner-only. | Section 12.7 |
 | S4 | The CRM starts after the portal's first real client is live (decision C1). | Section 15 |
 | S5 | One design master for the app, `DESIGN.md`, and one product summary, `PRODUCT.md`, both merged 24 November 2026. | Repo root |
-| S6 | The app is named **trts-relationship-management** (working short name in links: `trts-relationships`). The client-facing screens keep the name "Client portal" for clients, unless the owner decides otherwise. | Repo names and interface text (checklist, "Rename") |
+| S6 | The app is named **trts-business-hub** (working short name in links: `trts-hub`). The client-facing screens keep the name "Client portal" for clients, unless the owner decides otherwise. | Repo names and interface text (checklist, "Rename") |
 
 The full CRM plan, with its build phases, costs and open decisions (C1 to C7), is in `docs/phases/crm-phases-2026-11-24.md`.
 
@@ -1033,7 +1033,7 @@ This checklist is also the owner's to-do list. The separate Drive file `portal-o
 
 Build plan: `docs/phases/crm-phases-2026-11-24.md`. The CRM was built ahead of the portal's first real client, so decision C1 ("start after the first real client") was overtaken by the build. Everything below runs on the one UAT database; nothing is live yet.
 
-- [ ] Rename to trts-relationship-management (decided 24 November 2026), done before launch and not during a build phase:
+- [ ] Rename to trts-business-hub (decided 24 November 2026 as trts-relationship-management; renamed to trts-business-hub on 2 December 2026), done before launch and not during a build phase:
   - [ ] Rename both GitHub repos (service and web) and update the links in the docs
   - [ ] Reconnect the Cloudflare Workers Builds and check the preview URLs
   - [ ] Check the GitHub Actions secrets and scheduled jobs after the rename
@@ -1050,12 +1050,54 @@ Build plan: `docs/phases/crm-phases-2026-11-24.md`. The CRM was built ahead of t
 - [x] CRM portal integration (owner priority, 25 November 2026; service #39, web #41, migrations 0017 and 0018 applied): one record per client (sales panel on the client page, portal panel on the contact page), portal activity on the contact timeline, Archive = Past client, client steps waiting on the owner on Today, Preview client view with real data, Settings team and roles page
 - [~] CRM simple lifecycle (owner, 25 November 2026; docs/client-lifecycle.md): stage words New, Call booked, Qualified; Lead, Opportunity, Client groups on the board, Contacts and Funnel; inbound or outbound on every lead; Lost needs a reason; Partner stage became a tag; price estimator requests start as Qualified with a 3-business-day follow-up; a cancelled call moves Call booked back to Contacted. Built and merged into uat on 25 November 2026 (service #46, web #46; migration 0020 applied with the owner's OK). Not built: Tally "Tell Me About Your Project" form into the portal, kickoff booking ticks step 7, Wrap-up phase
 - [ ] CRM 7: hardening, then Macro closed (broken into steps 3 to 7 below)
-- [ ] One-time task at the end: CRM 6 Macro import and switch-over (no real data imported yet, owner choice 25 November 2026)
+- [ ] CRM 6 Macro import and switch-over: step 5 of the v3 order, production data into the production database only, towards the end (owner, 2 December 2026). No real data imported yet
+- [ ] RFP tracker in the portal: not now (owner, 2 December 2026). A Claude scheduled job adds RFP leads to Macro; they come across in the Macro import. Revisit after launch
 - [ ] Optional, later: CRM 3b newsletter (skipped for now by owner choice, 25 November 2026; consent wording decision C6 first). The Funnel page says "Not built yet"
 
 **Where the CRM build stands (25 November 2026):** CRM 1, 2, 3, 3a and 5 and the portal integration are built (CRM 3 is the Cal.com half; the website form was skipped by choice). CRM 4 is built except the assistant's download logging (Phase 4). CRM 7 (hardening) is not started. On 25 November 2026 the owner put the CRM and portal integration first, moved the Macro import (CRM 6) to a one-time task at the end, and made the newsletter (CRM 3b) optional. Migrations 0010 to 0018 are applied. Open item for the owner: use Messages with the assistant for a week before Macro is closed. `[x]` done, `[~]` partly, `[ ]` not started.
 
-### CRM: next steps, in order (written 25 November 2026)
+### Order of work from 2 December 2026 (plan v3, reworked the same day with the owner's answers)
+
+Owner decision, 2 December 2026: the portal CRM is the one place for every client, lead and prospect. Macro is closed once its data is imported into the **production** database. Claude works from the outside (a summary and a daily brief) instead of inside the hub. Draft that records the reasons: project files `business-hub/portal-crm-single-place-draft-v3-2026-12-02.md`.
+
+Each step ends with a test on UAT and your go-ahead. A step marked **Migration** changes the database, and Claude asks with a decision card before it is applied. The Macro import writes real data, so it gets a decision card too. Secrets are always added by you in Cloudflare, GitHub or Supabase, never pasted in chat. Hours are estimates.
+
+**Owner answers of 2 December 2026 (20:48 UTC) now in the plan:**
+- **Macro import:** only production data, only into the production database, towards the end (after the second Supabase project or Pro exists). Not before.
+- **RFP tracker:** not built in the portal for now. A Claude scheduled job keeps adding RFP leads to Macro. Those RFP entries come across in the Macro import.
+- **Email:** later. If the integration needs Google Workspace, the move happens then.
+- **Books (Ledgerline):** a link from the hub to the Ledgerline platform. No Books pages, numbers or handoff in the hub.
+- **Name:** the app is renamed **trts-business-hub** (replaces trts-business-hub).
+- **Website forms:** switched on at go-live only.
+- **Summary ("today's summary") and Claude's client questions:** read from the database or from Drive, whichever turns out to be easier, once all clients are imported.
+- **Macro stages:** cut down now, so the later import is simpler (Claude proposes the list; you approve before anything changes in Macro).
+- **Drive cleanup:** mostly done by the owner (audit: project files `business-hub/drive-cleanup-audit-2026-12-02.md`).
+
+**Status check, 2 December 2026:** migrations 0001 to 0020 are applied. Test mode is merged and only runs on your own computer (`ENVIRONMENT=local`), so it is already off on UAT. The restore drill workflow and the security tests by role exist (API #44) but the drill has never been run. Website and portfolio form changes (website #78, portfolio #38) and the lead alert (API #45) stay open until go-live.
+
+- [ ] 1. **Finish the CRM checks** (about 10 to 15 build hours in total). No migration unless a security gap needs one.
+  - [x] Test mode off on UAT (local only by design; API #40, web #42 merged)
+  - [ ] Restore drill. You: run "Restore drill" once from the Actions tab of the API repo (about 30 minutes) and read the result. Uses the secrets you already have
+  - [ ] Assistant one-week Messages test. You: add the assistant in Settings > Team and roles, get the confidentiality agreement signed, use Messages instead of Macro for a week
+  - [ ] Security tests by role: role matrix tests exist; still to do: Supabase security advisor check, review the open dependency updates on the API repo (#15, #16, #47, #48)
+  - [ ] Accessibility check on every staff screen at desktop and phone width, fixes in the same PR. You: optional 15-minute VoiceOver check
+  - [ ] Phone layout: screenshots of every staff screen at phone width, fixes. You: look at them on your phone (20 minutes)
+- [x] 2. **Macro stages cut down** (done 2 December 2026, owner approved the list). The Outreach pipeline now has 9 stages: New, Contacted, Call booked, Qualified, Proposal sent, Client, Past client, Nurture, Closed. All 98 entries kept (27 New, 43 Contacted, 3 Qualified, 1 Proposal sent, 1 Client, 19 Nurture, 4 Closed). On hold, No response and the two Partner entries went to Nurture (Partner entries start their Next step with "Partner / referral source."); Not a fit and Do not contact went to Closed. The RFPs pipeline is unchanged. Nothing in the portal changed
+- [ ] 3. **Portal Phases 4 to 8**, as in section 15 (files and audit, project and approvals, requirements and invoices, notifications, launch prep). Phase 4 brings the assistant's download logging (finishes CRM 4). You: R2 payment method, buckets and secrets for Phase 4; decisions D1 to D6. **Each phase has migrations** (decision card each)
+  - [ ] Second Supabase project, or Supabase Pro, at the start of Phase 8. You: create it and set it up from the "At launch" list above (45 to 60 minutes). This becomes the production database
+- [ ] 4. **Rename to trts-business-hub**, before launch and not during a build phase, with your go-ahead first (checklist under "CRM" above). About 2 to 3 build hours, 45 minutes of your time
+- [ ] 5. **Macro import into the production database** (one-time, towards the end): contacts, companies, 98 outreach entries and the RFP entries the scheduled job added. Import into a copy first, compare counts, duplicate check, spot-check list for you. About 4 to 6 build hours plus 2 to 3 hours of your time. You: export from Macro. Writes real data, so it gets a decision card
+- [ ] 6. **Close Macro** after one week of work in the CRM, with Macro kept read-only that week. Your decision
+- [ ] 7. **Launch (go-live):** merge uat into main, switch the default branch and the Cloudflare production branch (see "At launch"). Website form and price estimator switch to portal leads at the same moment (website #78, portfolio #38, API #45). Formspree stays on until the portal form is tested on the live domain. You: Turnstile keys and allowed origins. About 2 to 3 hours
+- [ ] 8. **Summary and daily brief** once all clients are imported. Claude reads the database or a Drive file, whichever is easier (decided when this starts). First a short summary on request (3 to 5 hours), then a scheduled morning email to you and your assistant (8 to 14 hours). Private notes are never sent to Claude. The full claude.ai connector (12 to 20 hours) only if this falls short
+- [ ] 9. **Later, if wanted:** Email in the hub (needs the Google Workspace hello@ move, $7 a month, then 25 to 35 hours); RFP tracker screen if the scheduled job is not enough (6 to 10 hours, Migration); newsletter (CRM 3b); visit counts per tracked link (Migration)
+
+**Books:** only a link to Ledgerline from the hub menu (about 1 hour, no migration), added whenever convenient.
+**Paused:** Email module, Claude inside the hub, newsletter, Books pages in the hub.
+
+<details>
+<summary>Replaced: CRM next steps of 25 November 2026 (kept for the record)</summary>
+
 
 Pick these up one at a time, in this order. Hours are build hours (mostly Claude) plus your own time. A step marked **Migration** changes the database: Claude asks with a decision card before it is applied, as with every migration so far. Secrets are always added by you in Cloudflare, GitHub or Supabase, never pasted in chat.
 
@@ -1067,11 +1109,13 @@ Pick these up one at a time, in this order. Hours are build hours (mostly Claude
 - [ ] 6. Accessibility check (CRM 7): automated check and keyboard pass on Today, Contacts, a contact record, Pipeline, Funnel, Messages, Team and roles and Preview client, at desktop and phone width; fixes in the same PR. You: optional 15-minute check with VoiceOver. About 2 to 3 build hours. No migration.
 - [ ] 7. Phone layout (CRM 7): screenshots of every staff screen at phone width, fixes. You: look at them on your phone (20 minutes). About 1 to 2 build hours. No migration.
 - [ ] 8. You approve closing Macro: when steps 2 and 4 to 7 pass. You: decide. Macro data stays until the import in step 12.
-- [ ] 9. Before launch: rename to trts-relationship-management (checklist above). You: go-ahead first, then rename the repos and reconnect Cloudflare Workers Builds. About 2 to 3 build hours, 45 minutes of your time. No migration.
+- [ ] 9. Before launch: rename to trts-business-hub (checklist above). You: go-ahead first, then rename the repos and reconnect Cloudflare Workers Builds. About 2 to 3 build hours, 45 minutes of your time. No migration.
 - [ ] 10. Portal Phases 4 to 8 (files and audit, project and approvals, requirements and invoices, notifications, launch), as in section 15. Phase 4 brings the assistant's download logging (finishes CRM 4). You: R2 payment method, buckets and secrets for Phase 4; decisions D1 to D6. **Each phase has migrations** (decision card each).
 - [ ] 11. Small CRM extras, only if you want them: visit counts per tracked link (**Migration**, 2 to 4 h) and the morning Today email (decision C4, 2 to 3 h, no migration).
 - [ ] 12. One-time task at the end: Macro import and switch-over (CRM 6). You: export contacts, companies and pipeline from Macro as CSV and spot-check the result. About 4 to 6 build hours, 2 to 3 hours of your time. No schema change, but it writes real data into the live database, so it gets a decision card too.
 - [ ] 13. Optional, later: newsletter (CRM 3b). You: decision C6 (consent wording) first. About 10 to 15 build hours. **Migration** (decision card).
+
+</details>
 
 ## Addendum, November 13, 2026: Backup signing provider
 
