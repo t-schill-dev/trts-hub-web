@@ -1077,11 +1077,11 @@ Each step ends with a test on UAT and your go-ahead. A step marked **Migration**
 
 - [ ] 1. **Finish the CRM checks** (about 10 to 15 build hours in total). No migration unless a security gap needs one.
   - [x] Test mode off on UAT (local only by design; API #40, web #42 merged)
-  - [ ] Restore drill. You: run "Restore drill" once from the Actions tab of the API repo (about 30 minutes) and read the result. Uses the secrets you already have
-  - [ ] Assistant one-week Messages test. You: add the assistant in Settings > Team and roles, get the confidentiality agreement signed, use Messages instead of Macro for a week
-  - [ ] Security tests by role: role matrix tests exist; still to do: Supabase security advisor check, review the open dependency updates on the API repo (#15, #16, #47, #48)
-  - [ ] Accessibility check on every staff screen at desktop and phone width, fixes in the same PR. You: optional 15-minute VoiceOver check
-  - [ ] Phone layout: screenshots of every staff screen at phone width, fixes. You: look at them on your phone (20 minutes)
+  - [x] Restore drill. Run by the owner on 2 December 2026, passed (rebuilt a scratch database from the encrypted backup)
+  - [ ] Assistant one-week Messages test. Assistant added and signed in on 2 December 2026 (sign-in code fix, API #49). You: get the confidentiality agreement signed, use Messages instead of Macro for a week
+  - [x] Security tests by role: role matrix tests exist; Supabase security advisor and audit checked 2 December 2026 with no blocking findings. Dependency updates on the API repo: #47 fine to merge, #48 on hold (needs a vite dependency), #15 and #16 passed checks (run the nightly backup once by hand after merging #15). Optional later: index 15 foreign keys (needs a migration)
+  - [x] Accessibility check on every staff screen at desktop and phone width, fixes in the same PR (web #50, 2 December 2026, zero automated findings on 14 screens). You: optional 15-minute VoiceOver check
+  - [ ] Phone layout: screenshots of every staff screen at phone width are in project files `crm/screens/checks-2026-12-02/`. You: look at them on your phone (20 minutes)
 - [ ] 1b. **Later idea, not scheduled yet: Messages channels and iMessage-style chat** (owner, 2 December 2026; also in the "BACKLOG IDEAS" Google Doc). Owner's words: "I want to improve the message functionality. I want to have different channels which resemble topics and messages go in there. Don't show unordered list bullet points for messages and make the UI rather like iMessage in those channels." Nothing is built until you say go.
   - What it means: (1) several team channels, each one a topic, with messages posted inside a channel (today there is one team chat plus comments on each contact's record); (2) no list bullets in front of messages; (3) iMessage-like chat inside a channel: bubbles, your own messages on the right, timestamps, messages grouped by sender, works at phone width, accessible (WCAG 2.2 AA and DESIGN.md).
   - Rough estimate: about 8 to 12 build hours, 30 minutes of your time to test on UAT. Points 2 and 3 alone (look only, the current team chat and record comments) are about 2 to 3 hours with no migration and could go first.
