@@ -35,7 +35,7 @@
 .bar.navy { background: var(--navy); }
 
 /* Pipeline board: columns scroll sideways inside their own box. */
-.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: .5rem; }
+.board { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: .5rem; }
 .board-col { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-panel); padding: 12px; min-height: 12rem; }
 .board-col.won { background: var(--done-bg); }
 .board-group { margin: 0 0 .25rem; font-size: var(--text-caption); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
@@ -60,6 +60,7 @@
 .stage-steps { display: flex; gap: 6px; flex-wrap: wrap; list-style: none; padding: 0; margin: .5rem 0 0; }
 .stage-steps li { padding: 4px 12px; border-radius: 999px; background: var(--linen); font-size: var(--text-caption); }
 .stage-steps li[aria-current='step'] { background: var(--navy); color: var(--white); font-weight: 700; }
+.stage-steps li[aria-current='step'] .row-sub { color: inherit; }
 .tl { list-style: none; margin: 0; padding: 0; }
 .tl li { padding: .5rem 0 .5rem 1.25rem; border-left: 2px solid var(--sea); position: relative; }
 .tl li::before { content: ''; position: absolute; left: -6px; top: 1rem; width: 10px; height: 10px; border-radius: 999px; background: var(--navy); }

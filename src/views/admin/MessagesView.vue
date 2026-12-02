@@ -21,7 +21,7 @@ onMounted(() => unread.load());
 
     <section class="panel" aria-labelledby="chat">
       <h2 id="chat">Team chat</h2>
-      <TeamThread label="Team chat" />
+      <TeamThread label="Team chat messages" />
     </section>
 
     <section v-if="unread.summary?.records.length" class="panel" aria-labelledby="rec">
