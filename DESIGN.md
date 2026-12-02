@@ -1,5 +1,5 @@
 ---
-name: trts-relationship-management
+name: trts-business-hub
 description: One calm app for the practice's sales and client work. Staff screens are dense and quick; client screens are guided, plain and phone-first. One token set, one type system, one frame.
 colors:
   navy: "#1f3345"
@@ -209,7 +209,7 @@ components:
     padding: "12px 16px"
 ---
 
-# Design System: trts-relationship-management
+# Design System: trts-business-hub
 
 ## Overview
 

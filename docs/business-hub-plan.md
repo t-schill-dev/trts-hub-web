@@ -2,12 +2,15 @@
 
 Trauma Responsive Training Solutions LLC · 25 November 2026 · Agreed with the owner, not built yet.
 
-> **Change of 2 December 2026 (owner, plan v3): the portal CRM is the one place.** Macro closes once its data is imported. The **order of work** in `docs/client-portal-plan.md` ("Order of work from 2 December 2026 (plan v3)") replaces section 10 below. What changed:
+> **Change of 2 December 2026 (owner, plan v3): the portal CRM is the one place.** Macro closes once its data is imported into the production database. The **order of work** in `docs/client-portal-plan.md` ("Order of work from 2 December 2026") replaces section 10 below. Owner answers of the same day:
 >
-> - **Paused:** the Email module (section 5), Claude inside the hub (section 9, stage 1) and the newsletter. Email stays in Gmail for now.
-> - **New:** an RFP tracker in the CRM, the Macro import moved up to step 3, a Claude digest of client data and a daily brief from Claude, both at the end, working from outside the hub.
-> - **Website form and price estimator:** built, but enabled only at go-live (section 8), so no website lead is lost in the move from Formspree.
-> - **Not decided yet:** whether the Google Workspace hello@ move (Q2) and Books in the hub (section 7) are kept or paused.
+> - **Name:** the app is renamed **trts-business-hub** (was trts-business-hub). Repos keep their current names until the rename step.
+> - **Books:** a link from the hub to the Ledgerline platform only. Section 7 (summary page, numbers, handoff pass, shared client ID, paid status) is not planned. The assistant uses Ledgerline directly with their own login.
+> - **Email (section 5):** later. If the integration needs Google Workspace, the move happens then.
+> - **Claude (section 9):** works from outside the hub. After all clients are imported, a summary and a daily brief read from the database or from Drive, whichever is easier. Claude inside the hub stays paused.
+> - **RFP tracker:** a Claude scheduled job adds RFP leads to Macro for now; no portal screen.
+> - **Macro import:** production data only, into the production database, towards the end.
+> - **Website form and price estimator (section 8):** built, enabled at go-live only, so no website lead is lost in the move from Formspree.
 >
 > Sections 2 to 9 stay as the record of the 25 November decisions.
 
@@ -15,7 +18,7 @@ This file is the master plan for the whole business hub. It replaces the Busines
 
 ## 1. Short answer
 
-The business hub is the app that already exists: the CRM and client portal, working name trts-relationship-management. No new shell goes on top of it. Ledgerline stays its own app with its own database, and it shows up in the hub as **Books**.
+The business hub is the app that already exists: the CRM and client portal, working name trts-business-hub. No new shell goes on top of it. Ledgerline stays its own app with its own database, and it shows up in the hub as **Books**.
 
 Four things are new:
 
@@ -54,7 +57,7 @@ It retires Macro (already planned), handling business mail in Gmail by hand, the
 | Messages | Team chat with the assistant, comments on records | Built | Macro messaging |
 | Clients (delivery) | Portal admin: steps, files, approvals | Phases 1 to 3 built, 4 to 8 planned | Client Onboarding Hub sheet |
 | Funnel | Sources by stage, tracked links | Built | Nothing yet (new insight) |
-| **Books** (owner only) | Read-only summary and transactions, link to Ledgerline | New | Opening Ledgerline just to check numbers |
+| **Books** | Link to Ledgerline only (owner, 2 December 2026) | New, small | Opening Ledgerline just to check numbers |
 | **Claude** (settings page) | Turn automations on or off, see what Claude wrote | Paused (2 December 2026); Claude works from outside (digest, daily brief) | Typing notes by hand |
 | Settings, Team and roles | Owner and assistant | Built | — |
 
