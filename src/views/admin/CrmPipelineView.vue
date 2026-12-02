@@ -78,8 +78,8 @@ async function added() {
       </div>
     </div>
     <p v-if="!cards.length" class="note">No leads yet. {{ session.isOwner ? 'Use Add lead to start.' : 'Leads the owner adds show here.' }}</p>
-    <div class="board" role="list" aria-label="Pipeline stages">
-      <section v-for="col in columns" :key="col.stage" class="board-col" :class="{ won: col.stage === 'won' }" role="listitem">
+    <div class="board" role="group" aria-label="Pipeline stages">
+      <section v-for="col in columns" :key="col.stage" class="board-col" :class="{ won: col.stage === 'won' }">
         <p class="board-group" aria-hidden="true">{{ col.first ? col.group : '\u00a0' }}</p>
         <h2><span><span class="sr-only">{{ col.group }}: </span>{{ STAGE_LABEL[col.stage] }}</span><span>{{ col.cards.length }}</span></h2>
         <article v-for="d in col.cards" :key="d.dealId" class="deal">

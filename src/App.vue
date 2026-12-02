@@ -47,10 +47,10 @@ onUnmounted(() => stopIdle?.());
 
 <template>
   <a class="skip" href="#main">Skip to main content</a>
-  <p v-if="environment && ENV_LABEL[environment]" class="env-banner" role="note">
+  <p v-if="environment && ENV_LABEL[environment]" class="env-banner" role="region" aria-label="Environment notice">
     {{ ENV_LABEL[environment] }} environment. Not the live portal.
   </p>
-  <p v-if="session.me?.testMode" class="test-mode-banner" role="note">
+  <p v-if="session.me?.testMode" class="test-mode-banner" role="region" aria-label="Test mode notice">
     <strong>TEST MODE</strong> Signed in without code or authenticator, for testing the screens only.
     Changes are saved to the portal database.
   </p>

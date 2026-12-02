@@ -39,7 +39,7 @@ input, select, textarea {
   border: 1px solid var(--pebble); border-radius: var(--radius-input); background: var(--white); color: var(--ink);
 }
 textarea { resize: vertical; }
-input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, input[type='date']:focus-within { outline: 3px solid var(--navy); outline-offset: 2px; }
 button, .button-link {
   display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; font: inherit; font-weight: 700;
   padding: 0 1.125rem; margin-top: 1rem; border-radius: var(--radius-button); border: 1px solid var(--navy);
@@ -88,6 +88,7 @@ th { font-weight: 700; font-size: var(--text-caption); color: var(--muted); }
 .contact { border: 1px solid var(--line); border-radius: var(--radius-panel); padding: .5rem 1rem 1rem; margin-bottom: 1rem; }
 .radio { display: flex; gap: .5rem; align-items: center; font-weight: 400; }
 .radio input { width: auto; min-height: auto; }
+.radio input[type='checkbox'] { width: 1.5rem; height: 1.5rem; }
 .archive-toggle { display: inline-flex; align-items: center; gap: .5rem; cursor: pointer; }
 .archive-toggle input { width: auto; min-height: auto; margin: 0; padding: 0; border: 0; }
 .wide { max-width: 100%; }
@@ -125,6 +126,8 @@ th { font-weight: 700; font-size: var(--text-caption); color: var(--muted); }
 /* Staff record pages (DESIGN.md: Layout). The page head sits on linen; each
    section is its own flat card, 24px apart, so sections never run together. */
 .record .back { margin: 0 0 .75rem; }
+.back a { display: inline-block; padding-block: .5rem; }
+.row-main > a, td > a, .settings-list a { display: inline-block; padding-block: .3rem; }
 .record .page-head { margin-bottom: .25rem; }
 .record-sub { margin: 0; color: var(--muted); }
 .record .note, .record .confirm { margin-top: 1rem; }

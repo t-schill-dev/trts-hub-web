@@ -233,7 +233,7 @@ async function submit(send: boolean) {
 <template>
   <section class="card">
     <p v-if="leadId"><router-link :to="{ name: 'admin-contact', params: { id: leadId } }">Back to the contact</router-link></p>
-    <p v-else><router-link :to="{ name: 'admin' }">Back to all clients</router-link></p>
+    <p v-else class="back"><router-link :to="{ name: 'admin' }">Back to all clients</router-link></p>
 
     <template v-if="result">
       <h1 ref="heading" tabindex="-1">{{ form.name }} is set up</h1>

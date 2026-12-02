@@ -83,12 +83,12 @@ async function signOut() {
     </div>
 
     <div class="portal-body">
-      <div class="phone-top">
+      <header class="phone-top">
         <router-link class="phone-logo" :to="{ name: 'admin' }">
           <span class="logo-tile"><PortalIcon name="click" /></span>
           <span>Staff</span>
         </router-link>
-      </div>
+      </header>
       <main id="main" tabindex="-1" class="portal-main staff-main">
         <slot />
       </main>

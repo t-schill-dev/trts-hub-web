@@ -45,7 +45,7 @@ async function save() {
 
 <template>
   <section class="card">
-    <p><router-link :to="{ name: 'admin' }">Back to all clients</router-link></p>
+    <p class="back"><router-link :to="{ name: 'admin' }">Back to all clients</router-link></p>
     <h1>Default onboarding steps</h1>
     <p>Each new client starts with a copy of this list. Changing it does not change clients you already added.</p>
     <p v-if="updatedAt" class="hint">Last saved {{ formatDateTime(updatedAt) }}</p>
