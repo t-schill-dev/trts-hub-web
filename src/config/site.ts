@@ -23,7 +23,7 @@ if (new URL(projectCallUrl).protocol !== 'https:') throw new Error('VITE_PROJECT
 export const site = {
   brandName: required('VITE_BRAND_NAME', env.VITE_BRAND_NAME),
   ownerName,
-  ownerFirstName: ownerName.split(/\s+/)[0],
+  ownerFirstName: ownerName.split(/\s+/)[0] ?? ownerName,
   replyBusinessDays: days,
   /** For example "Robin replies within 2 business days." */
   replyPromise: `${ownerName.split(/\s+/)[0]} replies within ${days} business ${days === 1 ? 'day' : 'days'}.`,

@@ -4,6 +4,10 @@
 import { computed, onMounted, ref } from 'vue';
 import AuthenticatorConfirm from '../../components/AuthenticatorConfirm.vue';
 import StepsPanel from '../../components/StepsPanel.vue';
+import FilesPanel from '../../components/FilesPanel.vue';
+import { adminDownloadLog, adminFiles, type DownloadEntry } from '../../lib/filesApi';
+import { useSession } from '../../stores/session';
+import { site } from '../../config/site';
 import {
   ACTIVITY_LABEL,
   adminApi,
@@ -19,6 +23,11 @@ import type { CrmRecord } from '../../contract';
 import { LIFECYCLE_LABEL, STAGE_LABEL, followUp } from '../../lib/crm';
 
 const props = defineProps<{ id: string }>();
+const session = useSession();
+const filesApi = computed(() => adminFiles(props.id));
+const downloads = ref<DownloadEntry[]>([]);
+const loadDownloads = () => adminDownloadLog(props.id).then((d) => (downloads.value = d)).catch(() => (downloads.value = []));
+onMounted(loadDownloads);
 const PHASE_LABEL = { onboarding: 'Onboarding phase', project: 'Project phase', closed: 'Closed' } as const;
 
 const page = ref<ClientPage | null>(null);
@@ -368,6 +377,16 @@ function activityText(a: ClientPage['activity'][number]) {
 
       <section v-if="project" class="card">
         <StepsPanel :organization-id="props.id" :project="project" @changed="load" />
+      </section>
+
+      <section class="card" aria-labelledby="files-heading">
+        <h2 id="files-heading">Files</h2>
+        <FilesPanel :files="filesApi" :mode="session.isOwner ? 'owner' : 'assistant'" :owner-name="site.ownerFirstName" />
+        <h3>Download log</h3>
+        <ul v-if="downloads.length" class="plain-list">
+          <li v-for="(d, i) in downloads" :key="i">{{ formatDateTime(d.at) }}: {{ d.by ?? 'Someone' }} downloaded {{ d.name }}</li>
+        </ul>
+        <p v-else class="hint">No downloads yet.</p>
       </section>
 
       <section class="card" aria-labelledby="activity-heading">

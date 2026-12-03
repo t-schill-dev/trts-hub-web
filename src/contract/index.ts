@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: e03f417a50e709f8a7d122e030d307461d9eba2c040455dcefbd8dbe6332c2e8
+// Do not edit here: change the API's contract, then sync. sha256: 68940008c1a7b1c6f614cff45191fdcca3f3e909733cb52b205f2bc31a623d00
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -941,3 +941,35 @@ export const calendarEventsResponse = z.object({
 });
 export type CalendarLink = z.output<typeof calendarLink>;
 export type CalendarEvent = z.output<typeof calendarEvent>;
+
+// ------------------------------------------------------------------- files (Phase 4)
+export const fileFolder = z.enum(['from_client', 'from_owner', 'signed']);
+export const fileRecord = z.object({
+  id: z.string(),
+  folder: fileFolder,
+  name: z.string(),
+  size: z.number(),
+  contentType: z.string(),
+  readOnly: z.boolean(),
+  addedAt: z.string().nullable(),
+});
+export const filesResponse = z.object({ files: z.array(fileRecord) });
+/** Ask to upload. The API checks name, size and type, then answers with a short-lived link. */
+export const startUploadRequest = z.object({
+  name: requiredText(200),
+  size: z.number().int().positive().max(1024 * 1024 * 1024),
+  /** Client: the document request item this file answers (optional). */
+  itemId: id.optional(),
+  /** Owner only: the From owner folder or Signed documents. */
+  folder: z.enum(['from_owner', 'signed']).optional(),
+});
+export const startUploadResponse = z.object({
+  documentId: z.string(),
+  uploadUrl: z.string(),
+  contentType: z.string(),
+  expiresInSeconds: z.number(),
+});
+export const downloadResponse = z.object({ url: z.string(), expiresInSeconds: z.number() });
+export const downloadLogResponse = z.object({
+  downloads: z.array(z.object({ at: z.string(), name: z.string(), folder: fileFolder, by: z.string().nullable() })),
+});
