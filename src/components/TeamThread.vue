@@ -6,7 +6,7 @@ import { computed, nextTick, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../lib/adminApi';
 import { ApiError } from '../lib/api';
 import type { TeamMessage } from '../contract';
-import { formatDateTime } from '../lib/format';
+import { formatDate, formatDateTime } from '../lib/format';
 import { usePolling } from '../lib/usePolling';
 import { useTeamUnread } from '../stores/teamUnread';
 
@@ -50,17 +50,20 @@ const firstNewId = computed(() => {
   const since = new Date(previousReadAt.value).getTime();
   return messages.value.find((m) => !m.mine && new Date(m.createdAt).getTime() > since)?.id ?? null;
 });
+const initial = (who: string) => who.slice(0, 1).toUpperCase();
 const who = (m: TeamMessage) => (m.mine ? 'You' : m.authorRole === 'owner' ? 'Owner' : 'Assistant');
 
 // Consecutive messages from the same person form one group, shown as one run of bubbles.
 const groups = computed(() => {
   const out: {
     key: string; mine: boolean; who: string; firstAt: string; mentionsMe: boolean;
-    newMarker: boolean; items: TeamMessage[];
+    newMarker: boolean; day: string | null; items: TeamMessage[];
   }[] = [];
+  let lastDay = '';
   for (const m of messages.value) {
     const last = out[out.length - 1];
-    const sameAuthor = !!last && last.items[0]?.authorEmail === m.authorEmail && last.mine === m.mine;
+    const day = formatDate(m.createdAt);
+    const sameAuthor = !!last && day === lastDay && last.items[0]?.authorEmail === m.authorEmail && last.mine === m.mine;
     if (sameAuthor) {
       last.items.push(m);
       last.mentionsMe = last.mentionsMe || m.mentionsMe;
@@ -68,8 +71,9 @@ const groups = computed(() => {
     } else {
       out.push({
         key: m.id, mine: m.mine, who: who(m), firstAt: m.createdAt, mentionsMe: m.mentionsMe,
-        newMarker: m.id === firstNewId.value, items: [m],
+        newMarker: m.id === firstNewId.value, day: day !== lastDay ? day : null, items: [m],
       });
+      lastDay = day;
     }
   }
   return out;
@@ -97,50 +101,64 @@ async function send() {
   <section class="team-thread" :aria-label="label">
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <ol v-if="messages.length" ref="list" class="chat" aria-label="Messages" aria-live="polite">
-      <li v-for="g in groups" :key="g.key" class="chat-group" :class="{ mine: g.mine }">
-        <p v-if="g.newMarker" class="chat-new"><strong>New messages</strong></p>
-        <p class="chat-meta">
-          <span class="who">{{ g.who }}</span>
-          <span class="when">{{ formatDateTime(g.firstAt) }}</span>
-          <span v-if="g.mentionsMe" class="tag tag-today">Mentions you</span>
-        </p>
-        <p v-for="(m, i) in g.items" :key="m.id" class="bubble" :class="{ mine: g.mine, 'bubble-first': i === 0, 'bubble-last': i === g.items.length - 1 }">
-          <span class="bubble-text">{{ m.body }}</span>
-        </p>
+      <li v-for="g in groups" :key="g.key" class="chat-group">
+        <p v-if="g.day" class="chat-day"><span>{{ g.day }}</span></p>
+        <p v-if="g.newMarker" class="chat-new"><span><strong>New messages</strong></span></p>
+        <div class="msg">
+          <span class="avatar" :class="{ mine: g.mine }" aria-hidden="true">{{ initial(g.who) }}</span>
+          <div class="msg-body">
+            <p class="chat-meta">
+              <span class="who">{{ g.who }}</span>
+              <span class="when">{{ formatDateTime(g.firstAt) }}</span>
+              <span v-if="g.mentionsMe" class="tag tag-today">Mentions you</span>
+            </p>
+            <p v-for="m in g.items" :key="m.id" class="msg-text">{{ m.body }}</p>
+          </div>
+        </div>
       </li>
     </ol>
-    <p v-else-if="ready" class="hint">No messages yet.</p>
+    <p v-else-if="ready" class="hint empty">No messages yet. Say hello below.</p>
 
     <form class="compose" novalidate @submit.prevent="send">
-      <label :for="fieldId">Message</label>
-      <textarea :id="fieldId" v-model="draft" rows="2" maxlength="4000" :disabled="busy"
-        @keydown.enter.exact.prevent="send"></textarea>
+      <label :for="fieldId" class="sr-only">Message</label>
+      <div class="compose-box">
+        <textarea :id="fieldId" v-model="draft" rows="2" maxlength="4000" :disabled="busy" placeholder="Write a message"
+          @keydown.enter.exact.prevent="send"></textarea>
+        <button type="submit" class="send" :disabled="busy || !draft.trim()">Send</button>
+      </div>
       <p v-if="otherRoles.length" class="hint">
         Type {{ otherRoles.map((r) => `@${r}`).join(' or ') }} to mention them. Press Enter to send, Shift+Enter for a new line.
       </p>
-      <button type="submit" :disabled="busy || !draft.trim()">Send</button>
     </form>
   </section>
 </template>
 
 <style scoped>
-.chat { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; min-width: 0; }
-.chat-group { display: grid; gap: 3px; max-width: 85%; justify-items: start; }
-.chat-group.mine { justify-self: end; justify-items: end; }
-.chat-new { margin: 0 0 4px; color: var(--accent); font-size: var(--text-caption); width: 100%; text-align: center; }
-.chat-meta { margin: 0 4px; color: var(--muted); font-size: var(--text-caption); display: flex; flex-wrap: wrap; gap: 4px 8px; }
-.chat-meta .who { font-weight: 700; color: var(--ink); }
-.bubble {
-  margin: 0; padding: 8px 12px; border-radius: 18px; background: var(--white); color: var(--ink);
-  border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%;
+.team-thread { display: grid; gap: 0; min-width: 0; }
+.chat { list-style: none; margin: 0; padding: 4px 0; display: grid; align-content: start; min-width: 0; max-height: 55vh; min-height: 120px; overflow-y: auto; }
+.chat-group { display: grid; }
+.chat-day, .chat-new { display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; font-size: var(--text-caption); color: var(--muted); }
+.chat-day::before, .chat-day::after, .chat-new::before, .chat-new::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
+.chat-day span { border: 1px solid var(--line); border-radius: 999px; padding: 2px 12px; background: var(--white); font-weight: 700; color: var(--ink); }
+.chat-new { color: var(--accent); }
+.chat-new::before, .chat-new::after { border-top-color: var(--accent); }
+.msg { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; padding: 6px 8px; border-radius: 8px; }
+.msg:hover { background: var(--warm-soft); }
+.avatar {
+  width: 40px; height: 40px; border-radius: 8px; display: grid; place-items: center; font-weight: 700;
+  background: var(--sea); color: var(--navy-deep); font-size: var(--text-subtitle);
 }
-.bubble.mine { background: var(--navy); color: var(--white); border-color: var(--navy); }
-.bubble:not(.bubble-last) { border-bottom-left-radius: 6px; }
-.bubble.mine:not(.bubble-last) { border-bottom-right-radius: 6px; border-bottom-left-radius: 18px; }
-.bubble:not(.bubble-first) { border-top-left-radius: 6px; }
-.bubble.mine:not(.bubble-first) { border-top-right-radius: 6px; border-top-left-radius: 18px; }
-.compose { display: grid; gap: 8px; }
-.compose label { margin: 0; }
-.compose textarea { width: 100%; }
+.avatar.mine { background: var(--navy); color: var(--white); }
+.msg-body { min-width: 0; }
+.chat-meta { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.chat-meta .who { font-weight: 700; color: var(--ink); }
+.chat-meta .when { color: var(--muted); font-size: var(--text-caption); }
+.msg-text { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.compose { display: grid; gap: 6px; margin-top: 10px; }
+.compose-box { display: grid; border: 1px solid var(--navy-line); border-radius: 10px; background: var(--white); overflow: hidden; }
+.compose-box:focus-within { outline: 3px solid var(--accent); outline-offset: 1px; }
+.compose-box textarea { border: 0; border-radius: 0; width: 100%; resize: vertical; outline: none; box-shadow: none; }
+.send { justify-self: end; margin: 0 8px 8px; padding: 6px 16px; min-height: 36px; }
 .hint { color: var(--muted); font-size: var(--text-caption); margin: 0; }
+.hint.empty { padding: 16px 8px; }
 </style>
