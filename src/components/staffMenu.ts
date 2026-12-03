@@ -15,6 +15,7 @@ export type StaffItem = {
 
 export const STAFF_MAIN: StaffItem[] = [
   { name: 'admin-today', label: 'Today', icon: 'calendar', current: ['admin-today'], group: '' },
+  { name: 'admin-calendar', label: 'Calendar', icon: 'calendar', current: ['admin-calendar'], group: '' },
   { name: 'admin-pipeline', label: 'Pipeline', icon: 'board', current: ['admin-pipeline'], group: 'Sales' },
   { name: 'admin-funnel', label: 'Funnel', icon: 'funnel', current: ['admin-funnel'], group: 'Sales' },
   { name: 'admin-contacts', label: 'Contacts', icon: 'users', current: ['admin-contacts', 'admin-contact', 'admin-invite'], group: 'Contacts' },

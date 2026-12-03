@@ -125,6 +125,15 @@ export const adminApi = {
   teamPost: (body: string, organizationId?: string) =>
     api('/admin/team/messages', json('POST', requestBody(c.postTeamMessageRequest, { body, organizationId })), c.okResponse),
   crmFunnel: () => api('/admin/crm/funnel', {}, c.crmFunnelResponse),
+
+  // Calendar (hub plan step 1b): each person's own iCal links, plus Cal.com calls.
+  calendarEvents: (from: string, to: string) =>
+    api(`/admin/calendar?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, {}, c.calendarEventsResponse),
+  calendarAddLink: (url: string) =>
+    api('/admin/calendar/links', json('POST', requestBody(c.addCalendarLinkRequest, { url })), c.calendarLink),
+  calendarUpdateLink: (id: string, body: z.input<typeof c.updateCalendarLinkRequest>) =>
+    api(`/admin/calendar/links/${id}`, json('PATCH', requestBody(c.updateCalendarLinkRequest, body)), c.calendarLink),
+  calendarRemoveLink: (id: string) => api(`/admin/calendar/links/${id}`, json('DELETE', {}), c.okResponse),
   crmAddLink: (label: string) =>
     api('/admin/crm/links', json('POST', requestBody(c.addLinkRequest, { label })), c.addLinkResponse),
   moveToProjectPhase: (projectId: string) =>
