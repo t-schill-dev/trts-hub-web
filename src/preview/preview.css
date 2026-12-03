@@ -125,7 +125,7 @@ html:has(.board) { overscroll-behavior-x: none; }
 .closed-col { background: var(--done-bg); }
 .closed-col .deal-compact { padding: 8px; gap: 4px; }
 .closed-lost { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--line); }
-.closed-won.drop-hot { outline: 2px dashed var(--navy); outline-offset: 4px; border-radius: var(--radius-panel); }
+.closed-won.drop-hot, .closed-lost.drop-hot { outline: 2px dashed var(--navy); outline-offset: 4px; border-radius: var(--radius-panel); }
 .proposal-value { margin-top: 1rem; }
 
 .proposal-send { display: grid; gap: 4px; }
