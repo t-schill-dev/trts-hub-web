@@ -44,7 +44,7 @@ async function dropOn(stage: CrmStage) {
   hoverStage.value = null;
   const card = dragging.value;
   dragging.value = null;
-  if (card && stage !== card.stage && targets.value.includes(stage)) await move(card, stage);
+  if (card && stage !== card.stage && dropTargets(card.stage).includes(stage)) await move(card, stage);
 }
 async function copyProjectCall(id: string) {
   try {
