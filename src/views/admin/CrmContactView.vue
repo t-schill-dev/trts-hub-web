@@ -9,6 +9,7 @@ import { useSession } from '../../stores/session';
 import TeamThread from '../../components/TeamThread.vue';
 import MoveStage from '../../components/MoveStage.vue';
 import ProposalSend from '../../components/ProposalSend.vue';
+import ClientStageMirror from '../../components/ClientStageMirror.vue';
 import '../../preview/preview.css';
 
 const props = defineProps<{ id: string }>();
@@ -93,9 +94,8 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         <dl class="facts-list two-col">
           <div><dt>Portal</dt><dd>{{ record.organization.archivedAt ? 'Archived' : PORTAL_STATUS[record.portal.status] ?? record.portal.status }}</dd></div>
           <div><dt>Project</dt><dd>{{ record.portal.projectName ?? 'No open project' }}</dd></div>
-          <div v-if="record.portal.stepsTotal"><dt>Onboarding</dt><dd>{{ record.portal.stepsDone }} of {{ record.portal.stepsTotal }} steps done</dd></div>
-          <div v-if="record.portal.waitingOnOwner"><dt>Waiting on you</dt><dd>{{ record.portal.waitingOnOwner }} {{ record.portal.waitingOnOwner === 1 ? 'step' : 'steps' }}</dd></div>
         </dl>
+        <ClientStageMirror :organization-id="record.organization.id" :steps-done="record.portal.stepsDone" :steps-total="record.portal.stepsTotal" />
         <h3>People with portal access</h3>
         <p v-if="!record.portal.people.length" class="hint">No one yet.</p>
         <ul v-else class="row-list">
@@ -108,7 +108,7 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
           </li>
         </ul>
         <p class="row-actions">
-          <router-link class="button-link" :to="{ name: 'admin-client', params: { id: record.organization.id } }">Open the client page</router-link>
+          <router-link class="button-link" :to="{ name: 'admin-client', params: { id: record.organization.id } }">{{ session.isOwner ? 'Manage steps on the client page' : 'Open the client page' }}</router-link>
           <router-link class="button-link secondary" :to="{ name: 'admin-preview-client', query: { client: record.organization.id } }">Preview as this client</router-link>
         </p>
       </section>

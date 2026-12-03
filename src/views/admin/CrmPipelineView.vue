@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { CrmBoardCard, CrmStage } from '../../contract';
-import { BOARD_GROUPS, LOST_REASONS, STAGE_LABEL, dropTargets, followUp } from '../../lib/crm';
+import { BOARD_GROUPS, LOST_REASONS, STAGE_LABEL, dropTargets, followUp, portalStageText } from '../../lib/crm';
 import { site } from '../../config/site';
 import { useSession } from '../../stores/session';
 import { formatDate, formatDateTime } from '../../lib/format';
@@ -184,6 +184,7 @@ async function added() {
           @dragstart="startDrag(d, $event)" @dragend="endDrag">
           <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
           <span class="row-sub">{{ d.contactName ?? 'No contact' }}{{ d.source ? ` · ${d.source}` : '' }}</span>
+          <span v-if="d.portalStage" class="row-sub portal-stage"><span class="sr-only">In their portal: </span>{{ portalStageText(d.portalStage) }}</span>
           <span v-if="nextCall[d.organizationId]" class="row-sub booked-call">Call booked: {{ formatDateTime(nextCall[d.organizationId] ?? null) }}</span>
           <span><span class="tag" :class="`tag-${followUp(d.followUpOn).tone === 'none' ? 'soon' : followUp(d.followUpOn).tone}`">{{ followUp(d.followUpOn).text }}</span></span>
           <router-link v-if="session.isOwner && d.lifecycle === 'lead' && d.stage === 'won'" draggable="false" class="button-link"
