@@ -35,7 +35,8 @@ const timeLabel = (iso: string) =>
 const grouped = computed(() => {
   const groups = new Map<string, CalendarEvent[]>();
   for (const e of events.value) {
-    const k = dayKey(e.startsAt);
+    // An all-day event is a plain date (stored as midnight UTC), so it keeps its own date.
+    const k = e.allDay ? e.startsAt.slice(0, 10) : dayKey(e.startsAt);
     groups.set(k, [...(groups.get(k) ?? []), e]);
   }
   return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));

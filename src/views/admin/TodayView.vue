@@ -5,7 +5,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
-import type { CrmCall, CrmClientStep, CrmFollowUp, CrmTask } from '../../contract';
+import type { CalendarEvent, CrmCall, CrmClientStep, CrmFollowUp, CrmTask } from '../../contract';
 import { site } from '../../config/site';
 import { STAGE_LABEL, followUp } from '../../lib/crm';
 import { useSession } from '../../stores/session';
@@ -16,6 +16,7 @@ const tasks = ref<CrmTask[]>([]);
 const followUps = ref<CrmFollowUp[]>([]);
 const calls = ref<CrmCall[]>([]);
 const clientSteps = ref<CrmClientStep[]>([]);
+const agenda = ref<CalendarEvent[]>([]);
 const loading = ref(true);
 const problem = ref('');
 const busy = ref(false);
@@ -29,6 +30,15 @@ async function load() {
     followUps.value = r.followUps;
     calls.value = r.calls;
     clientSteps.value = r.clientSteps;
+    // Linked calendars are a bonus here: if they cannot be read, Today still loads.
+    // Booked Cal.com calls already have their own list below, so only calendar events show.
+    try {
+      const day = Date.now();
+      const cal = await adminApi.calendarEvents(new Date(day - 12 * 3600_000).toISOString(), new Date(day + 36 * 3600_000).toISOString());
+      agenda.value = cal.events.filter((e) => e.source === 'calendar' && (e.allDay ? e.startsAt.slice(0, 10) : dayOf(e.startsAt)) === todayKey());
+    } catch {
+      agenda.value = [];
+    }
   } catch (e) {
     problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not load Today. Please reload.';
   } finally {
@@ -117,6 +127,20 @@ const tone = (on: string | null) => { const t = followUp(on).tone; return t === 
             </li>
           </ul>
         </template>
+      </section>
+
+      <section v-if="agenda.length" class="panel" aria-labelledby="ag">
+        <h2 id="ag">On my calendar today</h2>
+        <ul class="row-list">
+          <li v-for="e in agenda" :key="e.id">
+            <span class="row-main">
+              <strong>{{ e.title }}</strong>
+              <span class="row-sub">{{ e.calendarName }}</span>
+            </span>
+            <span class="tag tag-today">{{ e.allDay ? 'All day' : callTime(e.startsAt) }}</span>
+          </li>
+        </ul>
+        <p class="note"><router-link :to="{ name: 'admin-calendar' }">Open Calendar</router-link></p>
       </section>
 
       <section class="panel" aria-labelledby="cs">
