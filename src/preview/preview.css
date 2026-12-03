@@ -108,6 +108,10 @@
 /* The pipeline uses the full width of the screen, with seven columns that scroll sideways only on narrow screens. */
 .staff-main:has(.board) { max-width: none; }
 .staff-main:has(.board) .board { grid-auto-columns: minmax(165px, 1fr); }
+/* Columns run the full height of the window, so every column can hold many cards and any column is a drop target. */
+.staff-main:has(.board) .board { min-height: calc(100vh - 17rem); min-height: calc(100dvh - 17rem); align-items: stretch; }
+.staff-main:has(.board) .board-col { min-height: 100%; min-width: 0; }
+.board-col .deal { overflow-wrap: anywhere; }
 
 /* A held card highlights the column under the pointer. Sideways drags do not trigger browser back or forward. */
 .board-col.drop-hot { outline: 2px dashed var(--navy); outline-offset: 4px; border-radius: var(--radius-panel); }
@@ -116,3 +120,8 @@ html:has(.board) { overscroll-behavior-x: none; }
 @media (min-width: 1100px) {
   .staff-main:has(.board) .board { grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 }
+
+.proposal-send { display: grid; gap: 4px; }
+.proposal-send .proposal-state { margin: 0; }
+.proposal-send .row-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.proposal-send button { min-height: 32px; padding: 4px 12px; font-size: var(--text-caption); white-space: nowrap; }
