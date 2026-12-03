@@ -38,6 +38,8 @@ input, select, textarea {
   width: 100%; min-height: 44px; font: inherit; padding: .5rem .75rem;
   border: 1px solid var(--pebble); border-radius: var(--radius-input); background: var(--white); color: var(--ink);
 }
+/* Radio buttons and checkboxes keep their normal size (the rule above would stretch them to the full width). */
+input[type='radio'], input[type='checkbox'] { width: 1.25rem; height: 1.25rem; min-height: 0; padding: 0; flex: none; }
 textarea { resize: vertical; }
 input:focus-visible, select:focus-visible, textarea:focus-visible, input[type='date']:focus-within { outline: 3px solid var(--navy); outline-offset: 2px; }
 button, .button-link {
