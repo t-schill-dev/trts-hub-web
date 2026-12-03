@@ -1,9 +1,11 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import axe from 'axe-core';
 import MessagesView from '../views/admin/MessagesView.vue';
 import TeamThread from '../components/TeamThread.vue';
 import { useTeamUnread } from '../stores/teamUnread';
+import { useSession } from '../stores/session';
 
 const json = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
@@ -11,9 +13,17 @@ const ORG = '11111111-1111-4111-8111-111111111111';
 const stubs = { RouterLink: { template: '<a><slot /></a>' } };
 const msg = (id: string, over: Record<string, unknown> = {}) => ({
   id, body: 'Hello there', createdAt: '2026-11-24T15:00:00Z', authorRole: 'owner', authorEmail: 'o@trts.example',
-  mine: false, mentionsMe: false, ...over,
+  mine: false, mentionsMe: false, reactions: [], ...over,
 });
-const summary = { teamUnread: 2, mentionsUnread: 1, totalUnread: 3, records: [{ organizationId: ORG, organizationName: 'Youth camp nonprofit', unread: 1 }], staff: ['owner'] };
+const GENERAL = '22222222-2222-4222-8222-222222222222';
+const PROPOSALS = '33333333-3333-4333-8333-333333333333';
+const summary = {
+  teamUnread: 2, mentionsUnread: 1, totalUnread: 3,
+  channels: [
+    { id: GENERAL, name: 'General', isGeneral: true, unread: 1, mentions: 1 },
+    { id: PROPOSALS, name: 'Proposals', isGeneral: false, unread: 1, mentions: 0 },
+  ],
+  records: [{ organizationId: ORG, organizationName: 'Youth camp nonprofit', unread: 1 }], staff: ['owner'] };
 
 let posted: unknown[] = [];
 let thread = [msg('m1'), msg('m2', { body: 'Call Jordan @assistant', mentionsMe: true })];
@@ -21,6 +31,7 @@ let thread = [msg('m1'), msg('m2', { body: 'Call Jordan @assistant', mentionsMe:
 beforeEach(() => {
   setActivePinia(createPinia());
   posted = [];
+  thread = [msg('m1'), msg('m2', { body: 'Call Jordan @assistant', mentionsMe: true })];
   vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
     const u = String(url);
     if (u === '/api/admin/team/summary') return json(200, summary);
@@ -34,6 +45,130 @@ beforeEach(() => {
   });
 });
 afterEach(() => vi.restoreAllMocks());
+
+const asRole = (staffRole: 'owner' | 'assistant') => {
+  useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole };
+};
+const requests = () => vi.mocked(fetch).mock.calls.map((c) => `${(c[1] as RequestInit | undefined)?.method ?? 'GET'} ${String(c[0])}`);
+
+describe('reactions', () => {
+  it('shows reactions with who added them, adds one from the picker, and takes yours off', async () => {
+    thread = [msg('m1', { reactions: [{ emoji: '👍', count: 2, mine: true, by: ['owner', 'assistant'] }] })];
+    const reacted: string[] = [];
+    const base = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation((url, init) => {
+      if (String(url).endsWith('/reactions')) { reacted.push(`${url} ${init?.body}`); return json(200, { reacted: true }); }
+      return base(url, init);
+    });
+    const w = mount(TeamThread, { props: { channelId: GENERAL, label: 'Messages' }, attachTo: document.body });
+    await flushPromises();
+    const chip = w.find('button.reaction[aria-pressed]');
+    expect(chip.attributes('aria-label')).toContain('2 reactions from Owner and Assistant');
+    expect(chip.attributes('aria-pressed')).toBe('true');
+    await chip.trigger('click');
+    await w.find('button.add').trigger('click');
+    await w.find('button[aria-label="React with 🎉"]').trigger('click');
+    await flushPromises();
+    expect(reacted).toEqual(['/api/admin/team/messages/m1/reactions {"emoji":"👍"}', '/api/admin/team/messages/m1/reactions {"emoji":"🎉"}']);
+    const r = await axe.run(w.element as HTMLElement, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
+    expect(r.violations.map((v) => v.id)).toEqual([]);
+    w.unmount();
+  });
+});
+
+describe('channels', () => {
+  it('lists the channels with unread counts and opens General first', async () => {
+    const w = mount(MessagesView, { global: { stubs } });
+    await flushPromises();
+    const nav = w.find('nav[aria-label=Channels]');
+    expect(nav.text()).toContain('# General');
+    expect(nav.text()).toContain('# Proposals');
+    expect(nav.find('[aria-current=true]').text()).toContain('General');
+    expect(requests()).toContain(`GET /api/admin/team/messages?channelId=${GENERAL}`);
+  });
+
+  it('opens another channel and posts into it', async () => {
+    const w = mount(MessagesView, { global: { stubs } });
+    await flushPromises();
+    await w.findAll('.channel-btn')[1]!.trigger('click');
+    await flushPromises();
+    expect(requests()).toContain(`GET /api/admin/team/messages?channelId=${PROPOSALS}`);
+    await w.find('textarea').setValue('Draft is ready');
+    await w.find('.compose').trigger('submit');
+    await flushPromises();
+    expect(posted).toEqual([{ body: 'Draft is ready', channelId: PROPOSALS }]);
+  });
+
+  it('has no automated accessibility findings, for the owner with the archive question open', async () => {
+    asRole('owner');
+    const w = mount(MessagesView, { global: { stubs }, attachTo: document.body });
+    await flushPromises();
+    await w.findAll('.channel-btn')[1]!.trigger('click');
+    await w.findAll('button').find((b) => b.text() === 'Archive')!.trigger('click');
+    const r = await axe.run(w.element as HTMLElement, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
+    expect(r.violations.map((v) => v.id)).toEqual([]);
+    w.unmount();
+  });
+
+  it('the assistant cannot create, rename or archive channels', async () => {
+    asRole('assistant');
+    const w = mount(MessagesView, { global: { stubs } });
+    await flushPromises();
+    expect(w.text()).not.toContain('New channel');
+    expect(w.text()).not.toContain('Rename');
+    expect(w.text()).not.toContain('Archive');
+  });
+
+  it('the owner makes a channel, renames one, and archives one after confirming; General cannot be archived', async () => {
+    asRole('owner');
+    const calls: string[] = [];
+    const base = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation((url, init) => {
+      const u = String(url);
+      if (u === '/api/admin/team/channels' && init?.method === 'POST') { calls.push(`POST ${init.body}`); return json(201, { id: PROPOSALS }); }
+      if (u.startsWith('/api/admin/team/channels/')) { calls.push(`${init?.method} ${u} ${init?.body ?? ''}`.trim()); return json(200, { ok: true }); }
+      return base(url, init);
+    });
+    const w = mount(MessagesView, { global: { stubs } });
+    await flushPromises();
+    expect(w.text()).toContain('Rename');
+    expect(w.text()).not.toContain('Archive'); // General is selected
+
+    await w.findAll('button').find((b) => b.text() === 'New channel')!.trigger('click');
+    await w.find('#new-channel').setValue('Clients');
+    await w.find('.channel-form').trigger('submit');
+    await flushPromises();
+    expect(calls).toContain('POST {"name":"Clients"}');
+
+    await w.findAll('.channel-btn')[1]!.trigger('click');
+    await w.findAll('button').find((b) => b.text() === 'Rename')!.trigger('click');
+    await w.find('#rename-channel').setValue('Client proposals');
+    await w.find('.channel-form').trigger('submit');
+    await flushPromises();
+    expect(calls).toContain(`PATCH /api/admin/team/channels/${PROPOSALS} {"name":"Client proposals"}`);
+
+    await w.findAll('button').find((b) => b.text() === 'Archive')!.trigger('click');
+    expect(w.text()).toContain('Its messages are kept');
+    expect(calls.some((c) => c.startsWith('DELETE'))).toBe(false); // nothing happens until confirmed
+    await w.findAll('button').find((b) => b.text() === 'Yes, archive it')!.trigger('click');
+    await flushPromises();
+    expect(calls).toContain(`DELETE /api/admin/team/channels/${PROPOSALS} {}`);
+  });
+
+  it('says so in plain words when the channel name is taken', async () => {
+    asRole('owner');
+    const base = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation((url, init) =>
+      String(url) === '/api/admin/team/channels' && init?.method === 'POST' ? json(409, { error: 'channel_exists' }) : base(url, init));
+    const w = mount(MessagesView, { global: { stubs } });
+    await flushPromises();
+    await w.findAll('button').find((b) => b.text() === 'New channel')!.trigger('click');
+    await w.find('#new-channel').setValue('Proposals');
+    await w.find('.channel-form').trigger('submit');
+    await flushPromises();
+    expect(w.find('[role=alert]').text()).toContain('already exists');
+  });
+});
 
 describe('team messages', () => {
   it('the Messages page shows the chat, who wrote what, a mention, and unread comments on contacts', async () => {

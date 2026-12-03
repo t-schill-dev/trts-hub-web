@@ -1,13 +1,59 @@
 <script setup lang="ts">
-// Messages: the shared team chat, plus a list of contacts with unread comments.
-// Comments themselves are written on each contact's page, so talk about a lead
-// stays with the lead. Clients never see any of this.
-import { onMounted } from 'vue';
+// Messages: team channels (General plus topic channels) and a list of contacts
+// with unread comments. Comments themselves are written on each contact's page,
+// so talk about a lead stays with the lead. The owner makes, renames and archives
+// channels; the assistant reads and posts in all of them. Clients never see any of this.
+import { computed, onMounted, ref } from 'vue';
 import TeamThread from '../../components/TeamThread.vue';
+import { adminApi, explain } from '../../lib/adminApi';
+import { ApiError } from '../../lib/api';
+import { useSession } from '../../stores/session';
 import { useTeamUnread } from '../../stores/teamUnread';
 
 const unread = useTeamUnread();
+const session = useSession();
+const channels = computed(() => unread.summary?.channels ?? []);
+const chosen = ref<string | null>(null);
+const current = computed(() => channels.value.find((c) => c.id === chosen.value) ?? channels.value[0] ?? null);
+
+const problem = ref('');
+const mode = ref<'none' | 'new' | 'rename' | 'archive'>('none');
+const nameDraft = ref('');
+const busy = ref(false);
+
 onMounted(() => unread.load());
+
+function open(id: string) {
+  chosen.value = id;
+  mode.value = 'none';
+  problem.value = '';
+}
+function start(m: 'new' | 'rename' | 'archive') {
+  problem.value = '';
+  mode.value = m;
+  nameDraft.value = m === 'rename' ? (current.value?.name ?? '') : '';
+}
+
+async function run(action: () => Promise<void>) {
+  busy.value = true;
+  problem.value = '';
+  try {
+    await action();
+    mode.value = 'none';
+    await unread.load();
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not work. Please try again.';
+  } finally {
+    busy.value = false;
+  }
+}
+const create = () => run(async () => { chosen.value = (await adminApi.teamCreateChannel(nameDraft.value)).id; });
+const rename = () => run(async () => { if (current.value) await adminApi.teamRenameChannel(current.value.id, nameDraft.value); });
+const archive = () => run(async () => {
+  if (!current.value) return;
+  await adminApi.teamArchiveChannel(current.value.id);
+  chosen.value = null;
+});
 </script>
 
 <template>
@@ -19,10 +65,57 @@ onMounted(() => unread.load());
       </div>
     </header>
 
-    <section class="panel" aria-labelledby="chat">
-      <h2 id="chat">Team chat</h2>
-      <TeamThread label="Team chat messages" />
-    </section>
+    <div class="channels-layout">
+      <nav class="panel channel-list" aria-label="Channels">
+        <h2>Channels</h2>
+        <ul class="channel-nav">
+          <li v-for="c in channels" :key="c.id">
+            <button type="button" class="channel-btn" :class="{ 'has-unread': c.unread > 0 }" :aria-current="c.id === current?.id ? 'true' : undefined" @click="open(c.id)">
+              <span class="channel-name"># {{ c.name }}</span>
+              <span v-if="c.unread" class="count"><span class="sr-only">Unread: </span>{{ c.unread }}</span>
+            </button>
+          </li>
+        </ul>
+        <template v-if="session.isOwner">
+          <button v-if="mode !== 'new'" type="button" class="secondary" @click="start('new')">New channel</button>
+          <form v-else class="channel-form" novalidate @submit.prevent="create">
+            <label for="new-channel">Channel name</label>
+            <input id="new-channel" v-model="nameDraft" maxlength="40" :disabled="busy" autocomplete="off" />
+            <div class="form-actions">
+              <button type="submit" :disabled="busy || !nameDraft.trim()">Create channel</button>
+              <button type="button" class="secondary" :disabled="busy" @click="mode = 'none'">Cancel</button>
+            </div>
+          </form>
+        </template>
+      </nav>
+
+      <section class="panel channel-main" aria-labelledby="chat">
+        <div class="channel-head">
+          <h2 id="chat"># {{ current?.name ?? 'General' }}</h2>
+          <div v-if="session.isOwner && current && mode === 'none'" class="form-actions">
+            <button type="button" class="secondary" @click="start('rename')">Rename</button>
+            <button v-if="!current.isGeneral" type="button" class="secondary" @click="start('archive')">Archive</button>
+          </div>
+        </div>
+        <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+        <form v-if="mode === 'rename'" class="channel-form" novalidate @submit.prevent="rename">
+          <label for="rename-channel">New name</label>
+          <input id="rename-channel" v-model="nameDraft" maxlength="40" :disabled="busy" autocomplete="off" />
+          <div class="form-actions">
+            <button type="submit" :disabled="busy || !nameDraft.trim()">Save name</button>
+            <button type="button" class="secondary" :disabled="busy" @click="mode = 'none'">Cancel</button>
+          </div>
+        </form>
+        <div v-if="mode === 'archive'" class="channel-form" role="group" aria-label="Archive this channel">
+          <p>Archive “{{ current?.name }}”? It leaves the list and stops counting as unread. Its messages are kept.</p>
+          <div class="form-actions">
+            <button type="button" :disabled="busy" @click="archive">Yes, archive it</button>
+            <button type="button" class="secondary" :disabled="busy" @click="mode = 'none'">Keep it</button>
+          </div>
+        </div>
+        <TeamThread v-if="current" :key="current.id" :channel-id="current.id" :label="`Messages in ${current.name}`" />
+      </section>
+    </div>
 
     <section v-if="unread.summary?.records.length" class="panel" aria-labelledby="rec">
       <h2 id="rec">Unread comments on contacts</h2>
@@ -37,3 +130,37 @@ onMounted(() => unread.load());
     </section>
   </div>
 </template>
+
+<style scoped>
+.channels-layout {
+  display: grid; grid-template-columns: minmax(190px, 250px) minmax(0, 1fr); align-items: stretch;
+  border: 1px solid var(--line); border-radius: var(--radius-panel); overflow: hidden; background: var(--white);
+}
+.channel-list, .channel-main { border: 0; border-radius: 0; margin: 0; box-shadow: none; }
+.channel-list { background: var(--navy-deep); color: var(--white); padding: 16px 12px; }
+.channel-list h2 { margin: 0 8px 8px; font-family: var(--font-body); font-size: var(--text-micro); letter-spacing: 0.06em; text-transform: uppercase; color: var(--on-navy-muted); }
+.channel-nav { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 2px; }
+.channel-btn {
+  width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left;
+  background: transparent; color: var(--on-navy-muted); border: 0; border-radius: 8px; padding: 6px 10px; min-height: 40px; font-weight: 400;
+}
+.channel-btn:hover:not([aria-current='true']) { background: var(--navy-hover); color: var(--white); }
+.channel-btn.has-unread { color: var(--white); font-weight: 700; }
+.channel-btn[aria-current='true'] { background: var(--sea-soft); color: var(--navy-deep); font-weight: 700; }
+.channel-name { overflow-wrap: anywhere; }
+.count { background: var(--accent); color: var(--white); border-radius: 999px; padding: 0 8px; font-size: var(--text-caption); font-weight: 700; min-width: 24px; text-align: center; }
+.channel-list .secondary { background: transparent; color: var(--white); border-color: var(--navy-line); width: 100%; }
+.channel-list .secondary:hover:not(:disabled) { background: var(--navy-hover); color: var(--white); }
+.channel-list label { color: var(--white); }
+.channel-main { padding: 0; }
+.channel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.channel-head h2 { margin: 0; font-size: var(--text-subtitle); overflow-wrap: anywhere; }
+.channel-main :deep(.team-thread) { padding: 4px 12px 14px; }
+.channel-main > .problem, .channel-main > .channel-form { margin: 8px 16px; }
+.channel-form { display: grid; gap: 8px; margin: 8px 0 12px; }
+.form-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 720px) {
+  .channels-layout { grid-template-columns: minmax(0, 1fr); }
+  .channel-nav { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+}
+</style>
