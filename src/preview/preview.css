@@ -103,18 +103,12 @@
 .nurture-pop h2 { font-size: var(--text-subtitle); margin: 0; }
 .nurture-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .deal.dragging { opacity: .5; }
-.drop-overlay {
-  position: absolute; inset: 0; z-index: 5; display: grid; gap: 12px; align-content: center;
-  padding: 16px; background: rgba(31, 51, 69, .3); border-radius: var(--radius-panel);
-}
-.drop-zone {
-  min-height: 96px; display: flex; align-items: center; justify-content: center; text-align: center;
-  border: 2px dashed var(--white); border-radius: var(--radius-panel);
-  background: rgba(31, 51, 69, .7); color: var(--white); font-weight: 700; font-size: var(--text-subtitle);
-}
-.drop-zone:hover, .drop-zone:focus-within { background: rgba(31, 51, 69, .9); }
 .project-call { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: var(--text-caption); }
 .project-call button { min-height: 32px; font-size: var(--text-caption); }
 /* The pipeline uses the full width of the screen, with seven columns that scroll sideways only on narrow screens. */
 .staff-main:has(.board) { max-width: none; }
 .staff-main:has(.board) .board { grid-auto-columns: minmax(165px, 1fr); }
+
+/* A held card highlights the column under the pointer. Sideways drags do not trigger browser back or forward. */
+.board-col.drop-hot { outline: 2px dashed var(--navy); outline-offset: 4px; border-radius: var(--radius-panel); }
+html:has(.board) { overscroll-behavior-x: none; }

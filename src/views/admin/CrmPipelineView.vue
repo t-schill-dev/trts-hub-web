@@ -32,10 +32,19 @@ function startDrag(card: CrmBoardCard, e: DragEvent) {
 function endDrag() {
   dragging.value = null;
 }
+// Drop straight onto a column. The column under the pointer is highlighted while a card is held.
+const hoverStage = ref<CrmStage | null>(null);
+function overColumn(e: DragEvent, stage: CrmStage) {
+  if (!dragging.value) return;
+  if (!targets.value.includes(stage)) return;
+  e.preventDefault();
+  hoverStage.value = stage;
+}
 async function dropOn(stage: CrmStage) {
+  hoverStage.value = null;
   const card = dragging.value;
   dragging.value = null;
-  if (card && stage !== card.stage) await move(card, stage);
+  if (card && stage !== card.stage && targets.value.includes(stage)) await move(card, stage);
 }
 async function copyProjectCall(id: string) {
   try {
@@ -165,13 +174,8 @@ async function added() {
       </button>
     </p>
     <div class="board" role="group" aria-label="Pipeline stages">
-      <div v-if="dragging" class="drop-overlay" role="group" :aria-label="`Drop ${dragging.organizationName} on`"
-        @dragend="endDrag">
-        <div v-for="s in targets" :key="s" class="drop-zone" @dragover.prevent @dragenter.prevent @drop.prevent="dropOn(s)">
-          {{ STAGE_LABEL[s] }}
-        </div>
-      </div>
-      <section v-for="col in columns" :key="col.stage" class="board-col" :class="{ won: col.stage === 'won' }">
+      <section v-for="col in columns" :key="col.stage" class="board-col" :class="{ won: col.stage === 'won', 'drop-hot': hoverStage === col.stage }"
+        @dragover="overColumn($event, col.stage)" @dragleave="hoverStage = null" @drop.prevent="dropOn(col.stage)">
         <p class="board-group" aria-hidden="true">{{ col.first ? col.group : '\u00a0' }}</p>
         <h2><span><span class="sr-only">{{ col.group }}: </span>{{ STAGE_LABEL[col.stage] }}</span><span>{{ col.cards.length }}</span></h2>
         <article v-for="d in col.cards" :key="d.dealId" class="deal"
