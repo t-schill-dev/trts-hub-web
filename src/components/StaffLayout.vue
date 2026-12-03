@@ -88,7 +88,7 @@ async function signOut() {
         <div class="who">
           <span class="who-avatar" aria-hidden="true">{{ initial }}</span>
           <span class="who-text">
-            <span>{{ person }}</span>
+            <span class="who-name" :title="person">{{ person }}</span>
             <span class="who-role">{{ session.isOwner ? 'Owner' : 'Assistant, read only' }}</span>
           </span>
         </div>
