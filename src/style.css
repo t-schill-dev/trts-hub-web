@@ -177,3 +177,5 @@ ul.card.client-list { padding: .5rem 1.5rem; }
   .files-panel .file-list li { grid-template-columns: minmax(0, 1fr); }
   .files-panel .file-actions { grid-column: 1; grid-row: auto; margin-top: .5rem; }
 }
+
+.download-log { margin-top: 1.75rem; padding-top: 1rem; border-top: 1px solid var(--row-line); }
