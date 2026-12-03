@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One team conversation: the shared team chat (no organizationId) or the
+// One team conversation: a channel (channelId; none = General) or the
 // comments on one contact's record. Staff only. The open thread checks for new
 // messages every 15 seconds while the tab is visible, and opening it marks it read.
 import { computed, nextTick, onMounted, ref } from 'vue';
@@ -10,7 +10,7 @@ import { formatDateTime } from '../lib/format';
 import { usePolling } from '../lib/usePolling';
 import { useTeamUnread } from '../stores/teamUnread';
 
-const props = defineProps<{ organizationId?: string; label: string }>();
+const props = defineProps<{ organizationId?: string; channelId?: string; label: string }>();
 
 const POLL_MS = 15_000;
 const unread = useTeamUnread();
@@ -21,11 +21,11 @@ const draft = ref('');
 const busy = ref(false);
 const problem = ref('');
 const list = ref<HTMLElement | null>(null);
-const fieldId = `team-${props.organizationId ?? 'chat'}`;
+const fieldId = `team-${props.organizationId ?? props.channelId ?? 'chat'}`;
 
 async function refresh() {
   try {
-    const r = await adminApi.teamMessages(props.organizationId);
+    const r = await adminApi.teamMessages(props.organizationId, props.channelId);
     const grew = r.messages.length !== messages.value.length;
     // The first load keeps the old read time so "New" can mark where unread starts.
     if (!ready.value) previousReadAt.value = r.previousReadAt;
@@ -82,7 +82,7 @@ async function send() {
   busy.value = true;
   problem.value = '';
   try {
-    await adminApi.teamPost(text, props.organizationId);
+    await adminApi.teamPost(text, props.organizationId, props.channelId);
     draft.value = '';
     await refresh();
   } catch (e) {

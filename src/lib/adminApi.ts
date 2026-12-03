@@ -125,10 +125,18 @@ export const adminApi = {
   crmSetTaskDone: (id: string, done: boolean) =>
     api(`/admin/crm/tasks/${id}/done`, json('POST', requestBody(c.setTaskDoneRequest, { done })), c.okResponse),
   teamSummary: () => api('/admin/team/summary', {}, c.teamSummaryResponse),
-  teamMessages: (organizationId?: string) =>
-    api(`/admin/team/messages${organizationId ? `?organizationId=${encodeURIComponent(organizationId)}` : ''}`, {}, c.teamListResponse),
-  teamPost: (body: string, organizationId?: string) =>
-    api('/admin/team/messages', json('POST', requestBody(c.postTeamMessageRequest, { body, organizationId })), c.okResponse),
+  /** A contact's comments (organizationId), a channel (channelId) or, with neither, General. */
+  teamMessages: (organizationId?: string, channelId?: string) => {
+    const q = organizationId ? `?organizationId=${encodeURIComponent(organizationId)}` : channelId ? `?channelId=${encodeURIComponent(channelId)}` : '';
+    return api(`/admin/team/messages${q}`, {}, c.teamListResponse);
+  },
+  teamPost: (body: string, organizationId?: string, channelId?: string) =>
+    api('/admin/team/messages', json('POST', requestBody(c.postTeamMessageRequest, { body, organizationId, channelId })), c.okResponse),
+  teamCreateChannel: (name: string) =>
+    api('/admin/team/channels', json('POST', requestBody(c.createChannelRequest, { name })), c.createChannelResponse),
+  teamRenameChannel: (id: string, name: string) =>
+    api(`/admin/team/channels/${id}`, json('PATCH', requestBody(c.renameChannelRequest, { name })), c.okResponse),
+  teamArchiveChannel: (id: string) => api(`/admin/team/channels/${id}`, json('DELETE', {}), c.okResponse),
   crmFunnel: () => api('/admin/crm/funnel', {}, c.crmFunnelResponse),
 
   // Calendar (hub plan step 1b): each person's own iCal links, plus Cal.com calls.
@@ -150,6 +158,8 @@ export function explain(code: string, field?: string): string {
   switch (code) {
     case 'email_in_use':
       return 'That email address already belongs to someone in the portal. Each person can belong to one client only.';
+    case 'channel_exists':
+      return 'A channel with that name already exists. Choose a different name.';
     case 'already_staff':
       return 'That person is already on your team.';
     case 'people_limit':
