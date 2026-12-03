@@ -57,6 +57,7 @@ It retires Macro (already planned), handling business mail in Gmail by hand, the
 | Messages | Team chat with the assistant, comments on records | Built | Macro messaging |
 | Clients (delivery) | Portal admin: steps, files, approvals | Phases 1 to 3 built, 4 to 8 planned | Client Onboarding Hub sheet |
 | Funnel | Sources by stage, tracked links | Built | Nothing yet (new insight) |
+| **Calendar** | Booked calls from Cal.com, plus your own appointments read in from Google or iCloud (read-only). Later: send hub calls out to your calendar, then two-way sync | Decided 3 December 2026 (read in by iCal link); not built | Phone calendar checked by hand |
 | **Books** | Link to Ledgerline only (owner, 2 December 2026) | New, small | Opening Ledgerline just to check numbers |
 | **Claude** (settings page) | Turn automations on or off, see what Claude wrote | Paused (2 December 2026); Claude works from outside (digest, daily brief) | Typing notes by hand |
 | Settings, Team and roles | Owner and assistant | Built | — |
@@ -164,6 +165,7 @@ Rules:
 Each step ends with a test on UAT and the owner's go-ahead, as now. Steps 2 to 6 can run alongside portal Phases 4 to 8, and the first real client's launch doesn't wait on them.
 
 1. **Finish the CRM steps already planned** in `docs/client-portal-plan.md` ("CRM: next steps, in order", steps 1 to 8).
+1b. **Calendar, read-in by iCal link** (owner decision, 3 December 2026; about 10 to 16 hours, estimate). The owner keeps phone appointments in iCal and syncs them with Google and iCloud. The hub subscribes to those calendars through their private iCal links, read-only, so no Google sign-in or Google app is needed. Shows Cal.com calls and these appointments on a Calendar page and in Today. Each person links their own calendar from Calendar, with a guided "Link my calendar" flow: the page starts empty, and the hub shows each step with the exact menu to open in Apple Calendar or Google, then a box to paste the iCal link, checks it, and shows the calendar's name. Nothing is hardcoded: calendar names come from each link, and each person can add any number of links and tick each calendar on or off. Each person sees only their own calendars. The iCal links are secrets: they are pasted into the hub, never into chat. Later: send hub calls out as an iCal link, and two-way sync last. Gate: phone appointments appear in the hub, and the hub never edits them.
 2. **Workspace mailbox** (owner, about 2 hours, about $7 a month). Gate: mail to hello@ arrives in Workspace, and sending passes the domain mail checks.
 3. **Email module (whole inbox, templates) plus outreach rules** (25 to 35 hours). Gate: a week of business mail handled in the hub instead of Gmail.
 4. **Lead sources plus kickoff auto-tick** (15 to 23 hours). Gate: a test form, estimator and email each create the right lead.
