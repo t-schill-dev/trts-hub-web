@@ -38,7 +38,7 @@ async function save() {
     <div class="two-col">
       <div><label for="al-org">Organization</label><input id="al-org" v-model="f.organizationName" required maxlength="200" /></div>
       <div><label for="al-contact">Main contact</label><input id="al-contact" v-model="f.contactName" required maxlength="200" /></div>
-      <div><label for="al-email">Email (optional)</label><input id="al-email" v-model="f.email" type="email" autocomplete="off" /></div>
+      <div><label for="al-email">Email</label><input id="al-email" v-model="f.email" type="email" autocomplete="off" required /></div>
       <div><label for="al-title">Their role (optional)</label><input id="al-title" v-model="f.title" maxlength="200" /></div>
       <div>
         <label for="al-source">Source</label>
