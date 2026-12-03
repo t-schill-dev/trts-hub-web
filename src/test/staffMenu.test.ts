@@ -25,7 +25,7 @@ describe('staff menu', () => {
     // Links only: the sign-out button is also a nav item but is not a link.
     const labels = w.findAll('.sidebar a.nav-item').map((a) => a.text());
     expect(labels).toEqual([
-      'Today', 'Pipeline', 'Funnel', 'Contacts', 'Clients', 'Project stages', 'Messages', 'Email',
+      'Today', 'Calendar', 'Pipeline', 'Funnel', 'Contacts', 'Clients', 'Project stages', 'Messages', 'Email',
       'Marketing', 'Reports', 'Accounting', 'Settings', 'Preview client view',
     ]);
     const headings = w.findAll('.sidebar .group-label').map((h) => h.text());
