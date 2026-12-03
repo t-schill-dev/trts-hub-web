@@ -1106,7 +1106,9 @@ Each step ends with a test on UAT and your go-ahead. A step marked **Migration**
 
 ### Next step, proposed 3 December 2026 (waiting for your OK; nothing built yet)
 
-**Recommended next step: Portal Phase 4, files and audit.** It is the first step on the path to launch that is not built yet, and every later step (Phases 5 to 8, rename, Macro import, go-live) waits behind it. Today a client has to email documents to you; Phase 4 lets them upload into the portal and lets you share signed documents. It also finishes CRM 4 (the assistant's download log).
+**Owner's choice, 3 December 2026: Messages channels first** (rest of 1b), then Phase 4. Claude's recommendation had been Phase 4, files and audit, for the reasons below.
+
+**Phase 4, files and audit (now second).** It is the first step on the path to launch that is not built yet, and every later step (Phases 5 to 8, rename, Macro import, go-live) waits behind it. Today a client has to email documents to you; Phase 4 lets them upload into the portal and lets you share signed documents. It also finishes CRM 4 (the assistant's download log).
 
 - What gets built: private R2 storage, uploads and downloads with 5-minute links, file type checks, three folders per client, signed documents read-only, a log of every download and upload, and the test that one client can never open another client's file. Nightly backup moves to its own R2 bucket.
 - About 12 to 18 build hours (Phase 4 plus the two-repo extra). **Migration:** yes, one (file records and the download log), decision card before it is applied.
@@ -1115,8 +1117,8 @@ Each step ends with a test on UAT and your go-ahead. A step marked **Migration**
 
 **Then, in this order** (hours are build hours; your time in brackets):
 
-1. Portal Phase 4, files and audit: 12 to 18 h (45 min setup, 30 min test). **Migration.**
-2. Messages channels (rest of 1b): about 6 to 10 h now the look is done (30 min test). **Migration** (channels table, today's team chat becomes "General"). Needs your 3 answers in 1b first. Can run while the assistant's one-week Messages test is going.
+1. Messages channels (rest of 1b, chosen to go first): about 6 to 10 h now the look is done (30 min test). **Migration** (channels table, today's team chat becomes "General"). Needs your 3 answers in 1b first. Can run while the assistant's one-week Messages test is going.
+2. Portal Phase 4, files and audit: 12 to 18 h (45 min setup, 30 min test). **Migration.**
 3. Portal Phase 5, project and approvals: 22 to 32 h (1 h test). **Migration.**
 4. Portal Phase 6, requirements, invoices and weekly note: 9 to 14 h (30 min test). **Migration.**
 5. Portal Phase 7, notifications and polish: 10 to 15 h (30 min test). **Migration** likely (notifications table).
