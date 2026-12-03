@@ -6,6 +6,7 @@ import type { CrmBoardCard, CrmStage } from '../../contract';
 import { BOARD_GROUPS, LOST_REASONS, STAGE_LABEL, dropTargets, followUp } from '../../lib/crm';
 import { site } from '../../config/site';
 import { useSession } from '../../stores/session';
+import { formatDateTime } from '../../lib/format';
 import AddLeadForm from '../../components/AddLeadForm.vue';
 import MoveStage from '../../components/MoveStage.vue';
 import '../../preview/preview.css';
@@ -45,10 +46,22 @@ async function copyProjectCall(id: string) {
   }
 }
 
+// Booked calls from Cal.com, by organization (the soonest one). Comes from the same list as Today.
+const nextCall = ref<Record<string, string>>({});
 async function load() {
   try {
     cards.value = await adminApi.crmBoard();
     problem.value = '';
+    try {
+      const today = await adminApi.crmToday();
+      const map: Record<string, string> = {};
+      for (const k of [...today.calls].sort((a, b) => a.startsAt.localeCompare(b.startsAt))) {
+        map[k.organizationId] ??= k.startsAt;
+      }
+      nextCall.value = map;
+    } catch {
+      nextCall.value = {};
+    }
   } catch (e) {
     problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not load the pipeline. Please reload.';
   } finally {
@@ -166,6 +179,7 @@ async function added() {
           @dragstart="startDrag(d, $event)" @dragend="endDrag">
           <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
           <span class="row-sub">{{ d.contactName ?? 'No contact' }}{{ d.source ? ` · ${d.source}` : '' }}</span>
+          <span v-if="nextCall[d.organizationId]" class="row-sub booked-call">Call booked: {{ formatDateTime(nextCall[d.organizationId]) }}</span>
           <span><span class="tag" :class="`tag-${followUp(d.followUpOn).tone === 'none' ? 'soon' : followUp(d.followUpOn).tone}`">{{ followUp(d.followUpOn).text }}</span></span>
           <router-link v-if="session.isOwner && d.lifecycle === 'lead' && d.stage === 'won'" draggable="false" class="button-link"
             :to="{ name: 'admin-invite', params: { leadId: d.organizationId } }">Invite to portal</router-link>
