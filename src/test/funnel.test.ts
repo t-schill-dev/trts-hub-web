@@ -8,12 +8,12 @@ const json = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
 const data = {
   sources: [
-    { source: 'Website form', lead: 2, opportunity: 1, client: 1, closed: 0, total: 4 },
-    { source: 'No source', lead: 1, opportunity: 0, client: 0, closed: 0, total: 1 },
+    { source: 'Website form', lead: 2, opportunity: 1, client: 1, closed: 0, total: 4, clientValue: 0 },
+    { source: 'No source', lead: 1, opportunity: 0, client: 0, closed: 0, total: 1, clientValue: 0 },
   ],
   origins: [
-    { origin: 'inbound', lead: 2, opportunity: 1, client: 1, closed: 0, total: 4 },
-    { origin: 'outbound', lead: 1, opportunity: 0, client: 0, closed: 0, total: 1 },
+    { origin: 'inbound', lead: 2, opportunity: 1, client: 1, closed: 0, total: 4, clientValue: 0 },
+    { origin: 'outbound', lead: 1, opportunity: 0, client: 0, closed: 0, total: 1, clientValue: 0 },
   ],
   links: [{ id: 'l1', slug: 'linkedin-post-accessibility', label: 'LinkedIn post: accessibility', createdAt: '2026-11-24T12:00:00Z', leads: 3 }],
 };

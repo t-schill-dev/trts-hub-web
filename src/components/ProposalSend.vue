@@ -14,10 +14,13 @@ const props = defineProps<{
   contactName: string | null;
   contactEmail: string | null;
   proposalSentAt: string | null;
+  value?: number | null;
+  url?: string | null;
 }>();
 const emit = defineEmits<{ changed: [] }>();
 
 const asking = ref(false);
+const amount = ref(props.value === null || props.value === undefined ? '' : String(props.value));
 const busy = ref(false);
 const problem = ref('');
 
@@ -34,6 +37,15 @@ async function mark(sent: boolean) {
   busy.value = true;
   problem.value = '';
   try {
+    if (sent) {
+      // the value typed here is saved together with the sent date (the link is kept as it is)
+      const n = amount.value.trim() === '' ? null : Number(amount.value.replace(/[$,\s]/g, ''));
+      if (n !== null && !Number.isFinite(n)) {
+        problem.value = 'Type the value as a number, for example 4200.';
+        return;
+      }
+      if (n !== (props.value ?? null)) await adminApi.crmSetProposal(props.dealId, n, props.url ?? null);
+    }
     await adminApi.crmMarkProposalSent(props.dealId, sent);
     asking.value = false;
     emit('changed');
@@ -60,6 +72,8 @@ async function mark(sent: boolean) {
     </div>
     <div v-else class="proposal-ask" role="group" :aria-label="`Did you send the proposal to ${organizationName}?`">
       <p class="row-sub">Attach the proposal in the email. Did you send it?</p>
+      <label :for="`ps-${dealId}`">Proposal value ($)</label>
+      <input :id="`ps-${dealId}`" v-model="amount" inputmode="decimal" autocomplete="off" />
       <div class="row-actions">
         <button type="button" :disabled="busy" @click="mark(true)">Yes, sent</button>
         <button type="button" class="secondary" :disabled="busy" @click="asking = false">Not yet</button>

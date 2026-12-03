@@ -6,7 +6,7 @@ import type { CrmBoardCard, CrmStage } from '../../contract';
 import { BOARD_GROUPS, LOST_REASONS, STAGE_LABEL, dropTargets, followUp, portalStageText } from '../../lib/crm';
 import { site } from '../../config/site';
 import { useSession } from '../../stores/session';
-import { formatDate, formatDateTime } from '../../lib/format';
+import { formatMoney, formatDate, formatDateTime } from '../../lib/format';
 import AddLeadForm from '../../components/AddLeadForm.vue';
 import MoveStage from '../../components/MoveStage.vue';
 import ProposalSend from '../../components/ProposalSend.vue';
@@ -93,11 +93,15 @@ function nurtureRelevant(c: CrmBoardCard): boolean {
 }
 const nurtureHidden = computed(() =>
   showAllNurture.value ? 0 : cards.value.filter((c) => c.stage === 'nurture' && !nurtureRelevant(c)).length);
+// Won and Lost share one small Closed column (both are only temporary on the board).
+const closedCards = (stage: CrmStage) => cards.value.filter((c) => c.stage === stage && (!source.value || c.source === source.value));
+const closedWon = computed(() => closedCards('won'));
+const closedLost = computed(() => closedCards('lost'));
 const columns = computed(() =>
-  BOARD_GROUPS.flatMap((g) => g.stages.map((stage) => ({
+  BOARD_GROUPS.flatMap((g) => g.stages.filter((stage) => stage !== 'won').map((stage) => ({
     stage,
     group: g.label,
-    first: g.stages[0] === stage,
+    first: g.stages.filter((x) => x !== 'won')[0] === stage,
     cards: cards.value.filter((c) =>
       c.stage === stage
       && (!source.value || c.source === source.value)
@@ -176,7 +180,7 @@ async function added() {
       </button>
     </p>
     <div class="board" role="group" aria-label="Pipeline stages">
-      <section v-for="col in columns" :key="col.stage" class="board-col" :class="{ won: col.stage === 'won', 'drop-hot': hoverStage === col.stage }"
+      <section v-for="col in columns" :key="col.stage" class="board-col" :class="{ 'drop-hot': hoverStage === col.stage }"
         @dragover="overColumn($event, col.stage)" @dragleave="hoverStage = null" @drop.prevent="dropOn(col.stage)">
         <p class="board-group" aria-hidden="true">{{ col.first ? col.group : '\u00a0' }}</p>
         <h2><span><span class="sr-only">{{ col.group }}: </span>{{ STAGE_LABEL[col.stage] }}</span><span>{{ col.cards.length }}</span></h2>
@@ -185,20 +189,45 @@ async function added() {
           @dragstart="startDrag(d, $event)" @dragend="endDrag">
           <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
           <span class="row-sub">{{ d.contactName ?? 'No contact' }}{{ d.source ? ` · ${d.source}` : '' }}</span>
+          <span v-if="d.valueEstimate !== null" class="row-sub">Proposal value {{ formatMoney(d.valueEstimate) }}</span>
           <span v-if="nextCall[d.organizationId]" class="row-sub booked-call">Call booked: {{ formatDateTime(nextCall[d.organizationId] ?? null) }}</span>
           <span><span class="tag" :class="`tag-${followUp(d.followUpOn).tone === 'none' ? 'soon' : followUp(d.followUpOn).tone}`">{{ followUp(d.followUpOn).text }}</span></span>
-          <router-link v-if="session.isOwner && d.lifecycle === 'lead' && d.stage === 'won'" draggable="false" class="button-link"
-            :to="{ name: 'admin-invite', params: { leadId: d.organizationId } }">Invite to portal</router-link>
           <div v-if="session.isOwner && d.stage === 'in_conversation'" class="project-call">
             <a :href="site.projectCallUrl" target="_blank" rel="noopener" draggable="false">Project details call<span class="sr-only"> (opens in a new tab)</span></a>
             <button type="button" class="secondary" @click="copyProjectCall(d.dealId)">{{ copied === d.dealId ? 'Link copied' : 'Copy link' }}</button>
           </div>
           <ProposalSend v-if="session.isOwner && d.stage === 'proposal_sent'" :deal-id="d.dealId" :organization-name="d.organizationName"
-            :contact-name="d.contactName" :contact-email="d.contactEmail" :proposal-sent-at="d.proposalSentAt" @changed="load" />
+            :contact-name="d.contactName" :contact-email="d.contactEmail" :proposal-sent-at="d.proposalSentAt" :value="d.valueEstimate" @changed="load" />
           <span v-else-if="d.stage === 'proposal_sent'" class="row-sub">{{ d.proposalSentAt ? `Proposal sent ${formatDate(d.proposalSentAt)}` : 'Proposal not sent yet' }}</span>
           <MoveStage v-if="session.isOwner" :id="d.dealId" :stage="d.stage" :name="d.organizationName" @move="(s, r) => move(d, s, r)" />
         </article>
         <p v-if="!col.cards.length" class="empty-note">Nothing here.</p>
+      </section>
+      <section class="board-col closed-col" aria-label="Closed">
+        <p class="board-group" aria-hidden="true">Closed</p>
+        <div class="closed-won" :class="{ 'drop-hot': hoverStage === 'won' }"
+          @dragover="overColumn($event, 'won')" @dragleave="hoverStage = null" @drop.prevent="dropOn('won')">
+          <h2><span>Won</span><span>{{ closedWon.length }}</span></h2>
+          <article v-for="d in closedWon" :key="d.dealId" class="deal deal-compact"
+            :class="{ dragging: dragging?.dealId === d.dealId }" :draggable="session.isOwner"
+            @dragstart="startDrag(d, $event)" @dragend="endDrag">
+            <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
+            <span v-if="d.valueEstimate !== null" class="row-sub">{{ formatMoney(d.valueEstimate) }}</span>
+            <router-link v-if="session.isOwner" draggable="false" class="button-link"
+              :to="{ name: 'admin-invite', params: { leadId: d.organizationId } }">Add client<span class="sr-only"> {{ d.organizationName }}</span></router-link>
+            <MoveStage v-if="session.isOwner" :id="d.dealId" :stage="d.stage" :name="d.organizationName" @move="(s, r) => move(d, s, r)" />
+          </article>
+          <p v-if="!closedWon.length" class="empty-note">Nothing here.</p>
+        </div>
+        <div class="closed-lost">
+          <h2><span>Lost</span><span>{{ closedLost.length }}</span></h2>
+          <article v-for="d in closedLost" :key="d.dealId" class="deal deal-compact">
+            <router-link :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
+            <span class="row-sub">{{ d.lostReason ?? 'No reason noted' }}{{ d.valueEstimate !== null ? ` · ${formatMoney(d.valueEstimate)}` : '' }}</span>
+            <MoveStage v-if="session.isOwner" :id="d.dealId" :stage="d.stage" :name="d.organizationName" @move="(s, r) => move(d, s, r)" />
+          </article>
+          <p v-if="!closedLost.length" class="empty-note">Nothing here. Lost deals show for 30 days.</p>
+        </div>
       </section>
     </div>
     <div v-if="nurtureCard" class="nurture-pop" role="dialog" aria-modal="false" aria-labelledby="nurture-title">
