@@ -179,7 +179,7 @@ async function added() {
           @dragstart="startDrag(d, $event)" @dragend="endDrag">
           <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
           <span class="row-sub">{{ d.contactName ?? 'No contact' }}{{ d.source ? ` · ${d.source}` : '' }}</span>
-          <span v-if="nextCall[d.organizationId]" class="row-sub booked-call">Call booked: {{ formatDateTime(nextCall[d.organizationId]) }}</span>
+          <span v-if="nextCall[d.organizationId]" class="row-sub booked-call">Call booked: {{ formatDateTime(nextCall[d.organizationId] ?? null) }}</span>
           <span><span class="tag" :class="`tag-${followUp(d.followUpOn).tone === 'none' ? 'soon' : followUp(d.followUpOn).tone}`">{{ followUp(d.followUpOn).text }}</span></span>
           <router-link v-if="session.isOwner && d.lifecycle === 'lead' && d.stage === 'won'" draggable="false" class="button-link"
             :to="{ name: 'admin-invite', params: { leadId: d.organizationId } }">Invite to portal</router-link>
