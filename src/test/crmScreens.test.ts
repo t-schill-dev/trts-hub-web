@@ -68,7 +68,7 @@ describe('CRM screens by role', () => {
     await flushPromises();
     expect(board.text()).toContain('Proposal not sent yet');
     expect(board.text()).not.toContain('Proposal sent');
-    const send = board.findAll('button').find((b) => b.text().startsWith('Send proposal'))!;
+    const send = board.findAll('button').find((b) => b.text().startsWith('Send'))!;
     await send.trigger('click');
     const url = String(open.mock.calls[0]?.[0]);
     expect(url).toContain('mail.google.com');
