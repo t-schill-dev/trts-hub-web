@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: e4ab27bfed2d151394de68f658c9d68fd6fe667f28611e0197e8ae4b58b76432
+// Do not edit here: change the API's contract, then sync. sha256: b1f090de5fda5847da81ba2338e7f87e8d790a69f10252f51878b11a00fb8239
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -571,10 +571,12 @@ export const crmBoardCard = z.object({
   organizationName: z.string(),
   stage: z.enum(CRM_STAGES),
   contactName: z.string().nullable(),
+  contactEmail: z.string().nullable(),
   source: z.string().nullable(),
   followUpOn: z.string().nullable(),
   nextStep: z.string().nullable(),
   lifecycle: z.enum(LIFECYCLES),
+  proposalSentAt: z.string().nullable(),
 });
 export const crmBoardResponse = z.object({ cards: z.array(crmBoardCard) });
 
@@ -621,6 +623,7 @@ export const crmRecordResponse = z.object({
     valueEstimate: z.number().nullable(),
     wonAt: z.string().nullable(),
     lostReason: z.string().nullable(),
+    proposalSentAt: z.string().nullable(),
   })),
   timeline: z.array(z.object({
     id: z.number(),
@@ -657,6 +660,9 @@ export const crmRecordResponse = z.object({
 export const moveStageRequest = z
   .object({ stage: z.enum(CRM_STAGES), lostReason: optionalText(500) })
   .refine((b) => b.stage !== 'lost' || !!b.lostReason, { message: 'Lost needs a reason', path: ['lostReason'] });
+/** POST /admin/crm/deals/:id/proposal-sent: true = owner says it was sent, false = undo. */
+export const proposalSentRequest = z.object({ sent: z.boolean() });
+export const proposalSentResponse = z.object({ proposalSentAt: z.string().nullable() });
 /** POST /admin/crm/contacts/:id/notes */
 export const addCrmNoteRequest = z.object({ body: requiredText(4000) });
 /** POST /admin/crm/deals/:id/follow-up */

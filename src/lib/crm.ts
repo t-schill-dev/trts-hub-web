@@ -9,7 +9,7 @@ export const STAGE_LABEL: Record<CrmStage, string> = {
   contacted: 'Contacted',
   meeting_scheduled: 'Get to know call',
   in_conversation: 'Qualified',
-  proposal_sent: 'Proposal sent',
+  proposal_sent: 'Proposal',
   won: 'Won',
   nurture: 'Nurture',
   lost: 'Lost',

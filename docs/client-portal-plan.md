@@ -1120,6 +1120,7 @@ Pick these up one at a time, in this order. Hours are build hours (mostly Claude
 - [ ] 11. Small CRM extras, only if you want them: visit counts per tracked link (**Migration**, 2 to 4 h) and the morning Today email (decision C4, 2 to 3 h, no migration).
 - [ ] 12. One-time task at the end: Macro import and switch-over (CRM 6). You: export contacts, companies and pipeline from Macro as CSV and spot-check the result. About 4 to 6 build hours, 2 to 3 hours of your time. No schema change, but it writes real data into the live database, so it gets a decision card too.
 - [ ] 13. Optional, later: newsletter (CRM 3b). You: decision C6 (consent wording) first. About 10 to 15 build hours. **Migration** (decision card).
+- [ ] 14. Proposal stage and Send proposal button (owner request 3 December 2026): the stage is now called Proposal; each Proposal card and the contact record show "Proposal sent <date>" or "Proposal not sent yet". Send proposal opens a Gmail compose window with the draft filled in (no secrets, no email API); you attach the proposal file, send it, then press "Yes, sent" so the date is stored and logged on the timeline. The portal cannot see whether the email really went out, and a link cannot attach files. **Migration** 0023 (adds the sent date, board and record fields): You: approve before it is applied. Draft wording lives in src/lib/proposalEmail.ts; replace it with your own template text. Later, when the Email module exists, the same button can use its templates.
 
 </details>
 

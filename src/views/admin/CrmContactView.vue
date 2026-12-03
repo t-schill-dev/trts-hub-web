@@ -4,10 +4,11 @@ import { ACTIVITY_LABEL, adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { CrmRecord, CrmStage } from '../../contract';
 import { BOARD_GROUPS, CATEGORY_LABEL, ORIGIN_SHORT, STAGE_LABEL, categoryOf, followUp } from '../../lib/crm';
-import { formatDateTime } from '../../lib/format';
+import { formatDate, formatDateTime } from '../../lib/format';
 import { useSession } from '../../stores/session';
 import TeamThread from '../../components/TeamThread.vue';
 import MoveStage from '../../components/MoveStage.vue';
+import ProposalSend from '../../components/ProposalSend.vue';
 import '../../preview/preview.css';
 
 const props = defineProps<{ id: string }>();
@@ -124,6 +125,10 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         <p v-if="d.stage === 'lost'" class="hint">This deal is marked Lost{{ d.lostReason ? `: ${d.lostReason}` : '' }}.</p>
         <MoveStage v-if="session.isOwner" :id="d.id" :stage="d.stage" :name="record.organization.name" :disabled="busy" show-label
           @move="(s, r) => setStage(d.id, s, r)" />
+        <ProposalSend v-if="session.isOwner && (d.stage === 'in_conversation' || d.stage === 'proposal_sent')" :deal-id="d.id"
+          :organization-name="record.organization.name" :contact-name="record.contacts[0]?.name ?? null"
+          :contact-email="record.contacts[0]?.email ?? null" :proposal-sent-at="d.proposalSentAt" @changed="load" />
+        <p v-else-if="d.stage === 'proposal_sent'" class="row-sub">{{ d.proposalSentAt ? `Proposal sent ${formatDate(d.proposalSentAt)}` : 'Proposal not sent yet' }}</p>
         <dl class="facts-list two-col" style="margin-top:1rem">
           <div><dt>Need</dt><dd>{{ d.need ?? 'Not noted' }}</dd></div>
           <div><dt>Follow up</dt><dd>{{ followUp(d.followUpOn).text }}</dd></div>
