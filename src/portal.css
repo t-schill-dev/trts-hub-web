@@ -168,7 +168,10 @@
 .task-head { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; justify-content: space-between; }
 .task p { margin: .25rem 0; max-width: 70ch; }
 .item-list { list-style: none; padding: 0; margin: .5rem 0; }
-.item-list li { display: flex; justify-content: space-between; gap: 1rem; padding: .35rem 0; border-bottom: 1px solid var(--row-line); }
+.item-list li { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; padding: .5rem 0; border-bottom: 1px solid var(--row-line); }
+.item-list li > :first-child { flex: 1 1 12rem; }
+.item-list .item-upload { flex: 0 0 auto; }
+.portal .files-panel .file-actions button:not(.link):not(.nav-button), .portal .item-upload .button-link { margin: 0; }
 
 .facts-list dt { font-weight: 700; }
 .facts-list dd { margin: 0 0 .75rem; }

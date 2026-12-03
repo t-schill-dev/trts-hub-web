@@ -146,9 +146,11 @@ defineExpose({ refresh });
       <ul v-if="inFolder(f.id).length" class="plain-list file-list">
         <li v-for="x in inFolder(f.id)" :key="x.id">
           <span class="file-name">{{ x.name }}</span>
-          <span class="hint"> {{ size(x.size) }}<template v-if="x.addedAt"> · added {{ formatDate(x.addedAt) }}</template></span>
-          <button type="button" class="secondary" @click="open(x)">Download<span class="sr-only"> {{ x.name }}</span></button>
-          <button v-if="canRemove" type="button" class="link" @click="remove(x)">Remove<span class="sr-only"> {{ x.name }}</span></button>
+          <span class="file-meta hint">{{ size(x.size) }}<template v-if="x.addedAt"> · added {{ formatDate(x.addedAt) }}</template></span>
+          <span class="file-actions">
+            <button type="button" class="secondary" @click="open(x)">Download<span class="sr-only"> {{ x.name }}</span></button>
+            <button v-if="canRemove" type="button" class="link" @click="remove(x)">Remove<span class="sr-only"> {{ x.name }}</span></button>
+          </span>
         </li>
       </ul>
       <p v-else-if="ready" class="hint">Nothing here yet.</p>
