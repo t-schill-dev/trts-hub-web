@@ -41,6 +41,29 @@ function overColumn(e: DragEvent, stage: CrmStage) {
   e.preventDefault();
   hoverStage.value = stage;
 }
+// Lost is not a normal drop target (it needs a reason). Dropping a card on the Lost list asks for one first.
+const lostCard = ref<CrmBoardCard | null>(null);
+const lostPick = ref<string>(LOST_REASONS[0]);
+function overLost(e: DragEvent) {
+  if (!dragging.value || dragging.value.stage === 'lost') return;
+  e.preventDefault();
+  hoverStage.value = 'lost';
+}
+function dropLost() {
+  hoverStage.value = null;
+  const card = dragging.value;
+  dragging.value = null;
+  if (card && card.stage !== 'lost') {
+    lostCard.value = card;
+    lostPick.value = LOST_REASONS[0];
+  }
+}
+async function confirmLost() {
+  const card = lostCard.value;
+  if (!card) return;
+  lostCard.value = null;
+  await move(card, 'lost', lostPick.value);
+}
 async function dropOn(stage: CrmStage) {
   hoverStage.value = null;
   const card = dragging.value;
@@ -213,14 +236,23 @@ async function added() {
             @dragstart="startDrag(d, $event)" @dragend="endDrag">
             <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
             <span v-if="d.valueEstimate !== null" class="row-sub">{{ formatMoney(d.valueEstimate) }}</span>
-            <router-link v-if="session.isOwner" draggable="false" class="button-link"
-              :to="{ name: 'admin-invite', params: { leadId: d.organizationId } }">Add client<span class="sr-only"> {{ d.organizationName }}</span></router-link>
+            <router-link v-if="session.isOwner && d.lifecycle === 'lead'" draggable="false" class="button-link"
+              :to="{ name: 'admin-invite', params: { leadId: d.organizationId } }">Invite to portal<span class="sr-only"> for {{ d.organizationName }}</span></router-link>
             <MoveStage v-if="session.isOwner" :id="d.dealId" :stage="d.stage" :name="d.organizationName" @move="(s, r) => move(d, s, r)" />
           </article>
           <p v-if="!closedWon.length" class="empty-note">Nothing here.</p>
         </div>
-        <div class="closed-lost">
+        <div class="closed-lost" :class="{ 'drop-hot': hoverStage === 'lost' }"
+          @dragover="overLost" @dragleave="hoverStage = null" @drop.prevent="dropLost">
           <h2><span>Lost</span><span>{{ closedLost.length }}</span></h2>
+          <form v-if="lostCard" class="lost-reason" @submit.prevent="confirmLost">
+            <label for="lost-pick">Why is {{ lostCard.organizationName }} lost?</label>
+            <select id="lost-pick" v-model="lostPick">
+              <option v-for="r in LOST_REASONS" :key="r">{{ r }}</option>
+            </select>
+            <button type="submit">Mark as Lost</button>
+            <button type="button" class="secondary" @click="lostCard = null">Cancel</button>
+          </form>
           <article v-for="d in closedLost" :key="d.dealId" class="deal deal-compact">
             <router-link :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
             <span class="row-sub">{{ d.lostReason ?? 'No reason noted' }}{{ d.valueEstimate !== null ? ` · ${formatMoney(d.valueEstimate)}` : '' }}</span>

@@ -64,7 +64,7 @@ describe('Proposal value, Closed column and revenue', () => {
     expect(text.indexOf('Won Co')).toBeLessThan(text.indexOf('Lost Co'));
     expect(text).toContain('$4,200');
     expect(text).toContain('Budget or timing');
-    expect(col.text()).toContain('Add client');
+    expect(col.text()).toContain('Invite to portal');
   });
 
   it('the Funnel shows revenue by month and what is open', async () => {
@@ -75,5 +75,23 @@ describe('Proposal value, Closed column and revenue', () => {
     expect(w.text()).toContain('$8,400');
     expect(w.text()).toContain('1 without a value yet');
     expect(w.find('td[data-label="Client value"]').text()).toBe('$8,400');
+  });
+});
+
+describe('Dropping a card on Lost', () => {
+  it('asks for a reason before marking it Lost', async () => {
+    const w = mount(CrmPipelineView, { global: { stubs } });
+    await flushPromises();
+    // drag the Won card (the Closed column's first card) and drop it on the Lost list
+    const dt = { setData: () => undefined, effectAllowed: '', dropEffect: '' };
+    await w.get('.closed-won article').trigger('dragstart', { dataTransfer: dt });
+    await w.get('.closed-lost').trigger('dragover', { dataTransfer: dt });
+    await w.get('.closed-lost').trigger('drop', { dataTransfer: dt });
+    await flushPromises();
+    expect(w.find('.lost-reason').exists()).toBe(true);
+    expect(posts).toHaveLength(0); // nothing saved until a reason is picked
+    await w.find('.closed-lost form.lost-reason').trigger('submit');
+    await flushPromises();
+    expect(posts.some((p) => p.url.endsWith('/stage') && (p.body as any).stage === 'lost')).toBe(true);
   });
 });
