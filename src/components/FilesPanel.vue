@@ -25,7 +25,7 @@ const problem = ref('');
 const note = ref('');
 const progress = ref<number | null>(null);
 const uploading = ref(false);
-const targetFolder = ref<'from_owner' | 'signed'>('from_owner');
+const target = ref<'from_owner' | 'proposal' | 'signed' | 'signed_agreement'>('from_owner');
 
 const folders = computed<{ id: Folder; title: string; hint: string }[]>(() => {
   const mine = props.mode === 'client';
@@ -75,7 +75,11 @@ async function chosen(event: Event) {
   try {
     await props.files.upload(
       file,
-      props.mode === 'client' ? {} : { folder: targetFolder.value },
+      props.mode === 'client'
+        ? {}
+        : target.value === 'proposal' || target.value === 'signed_agreement'
+          ? { purpose: target.value }
+          : { folder: target.value },
       (p) => (progress.value = p),
     );
     note.value = `${file.name} was added.`;
@@ -120,9 +124,11 @@ defineExpose({ refresh });
       <p class="hint">Accepted: {{ ACCEPTED }}. Up to {{ LIMIT }} each. Large files can take a while on a phone; keep this page open until it says the file was added.</p>
       <label v-if="mode !== 'client'" class="field">
         Add to
-        <select v-model="targetFolder" :disabled="uploading">
-          <option value="from_owner">From {{ ownerName }}</option>
-          <option value="signed">Signed documents (read-only for the client)</option>
+        <select v-model="target" :disabled="uploading">
+          <option value="from_owner">From {{ ownerName }}: any file</option>
+          <option value="proposal">From {{ ownerName }}: the proposal (marks the deal Proposal sent)</option>
+          <option value="signed">Signed documents: any file (read-only for the client)</option>
+          <option value="signed_agreement">Signed documents: the signed agreement (marks that step done)</option>
         </select>
       </label>
       <label class="button-link" :class="{ disabled: uploading }">
