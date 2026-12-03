@@ -6,6 +6,7 @@ import { useRoute } from 'vue-router';
 import PortalIcon from '../../components/PortalIcon.vue';
 import CommentThread from '../../components/CommentThread.vue';
 import { site } from '../../config/site';
+import ItemUpload from '../../components/ItemUpload.vue';
 import StepLinkButton from '../../components/StepLinkButton.vue';
 import { clientApi, type ClientSteps, type ClientStep } from '../../lib/clientApi';
 import { useOverview } from '../../stores/overview';
@@ -104,6 +105,8 @@ function refresh() {
                   <span class="tag" :class="i.status === 'received' ? 'tag-done' : 'tag-waiting'">
                     {{ i.status === 'received' ? 'Received' : 'Still needed' }}
                   </span>
+                  <ItemUpload v-if="i.status !== 'received' && s.forYou && s.state !== 'done' && s.state !== 'locked'"
+                    :item-id="i.id" :label="i.label" @uploaded="load" />
                 </li>
               </ul>
               <p v-if="s.state !== 'done' && contactEmail" class="hint">{{ copy.sendItems(contactEmail) }}</p>

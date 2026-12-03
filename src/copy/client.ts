@@ -90,7 +90,7 @@ export const copy = {
   linkComing: `${owner} will add the link here.`,
   itemsComing: `${owner} will list the documents needed here.`,
   sendItems: (email: string) =>
-    `Uploading here comes in a later update. For now, please email them to ${email}. ${owner} marks each one Received.`,
+    `Upload each item here. If you prefer, email it to ${email} and ${owner} marks it Received.`,
   approverOnly: 'This step is for your named approver.',
   approverNext: 'This step is for your named approver. It is here so you can see where things stand. Nothing needs you for it.',
   waitingOnApprover: 'Waiting on your approver',
