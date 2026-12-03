@@ -6,17 +6,28 @@ import { useRoute } from 'vue-router';
 import PortalIcon from '../../components/PortalIcon.vue';
 import CommentThread from '../../components/CommentThread.vue';
 import { site } from '../../config/site';
+import ItemUpload from '../../components/ItemUpload.vue';
 import StepLinkButton from '../../components/StepLinkButton.vue';
 import { clientApi, type ClientSteps, type ClientStep } from '../../lib/clientApi';
 import { useOverview } from '../../stores/overview';
 import { copy, GROUPS, groupOf, stateTone, stateWord, whereItHappens, type GroupKey } from '../../copy/client';
 import { formatDateTime } from '../../lib/format';
 import { usePolling } from '../../lib/usePolling';
+import { clientDownloadUrl, clientProposal } from '../../lib/filesApi';
 
 const data = ref<ClientSteps | null>(null);
 const failed = ref(false);
 const problem = ref('');
 const overview = useOverview();
+const proposal = ref<{ id: string; name: string } | null>(null);
+async function openProposal() {
+  if (!proposal.value) return;
+  try {
+    window.location.assign(await clientDownloadUrl(proposal.value.id));
+  } catch {
+    problem.value = 'The proposal did not open. Please try again.';
+  }
+}
 const route = useRoute();
 
 async function load() {
@@ -32,6 +43,7 @@ async function load() {
 usePolling(load);
 onMounted(async () => {
   if (!overview.data) overview.load();
+  clientProposal().then((p) => (proposal.value = p)).catch(() => (proposal.value = null));
   await load();
   if (route.hash) {
     await nextTick();
@@ -72,6 +84,11 @@ function refresh() {
     <p class="progress-line"><strong>{{ doneCount }} of {{ steps.length }} done</strong></p>
     <p v-if="allDone" class="ok-note"><PortalIcon name="check" /> {{ copy.allSet }}</p>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+    <section v-if="proposal" class="panel" aria-labelledby="proposal-heading">
+      <h2 id="proposal-heading">Your proposal</h2>
+      <p>{{ proposal.name }}</p>
+      <button type="button" class="secondary" @click="openProposal">Download your proposal</button>
+    </section>
 
     <details v-for="g in groups" :key="g.key" class="step-group" :open="g.done < g.steps.length || allDone">
       <summary>
@@ -104,6 +121,8 @@ function refresh() {
                   <span class="tag" :class="i.status === 'received' ? 'tag-done' : 'tag-waiting'">
                     {{ i.status === 'received' ? 'Received' : 'Still needed' }}
                   </span>
+                  <ItemUpload v-if="i.status !== 'received' && s.forYou && s.state !== 'done' && s.state !== 'locked'"
+                    :item-id="i.id" :label="i.label" @uploaded="load" />
                 </li>
               </ul>
               <p v-if="s.state !== 'done' && contactEmail" class="hint">{{ copy.sendItems(contactEmail) }}</p>

@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 68940008c1a7b1c6f614cff45191fdcca3f3e909733cb52b205f2bc31a623d00
+// Do not edit here: change the API's contract, then sync. sha256: fae3df9b25c17e96623f2762fb6d4bf0fb9a31f99aa2235523a75330243f543b
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -962,12 +962,17 @@ export const startUploadRequest = z.object({
   itemId: id.optional(),
   /** Owner only: the From owner folder or Signed documents. */
   folder: z.enum(['from_owner', 'signed']).optional(),
+  /** Owner only: the proposal (moves the deal to Proposal sent) or the signed agreement (ticks the agreement step). */
+  purpose: z.enum(['proposal', 'signed_agreement']).optional(),
 });
 export const startUploadResponse = z.object({
   documentId: z.string(),
   uploadUrl: z.string(),
   contentType: z.string(),
   expiresInSeconds: z.number(),
+});
+export const proposalResponse = z.object({
+  proposal: z.object({ id: z.string(), name: z.string(), addedAt: z.string().nullable() }).nullable(),
 });
 export const downloadResponse = z.object({ url: z.string(), expiresInSeconds: z.number() });
 export const downloadLogResponse = z.object({

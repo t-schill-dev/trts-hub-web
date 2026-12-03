@@ -13,7 +13,7 @@ export type DownloadEntry = z.output<typeof c.downloadLogResponse>['downloads'][
 export interface FilesApi {
   list(): Promise<FileRecord[]>;
   /** Upload one file; `onProgress` gets 0 to 1. Rejects with an ApiError whose code says what was wrong. */
-  upload(file: File, options: { itemId?: string; folder?: 'from_owner' | 'signed' }, onProgress: (p: number) => void): Promise<void>;
+  upload(file: File, options: { itemId?: string; folder?: 'from_owner' | 'signed'; purpose?: 'proposal' | 'signed_agreement' }, onProgress: (p: number) => void): Promise<void>;
   /** A link that opens the file for 5 minutes. */
   downloadUrl(id: string): Promise<string>;
   remove?(id: string): Promise<void>;
@@ -77,3 +77,6 @@ export function adminFiles(organizationId: string): FilesApi {
 
 export const adminDownloadLog = async (organizationId: string): Promise<DownloadEntry[]> =>
   (await api(`/admin/clients/${organizationId}/downloads`, {}, c.downloadLogResponse)).downloads;
+
+export const clientProposal = async () => (await api('/me/proposal', {}, c.proposalResponse)).proposal;
+export const clientDownloadUrl = (id: string) => clientFiles.downloadUrl(id);
