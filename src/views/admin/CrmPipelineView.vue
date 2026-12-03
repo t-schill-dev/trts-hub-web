@@ -160,6 +160,12 @@ async function saveNurtureFollowUp() {
     problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not save the follow-up. Please try again.';
   }
 }
+// Moved there by mistake: put the card back where it came from (the card still holds its earlier stage).
+async function undoNurture() {
+  const card = nurtureCard.value;
+  nurtureCard.value = null;
+  if (card && card.stage !== 'lost' && card.stage !== 'nurture') await move(card, card.stage);
+}
 async function archiveNurture() {
   const card = nurtureCard.value;
   if (!card) return;
@@ -245,7 +251,7 @@ async function added() {
         <div class="closed-lost" :class="{ 'drop-hot': hoverStage === 'lost' }"
           @dragover="overLost" @dragleave="hoverStage = null" @drop.prevent="dropLost">
           <h2><span>Lost</span><span>{{ closedLost.length }}</span></h2>
-          <form v-if="lostCard" class="lost-reason" @submit.prevent="confirmLost">
+          <form v-if="lostCard" class="lost-reason" @submit.prevent="confirmLost" @keydown.esc="lostCard = null">
             <label for="lost-pick">Why is {{ lostCard.organizationName }} lost?</label>
             <select id="lost-pick" v-model="lostPick">
               <option v-for="r in LOST_REASONS" :key="r">{{ r }}</option>
@@ -262,7 +268,7 @@ async function added() {
         </div>
       </section>
     </div>
-    <div v-if="nurtureCard" class="nurture-pop" role="dialog" aria-modal="false" aria-labelledby="nurture-title">
+    <div v-if="nurtureCard" class="nurture-pop" role="dialog" aria-modal="false" aria-labelledby="nurture-title" @keydown.esc="nurtureCard = null">
       <h2 id="nurture-title">{{ nurtureCard.organizationName }} is in Nurture</h2>
       <div class="nurture-row">
         <label for="nurture-date">Follow up on</label>
@@ -276,7 +282,12 @@ async function added() {
         </select>
         <button type="button" class="secondary" @click="archiveNurture">Archive</button>
       </div>
-      <button type="button" class="secondary" @click="nurtureCard = null">Later</button>
+      <div class="row-actions">
+        <button v-if="nurtureCard.stage !== 'lost' && nurtureCard.stage !== 'nurture'" type="button" class="secondary" @click="undoNurture">
+          Undo, move back to {{ STAGE_LABEL[nurtureCard.stage] }}
+        </button>
+        <button type="button" class="secondary" @click="nurtureCard = null">Close</button>
+      </div>
     </div>
     <p class="hint">Drag a card to move it, or use its Move to menu, which works on every device.</p>
   </template>
