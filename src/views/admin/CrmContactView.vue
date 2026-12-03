@@ -10,6 +10,9 @@ import TeamThread from '../../components/TeamThread.vue';
 import MoveStage from '../../components/MoveStage.vue';
 import ProposalValue from '../../components/ProposalValue.vue';
 import ProposalSend from '../../components/ProposalSend.vue';
+import FilesPanel from '../../components/FilesPanel.vue';
+import { adminFiles } from '../../lib/filesApi';
+import { site } from '../../config/site';
 import ClientStageMirror from '../../components/ClientStageMirror.vue';
 import '../../preview/preview.css';
 
@@ -154,6 +157,12 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
           </div>
         </div>
         <p v-if="record.organization.lifecycle === 'lead'" class="hint">These people have no portal access until they are invited as a client.</p>
+      </section>
+
+      <section class="card" aria-labelledby="contact-files">
+        <h2 id="contact-files">Files</h2>
+        <p class="hint">The proposal and other files you add here stay with this contact. When this contact becomes a client and you invite them, the same files show in their portal.</p>
+        <FilesPanel :files="adminFiles(record.organization.id)" :mode="session.isOwner ? 'owner' : 'assistant'" :owner-name="site.ownerFirstName" />
       </section>
 
       <section class="card" aria-labelledby="team-comments">
