@@ -36,6 +36,8 @@ const sections = computed(() => {
   return out;
 });
 const person = computed(() => session.me?.displayName || session.me?.email || '');
+// A zero-width space after the @ lets a long email wrap there instead of in the middle of a word.
+const personWrapped = computed(() => person.value.replace('@', '@\u200b'));
 const initial = computed(() => person.value.trim().charAt(0).toUpperCase() || '?');
 
 async function signOut() {
@@ -88,7 +90,7 @@ async function signOut() {
         <div class="who">
           <span class="who-avatar" aria-hidden="true">{{ initial }}</span>
           <span class="who-text">
-            <span>{{ person }}</span>
+            <span class="who-name" :title="person">{{ personWrapped }}</span>
             <span class="who-role">{{ session.isOwner ? 'Owner' : 'Assistant, read only' }}</span>
           </span>
         </div>
