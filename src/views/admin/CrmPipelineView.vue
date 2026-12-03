@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { CrmBoardCard, CrmStage } from '../../contract';
-import { BOARD_GROUPS, STAGE_LABEL, dropTargets, followUp } from '../../lib/crm';
+import { BOARD_GROUPS, LOST_REASONS, STAGE_LABEL, dropTargets, followUp } from '../../lib/crm';
 import { site } from '../../config/site';
 import { useSession } from '../../stores/session';
 import AddLeadForm from '../../components/AddLeadForm.vue';
@@ -81,14 +81,39 @@ const columns = computed(() =>
   }))),
 );
 
+// Nurture popup: after a card lands in Nurture, set a follow-up or archive it with a reason.
+const nurtureCard = ref<CrmBoardCard | null>(null);
+const nurtureDate = ref('');
+const archiveReason = ref<string>(LOST_REASONS[0]);
 async function move(card: CrmBoardCard, stage: CrmStage, lostReason?: string) {
   problem.value = '';
   try {
     await adminApi.crmMoveStage(card.dealId, stage, lostReason);
     await load();
+    if (stage === 'nurture') {
+      nurtureCard.value = card;
+      nurtureDate.value = '';
+    }
   } catch (e) {
     problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not move that card. Please try again.';
   }
+}
+async function saveNurtureFollowUp() {
+  const card = nurtureCard.value;
+  if (!card || !nurtureDate.value) return;
+  try {
+    await adminApi.crmSetFollowUp(card.dealId, nurtureDate.value, card.nextStep ?? '');
+    nurtureCard.value = null;
+    await load();
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not save the follow-up. Please try again.';
+  }
+}
+async function archiveNurture() {
+  const card = nurtureCard.value;
+  if (!card) return;
+  nurtureCard.value = null;
+  await move(card, 'lost', archiveReason.value);
 }
 async function added() {
   adding.value = false;
@@ -144,7 +169,7 @@ async function added() {
           <span><span class="tag" :class="`tag-${followUp(d.followUpOn).tone === 'none' ? 'soon' : followUp(d.followUpOn).tone}`">{{ followUp(d.followUpOn).text }}</span></span>
           <router-link v-if="session.isOwner && d.lifecycle === 'lead' && d.stage === 'won'" draggable="false" class="button-link"
             :to="{ name: 'admin-invite', params: { leadId: d.organizationId } }">Invite to portal</router-link>
-          <div v-if="session.isOwner && (d.stage === 'in_conversation' || d.stage === 'proposal_sent')" class="project-call">
+          <div v-if="session.isOwner && d.stage === 'meeting_scheduled'" class="project-call">
             <a :href="site.projectCallUrl" target="_blank" rel="noopener" draggable="false">Project details call<span class="sr-only"> (opens in a new tab)</span></a>
             <button type="button" class="secondary" @click="copyProjectCall(d.dealId)">{{ copied === d.dealId ? 'Link copied' : 'Copy link' }}</button>
           </div>
@@ -152,6 +177,22 @@ async function added() {
         </article>
         <p v-if="!col.cards.length" class="empty-note">Nothing here.</p>
       </section>
+    </div>
+    <div v-if="nurtureCard" class="nurture-pop" role="dialog" aria-modal="false" aria-labelledby="nurture-title">
+      <h2 id="nurture-title">{{ nurtureCard.organizationName }} is in Nurture</h2>
+      <div class="nurture-row">
+        <label for="nurture-date">Follow up on</label>
+        <input id="nurture-date" v-model="nurtureDate" type="date" />
+        <button type="button" :disabled="!nurtureDate" @click="saveNurtureFollowUp">Set follow-up</button>
+      </div>
+      <div class="nurture-row">
+        <label for="nurture-reason">Or archive, reason</label>
+        <select id="nurture-reason" v-model="archiveReason">
+          <option v-for="r in LOST_REASONS" :key="r">{{ r }}</option>
+        </select>
+        <button type="button" class="secondary" @click="archiveNurture">Archive</button>
+      </div>
+      <button type="button" class="secondary" @click="nurtureCard = null">Later</button>
     </div>
     <p class="hint">Drag a card to move it, or use its Move to menu, which works on every device.</p>
   </template>
