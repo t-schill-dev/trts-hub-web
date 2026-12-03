@@ -15,11 +15,11 @@ export const toneOf = (due: string): Tone =>
 export const followUps = [
   { task: 'Send proposal draft', org: 'County health department (sample)', stage: 'Qualified', due: 'Overdue 1 day' },
   { task: 'Check in after intro call', org: 'Workforce program (sample)', stage: 'Contacted', due: 'Today' },
-  { task: 'Ask about budget timing', org: 'Victim services nonprofit (sample)', stage: 'Proposal sent', due: 'Today' },
+  { task: 'Ask about budget timing', org: 'Victim services nonprofit (sample)', stage: 'Proposal', due: 'Today' },
   { task: 'Share accessibility audit example', org: 'School district (sample)', stage: 'Nurture', due: 'Thu' },
 ];
 
-export const stages = ['New', 'Contacted', 'Call booked', 'Qualified', 'Proposal sent', 'Won'] as const;
+export const stages = ['New', 'Contacted', 'Call booked', 'Qualified', 'Proposal', 'Won'] as const;
 
 export const board: { stage: (typeof stages)[number]; cards: { org: string; person: string; source: string; due: string }[] }[] = [
   { stage: 'New', cards: [
@@ -36,7 +36,7 @@ export const board: { stage: (typeof stages)[number]; cards: { org: string; pers
     { org: 'County health department', person: 'Taylor B.', source: 'Referral', due: 'Overdue' },
     { org: 'Hospital L&D team', person: 'Quinn H.', source: 'LinkedIn', due: 'Mon' },
   ] },
-  { stage: 'Proposal sent', cards: [{ org: 'Victim services nonprofit', person: 'Drew S.', source: 'Website form', due: 'Today' }] },
+  { stage: 'Proposal', cards: [{ org: 'Victim services nonprofit', person: 'Drew S.', source: 'Website form', due: 'Today' }] },
   { stage: 'Won', cards: [] },
 ];
 
@@ -47,7 +47,7 @@ export const contacts: ContactRow[] = [
   { org: 'Youth camp nonprofit', tags: ['Youth-serving'], person: 'Jordan P.', lifecycle: 'Lead', stage: 'Call booked', source: 'Cal.com', due: 'Thu', last: 'Call booked, today' },
   { org: 'State housing services agency', tags: ['Government'], person: 'Casey M.', lifecycle: 'Lead', stage: 'New', source: 'Website form', due: 'Today', last: 'Form message, 8:12 am' },
   { org: 'County health department', tags: ['Healthcare', 'Government'], person: 'Taylor B.', lifecycle: 'Opportunity', stage: 'Qualified', source: 'Referral', due: 'Overdue 1 day', last: 'Note, 20 Nov' },
-  { org: 'Victim services nonprofit', tags: ['Accessibility'], person: 'Drew S.', lifecycle: 'Opportunity', stage: 'Proposal sent', source: 'Website form', due: 'Today', last: 'Proposal sent, 19 Nov' },
+  { org: 'Victim services nonprofit', tags: ['Accessibility'], person: 'Drew S.', lifecycle: 'Opportunity', stage: 'Proposal', source: 'Website form', due: 'Today', last: 'Proposal sent, 19 Nov' },
   { org: 'Workforce program', tags: ['Government'], person: 'Morgan L.', lifecycle: 'Lead', stage: 'Contacted', source: 'LinkedIn post', due: 'Today', last: 'Email logged, 21 Nov' },
   { org: 'Behavioral health clinic', tags: ['Healthcare'], person: 'Robin A.', lifecycle: 'Client', stage: 'Project: Module 2 review', source: 'Referral', due: 'Mon', last: 'Deliverable posted, 22 Nov' },
   { org: 'After-school network', tags: ['Youth-serving'], person: 'Avery D.', lifecycle: 'Lead', stage: 'Contacted', source: 'Newsletter', due: 'Thu', last: 'Newsletter click, 18 Nov' },

@@ -6,9 +6,10 @@ import type { CrmBoardCard, CrmStage } from '../../contract';
 import { BOARD_GROUPS, LOST_REASONS, STAGE_LABEL, dropTargets, followUp } from '../../lib/crm';
 import { site } from '../../config/site';
 import { useSession } from '../../stores/session';
-import { formatDateTime } from '../../lib/format';
+import { formatDate, formatDateTime } from '../../lib/format';
 import AddLeadForm from '../../components/AddLeadForm.vue';
 import MoveStage from '../../components/MoveStage.vue';
+import ProposalSend from '../../components/ProposalSend.vue';
 import '../../preview/preview.css';
 
 const session = useSession();
@@ -191,6 +192,9 @@ async function added() {
             <a :href="site.projectCallUrl" target="_blank" rel="noopener" draggable="false">Project details call<span class="sr-only"> (opens in a new tab)</span></a>
             <button type="button" class="secondary" @click="copyProjectCall(d.dealId)">{{ copied === d.dealId ? 'Link copied' : 'Copy link' }}</button>
           </div>
+          <ProposalSend v-if="session.isOwner && d.stage === 'proposal_sent'" :deal-id="d.dealId" :organization-name="d.organizationName"
+            :contact-name="d.contactName" :contact-email="d.contactEmail" :proposal-sent-at="d.proposalSentAt" @changed="load" />
+          <span v-else-if="d.stage === 'proposal_sent'" class="row-sub">{{ d.proposalSentAt ? `Proposal sent ${formatDate(d.proposalSentAt)}` : 'Proposal not sent yet' }}</span>
           <MoveStage v-if="session.isOwner" :id="d.dealId" :stage="d.stage" :name="d.organizationName" @move="(s, r) => move(d, s, r)" />
         </article>
         <p v-if="!col.cards.length" class="empty-note">Nothing here.</p>
