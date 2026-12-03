@@ -3,7 +3,7 @@
 import type { z } from 'zod';
 import { api, requestBody } from './api';
 import * as c from '../contract';
-import type { ClientSummary, ForWhom, LinkSlot, NewClient, SigningProvider, StepItem, StepState, StepType } from '../contract';
+import type { ReactionEmoji, ClientSummary, ForWhom, LinkSlot, NewClient, SigningProvider, StepItem, StepState, StepType } from '../contract';
 import { site } from '../config/site';
 
 // Every shape comes from the shared contract (src/contract), so the types
@@ -132,6 +132,8 @@ export const adminApi = {
   },
   teamPost: (body: string, organizationId?: string, channelId?: string) =>
     api('/admin/team/messages', json('POST', requestBody(c.postTeamMessageRequest, { body, organizationId, channelId })), c.okResponse),
+  teamReact: (messageId: string, emoji: ReactionEmoji) =>
+    api(`/admin/team/messages/${messageId}/reactions`, json('POST', requestBody(c.reactRequest, { emoji })), c.reactResponse),
   teamCreateChannel: (name: string) =>
     api('/admin/team/channels', json('POST', requestBody(c.createChannelRequest, { name })), c.createChannelResponse),
   teamRenameChannel: (id: string, name: string) =>

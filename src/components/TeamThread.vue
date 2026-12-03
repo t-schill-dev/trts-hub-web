@@ -5,7 +5,7 @@
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../lib/adminApi';
 import { ApiError } from '../lib/api';
-import type { TeamMessage } from '../contract';
+import { REACTION_EMOJI, type ReactionEmoji, type TeamMessage } from '../contract';
 import { formatDate, formatDateTime } from '../lib/format';
 import { usePolling } from '../lib/usePolling';
 import { useTeamUnread } from '../stores/teamUnread';
@@ -50,6 +50,20 @@ const firstNewId = computed(() => {
   const since = new Date(previousReadAt.value).getTime();
   return messages.value.find((m) => !m.mine && new Date(m.createdAt).getTime() > since)?.id ?? null;
 });
+const pickerFor = ref<string | null>(null);
+const roleWord = (r: string) => (r === 'owner' ? 'Owner' : 'Assistant');
+async function react(m: TeamMessage, emoji: ReactionEmoji) {
+  pickerFor.value = null;
+  problem.value = '';
+  try {
+    await adminApi.teamReact(m.id, emoji);
+    await refresh();
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That reaction did not save. Please try again.';
+  }
+}
+const reactionLabel = (r: TeamMessage['reactions'][number]) =>
+  `${r.emoji} ${r.count} ${r.count === 1 ? 'reaction' : 'reactions'} from ${r.by.map(roleWord).join(' and ')}. ${r.mine ? 'Press to take yours off.' : 'Press to add yours.'}`;
 const initial = (who: string) => who.slice(0, 1).toUpperCase();
 const who = (m: TeamMessage) => (m.mine ? 'You' : m.authorRole === 'owner' ? 'Owner' : 'Assistant');
 
@@ -108,11 +122,26 @@ async function send() {
           <span class="avatar" :class="{ mine: g.mine }" aria-hidden="true">{{ initial(g.who) }}</span>
           <div class="msg-body">
             <p class="chat-meta">
-              <span class="who">{{ g.who }}</span>
+              <span class="author">{{ g.who }}</span>
               <span class="when">{{ formatDateTime(g.firstAt) }}</span>
               <span v-if="g.mentionsMe" class="tag tag-today">Mentions you</span>
             </p>
-            <p v-for="m in g.items" :key="m.id" class="msg-text">{{ m.body }}</p>
+            <div v-for="m in g.items" :key="m.id" class="msg-line">
+              <p class="msg-text">{{ m.body }}</p>
+              <div class="reactions">
+                <button v-for="r in m.reactions" :key="r.emoji" type="button" class="reaction" :class="{ mine: r.mine }"
+                  :aria-pressed="r.mine" :aria-label="reactionLabel(r)" @click="react(m, r.emoji)">
+                  <span aria-hidden="true">{{ r.emoji }}</span><span aria-hidden="true" class="n">{{ r.count }}</span>
+                </button>
+                <button type="button" class="reaction add" :aria-expanded="pickerFor === m.id" aria-label="Add a reaction"
+                  @click="pickerFor = pickerFor === m.id ? null : m.id"><span aria-hidden="true">☺+</span></button>
+                <span v-if="pickerFor === m.id" class="picker" role="group" aria-label="Choose a reaction">
+                  <button v-for="e in REACTION_EMOJI" :key="e" type="button" class="reaction pick" :aria-label="`React with ${e}`" @click="react(m, e)">
+                    <span aria-hidden="true">{{ e }}</span>
+                  </button>
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </li>
@@ -151,9 +180,20 @@ async function send() {
 .avatar.mine { background: var(--navy); color: var(--white); }
 .msg-body { min-width: 0; }
 .chat-meta { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
-.chat-meta .who { font-weight: 700; color: var(--ink); }
+.chat-meta .author { font-weight: 700; color: var(--ink); }
 .chat-meta .when { color: var(--muted); font-size: var(--text-caption); }
 .msg-text { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.reactions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 2px; }
+.reaction {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 8px; border-radius: 999px;
+  background: var(--white); color: var(--ink); border: 1px solid var(--line); font-size: var(--text-caption); font-weight: 400;
+}
+.reaction:hover:not(:disabled) { background: var(--sea-soft); color: var(--ink); }
+.reaction.mine { background: var(--sea-soft); border-color: var(--sea); color: var(--navy-deep); font-weight: 700; }
+.reaction.add { color: var(--muted); }
+.reaction.pick { font-size: var(--text-subtitle); min-height: 36px; min-width: 36px; justify-content: center; border-color: transparent; }
+.picker { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); }
+.msg:not(:hover):not(:focus-within) .reaction.add { opacity: 0.45; }
 .compose { display: grid; gap: 6px; margin-top: 10px; }
 .compose-box { display: grid; border: 1px solid var(--navy-line); border-radius: 10px; background: var(--white); overflow: hidden; }
 .compose-box:focus-within { outline: 3px solid var(--accent); outline-offset: 1px; }

@@ -13,7 +13,7 @@ const ORG = '11111111-1111-4111-8111-111111111111';
 const stubs = { RouterLink: { template: '<a><slot /></a>' } };
 const msg = (id: string, over: Record<string, unknown> = {}) => ({
   id, body: 'Hello there', createdAt: '2026-11-24T15:00:00Z', authorRole: 'owner', authorEmail: 'o@trts.example',
-  mine: false, mentionsMe: false, ...over,
+  mine: false, mentionsMe: false, reactions: [], ...over,
 });
 const GENERAL = '22222222-2222-4222-8222-222222222222';
 const PROPOSALS = '33333333-3333-4333-8333-333333333333';
@@ -31,6 +31,7 @@ let thread = [msg('m1'), msg('m2', { body: 'Call Jordan @assistant', mentionsMe:
 beforeEach(() => {
   setActivePinia(createPinia());
   posted = [];
+  thread = [msg('m1'), msg('m2', { body: 'Call Jordan @assistant', mentionsMe: true })];
   vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
     const u = String(url);
     if (u === '/api/admin/team/summary') return json(200, summary);
@@ -49,6 +50,31 @@ const asRole = (staffRole: 'owner' | 'assistant') => {
   useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole };
 };
 const requests = () => vi.mocked(fetch).mock.calls.map((c) => `${(c[1] as RequestInit | undefined)?.method ?? 'GET'} ${String(c[0])}`);
+
+describe('reactions', () => {
+  it('shows reactions with who added them, adds one from the picker, and takes yours off', async () => {
+    thread = [msg('m1', { reactions: [{ emoji: '👍', count: 2, mine: true, by: ['owner', 'assistant'] }] })];
+    const reacted: string[] = [];
+    const base = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation((url, init) => {
+      if (String(url).endsWith('/reactions')) { reacted.push(`${url} ${init?.body}`); return json(200, { reacted: true }); }
+      return base(url, init);
+    });
+    const w = mount(TeamThread, { props: { channelId: GENERAL, label: 'Messages' }, attachTo: document.body });
+    await flushPromises();
+    const chip = w.find('button.reaction[aria-pressed]');
+    expect(chip.attributes('aria-label')).toContain('2 reactions from Owner and Assistant');
+    expect(chip.attributes('aria-pressed')).toBe('true');
+    await chip.trigger('click');
+    await w.find('button.add').trigger('click');
+    await w.find('button[aria-label="React with 🎉"]').trigger('click');
+    await flushPromises();
+    expect(reacted).toEqual(['/api/admin/team/messages/m1/reactions {"emoji":"👍"}', '/api/admin/team/messages/m1/reactions {"emoji":"🎉"}']);
+    const r = await axe.run(w.element as HTMLElement, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
+    expect(r.violations.map((v) => v.id)).toEqual([]);
+    w.unmount();
+  });
+});
 
 describe('channels', () => {
   it('lists the channels with unread counts and opens General first', async () => {
