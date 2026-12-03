@@ -29,12 +29,26 @@ async function load() {
 onMounted(load);
 
 const sources = computed(() => [...new Set(cards.value.map((c) => c.source).filter((s): s is string => !!s))]);
+// Nurture shows only leads with a follow-up date in the next 30 days (or overdue), unless "Show all" is on.
+const showAllNurture = ref(false);
+const NURTURE_WINDOW_DAYS = 30;
+function nurtureRelevant(c: CrmBoardCard): boolean {
+  if (!c.followUpOn) return false;
+  const limit = new Date();
+  limit.setDate(limit.getDate() + NURTURE_WINDOW_DAYS);
+  return c.followUpOn <= limit.toISOString().slice(0, 10);
+}
+const nurtureHidden = computed(() =>
+  showAllNurture.value ? 0 : cards.value.filter((c) => c.stage === 'nurture' && !nurtureRelevant(c)).length);
 const columns = computed(() =>
   BOARD_GROUPS.flatMap((g) => g.stages.map((stage) => ({
     stage,
     group: g.label,
     first: g.stages[0] === stage,
-    cards: cards.value.filter((c) => c.stage === stage && (!source.value || c.source === source.value)),
+    cards: cards.value.filter((c) =>
+      c.stage === stage
+      && (!source.value || c.source === source.value)
+      && (stage !== 'nurture' || showAllNurture.value || nurtureRelevant(c))),
   }))),
 );
 
@@ -78,6 +92,11 @@ async function added() {
       </div>
     </div>
     <p v-if="!cards.length" class="note">No leads yet. {{ session.isOwner ? 'Use Add lead to start.' : 'Leads the owner adds show here.' }}</p>
+    <p v-if="nurtureHidden || showAllNurture" class="note">
+      <button type="button" class="secondary" :aria-pressed="showAllNurture" @click="showAllNurture = !showAllNurture">
+        {{ showAllNurture ? 'Show only relevant nurture leads' : `Show all nurture leads (${nurtureHidden} hidden)` }}
+      </button>
+    </p>
     <div class="board" role="group" aria-label="Pipeline stages">
       <section v-for="col in columns" :key="col.stage" class="board-col" :class="{ won: col.stage === 'won' }">
         <p class="board-group" aria-hidden="true">{{ col.first ? col.group : '\u00a0' }}</p>
