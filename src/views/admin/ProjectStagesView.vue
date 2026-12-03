@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '../../preview/preview.css';
 // Project stages: every open client project, grouped by the phase the client
 // sees in their portal (Onboarding, Project, Wrap-up), with who has the ball.
 // Read live from the same steps and phase as the client's portal; nothing is
@@ -76,6 +77,7 @@ const ballTone = (c: ClientSummary) => (c.overdueSteps ? 'overdue' : c.waitingOn
 
 <style scoped>
 .project-row { flex-wrap: wrap; }
-.project-row .row-main { display: flex; flex-direction: column; gap: 4px; }
+.project-row .row-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.project-row .tag { white-space: normal; }
 .project-mirror { flex-basis: 100%; }
 </style>

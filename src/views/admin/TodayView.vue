@@ -157,7 +157,7 @@ const tone = (on: string | null) => { const t = followUp(on).tone; return t === 
         </ul>
       </section>
 
-      <section class="panel" aria-labelledby="tk">
+      <section class="panel" aria-labelledby="cl">
         <h2 id="cl">Calls</h2>
         <p v-if="!todaysCalls.length && !laterCalls.length" class="note">No calls booked. Calls booked through Cal.com show here.</p>
         <ul v-else class="row-list">
@@ -169,6 +169,9 @@ const tone = (on: string | null) => { const t = followUp(on).tone; return t === 
             <span class="tag" :class="dayOf(k.startsAt) === todayKey() ? 'tag-today' : 'tag-soon'">{{ dayOf(k.startsAt) === todayKey() ? callTime(k.startsAt) : `${callDay(k.startsAt)}, ${callTime(k.startsAt)}` }}</span>
           </li>
         </ul>
+      </section>
+
+      <section class="panel" aria-labelledby="tk">
         <h2 id="tk">Tasks</h2>
         <p v-if="!tasks.length" class="note">No tasks yet.{{ session.isOwner ? ' Add one below.' : '' }}</p>
         <ul v-else class="row-list">

@@ -132,3 +132,9 @@ html:has(.board) { overscroll-behavior-x: none; }
 .proposal-send .proposal-state { margin: 0; }
 .proposal-send .row-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
 .proposal-send button { min-height: 32px; padding: 4px 12px; font-size: var(--text-caption); white-space: nowrap; }
+
+/* Rows keep their buttons level with the text and wrap on narrow screens. */
+.row-list .row-actions button { margin-top: 0; }
+.row-list > li { flex-wrap: wrap; }
+.row-list .row-main { min-width: 0; flex: 1 1 12rem; }
+.row-list code { overflow-wrap: anywhere; }
