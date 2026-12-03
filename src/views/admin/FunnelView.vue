@@ -109,7 +109,7 @@ const widest = computed(() => Math.max(1, ...steps.value.map((s) => s.n)));
           </tbody>
         </table>
       </div>
-      <p class="hint">Lead is New, Contacted, Call booked and Nurture. Opportunity is Qualified and Proposal sent. Client is Won.</p>
+      <p class="hint">Lead is New, Contacted, Get to know call and Nurture. Opportunity is Qualified and Proposal sent. Client is Won.</p>
     </section>
 
     <section v-if="origins.length" class="card wide-card">

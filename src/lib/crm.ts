@@ -7,7 +7,7 @@ import { site } from '../config/site';
 export const STAGE_LABEL: Record<CrmStage, string> = {
   to_contact: 'New',
   contacted: 'Contacted',
-  meeting_scheduled: 'Call booked',
+  meeting_scheduled: 'Get to know call',
   in_conversation: 'Qualified',
   proposal_sent: 'Proposal sent',
   won: 'Won',
@@ -40,6 +40,13 @@ export const BOARD_STAGES: CrmStage[] = ['to_contact', 'contacted', 'meeting_sch
 export const OTHER_STAGES: CrmStage[] = ['nurture'];
 /** Every stage a deal can be moved to, in order. */
 export const MOVE_STAGES: CrmStage[] = [...BOARD_STAGES, ...OTHER_STAGES, 'lost'];
+/** Where a card can be dropped, by the column it comes from. Lost is not a drop target: it needs a reason. */
+const DROP_OPTIONS: Partial<Record<CrmStage, CrmStage[]>> = {
+  meeting_scheduled: ['in_conversation', 'nurture'],
+};
+export function dropTargets(from: CrmStage): CrmStage[] {
+  return DROP_OPTIONS[from] ?? [...BOARD_STAGES, ...OTHER_STAGES].filter((s) => s !== from);
+}
 export const LIFECYCLE_LABEL = { lead: 'Lead', client: 'Client', past_client: 'Past client' } as const;
 export const ORIGIN_LABEL: Record<Origin | 'unknown', string> = {
   inbound: 'Inbound (they reached out)', outbound: 'Outbound (you reached out)', unknown: 'Not set',

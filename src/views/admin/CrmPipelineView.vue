@@ -3,7 +3,8 @@ import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { CrmBoardCard, CrmStage } from '../../contract';
-import { BOARD_GROUPS, STAGE_LABEL, followUp } from '../../lib/crm';
+import { BOARD_GROUPS, STAGE_LABEL, dropTargets, followUp } from '../../lib/crm';
+import { site } from '../../config/site';
 import { useSession } from '../../stores/session';
 import AddLeadForm from '../../components/AddLeadForm.vue';
 import MoveStage from '../../components/MoveStage.vue';
@@ -15,6 +16,34 @@ const loading = ref(true);
 const problem = ref('');
 const source = ref('');
 const adding = ref(false);
+// Drag and drop (owner only). Picking a card up shows where it can go, stacked over the board.
+// The Move to menu on each card does the same job for keyboards and touch screens.
+const dragging = ref<CrmBoardCard | null>(null);
+const targets = computed(() => (dragging.value ? dropTargets(dragging.value.stage) : []));
+const copied = ref('');
+function startDrag(card: CrmBoardCard, e: DragEvent) {
+  dragging.value = card;
+  if (e.dataTransfer) {
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', card.dealId);
+  }
+}
+function endDrag() {
+  dragging.value = null;
+}
+async function dropOn(stage: CrmStage) {
+  const card = dragging.value;
+  dragging.value = null;
+  if (card && stage !== card.stage) await move(card, stage);
+}
+async function copyProjectCall(id: string) {
+  try {
+    await navigator.clipboard.writeText(site.projectCallUrl);
+    copied.value = id;
+  } catch {
+    problem.value = 'Could not copy. The project call link is ' + site.projectCallUrl;
+  }
+}
 
 async function load() {
   try {
@@ -79,20 +108,32 @@ async function added() {
     </div>
     <p v-if="!cards.length" class="note">No leads yet. {{ session.isOwner ? 'Use Add lead to start.' : 'Leads the owner adds show here.' }}</p>
     <div class="board" role="group" aria-label="Pipeline stages">
+      <div v-if="dragging" class="drop-overlay" role="group" :aria-label="`Drop ${dragging.organizationName} on`"
+        @dragend="endDrag">
+        <div v-for="s in targets" :key="s" class="drop-zone" @dragover.prevent @dragenter.prevent @drop.prevent="dropOn(s)">
+          {{ STAGE_LABEL[s] }}
+        </div>
+      </div>
       <section v-for="col in columns" :key="col.stage" class="board-col" :class="{ won: col.stage === 'won' }">
         <p class="board-group" aria-hidden="true">{{ col.first ? col.group : '\u00a0' }}</p>
         <h2><span><span class="sr-only">{{ col.group }}: </span>{{ STAGE_LABEL[col.stage] }}</span><span>{{ col.cards.length }}</span></h2>
-        <article v-for="d in col.cards" :key="d.dealId" class="deal">
+        <article v-for="d in col.cards" :key="d.dealId" class="deal"
+          :class="{ dragging: dragging?.dealId === d.dealId }" :draggable="session.isOwner"
+          @dragstart="startDrag(d, $event)" @dragend="endDrag">
           <router-link :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
           <span class="row-sub">{{ d.contactName ?? 'No contact' }}{{ d.source ? ` · ${d.source}` : '' }}</span>
           <span><span class="tag" :class="`tag-${followUp(d.followUpOn).tone === 'none' ? 'soon' : followUp(d.followUpOn).tone}`">{{ followUp(d.followUpOn).text }}</span></span>
           <router-link v-if="session.isOwner && d.lifecycle === 'lead' && d.stage === 'won'" class="button-link"
             :to="{ name: 'admin-invite', params: { leadId: d.organizationId } }">Invite to portal</router-link>
+          <div v-if="session.isOwner && (d.stage === 'in_conversation' || d.stage === 'proposal_sent')" class="project-call">
+            <a :href="site.projectCallUrl" target="_blank" rel="noopener">Project details call<span class="sr-only"> (opens in a new tab)</span></a>
+            <button type="button" class="secondary" @click="copyProjectCall(d.dealId)">{{ copied === d.dealId ? 'Link copied' : 'Copy link' }}</button>
+          </div>
           <MoveStage v-if="session.isOwner" :id="d.dealId" :stage="d.stage" :name="d.organizationName" @move="(s, r) => move(d, s, r)" />
         </article>
         <p v-if="!col.cards.length" class="empty-note">Nothing here.</p>
       </section>
     </div>
-    <p class="hint">Drag is never required: every card has a Move to menu.</p>
+    <p class="hint">Drag a card to move it, or use its Move to menu, which works on every device.</p>
   </template>
 </template>

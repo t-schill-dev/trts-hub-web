@@ -17,6 +17,8 @@ const websiteUrl = required('VITE_WEBSITE_URL', env.VITE_WEBSITE_URL).replace(/\
 if (new URL(websiteUrl).protocol !== 'https:') throw new Error('VITE_WEBSITE_URL must start with https://');
 
 const ownerName = required('VITE_OWNER_NAME', env.VITE_OWNER_NAME);
+const projectCallUrl = required('VITE_PROJECT_CALL_URL', env.VITE_PROJECT_CALL_URL).replace(/\/+$/, '');
+if (new URL(projectCallUrl).protocol !== 'https:') throw new Error('VITE_PROJECT_CALL_URL must start with https://');
 
 export const site = {
   brandName: required('VITE_BRAND_NAME', env.VITE_BRAND_NAME),
@@ -27,4 +29,5 @@ export const site = {
   replyPromise: `${ownerName.split(/\s+/)[0]} replies within ${days} business ${days === 1 ? 'day' : 'days'}.`,
   timeZone,
   websiteUrl,
+  projectCallUrl,
 } as const;
