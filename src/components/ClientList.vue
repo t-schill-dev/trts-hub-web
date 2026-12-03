@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '../preview/preview.css';
 import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain, formatDate, STATUS_LABEL, type ClientSummary } from '../lib/adminApi';
 import { ApiError } from '../lib/api';

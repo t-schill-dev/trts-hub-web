@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '../preview/preview.css';
 // "What the client sees now" on a contact record: the client's own Home and
 // Getting started, read live from the same steps and phase as their portal
 // (the Preview client view's data). Nothing is copied: change a step on the

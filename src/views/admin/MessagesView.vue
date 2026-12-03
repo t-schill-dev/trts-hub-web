@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '../../preview/preview.css';
 // Messages: team channels (General plus topic channels) and a list of contacts
 // with unread comments. Comments themselves are written on each contact's page,
 // so talk about a lead stays with the lead. The owner makes, renames and archives
@@ -153,6 +154,7 @@ const archive = () => run(async () => {
 .channel-list .secondary:hover:not(:disabled) { background: var(--navy-hover); color: var(--white); }
 .channel-list label { color: var(--white); }
 .channel-main { padding: 0; }
+.channels-layout + .panel { margin-top: 1.5rem; }
 .channel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
 .channel-head h2 { margin: 0; font-size: var(--text-subtitle); overflow-wrap: anywhere; }
 .channel-main :deep(.team-thread) { padding: 4px 12px 14px; }
