@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
-import type { CrmContactRow } from '../../contract';
+import type { CrmContactRow, CrmStage } from '../../contract';
 import { CATEGORY_LABEL, ORIGIN_SHORT, STAGE_LABEL, categoryOf, followUp, type Category } from '../../lib/crm';
 import { formatDate } from '../../lib/format';
 import '../../preview/preview.css';
@@ -12,6 +12,11 @@ const loading = ref(true);
 const problem = ref('');
 const tab = ref<'all' | Category>('all');
 const q = ref('');
+const stageFilter = ref('');
+const sourceFilter = ref('');
+const followFilter = ref<'' | 'overdue' | 'today' | 'soon'>('');
+const sources = computed(() => [...new Set(rows.value.map((r) => r.source).filter((x): x is string => !!x))].sort());
+const stageOptions = Object.entries(STAGE_LABEL) as [CrmStage, string][];
 
 onMounted(async () => {
   try {
@@ -25,14 +30,17 @@ onMounted(async () => {
 
 const tabs = [
   { key: 'all', label: 'All' }, { key: 'lead', label: 'Leads' }, { key: 'opportunity', label: 'Opportunities' },
-  { key: 'client', label: 'Clients' }, { key: 'past_client', label: 'Past clients' }, { key: 'closed', label: 'Lost' },
+  { key: 'client', label: 'Clients' }, { key: 'past_client', label: 'Past clients' }, { key: 'closed', label: 'Later' },
 ] as const;
 const cat = (r: CrmContactRow) => categoryOf(r.lifecycle, r.stage);
 const count = (k: (typeof tabs)[number]['key']) => (k === 'all' ? rows.value.length : rows.value.filter((r) => cat(r) === k).length);
 const shown = computed(() =>
   rows.value.filter((r) =>
     (tab.value === 'all' || cat(r) === tab.value) &&
-    (!q.value || `${r.name} ${r.contactName ?? ''}`.toLowerCase().includes(q.value.toLowerCase())),
+    (!q.value || `${r.name} ${r.contactName ?? ''}`.toLowerCase().includes(q.value.toLowerCase())) &&
+    (!stageFilter.value || r.stage === stageFilter.value) &&
+    (!sourceFilter.value || (r.source ?? '') === sourceFilter.value) &&
+    (!followFilter.value || tone(r) === followFilter.value),
   ),
 );
 const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; return t === 'none' ? 'soon' : t; };
@@ -52,7 +60,29 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
       <button v-for="t in tabs" :key="t.key" type="button" class="secondary" :aria-pressed="tab === t.key"
         @click="tab = t.key">{{ t.label }} ({{ count(t.key) }})</button>
     </div>
-    <div class="filter-bar single"><div><label for="q">Search</label><input id="q" v-model="q" type="search" /></div></div>
+    <div class="filter-bar">
+      <div><label for="q">Search</label><input id="q" v-model="q" type="search" /></div>
+      <div><label for="source-filter">Source</label>
+        <select id="source-filter" v-model="sourceFilter">
+          <option value="">All sources</option>
+          <option v-for="s2 in sources" :key="s2" :value="s2">{{ s2 }}</option>
+        </select>
+      </div>
+      <div><label for="follow-filter">Next follow-up</label>
+        <select id="follow-filter" v-model="followFilter">
+          <option value="">Any</option>
+          <option value="overdue">Overdue</option>
+          <option value="today">Today</option>
+          <option value="soon">Coming up</option>
+        </select>
+      </div>
+      <div><label for="stage-filter">Stage</label>
+        <select id="stage-filter" v-model="stageFilter">
+          <option value="">All stages</option>
+          <option v-for="[key, label] in stageOptions" :key="key" :value="key">{{ label }}</option>
+        </select>
+      </div>
+    </div>
     <section class="card wide-card">
       <p class="hint" role="status">{{ shown.length }} contacts. Select a name to open the record.</p>
       <div class="table-wrap">
