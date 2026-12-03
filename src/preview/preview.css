@@ -93,3 +93,26 @@
 .choice-group { border: 0; padding: 0; margin: 0; }
 .choice-group legend { font-weight: 700; margin-bottom: .25rem; }
 .choice-group label { display: flex; gap: .5rem; align-items: center; font-weight: 400; }
+
+.deal[draggable='true'] { cursor: grab; }
+/* The name is the only pointer target: a link stretches across the row by default, so keep it to its text. */
+.deal a { justify-self: start; }
+.deal[draggable='true'] a { cursor: pointer; }
+.nurture-pop { position: fixed; right: 24px; bottom: 24px; z-index: 20; max-width: 360px; display: grid; gap: 10px;
+  padding: 16px; background: var(--white); border: 1px solid var(--navy); border-radius: var(--radius-panel); box-shadow: 0 8px 24px rgba(31,51,69,.2); }
+.nurture-pop h2 { font-size: var(--text-subtitle); margin: 0; }
+.nurture-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.deal.dragging { opacity: .5; }
+.project-call { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: var(--text-caption); }
+.project-call button { min-height: 32px; font-size: var(--text-caption); }
+/* The pipeline uses the full width of the screen, with seven columns that scroll sideways only on narrow screens. */
+.staff-main:has(.board) { max-width: none; }
+.staff-main:has(.board) .board { grid-auto-columns: minmax(165px, 1fr); }
+
+/* A held card highlights the column under the pointer. Sideways drags do not trigger browser back or forward. */
+.board-col.drop-hot { outline: 2px dashed var(--navy); outline-offset: 4px; border-radius: var(--radius-panel); }
+html:has(.board) { overscroll-behavior-x: none; }
+/* Wide screens: all seven columns, Nurture included, fit without sideways scrolling, so a card can be dropped on it. */
+@media (min-width: 1100px) {
+  .staff-main:has(.board) .board { grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+}

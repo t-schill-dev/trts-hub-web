@@ -3,8 +3,10 @@ import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { CrmBoardCard, CrmStage } from '../../contract';
-import { BOARD_GROUPS, STAGE_LABEL, followUp } from '../../lib/crm';
+import { BOARD_GROUPS, LOST_REASONS, STAGE_LABEL, dropTargets, followUp } from '../../lib/crm';
+import { site } from '../../config/site';
 import { useSession } from '../../stores/session';
+import { formatDateTime } from '../../lib/format';
 import AddLeadForm from '../../components/AddLeadForm.vue';
 import MoveStage from '../../components/MoveStage.vue';
 import '../../preview/preview.css';
@@ -15,11 +17,60 @@ const loading = ref(true);
 const problem = ref('');
 const source = ref('');
 const adding = ref(false);
+// Drag and drop (owner only). Picking a card up shows where it can go, stacked over the board.
+// The Move to menu on each card does the same job for keyboards and touch screens.
+const dragging = ref<CrmBoardCard | null>(null);
+const targets = computed(() => (dragging.value ? dropTargets(dragging.value.stage) : []));
+const copied = ref('');
+function startDrag(card: CrmBoardCard, e: DragEvent) {
+  dragging.value = card;
+  if (e.dataTransfer) {
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', card.dealId);
+  }
+}
+function endDrag() {
+  dragging.value = null;
+}
+// Drop straight onto a column. The column under the pointer is highlighted while a card is held.
+const hoverStage = ref<CrmStage | null>(null);
+function overColumn(e: DragEvent, stage: CrmStage) {
+  if (!dragging.value) return;
+  if (!targets.value.includes(stage)) return;
+  e.preventDefault();
+  hoverStage.value = stage;
+}
+async function dropOn(stage: CrmStage) {
+  hoverStage.value = null;
+  const card = dragging.value;
+  dragging.value = null;
+  if (card && stage !== card.stage && dropTargets(card.stage).includes(stage)) await move(card, stage);
+}
+async function copyProjectCall(id: string) {
+  try {
+    await navigator.clipboard.writeText(site.projectCallUrl);
+    copied.value = id;
+  } catch {
+    problem.value = 'Could not copy. The project call link is ' + site.projectCallUrl;
+  }
+}
 
+// Booked calls from Cal.com, by organization (the soonest one). Comes from the same list as Today.
+const nextCall = ref<Record<string, string>>({});
 async function load() {
   try {
     cards.value = await adminApi.crmBoard();
     problem.value = '';
+    try {
+      const today = await adminApi.crmToday();
+      const map: Record<string, string> = {};
+      for (const k of [...today.calls].sort((a, b) => a.startsAt.localeCompare(b.startsAt))) {
+        map[k.organizationId] ??= k.startsAt;
+      }
+      nextCall.value = map;
+    } catch {
+      nextCall.value = {};
+    }
   } catch (e) {
     problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not load the pipeline. Please reload.';
   } finally {
@@ -33,7 +84,7 @@ const sources = computed(() => [...new Set(cards.value.map((c) => c.source).filt
 const showAllNurture = ref(false);
 const NURTURE_WINDOW_DAYS = 30;
 function nurtureRelevant(c: CrmBoardCard): boolean {
-  if (!c.followUpOn) return false;
+  if (!c.followUpOn) return true; // no date yet: still needs a decision, so it stays visible
   const limit = new Date();
   limit.setDate(limit.getDate() + NURTURE_WINDOW_DAYS);
   return c.followUpOn <= limit.toISOString().slice(0, 10);
@@ -52,14 +103,39 @@ const columns = computed(() =>
   }))),
 );
 
+// Nurture popup: after a card lands in Nurture, set a follow-up or archive it with a reason.
+const nurtureCard = ref<CrmBoardCard | null>(null);
+const nurtureDate = ref('');
+const archiveReason = ref<string>(LOST_REASONS[0]);
 async function move(card: CrmBoardCard, stage: CrmStage, lostReason?: string) {
   problem.value = '';
   try {
     await adminApi.crmMoveStage(card.dealId, stage, lostReason);
     await load();
+    if (stage === 'nurture') {
+      nurtureCard.value = card;
+      nurtureDate.value = '';
+    }
   } catch (e) {
     problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not move that card. Please try again.';
   }
+}
+async function saveNurtureFollowUp() {
+  const card = nurtureCard.value;
+  if (!card || !nurtureDate.value) return;
+  try {
+    await adminApi.crmSetFollowUp(card.dealId, nurtureDate.value, card.nextStep ?? '');
+    nurtureCard.value = null;
+    await load();
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not save the follow-up. Please try again.';
+  }
+}
+async function archiveNurture() {
+  const card = nurtureCard.value;
+  if (!card) return;
+  nurtureCard.value = null;
+  await move(card, 'lost', archiveReason.value);
 }
 async function added() {
   adding.value = false;
@@ -98,20 +174,44 @@ async function added() {
       </button>
     </p>
     <div class="board" role="group" aria-label="Pipeline stages">
-      <section v-for="col in columns" :key="col.stage" class="board-col" :class="{ won: col.stage === 'won' }">
+      <section v-for="col in columns" :key="col.stage" class="board-col" :class="{ won: col.stage === 'won', 'drop-hot': hoverStage === col.stage }"
+        @dragover="overColumn($event, col.stage)" @dragleave="hoverStage = null" @drop.prevent="dropOn(col.stage)">
         <p class="board-group" aria-hidden="true">{{ col.first ? col.group : '\u00a0' }}</p>
         <h2><span><span class="sr-only">{{ col.group }}: </span>{{ STAGE_LABEL[col.stage] }}</span><span>{{ col.cards.length }}</span></h2>
-        <article v-for="d in col.cards" :key="d.dealId" class="deal">
-          <router-link :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
+        <article v-for="d in col.cards" :key="d.dealId" class="deal"
+          :class="{ dragging: dragging?.dealId === d.dealId }" :draggable="session.isOwner"
+          @dragstart="startDrag(d, $event)" @dragend="endDrag">
+          <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
           <span class="row-sub">{{ d.contactName ?? 'No contact' }}{{ d.source ? ` · ${d.source}` : '' }}</span>
+          <span v-if="nextCall[d.organizationId]" class="row-sub booked-call">Call booked: {{ formatDateTime(nextCall[d.organizationId] ?? null) }}</span>
           <span><span class="tag" :class="`tag-${followUp(d.followUpOn).tone === 'none' ? 'soon' : followUp(d.followUpOn).tone}`">{{ followUp(d.followUpOn).text }}</span></span>
-          <router-link v-if="session.isOwner && d.lifecycle === 'lead' && d.stage === 'won'" class="button-link"
+          <router-link v-if="session.isOwner && d.lifecycle === 'lead' && d.stage === 'won'" draggable="false" class="button-link"
             :to="{ name: 'admin-invite', params: { leadId: d.organizationId } }">Invite to portal</router-link>
+          <div v-if="session.isOwner && (d.stage === 'in_conversation' || d.stage === 'proposal_sent')" class="project-call">
+            <a :href="site.projectCallUrl" target="_blank" rel="noopener" draggable="false">Project details call<span class="sr-only"> (opens in a new tab)</span></a>
+            <button type="button" class="secondary" @click="copyProjectCall(d.dealId)">{{ copied === d.dealId ? 'Link copied' : 'Copy link' }}</button>
+          </div>
           <MoveStage v-if="session.isOwner" :id="d.dealId" :stage="d.stage" :name="d.organizationName" @move="(s, r) => move(d, s, r)" />
         </article>
         <p v-if="!col.cards.length" class="empty-note">Nothing here.</p>
       </section>
     </div>
-    <p class="hint">Drag is never required: every card has a Move to menu.</p>
+    <div v-if="nurtureCard" class="nurture-pop" role="dialog" aria-modal="false" aria-labelledby="nurture-title">
+      <h2 id="nurture-title">{{ nurtureCard.organizationName }} is in Nurture</h2>
+      <div class="nurture-row">
+        <label for="nurture-date">Follow up on</label>
+        <input id="nurture-date" v-model="nurtureDate" type="date" />
+        <button type="button" :disabled="!nurtureDate" @click="saveNurtureFollowUp">Set follow-up</button>
+      </div>
+      <div class="nurture-row">
+        <label for="nurture-reason">Or archive, reason</label>
+        <select id="nurture-reason" v-model="archiveReason">
+          <option v-for="r in LOST_REASONS" :key="r">{{ r }}</option>
+        </select>
+        <button type="button" class="secondary" @click="archiveNurture">Archive</button>
+      </div>
+      <button type="button" class="secondary" @click="nurtureCard = null">Later</button>
+    </div>
+    <p class="hint">Drag a card to move it, or use its Move to menu, which works on every device.</p>
   </template>
 </template>

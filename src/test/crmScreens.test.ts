@@ -65,7 +65,7 @@ describe('CRM screens by role', () => {
     });
     const board = mount(CrmPipelineView, { global: { stubs } });
     await flushPromises();
-    for (const word of ['Lead', 'Opportunity', 'Client', 'New', 'Call booked', 'Qualified']) expect(board.text()).toContain(word);
+    for (const word of ['Lead', 'Opportunity', 'Client', 'New', 'Get to know call', 'Qualified']) expect(board.text()).toContain(word);
     expect(board.text()).not.toContain('Partner');
     const select = board.find(`#mv-${DEAL}`);
     await select.setValue('lost');
