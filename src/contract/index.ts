@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 627fd03581401038eaa9aaf3084910098d8058fb0b84395d231c04f918e2ec80
+// Do not edit here: change the API's contract, then sync. sha256: 2f156cc54be3fb4c60e0bbb7a324d3fa4ee650b4650a2edb190ae7c869c2b8f9
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -771,6 +771,8 @@ const funnelCounts = {
   client: z.number(),
   closed: z.number(),
   total: z.number(),
+  /** Total proposal value of the Won deals (the clients this source or origin brought in). */
+  clientValue: z.number(),
 };
 export const funnelRow = z.object({ source: z.string(), ...funnelCounts });
 export const funnelOriginRow = z.object({ origin: z.enum(['inbound', 'outbound', 'unknown']), ...funnelCounts });

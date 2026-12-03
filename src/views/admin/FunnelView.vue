@@ -123,31 +123,33 @@ const widest = computed(() => Math.max(1, ...steps.value.map((s) => s.n)));
       <h2>By source</h2>
       <div class="table-wrap">
         <table class="stack-table">
-          <thead><tr><th>Source</th><th>Lead</th><th>Opportunity</th><th>Client</th><th>Lost</th><th>Clients of all</th></tr></thead>
+          <thead><tr><th>Source</th><th>Lead</th><th>Opportunity</th><th>Client</th><th>Lost</th><th>Clients of all</th><th>Client value</th></tr></thead>
           <tbody>
             <tr v-for="r in rows" :key="r.source">
               <td data-label="Source"><strong>{{ r.source }}</strong></td>
               <td data-label="Lead">{{ r.lead }}</td><td data-label="Opportunity">{{ r.opportunity }}</td>
               <td data-label="Client">{{ r.client }}</td><td data-label="Lost">{{ r.closed }}</td>
               <td data-label="Clients of all">{{ rate(r) }}</td>
+              <td data-label="Client value">{{ formatMoney(r.clientValue) }}</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="hint">Lead is New, Contacted, Get to know call and Nurture. Opportunity is Qualified and Proposal. Client is Won.</p>
+      <p class="hint">Lead is New, Contacted, Get to know call and Nurture. Opportunity is Qualified and Proposal. Client is Won. Client value adds up the proposal values of the Won deals.</p>
     </section>
 
     <section v-if="origins.length" class="card wide-card">
       <h2>Inbound and outbound</h2>
       <div class="table-wrap">
         <table class="stack-table">
-          <thead><tr><th>Who reached out first</th><th>Lead</th><th>Opportunity</th><th>Client</th><th>Lost</th><th>Clients of all</th></tr></thead>
+          <thead><tr><th>Who reached out first</th><th>Lead</th><th>Opportunity</th><th>Client</th><th>Lost</th><th>Clients of all</th><th>Client value</th></tr></thead>
           <tbody>
             <tr v-for="r in origins" :key="r.origin">
               <td data-label="Who reached out first"><strong>{{ ORIGIN_LABEL[r.origin] }}</strong></td>
               <td data-label="Lead">{{ r.lead }}</td><td data-label="Opportunity">{{ r.opportunity }}</td>
               <td data-label="Client">{{ r.client }}</td><td data-label="Lost">{{ r.closed }}</td>
               <td data-label="Clients of all">{{ rate(r) }}</td>
+              <td data-label="Client value">{{ formatMoney(r.clientValue) }}</td>
             </tr>
           </tbody>
         </table>
