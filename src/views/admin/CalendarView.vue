@@ -143,14 +143,12 @@ const removeLink = (c: CalendarLink) =>
           <strong>Paste it below</strong> (webcal:// or https:// both work). The hub checks it and names the calendar for you.
         </li>
       </ol>
-      <form class="two-col" @submit.prevent="addLink">
-        <div>
+      <form class="link-row" @submit.prevent="addLink">
+        <div class="link-field">
           <label for="cal-link">Calendar link</label>
           <input id="cal-link" v-model="pasted" type="password" autocomplete="off" spellcheck="false" maxlength="2000" />
         </div>
-        <div>
-          <button type="submit" :disabled="busy || !pasted.trim()">Check and link</button>
-        </div>
+        <button type="submit" :disabled="busy || !pasted.trim()">Check and link</button>
       </form>
     </section>
 
@@ -165,11 +163,11 @@ const removeLink = (c: CalendarLink) =>
               <span class="row-main"><strong>{{ c.name }}</strong></span>
             </label>
             <span v-if="confirmRemoveId !== c.id" class="row-actions">
-              <button type="button" class="link-button" :disabled="busy" @click="confirmRemoveId = c.id">Remove</button>
+              <button type="button" class="link" :disabled="busy" @click="confirmRemoveId = c.id">Remove</button>
             </span>
             <span v-else class="row-actions">
               <button type="button" :disabled="busy" @click="removeLink(c)">Yes, remove {{ c.name }}</button>
-              <button type="button" class="link-button" :disabled="busy" @click="confirmRemoveId = null">Keep it</button>
+              <button type="button" class="link" :disabled="busy" @click="confirmRemoveId = null">Keep it</button>
             </span>
           </li>
         </ul>
@@ -198,3 +196,13 @@ const removeLink = (c: CalendarLink) =>
     </div>
   </template>
 </template>
+
+<style scoped>
+/* The field and its button share one row; the button sits level with the field, not the label. */
+.link-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 1rem; }
+.link-field { flex: 1 1 18rem; }
+.link-row button { margin-top: 0; }
+@media (max-width: 40rem) {
+  .link-row button { margin-top: 1rem; }
+}
+</style>
