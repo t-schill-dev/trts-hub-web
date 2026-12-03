@@ -95,3 +95,34 @@ describe('Dropping a card on Lost', () => {
     expect(posts.some((p) => p.url.endsWith('/stage') && (p.body as any).stage === 'lost')).toBe(true);
   });
 });
+
+describe('Nurture popup', () => {
+  it('can be closed, or the move undone back to the earlier stage', async () => {
+    const lead = { ...cards[0], dealId: 'n1', organizationId: 'o9', organizationName: 'Moved By Mistake', stage: 'contacted', lifecycle: 'lead', valueEstimate: null };
+    (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: unknown, init?: RequestInit) => {
+      const p = String(url);
+      if (init?.method === 'POST') {
+        posts.push({ url: p, body: JSON.parse(String(init.body)) });
+        return json(200, { ok: true });
+      }
+      if (p === '/api/admin/crm/board') return json(200, { cards: [lead] });
+      if (p === '/api/admin/crm/today') return json(200, { tasks: [], calls: [], clientSteps: [], events: [] });
+      return json(404, { error: 'not_found' });
+    });
+    const w = mount(CrmPipelineView, { global: { stubs } });
+    await flushPromises();
+    const sel = w.get('select[id="mv-n1"]');
+    await sel.setValue('nurture');
+    await flushPromises();
+    expect(w.find('.nurture-pop').exists()).toBe(true);
+    await w.findAll('.nurture-pop button').find((b) => b.text() === 'Close')!.trigger('click');
+    expect(w.find('.nurture-pop').exists()).toBe(false);
+    // again: undo puts the card back where it was
+    await w.get('select[id="mv-n1"]').setValue('nurture');
+    await flushPromises();
+    posts.length = 0;
+    await w.findAll('.nurture-pop button').find((b) => b.text().startsWith('Undo'))!.trigger('click');
+    await flushPromises();
+    expect(posts).toEqual([{ url: '/api/admin/crm/deals/n1/stage', body: { stage: 'contacted', lostReason: '' } }]);
+  });
+});
