@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import StaffLayout from '../components/StaffLayout.vue';
 import StaffComingSoonView from '../views/admin/StaffComingSoonView.vue';
-import { STAFF_BOTTOM, STAFF_MAIN, STAFF_MORE } from '../components/staffMenu';
+import { STAFF_BOTTOM, STAFF_MAIN, STAFF_MORE, STAFF_TABS } from '../components/staffMenu';
 import { STAFF_COMING_SOON } from '../copy/staff';
 import { router as realRouter } from '../router';
 import { useSession } from '../stores/session';
@@ -22,8 +22,20 @@ describe('staff menu', () => {
     });
     await router.push('/admin-pipeline');
     const w = mount(StaffLayout, { global: { plugins: [router] } });
-    const labels = w.findAll('.sidebar .nav-list:first-of-type .nav-item').map((a) => a.text());
-    expect(labels).toEqual(['Today', 'Pipeline', 'Contacts', 'Clients', 'Messages', 'Funnel', 'Settings']);
+    // Links only: the sign-out button is also a nav item but is not a link.
+    const labels = w.findAll('.sidebar a.nav-item').map((a) => a.text());
+    expect(labels).toEqual([
+      'Today', 'Pipeline', 'Funnel', 'Contacts', 'Clients', 'Project stages', 'Messages', 'Email',
+      'Marketing', 'Reports', 'Accounting', 'Settings', 'Preview client view',
+    ]);
+    const headings = w.findAll('.sidebar .group-label').map((h) => h.text());
+    expect(headings).toEqual(['Sales', 'Contacts', 'Projects', 'Communication', 'Marketing', 'Reporting', 'Accounting']);
+  });
+
+  it('the phone bar holds Today, Pipeline, Contacts and Messages, with the rest under More', () => {
+    expect(STAFF_TABS.map((i) => i.label)).toEqual(['Today', 'Pipeline', 'Contacts', 'Messages']);
+    expect(STAFF_MORE.map((i) => i.label)).toContain('Clients');
+    expect(STAFF_MORE.map((i) => i.label)).toContain('Settings');
   });
 
   it('every menu item has a route', () => {

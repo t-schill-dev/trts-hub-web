@@ -223,3 +223,17 @@
 /* Unread count beside a menu item (Messages). */
 .nav-badge { margin-left: auto; min-width: 1.4rem; padding: 0 .4rem; border-radius: 999px; font-size: var(--text-caption); font-weight: 700; text-align: center; background: var(--waiting-bg); color: var(--waiting-fg); }
 .tab .nav-badge { margin-left: .25rem; }
+
+/* Staff menu: buttons fill the sidebar, and the selected item is sea-soft with a copper edge. */
+.staff .nav-list { gap: 6px; }
+.staff .nav-item { background: var(--navy-hover); }
+.staff .nav-item:hover { background: var(--navy-line); }
+.staff .nav-item[aria-current='page'] {
+  background: var(--sea-soft); color: var(--navy) !important; font-weight: 700;
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+.staff .group-label { padding: 14px 4px 4px; }
+.staff .tab[aria-current='page'] {
+  background: var(--sea-soft); color: var(--navy) !important; font-weight: 700;
+  box-shadow: inset 0 3px 0 var(--accent);
+}

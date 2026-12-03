@@ -25,6 +25,16 @@ const badge = (i: StaffItem) => (i.name === 'admin-messages' ? team.total : 0);
 const isCurrent = (i: StaffItem) => i.current.includes(String(route.name));
 
 const isMore = computed(() => route.name === 'admin-more' || STAFF_MORE.some(isCurrent));
+// Sidebar sections: consecutive items with the same group share one heading.
+const sections = computed(() => {
+  const out: { label: string; items: StaffItem[] }[] = [];
+  for (const i of STAFF_MAIN) {
+    const last = out[out.length - 1];
+    if (last && last.label === i.group) last.items.push(i);
+    else out.push({ label: i.group, items: [i] });
+  }
+  return out;
+});
 const person = computed(() => session.me?.displayName || session.me?.email || '');
 const initial = computed(() => person.value.trim().charAt(0).toUpperCase() || '?');
 
@@ -47,16 +57,19 @@ async function signOut() {
           </span>
         </router-link>
         <p class="staff-marker">Staff</p>
-        <ul class="nav-list">
-          <li v-for="i in STAFF_MAIN" :key="i.name">
-            <router-link :to="{ name: i.name }" class="nav-item"
-              :aria-current="isCurrent(i) ? 'page' : undefined">
-              <PortalIcon :name="i.icon" />
-              <span>{{ i.label }}</span>
-              <span v-if="badge(i)" class="nav-badge">{{ badge(i) }}<span class="sr-only"> unread</span></span>
-            </router-link>
-          </li>
-        </ul>
+        <div v-for="s in sections" :key="s.label || 'top'" class="nav-section">
+          <p v-if="s.label" class="group-label">{{ s.label }}</p>
+          <ul class="nav-list">
+            <li v-for="i in s.items" :key="i.name">
+              <router-link :to="{ name: i.name }" class="nav-item"
+                :aria-current="isCurrent(i) ? 'page' : undefined">
+                <PortalIcon :name="i.icon" />
+                <span>{{ i.label }}</span>
+                <span v-if="badge(i)" class="nav-badge">{{ badge(i) }}<span class="sr-only"> unread</span></span>
+              </router-link>
+            </li>
+          </ul>
+        </div>
         <ul class="nav-list nav-bottom">
           <li v-for="i in STAFF_BOTTOM" :key="i.name">
             <router-link :to="{ name: i.name }" class="nav-item"
