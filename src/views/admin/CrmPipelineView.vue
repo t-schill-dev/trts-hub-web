@@ -84,7 +84,7 @@ const sources = computed(() => [...new Set(cards.value.map((c) => c.source).filt
 const showAllNurture = ref(false);
 const NURTURE_WINDOW_DAYS = 30;
 function nurtureRelevant(c: CrmBoardCard): boolean {
-  if (!c.followUpOn) return false;
+  if (!c.followUpOn) return true; // no date yet: still needs a decision, so it stays visible
   const limit = new Date();
   limit.setDate(limit.getDate() + NURTURE_WINDOW_DAYS);
   return c.followUpOn <= limit.toISOString().slice(0, 10);
