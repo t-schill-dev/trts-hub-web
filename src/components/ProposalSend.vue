@@ -65,10 +65,10 @@ async function mark(sent: boolean) {
     </p>
     <div v-if="!asking" class="row-actions">
       <button type="button" :class="proposalSentAt ? 'secondary' : ''" @click="send">
-        {{ proposalSentAt ? 'Send again' : 'Send proposal' }}<span class="sr-only"> to {{ organizationName }} (opens your email in a new tab)</span>
+        {{ proposalSentAt ? 'Send again' : 'Send' }}<span class="sr-only"> to {{ organizationName }} (opens your email in a new tab)</span>
       </button>
-      <button v-if="proposalSentAt" type="button" class="secondary" :disabled="busy" @click="mark(false)">Undo sent</button>
-      <button v-else type="button" class="secondary" :disabled="busy" @click="mark(true)">Mark as sent</button>
+      <button v-if="proposalSentAt" type="button" class="secondary" :disabled="busy" @click="mark(false)">Undo</button>
+      <button v-else type="button" class="secondary" :disabled="busy" @click="mark(true)">Mark sent</button>
     </div>
     <div v-else class="proposal-ask" role="group" :aria-label="`Did you send the proposal to ${organizationName}?`">
       <p class="row-sub">Attach the proposal in the email. Did you send it?</p>
