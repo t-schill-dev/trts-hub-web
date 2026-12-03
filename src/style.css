@@ -157,3 +157,23 @@ ul.card.client-list { padding: .5rem 1.5rem; }
 @media (max-width: 47.99rem) {
   .actions-cell .row-actions { display: flex; width: auto; margin: .5rem 0 0; }
 }
+
+/* Files panel (client Files page, staff client and contact pages) */
+.files-panel .upload-box { display: grid; gap: .6rem; justify-items: start; padding-bottom: 1.25rem; margin-bottom: .5rem; border-bottom: 1px solid var(--row-line); }
+.files-panel .upload-box .hint { margin: 0; max-width: 60ch; }
+.files-panel .upload-box progress { width: min(100%, 24rem); }
+.files-panel .button-link.disabled { opacity: .6; pointer-events: none; }
+.files-panel .file-folder { margin-top: 1.5rem; }
+.files-panel .file-folder h3 { margin: 0; }
+.files-panel .file-list { list-style: none; padding: 0; margin: .5rem 0 0; }
+.files-panel .file-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1rem; row-gap: .1rem; align-items: center; padding: .65rem 0; border-bottom: 1px solid var(--row-line); }
+.files-panel .file-name { grid-column: 1; overflow-wrap: anywhere; font-weight: 600; }
+.files-panel .file-meta { grid-column: 1; margin: 0; }
+.files-panel .file-actions { grid-column: 2; grid-row: 1 / span 2; display: flex; align-items: center; gap: .75rem; }
+.files-panel .status-note { color: var(--done-fg); background: var(--done-bg); padding: .6rem 1rem; border-radius: var(--radius-panel); margin: 1rem 0 0; }
+.files-panel .problem { margin: 1rem 0 0; }
+.item-upload { display: inline-flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+@media (max-width: 640px) {
+  .files-panel .file-list li { grid-template-columns: minmax(0, 1fr); }
+  .files-panel .file-actions { grid-column: 1; grid-row: auto; margin-top: .5rem; }
+}
