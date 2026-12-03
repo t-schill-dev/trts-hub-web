@@ -65,6 +65,8 @@ describe('Proposal value, Closed column and revenue', () => {
     expect(text).toContain('$4,200');
     expect(text).toContain('Budget or timing');
     expect(col.text()).toContain('Invite to portal');
+    // Lost cards can be dragged back out, in case it was a wrong move
+    expect(w.get('.closed-lost article').attributes('draggable')).toBe('true');
   });
 
   it('the Funnel shows revenue by month and what is open', async () => {

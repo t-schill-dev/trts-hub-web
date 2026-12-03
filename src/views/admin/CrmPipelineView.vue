@@ -259,8 +259,10 @@ async function added() {
             <button type="submit">Mark as Lost</button>
             <button type="button" class="secondary" @click="lostCard = null">Cancel</button>
           </form>
-          <article v-for="d in closedLost" :key="d.dealId" class="deal deal-compact">
-            <router-link :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
+          <article v-for="d in closedLost" :key="d.dealId" class="deal deal-compact"
+            :class="{ dragging: dragging?.dealId === d.dealId }" :draggable="session.isOwner"
+            @dragstart="startDrag(d, $event)" @dragend="endDrag">
+            <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
             <span class="row-sub">{{ d.lostReason ?? 'No reason noted' }}{{ d.valueEstimate !== null ? ` · ${formatMoney(d.valueEstimate)}` : '' }}</span>
             <MoveStage v-if="session.isOwner" :id="d.dealId" :stage="d.stage" :name="d.organizationName" @move="(s, r) => move(d, s, r)" />
           </article>
