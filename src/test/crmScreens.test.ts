@@ -122,7 +122,7 @@ describe('CRM screens by role', () => {
     expect(rec.find('select[id^="mv-"]').exists()).toBe(false);
   });
 
-  it('a Client card and the contact record show the stage the client sees in their portal', async () => {
+  it('a client leaves the pipeline once added, and the contact record shows the stage the client sees in their portal', async () => {
     as('owner');
     const PERSON = '44444444-4444-4444-8444-444444444444';
     const step = (id: string, title: string, state: string) => ({
@@ -159,7 +159,8 @@ describe('CRM screens by role', () => {
 
     const board = mount(CrmPipelineView, { global: { stubs } });
     await flushPromises();
-    expect(board.find('.portal-stage').text()).toContain('Onboarding · waiting on the client');
+    // a client added to the portal has left the pipeline (it lives in Clients)
+    expect(board.text()).not.toContain('Youth camp nonprofit');
 
     const rec = mount(CrmContactView, { props: { id: ORG }, global: { stubs } });
     await flushPromises();

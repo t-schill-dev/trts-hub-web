@@ -60,7 +60,8 @@ async function copyProjectCall(id: string) {
 const nextCall = ref<Record<string, string>>({});
 async function load() {
   try {
-    cards.value = await adminApi.crmBoard();
+    // Once a Won lead is added as a client it leaves the pipeline and lives in Clients.
+    cards.value = (await adminApi.crmBoard()).filter((c) => c.lifecycle === 'lead');
     problem.value = '';
     try {
       const today = await adminApi.crmToday();
@@ -184,7 +185,6 @@ async function added() {
           @dragstart="startDrag(d, $event)" @dragend="endDrag">
           <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
           <span class="row-sub">{{ d.contactName ?? 'No contact' }}{{ d.source ? ` · ${d.source}` : '' }}</span>
-          <span v-if="d.portalStage" class="row-sub portal-stage"><span class="sr-only">In their portal: </span>{{ portalStageText(d.portalStage) }}</span>
           <span v-if="nextCall[d.organizationId]" class="row-sub booked-call">Call booked: {{ formatDateTime(nextCall[d.organizationId] ?? null) }}</span>
           <span><span class="tag" :class="`tag-${followUp(d.followUpOn).tone === 'none' ? 'soon' : followUp(d.followUpOn).tone}`">{{ followUp(d.followUpOn).text }}</span></span>
           <router-link v-if="session.isOwner && d.lifecycle === 'lead' && d.stage === 'won'" draggable="false" class="button-link"

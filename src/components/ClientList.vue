@@ -2,8 +2,13 @@
 import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain, formatDate, STATUS_LABEL, type ClientSummary } from '../lib/adminApi';
 import { ApiError } from '../lib/api';
+import { useSession } from '../stores/session';
+import type { CrmBoardCard } from '../contract';
 
+const session = useSession();
 const clients = ref<ClientSummary[] | null>(null);
+/** Won leads not yet added as a client: they wait here, on top, until "Add client" is done. */
+const pending = ref<CrmBoardCard[]>([]);
 const problem = ref('');
 const showArchived = ref(false);
 const notice = ref('');
@@ -29,6 +34,9 @@ async function setArchived(c: ClientSummary, archived: boolean) {
 }
 
 onMounted(async () => {
+  adminApi.crmBoard()
+    .then((cards) => (pending.value = cards.filter((c) => c.stage === 'won' && c.lifecycle === 'lead')))
+    .catch(() => (pending.value = []));
   try {
     clients.value = await adminApi.listClients();
   } catch (e) {
@@ -50,6 +58,22 @@ onMounted(async () => {
   <p v-if="clients !== null && archivedCount > 0" class="hint">
     <label class="archive-toggle"><input v-model="showArchived" type="checkbox" /> Show archived clients ({{ archivedCount }})</label>
   </p>
+  <section v-if="pending.length" class="card pending-clients" aria-labelledby="pending-heading">
+    <h2 id="pending-heading">Won, waiting to be added as a client <span class="row-sub">{{ pending.length }}</span></h2>
+    <p class="hint">These contacts are in Won on the Pipeline. Once you add them as a client they leave the Pipeline and show in the list below.</p>
+    <ul class="row-list">
+      <li v-for="p in pending" :key="p.dealId">
+        <span class="row-main">
+          <router-link :to="{ name: 'admin-contact', params: { id: p.organizationId } }"><strong>{{ p.organizationName }}</strong></router-link>
+          <span class="row-sub">{{ p.contactName ?? 'No contact' }}{{ p.source ? ` · ${p.source}` : '' }}</span>
+        </span>
+        <router-link v-if="session.isOwner" class="button-link" :to="{ name: 'admin-invite', params: { leadId: p.organizationId } }">
+          Add client<span class="sr-only"> {{ p.organizationName }}</span>
+        </router-link>
+        <span v-else class="tag tag-waiting">Pending: owner adds client</span>
+      </li>
+    </ul>
+  </section>
   <p v-if="clients === null && !problem" role="status">Loading clients…</p>
   <p v-else-if="clients !== null && clients.length === 0">No clients yet. Use <strong>Add client</strong> to set up the first one.</p>
   <p v-else-if="clients !== null && visible.length === 0">No active clients. Tick “Show archived clients” to see the archived ones.</p>
