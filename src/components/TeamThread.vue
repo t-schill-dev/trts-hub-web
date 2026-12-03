@@ -51,6 +51,29 @@ const firstNewId = computed(() => {
   return messages.value.find((m) => !m.mine && new Date(m.createdAt).getTime() > since)?.id ?? null;
 });
 const who = (m: TeamMessage) => (m.mine ? 'You' : m.authorRole === 'owner' ? 'Owner' : 'Assistant');
+
+// Consecutive messages from the same person form one group, shown as one run of bubbles.
+const groups = computed(() => {
+  const out: {
+    key: string; mine: boolean; who: string; firstAt: string; mentionsMe: boolean;
+    newMarker: boolean; items: TeamMessage[];
+  }[] = [];
+  for (const m of messages.value) {
+    const last = out[out.length - 1];
+    const sameAuthor = !!last && last.items[0]?.authorEmail === m.authorEmail && last.mine === m.mine;
+    if (sameAuthor) {
+      last.items.push(m);
+      last.mentionsMe = last.mentionsMe || m.mentionsMe;
+      last.newMarker = last.newMarker || m.id === firstNewId.value;
+    } else {
+      out.push({
+        key: m.id, mine: m.mine, who: who(m), firstAt: m.createdAt, mentionsMe: m.mentionsMe,
+        newMarker: m.id === firstNewId.value, items: [m],
+      });
+    }
+  }
+  return out;
+});
 const otherRoles = computed(() => unread.summary?.staff ?? []);
 
 async function send() {
@@ -73,15 +96,19 @@ async function send() {
 <template>
   <section class="team-thread" :aria-label="label">
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
-    <ul v-if="messages.length" ref="list" class="comment-list team-list" aria-live="polite">
-      <li v-for="m in messages" :key="m.id" class="comment" :class="{ mine: m.mine }">
-        <p v-if="m.id === firstNewId" class="hint"><strong>New messages</strong></p>
-        <span class="who">{{ who(m) }}</span>
-        <span class="when">{{ formatDateTime(m.createdAt) }}</span>
-        <span v-if="m.mentionsMe" class="tag tag-today">Mentions you</span>
-        <p style="white-space: pre-wrap">{{ m.body }}</p>
+    <ol v-if="messages.length" ref="list" class="chat" aria-label="Messages" aria-live="polite">
+      <li v-for="g in groups" :key="g.key" class="chat-group" :class="{ mine: g.mine }">
+        <p v-if="g.newMarker" class="chat-new"><strong>New messages</strong></p>
+        <p class="chat-meta">
+          <span class="who">{{ g.who }}</span>
+          <span class="when">{{ formatDateTime(g.firstAt) }}</span>
+          <span v-if="g.mentionsMe" class="tag tag-today">Mentions you</span>
+        </p>
+        <p v-for="(m, i) in g.items" :key="m.id" class="bubble" :class="{ mine: g.mine, 'bubble-first': i === 0, 'bubble-last': i === g.items.length - 1 }">
+          <span class="bubble-text">{{ m.body }}</span>
+        </p>
       </li>
-    </ul>
+    </ol>
     <p v-else-if="ready" class="hint">No messages yet.</p>
 
     <form class="compose" novalidate @submit.prevent="send">
@@ -95,3 +122,25 @@ async function send() {
     </form>
   </section>
 </template>
+
+<style scoped>
+.chat { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; min-width: 0; }
+.chat-group { display: grid; gap: 3px; max-width: 85%; justify-items: start; }
+.chat-group.mine { justify-self: end; justify-items: end; }
+.chat-new { margin: 0 0 4px; color: var(--accent); font-size: var(--text-caption); width: 100%; text-align: center; }
+.chat-meta { margin: 0 4px; color: var(--muted); font-size: var(--text-caption); display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.chat-meta .who { font-weight: 700; color: var(--ink); }
+.bubble {
+  margin: 0; padding: 8px 12px; border-radius: 18px; background: var(--white); color: var(--ink);
+  border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%;
+}
+.bubble.mine { background: var(--navy); color: var(--white); border-color: var(--navy); }
+.bubble:not(.bubble-last) { border-bottom-left-radius: 6px; }
+.bubble.mine:not(.bubble-last) { border-bottom-right-radius: 6px; border-bottom-left-radius: 18px; }
+.bubble:not(.bubble-first) { border-top-left-radius: 6px; }
+.bubble.mine:not(.bubble-first) { border-top-right-radius: 6px; border-top-left-radius: 18px; }
+.compose { display: grid; gap: 8px; }
+.compose label { margin: 0; }
+.compose textarea { width: 100%; }
+.hint { color: var(--muted); font-size: var(--text-caption); margin: 0; }
+</style>
