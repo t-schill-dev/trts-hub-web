@@ -33,10 +33,14 @@ const tabs = [
   { key: 'client', label: 'Clients' }, { key: 'past_client', label: 'Past clients' }, { key: 'closed', label: 'Later' },
 ] as const;
 const cat = (r: CrmContactRow) => categoryOf(r.lifecycle, r.stage);
-const count = (k: (typeof tabs)[number]['key']) => (k === 'all' ? rows.value.length : rows.value.filter((r) => cat(r) === k).length);
+// Later holds Nurture and Lost leads; Leads holds the rest of the lead stages.
+const isLater = (r: CrmContactRow) => r.stage === 'nurture' || r.stage === 'lost';
+const inTab = (r: CrmContactRow, t: 'all' | Category) =>
+  t === 'all' ? true : t === 'closed' ? isLater(r) : cat(r) === t && !(t === 'lead' && isLater(r));
+const count = (k: (typeof tabs)[number]['key']) => rows.value.filter((r) => inTab(r, k)).length;
 const shown = computed(() =>
   rows.value.filter((r) =>
-    (tab.value === 'all' || cat(r) === tab.value) &&
+    inTab(r, tab.value) &&
     (!q.value || `${r.name} ${r.contactName ?? ''}`.toLowerCase().includes(q.value.toLowerCase())) &&
     (!stageFilter.value || r.stage === stageFilter.value) &&
     (!sourceFilter.value || (r.source ?? '') === sourceFilter.value) &&
