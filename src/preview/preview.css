@@ -116,3 +116,10 @@ html:has(.board) { overscroll-behavior-x: none; }
 @media (min-width: 1100px) {
   .staff-main:has(.board) .board { grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 }
+
+/* Pipeline: Won and Lost share one small Closed column (temporary there). */
+.closed-col { background: var(--done-bg); }
+.closed-col .deal-compact { padding: 8px; gap: 4px; }
+.closed-lost { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--line); }
+.closed-won.drop-hot { outline: 2px dashed var(--navy); outline-offset: 4px; border-radius: var(--radius-panel); }
+.proposal-value { margin-top: 1rem; }

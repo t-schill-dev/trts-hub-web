@@ -7,7 +7,7 @@ import { useSession } from '../stores/session';
 
 const json = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
-const base = { contactName: 'Jordan P.', contactEmail: null, proposalSentAt: null, source: 'Cal.com', followUpOn: null, nextStep: null, portalStage: null };
+const base = { contactName: 'Jordan P.', contactEmail: null, proposalSentAt: null, valueEstimate: null, lostReason: null, source: 'Cal.com', followUpOn: null, nextStep: null, portalStage: null };
 const cards = [
   { ...base, dealId: 'd1', organizationId: 'o1', organizationName: 'Won Not Added', stage: 'won', lifecycle: 'lead' },
   { ...base, dealId: 'd2', organizationId: 'o2', organizationName: 'Already Client', stage: 'won', lifecycle: 'client' },

@@ -105,6 +105,9 @@ export const adminApi = {
     api(`/admin/crm/deals/${dealId}/stage`, json('POST', requestBody(c.moveStageRequest, { stage, lostReason })), c.okResponse),
   crmMarkProposalSent: (dealId: string, sent: boolean) =>
     api(`/admin/crm/deals/${dealId}/proposal-sent`, json('POST', requestBody(c.proposalSentRequest, { sent })), c.proposalSentResponse),
+  crmSetProposal: (dealId: string, value: number | null, url: string | null) =>
+    api(`/admin/crm/deals/${dealId}/proposal`, json('POST', requestBody(c.setProposalRequest, { value, url })), c.setProposalResponse),
+  crmRevenue: () => api('/admin/crm/revenue', {}, c.crmRevenueResponse),
   crmSetFollowUp: (dealId: string, followUpOn: string | null, nextStep: string) =>
     api(`/admin/crm/deals/${dealId}/follow-up`, json('POST', requestBody(c.setFollowUpRequest, { followUpOn, nextStep })), c.okResponse),
   crmAddNote: (organizationId: string, body: string) =>

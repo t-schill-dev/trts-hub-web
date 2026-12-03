@@ -8,6 +8,7 @@ import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { FunnelOriginRow, FunnelRow, TrackedLink } from '../../contract';
 import { ORIGIN_LABEL } from '../../lib/crm';
+import { formatMoney } from '../../lib/format';
 import { site } from '../../config/site';
 import { useSession } from '../../stores/session';
 import '../../preview/preview.css';
@@ -16,6 +17,8 @@ const session = useSession();
 const rows = ref<FunnelRow[]>([]);
 const origins = ref<FunnelOriginRow[]>([]);
 const links = ref<TrackedLink[]>([]);
+const revenue = ref<Awaited<ReturnType<typeof adminApi.crmRevenue>> | null>(null);
+const monthName = (m: string) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const loading = ref(true);
 const problem = ref('');
 const busy = ref(false);
@@ -28,6 +31,7 @@ async function load() {
     rows.value = r.sources;
     origins.value = r.origins;
     links.value = r.links;
+    revenue.value = await adminApi.crmRevenue().catch(() => null);
   } catch (e) {
     problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not load the funnel. Please reload.';
   } finally {
@@ -92,6 +96,27 @@ const widest = computed(() => Math.max(1, ...steps.value.map((s) => s.n)));
           <span class="funnel-bar" :style="{ width: `${Math.round((s.n / widest) * 100)}%`, minWidth: '3rem', background: 'var(--navy)', color: 'var(--white)' }">{{ s.n }}</span>
         </li>
       </ul>
+    </section>
+
+    <section v-if="revenue" class="card wide-card" aria-labelledby="rev">
+      <h2 id="rev">Revenue from proposals</h2>
+      <p class="hint">Won deals count on the day they were won; Lost deals show what was not won. Open is what is still in Qualified or Proposal.</p>
+      <p><strong>Open in the pipeline: {{ formatMoney(revenue.openValue) }}</strong>
+        <template v-if="revenue.openWithoutValue"> · {{ revenue.openWithoutValue }} without a value yet</template></p>
+      <p v-if="!revenue.months.length" class="note">No Won or Lost deals yet.</p>
+      <div v-else class="table-wrap">
+        <table class="stack-table">
+          <thead><tr><th>Month</th><th>Won</th><th>Won value</th><th>Lost</th><th>Lost value</th></tr></thead>
+          <tbody>
+            <tr v-for="m in revenue.months" :key="m.month">
+              <td data-label="Month"><strong>{{ monthName(m.month) }}</strong></td>
+              <td data-label="Won">{{ m.wonCount }}</td><td data-label="Won value">{{ formatMoney(m.wonValue) }}</td>
+              <td data-label="Lost">{{ m.lostCount }}</td><td data-label="Lost value">{{ formatMoney(m.lostValue) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p v-if="revenue.wonWithoutValue" class="hint">{{ revenue.wonWithoutValue }} Won {{ revenue.wonWithoutValue === 1 ? 'deal has' : 'deals have' }} no value, so they count as $0. Add the value on the contact record.</p>
     </section>
 
     <section v-if="rows.length" class="card wide-card">

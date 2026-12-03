@@ -1,0 +1,78 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import ProposalValue from '../components/ProposalValue.vue';
+import CrmPipelineView from '../views/admin/CrmPipelineView.vue';
+import FunnelView from '../views/admin/FunnelView.vue';
+import { useSession } from '../stores/session';
+
+const json = (status: number, body: unknown) =>
+  Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
+const base = { contactName: 'Jordan P.', contactEmail: null, proposalSentAt: null, followUpOn: null, nextStep: null, portalStage: null, source: 'Cal.com' };
+const cards = [
+  { ...base, dealId: 'w1', organizationId: 'o1', organizationName: 'Won Co', stage: 'won', lifecycle: 'lead', valueEstimate: 4200, lostReason: null },
+  { ...base, dealId: 'l1', organizationId: 'o2', organizationName: 'Lost Co', stage: 'lost', lifecycle: 'lead', valueEstimate: 1500, lostReason: 'Budget or timing' },
+];
+const stubs = { RouterLink: { template: '<a><slot /></a>' } };
+let posts: { url: string; body: unknown }[] = [];
+beforeEach(() => {
+  setActivePinia(createPinia());
+  posts = [];
+  useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole: 'owner' };
+  vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
+    const p = String(url);
+    if (init?.method === 'POST') {
+      posts.push({ url: p, body: JSON.parse(String(init.body)) });
+      return json(200, { value: 4200, url: null });
+    }
+    if (p === '/api/admin/crm/board') return json(200, { cards });
+    if (p === '/api/admin/crm/today') return json(200, { tasks: [], calls: [], clientSteps: [], events: [] });
+    if (p === '/api/admin/crm/funnel') return json(200, { sources: [], origins: [], links: [] });
+    if (p === '/api/admin/crm/revenue') return json(200, {
+      months: [{ month: '2026-12', wonCount: 2, wonValue: 8400, lostCount: 1, lostValue: 1500 }],
+      openValue: 6000, openWithoutValue: 1, wonWithoutValue: 0,
+    });
+    return json(404, { error: 'not_found' });
+  });
+});
+afterEach(() => vi.restoreAllMocks());
+
+describe('Proposal value, Closed column and revenue', () => {
+  it('saves the value as a number and the link', async () => {
+    const w = mount(ProposalValue, { props: { dealId: 'd1', value: null, url: null } });
+    await w.get('input[id="pv-d1"]').setValue('$4,200');
+    await w.get('input[id="pu-d1"]').setValue('https://drive.google.com/file/d/abc');
+    await w.get('form').trigger('submit');
+    await flushPromises();
+    expect(posts).toEqual([{ url: '/api/admin/crm/deals/d1/proposal', body: { value: 4200, url: 'https://drive.google.com/file/d/abc' } }]);
+  });
+
+  it('refuses a value that is not a number without calling the API', async () => {
+    const w = mount(ProposalValue, { props: { dealId: 'd1', value: null, url: null } });
+    await w.get('input[id="pv-d1"]').setValue('lots');
+    await w.get('form').trigger('submit');
+    await flushPromises();
+    expect(posts).toHaveLength(0);
+    expect(w.get('[role="alert"]').text()).toContain('number');
+  });
+
+  it('the Closed column keeps Won above Lost, with value and reason', async () => {
+    const w = mount(CrmPipelineView, { global: { stubs } });
+    await flushPromises();
+    const col = w.get('.closed-col');
+    const text = col.text();
+    expect(text.indexOf('Won Co')).toBeLessThan(text.indexOf('Lost Co'));
+    expect(text).toContain('$4,200');
+    expect(text).toContain('Budget or timing');
+    expect(col.text()).toContain('Add client');
+  });
+
+  it('the Funnel shows revenue by month and what is open', async () => {
+    const w = mount(FunnelView, { global: { stubs } });
+    await flushPromises();
+    expect(w.text()).toContain('Open in the pipeline: $6,000');
+    expect(w.text()).toContain('December 2026');
+    expect(w.text()).toContain('$8,400');
+    expect(w.text()).toContain('1 without a value yet');
+  });
+});

@@ -4,10 +4,11 @@ import { ACTIVITY_LABEL, adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { CrmRecord, CrmStage } from '../../contract';
 import { BOARD_GROUPS, CATEGORY_LABEL, ORIGIN_SHORT, STAGE_LABEL, categoryOf, followUp } from '../../lib/crm';
-import { formatDate, formatDateTime } from '../../lib/format';
+import { formatDate, formatDateTime, formatMoney } from '../../lib/format';
 import { useSession } from '../../stores/session';
 import TeamThread from '../../components/TeamThread.vue';
 import MoveStage from '../../components/MoveStage.vue';
+import ProposalValue from '../../components/ProposalValue.vue';
 import ProposalSend from '../../components/ProposalSend.vue';
 import ClientStageMirror from '../../components/ClientStageMirror.vue';
 import '../../preview/preview.css';
@@ -127,8 +128,10 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
           @move="(s, r) => setStage(d.id, s, r)" />
         <ProposalSend v-if="session.isOwner && (d.stage === 'in_conversation' || d.stage === 'proposal_sent')" :deal-id="d.id"
           :organization-name="record.organization.name" :contact-name="record.contacts[0]?.name ?? null"
-          :contact-email="record.contacts[0]?.email ?? null" :proposal-sent-at="d.proposalSentAt" @changed="load" />
+          :contact-email="record.contacts[0]?.email ?? null" :proposal-sent-at="d.proposalSentAt" :value="d.valueEstimate" :url="d.proposalUrl" @changed="load" />
         <p v-else-if="d.stage === 'proposal_sent'" class="row-sub">{{ d.proposalSentAt ? `Proposal sent ${formatDate(d.proposalSentAt)}` : 'Proposal not sent yet' }}</p>
+        <ProposalValue v-if="session.isOwner && d.stage !== 'lost'" :deal-id="d.id" :value="d.valueEstimate" :url="d.proposalUrl" @changed="load" />
+        <p v-else-if="d.valueEstimate !== null" class="row-sub">Proposal value {{ formatMoney(d.valueEstimate) }}<template v-if="d.proposalUrl"> · <a :href="d.proposalUrl" target="_blank" rel="noopener">Open the proposal<span class="sr-only"> (opens in a new tab)</span></a></template></p>
         <dl class="facts-list two-col" style="margin-top:1rem">
           <div><dt>Need</dt><dd>{{ d.need ?? 'Not noted' }}</dd></div>
           <div><dt>Follow up</dt><dd>{{ followUp(d.followUpOn).text }}</dd></div>

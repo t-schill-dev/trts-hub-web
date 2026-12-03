@@ -18,3 +18,7 @@ const dateTimeFmt = new Intl.DateTimeFormat('en-US', {
 
 export const formatDate = (iso: string | null) => (iso ? dateFmt.format(new Date(iso)) : 'Never');
 export const formatDateTime = (iso: string | null) => (iso ? dateTimeFmt.format(new Date(iso)) : 'Never');
+
+const moneyFmt = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+/** Whole dollars, for proposal values and revenue. */
+export const formatMoney = (n: number) => moneyFmt.format(n);
