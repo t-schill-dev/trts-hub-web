@@ -382,7 +382,7 @@ function activityText(a: ClientPage['activity'][number]) {
       <section class="card" aria-labelledby="files-heading">
         <h2 id="files-heading">Files</h2>
         <FilesPanel :files="filesApi" :mode="session.isOwner ? 'owner' : 'assistant'" :owner-name="site.ownerFirstName" />
-        <h3>Download log</h3>
+        <h3 class="download-log">Download log</h3>
         <ul v-if="downloads.length" class="plain-list">
           <li v-for="(d, i) in downloads" :key="i">{{ formatDateTime(d.at) }}: {{ d.by ?? 'Someone' }} downloaded {{ d.name }}</li>
         </ul>
