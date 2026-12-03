@@ -993,7 +993,7 @@ The API repo's default branch was switched from main to uat on 12 November 2026,
 ### Phase 4: Files and audit (in progress, 3 December 2026)
 - [x] Migrations 0027 (documents, download log) and 0028 (caller checks) applied 3 December 2026; API routes and tests in service PR 59, screens in web PR for feature/portal-files-screens
 - [x] R2 setup done by owner 3 December 2026 (buckets `trts-portal-files` and `trts-portal-backup`, tokens, Worker and GitHub secrets, CORS on the files bucket)
-- [ ] R2 setup, done once for both uses (owner decided 16 November 2026 to do this in Phase 4): payment method on R2, private bucket for client files, private bucket `trts-portal-backup` with a 30-day delete rule, an R2 API token limited to the backup bucket, GitHub secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
+- [x] R2 setup, done once for both uses (owner decided 16 November 2026 to do this in Phase 4): payment method on R2, private bucket for client files, private bucket `trts-portal-backup` with a 30-day delete rule, an R2 API token limited to the backup bucket, GitHub secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
 - [ ] Nightly backup moved from GitHub artifacts to the `trts-portal-backup` bucket (still encrypted, 30 days), run once and a restore checked. Until then the GitHub artifact backup stays in use.
 - [ ] Upload test from a phone with a 1 GB file; if it is unreliable, the pilot starts at 250 MB and the screen says so (section 2.2)
 
