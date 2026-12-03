@@ -187,7 +187,7 @@ async function added() {
           <span><span class="tag" :class="`tag-${followUp(d.followUpOn).tone === 'none' ? 'soon' : followUp(d.followUpOn).tone}`">{{ followUp(d.followUpOn).text }}</span></span>
           <router-link v-if="session.isOwner && d.lifecycle === 'lead' && d.stage === 'won'" draggable="false" class="button-link"
             :to="{ name: 'admin-invite', params: { leadId: d.organizationId } }">Invite to portal</router-link>
-          <div v-if="session.isOwner && d.stage === 'meeting_scheduled'" class="project-call">
+          <div v-if="session.isOwner && (d.stage === 'in_conversation' || d.stage === 'proposal_sent')" class="project-call">
             <a :href="site.projectCallUrl" target="_blank" rel="noopener" draggable="false">Project details call<span class="sr-only"> (opens in a new tab)</span></a>
             <button type="button" class="secondary" @click="copyProjectCall(d.dealId)">{{ copied === d.dealId ? 'Link copied' : 'Copy link' }}</button>
           </div>
