@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: b1f090de5fda5847da81ba2338e7f87e8d790a69f10252f51878b11a00fb8239
+// Do not edit here: change the API's contract, then sync. sha256: 16a0d2c358c4d82f40544df5ada92eff58ee2ab946e6e28f34feaa9e5d2de4b3
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -565,6 +565,20 @@ export const createLeadRequest = z.object({
 });
 export const createLeadResponse = z.object({ organizationId: z.string(), dealId: z.string() });
 
+/**
+ * What the client sees in their portal right now, shown on the hub's sales side
+ * (pipeline cards and the contacts list). Same rows as the client list, so the
+ * hub and the portal can never disagree. Null for a lead (no portal yet).
+ */
+export const portalStage = z.object({
+  status: clientStatus,
+  phase: projectPhase.nullable(),
+  waitingOn: z.enum(['client', 'owner']).nullable(),
+  openSteps: z.number(),
+  overdueSteps: z.number(),
+});
+export type PortalStage = z.output<typeof portalStage>;
+
 export const crmBoardCard = z.object({
   dealId: z.string(),
   organizationId: z.string(),
@@ -577,6 +591,7 @@ export const crmBoardCard = z.object({
   nextStep: z.string().nullable(),
   lifecycle: z.enum(LIFECYCLES),
   proposalSentAt: z.string().nullable(),
+  portalStage: portalStage.nullable(),
 });
 export const crmBoardResponse = z.object({ cards: z.array(crmBoardCard) });
 
@@ -591,6 +606,7 @@ export const crmContactRow = z.object({
   stage: z.enum(CRM_STAGES).nullable(),
   followUpOn: z.string().nullable(),
   lastActivityAt: z.string().nullable(),
+  portalStage: portalStage.nullable(),
 });
 export const crmContactsResponse = z.object({ contacts: z.array(crmContactRow) });
 

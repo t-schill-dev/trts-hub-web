@@ -67,7 +67,7 @@ export const router = createRouter({
     { path: '/admin/calendar', name: 'admin-calendar', component: () => import('./views/admin/CalendarView.vue') },
     { path: '/admin/messages', name: 'admin-messages', component: () => import('./views/admin/MessagesView.vue') },
     { path: '/admin/funnel', name: 'admin-funnel', component: () => import('./views/admin/FunnelView.vue') },
-    staffLater('projects', 'projects'),
+    { path: '/admin/projects', name: 'admin-projects', component: () => import('./views/admin/ProjectStagesView.vue') },
     staffLater('email', 'email'),
     staffLater('marketing', 'marketing'),
     staffLater('reports', 'reports'),

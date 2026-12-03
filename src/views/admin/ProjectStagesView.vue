@@ -1,0 +1,81 @@
+<script setup lang="ts">
+// Project stages: every open client project, grouped by the phase the client
+// sees in their portal (Onboarding, Project, Wrap-up), with who has the ball.
+// Read live from the same steps and phase as the client's portal; nothing is
+// copied. Steps are changed on the client page. Each client can be opened to
+// show "What the client sees now", loaded only when opened.
+import { computed, onMounted, ref } from 'vue';
+import { adminApi, explain, type ClientSummary } from '../../lib/adminApi';
+import { ApiError } from '../../lib/api';
+import { PHASES } from '../../copy/client';
+import { portalStageText } from '../../lib/crm';
+import { formatDate } from '../../lib/format';
+import ClientStageMirror from '../../components/ClientStageMirror.vue';
+
+const clients = ref<ClientSummary[] | null>(null);
+const problem = ref('');
+const opened = ref<Record<string, boolean>>({});
+
+onMounted(async () => {
+  try {
+    clients.value = (await adminApi.listClients()).filter((c) => !c.archivedAt && c.status !== 'closed');
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not load the projects. Please reload.';
+  }
+});
+
+/** Not sent yet first (nothing for the client yet), then the phases in order. */
+const groups = computed(() => {
+  const all = clients.value ?? [];
+  return [
+    { key: 'draft', label: 'Portal not sent yet', rows: all.filter((c) => c.status === 'draft') },
+    ...PHASES.map((p) => ({ key: p.key, label: p.label, rows: all.filter((c) => c.status !== 'draft' && c.phase === p.key) })),
+    { key: 'none', label: 'No open project', rows: all.filter((c) => c.status !== 'draft' && !c.phase) },
+  ].filter((g) => g.rows.length || PHASES.some((p) => p.key === g.key));
+});
+const ballTone = (c: ClientSummary) => (c.overdueSteps ? 'overdue' : c.waitingOn === 'owner' ? 'working' : c.waitingOn === 'client' ? 'waiting' : 'done');
+</script>
+
+<template>
+  <div class="record">
+    <header class="page-head">
+      <div>
+        <h1>Project stages</h1>
+        <p class="lead-line">Every client project, by the phase the client sees in their portal. Change steps on the client page; this page and their portal follow.</p>
+      </div>
+    </header>
+
+    <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+    <p v-else-if="!clients" role="status">Loading…</p>
+    <p v-else-if="!clients.length" class="note">No client projects yet. Invite a won lead to the portal from the Pipeline to start one.</p>
+
+    <template v-else>
+      <section v-for="g in groups" :key="g.key" class="card" :aria-labelledby="`ph-${g.key}`">
+        <h2 :id="`ph-${g.key}`">{{ g.label }} <span class="row-sub">{{ g.rows.length }}</span></h2>
+        <p v-if="!g.rows.length" class="hint">Nothing here.</p>
+        <ul v-else class="row-list">
+          <li v-for="c in g.rows" :key="c.id" class="project-row">
+            <span class="row-main">
+              <router-link :to="{ name: 'admin-contact', params: { id: c.id } }"><strong>{{ c.name }}</strong></router-link>
+              <span class="row-sub">{{ c.projectName ?? 'No open project' }}{{ c.lastClientSignIn ? ` · last signed in ${formatDate(c.lastClientSignIn)}` : '' }}</span>
+              <span><span class="tag" :class="`tag-${ballTone(c)}`">{{ portalStageText(c) }}</span></span>
+            </span>
+            <span class="row-actions">
+              <router-link class="button-link secondary" :to="{ name: 'admin-client', params: { id: c.id } }">Steps</router-link>
+              <button type="button" class="secondary" :aria-expanded="!!opened[c.id]" @click="opened[c.id] = !opened[c.id]">
+                {{ opened[c.id] ? 'Hide' : 'What they see' }}<span class="sr-only"> for {{ c.name }}</span>
+              </button>
+            </span>
+            <ClientStageMirror v-if="opened[c.id]" class="project-mirror" :organization-id="c.id" />
+          </li>
+        </ul>
+      </section>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.project-row { flex-wrap: wrap; }
+.project-row .row-main { display: flex; flex-direction: column; gap: 4px; }
+.project-mirror { flex-basis: 100%; }
+</style>

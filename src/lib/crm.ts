@@ -1,5 +1,6 @@
 // Words for the CRM screens (stages, status) and the follow-up tone.
-import type { CrmStage, Lifecycle, Origin } from '../contract';
+import type { CrmStage, Lifecycle, Origin, PortalStage } from '../contract';
+import { PHASES } from '../copy/client';
 import { site } from '../config/site';
 
 // The simple lifecycle (docs/client-lifecycle.md): a contact's category comes from
@@ -65,4 +66,22 @@ export function followUp(on: string | null, now = new Date()): { text: string; t
   if (on < today) return { text: 'Overdue', tone: 'overdue' };
   if (on === today) return { text: 'Today', tone: 'today' };
   return { text: shortFmt.format(new Date(`${on}T00:00:00Z`)), tone: 'soon' };
+}
+
+/**
+ * The portal stage in a few words, as the client sees it: their phase and who
+ * has the ball. Shown on the pipeline's Client cards and in the contacts list,
+ * read live from the same steps and phase as the client's own portal.
+ */
+export function portalStageText(ps: PortalStage | null | undefined): string {
+  if (!ps) return '';
+  if (ps.status === 'draft') return 'Portal not sent yet';
+  if (ps.status === 'closed') return 'Portal closed';
+  const phase = PHASES.find((p) => p.key === ps.phase)?.label ?? 'No open project';
+  if (ps.phase === 'closed' || !ps.phase) return phase;
+  const ball = ps.waitingOn === 'client' ? 'waiting on the client'
+    : ps.waitingOn === 'owner' ? 'waiting on you'
+    : ps.phase === 'onboarding' ? 'all steps done' : 'nothing open';
+  const late = ps.overdueSteps ? ` · ${ps.overdueSteps} overdue` : '';
+  return `${phase} · ${ball}${late}`;
 }

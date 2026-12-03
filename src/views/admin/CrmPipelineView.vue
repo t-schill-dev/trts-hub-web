@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { CrmBoardCard, CrmStage } from '../../contract';
-import { BOARD_GROUPS, LOST_REASONS, STAGE_LABEL, dropTargets, followUp } from '../../lib/crm';
+import { BOARD_GROUPS, LOST_REASONS, STAGE_LABEL, dropTargets, followUp, portalStageText } from '../../lib/crm';
 import { site } from '../../config/site';
 import { useSession } from '../../stores/session';
 import { formatDate, formatDateTime } from '../../lib/format';
@@ -60,7 +60,8 @@ async function copyProjectCall(id: string) {
 const nextCall = ref<Record<string, string>>({});
 async function load() {
   try {
-    cards.value = await adminApi.crmBoard();
+    // Once a Won lead is added as a client it leaves the pipeline and lives in Clients.
+    cards.value = (await adminApi.crmBoard()).filter((c) => c.lifecycle === 'lead');
     problem.value = '';
     try {
       const today = await adminApi.crmToday();

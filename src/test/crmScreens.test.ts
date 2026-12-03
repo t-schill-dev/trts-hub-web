@@ -4,13 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import CrmPipelineView from '../views/admin/CrmPipelineView.vue';
 import CrmContactView from '../views/admin/CrmContactView.vue';
 import { useSession } from '../stores/session';
+import { portalStageText } from '../lib/crm';
 
 const json = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
 
 const ORG = '11111111-1111-4111-8111-111111111111';
 const DEAL = '22222222-2222-4222-8222-222222222222';
-const card = { dealId: DEAL, organizationId: ORG, organizationName: 'Youth camp nonprofit', stage: 'to_contact', contactName: 'Jordan P.', contactEmail: 'jordan@camp.example', proposalSentAt: null, source: 'Cal.com', followUpOn: null, nextStep: null, lifecycle: 'lead' };
+const card = { dealId: DEAL, organizationId: ORG, organizationName: 'Youth camp nonprofit', stage: 'to_contact', contactName: 'Jordan P.', contactEmail: 'jordan@camp.example', proposalSentAt: null, source: 'Cal.com', followUpOn: null, nextStep: null, lifecycle: 'lead', portalStage: null };
 const record = {
   organization: { id: ORG, name: 'Youth camp nonprofit', lifecycle: 'lead', source: 'Cal.com', origin: 'inbound', tags: [], createdAt: '2026-11-17T12:00:00Z', archivedAt: null },
   contacts: [{ id: '33333333-3333-4333-8333-333333333333', name: 'Jordan P.', email: null, title: null, phone: null, isMain: true }],
@@ -119,5 +120,68 @@ describe('CRM screens by role', () => {
     expect(rec.text()).toContain('Read-only access');
     expect(rec.find('#note').exists()).toBe(false);
     expect(rec.find('select[id^="mv-"]').exists()).toBe(false);
+  });
+
+  it('a client leaves the pipeline once added, and the contact record shows the stage the client sees in their portal', async () => {
+    as('owner');
+    const PERSON = '44444444-4444-4444-8444-444444444444';
+    const step = (id: string, title: string, state: string) => ({
+      id, type: 'acknowledge', title, body: '', link: null, linkSlot: null, state, forYou: true, signingProvider: null,
+      completedAt: null, completedByName: null, lockedByTitle: null, lockedBySlot: null, items: [],
+    });
+    const preview = {
+      organizationName: 'Youth camp nonprofit',
+      people: [{ id: PERSON, name: 'Jordan P.', email: 'jordan@camp.example' }],
+      personId: PERSON,
+      overview: {
+        project: { name: 'Staff training course', phase: 'onboarding', organizationName: 'Youth camp nonprofit', isApprover: true },
+        nextStep: { id: 's2', title: 'Sign the Services Agreement', body: '', type: 'acknowledge', link: null, linkSlot: null, state: 'not_started', signingProvider: null },
+        approverStep: null, stepsDone: 1, stepsTotal: 3,
+        waitingOnYou: [], waitingOnApprover: [],
+        waitingOnOwner: [{ id: 's3', title: 'Course material review', type: 'acknowledge', linkSlot: null }],
+        contact: { name: 'Owner', title: 'Founder', email: 'hello@example.com' },
+      },
+      steps: { phase: 'onboarding', steps: [step('s1', 'Welcome', 'done'), step('s2', 'Sign the Services Agreement', 'not_started'), step('s3', 'Course material review', 'waiting_on_owner')] },
+    };
+    const portalStage = { status: 'active', phase: 'onboarding', waitingOn: 'client', openSteps: 2, overdueSteps: 0 };
+    (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: unknown) => {
+      const path = String(url);
+      if (path === '/api/admin/crm/board') return json(200, { cards: [{ ...card, stage: 'won', lifecycle: 'client', portalStage }] });
+      if (path.startsWith(`/api/admin/clients/${ORG}/preview`)) return json(200, preview);
+      if (path.startsWith('/api/admin/crm/contacts/')) return json(200, {
+        ...record,
+        organization: { ...record.organization, lifecycle: 'client' },
+        deals: [{ ...record.deals[0], stage: 'won' }],
+        portal: { status: 'active', projectName: 'Staff training course', phase: 'onboarding', stepsDone: 1, stepsTotal: 3, waitingOnOwner: 1, people: [] },
+      });
+      return json(404, { error: 'not_found' });
+    });
+
+    const board = mount(CrmPipelineView, { global: { stubs } });
+    await flushPromises();
+    // a client added to the portal has left the pipeline (it lives in Clients)
+    expect(board.text()).not.toContain('Youth camp nonprofit');
+
+    const rec = mount(CrmContactView, { props: { id: ORG }, global: { stubs } });
+    await flushPromises();
+    const mirror = rec.find('.client-mirror');
+    expect(mirror.text()).toContain('What the client sees now');
+    expect(mirror.find('[aria-current="step"]').text()).toContain('Onboarding');
+    expect(mirror.text()).toContain('Sign the Services Agreement');
+    expect(mirror.text()).toContain('Not started');
+    expect(mirror.text()).toContain('Waiting on the client');
+    expect(mirror.text()).toContain('1 of 3 steps done');
+    expect(mirror.text()).toContain('Course material review');
+    expect(rec.text()).toContain('Manage steps on the client page');
+  });
+
+  it('says the portal stage in a few words for every state', () => {
+    const ps = (x: object) => ({ status: 'active', phase: 'onboarding', waitingOn: null, openSteps: 0, overdueSteps: 0, ...x }) as never;
+    expect(portalStageText(null)).toBe('');
+    expect(portalStageText(ps({ status: 'draft' }))).toBe('Portal not sent yet');
+    expect(portalStageText(ps({ waitingOn: 'owner', overdueSteps: 2 }))).toBe('Onboarding · waiting on you · 2 overdue');
+    expect(portalStageText(ps({}))).toBe('Onboarding · all steps done');
+    expect(portalStageText(ps({ phase: 'project', waitingOn: 'client' }))).toBe('Project · waiting on the client');
+    expect(portalStageText(ps({ phase: null }))).toBe('No open project');
   });
 });

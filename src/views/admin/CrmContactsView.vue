@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { CrmContactRow, CrmStage } from '../../contract';
-import { CATEGORY_LABEL, ORIGIN_SHORT, STAGE_LABEL, categoryOf, followUp, type Category } from '../../lib/crm';
+import { CATEGORY_LABEL, ORIGIN_SHORT, STAGE_LABEL, categoryOf, followUp, portalStageText, type Category } from '../../lib/crm';
 import { formatDate } from '../../lib/format';
 import '../../preview/preview.css';
 
@@ -100,7 +100,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
               </td>
               <td data-label="Main contact">{{ r.contactName ?? '' }}</td>
               <td data-label="Category"><span class="tag" :class="`tag-${cat(r).replace('_', '-')}`">{{ CATEGORY_LABEL[cat(r)] }}</span></td>
-              <td data-label="Stage">{{ r.stage ? STAGE_LABEL[r.stage] : '' }}</td>
+              <td data-label="Stage">{{ r.portalStage ? portalStageText(r.portalStage) : r.stage ? STAGE_LABEL[r.stage] : '' }}</td>
               <td data-label="Source">{{ r.source ?? '' }}<div v-if="r.origin" class="row-sub">{{ ORIGIN_SHORT[r.origin] }}</div></td>
               <td data-label="Next follow-up"><span class="tag" :class="`tag-${tone(r)}`">{{ followUp(r.followUpOn).text }}</span></td>
               <td data-label="Last activity">{{ r.lastActivityAt ? formatDate(r.lastActivityAt) : '' }}</td>

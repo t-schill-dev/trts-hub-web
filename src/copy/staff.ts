@@ -6,11 +6,6 @@
 export type StaffSoon = { title: string; text: string; parts: string[] };
 
 export const STAFF_COMING_SOON: Record<string, StaffSoon> = {
-  projects: {
-    title: 'Project stages',
-    text: 'Every client\'s project stages in one place, next to their sales record.',
-    parts: ['The stages of each client project, with the next step for each', 'Open a client to see or change their steps'],
-  },
   email: {
     title: 'Email',
     text: 'Your hello@ mailbox, inside the hub. Email is planned for later.',
