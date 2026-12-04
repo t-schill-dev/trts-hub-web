@@ -502,11 +502,20 @@ Staff = an active row in staff (role owner or assistant) plus a verified authent
 | Option | What it is | Takeover risk | Hours | Migration |
 | :---- | :---- | :---- | :---- | :---- |
 | A. One-time recovery codes | 8 single-use codes shown once at setup. Entering one (after the emailed code) removes the old authenticator and forces a new setup in the same visit. | Low. Attacker needs the inbox and a code that was stored offline. | 9-14 | Yes (one table, plus new log event names) |
-| B. Second authenticator on a second device | Admin enrols a second TOTP factor while signed in. Either one gives `aal2`. | Low. Same strength as today. Needs the second device kept somewhere safe. | 3-5 | No (Supabase allows several factors; code that reads "the" factor must handle a list) |
+| B. Second authenticator (device or passwords app) | Admin enrols a second TOTP factor while signed in. Either one gives `aal2`. | Low. Same strength as today. | 5-7 with the Security tab | No (Supabase allows several factors; code that reads "the" factor must handle a list) |
 | C. Passkey or security key as second factor | Supabase passkeys have been in beta since May 2026. Wait for stable. | Low, and phishing-resistant. | 4-6 once stable | Probably not |
 | D. Owner re-enrolment by email link with a waiting period | Link to the owner address, 48 h wait, notice sent. | **Highest.** The email inbox is already the first factor. A link to that same inbox would let anyone who owns the inbox skip the authenticator, so it turns two steps into one. The notice also goes to the same inbox. | 10-16 | Yes |
 
-**Recommendation: A, one-time recovery codes, with B offered as an optional extra later.** Reasons: it is the standard answer, it keeps both steps (the inbox AND something kept offline), it needs no second device, and it works for a solo owner. D is not recommended because it removes the second step for anyone who controls the inbox. C is the best long-term extra once Supabase passkeys are stable.
+**Recommendation (updated 4 December 2026, owner): build a Security tab in Settings, in this order.** First B (add and switch authenticators), then A (recovery codes), then C (passkey) when Supabase passkeys are stable. D is not recommended: it removes the second step for anyone who controls the inbox. Why this order: the owner wants to move from the phone app to a passwords app (Apple Passwords, 1Password, Bitwarden and similar, which can make the same TOTP codes), and the QR code is only shown once at setup, so there must be a way to add a new authenticator later. A is still the safety net for the day every authenticator is gone.
+
+**Security tab (Settings, staff only; needs the current `aal2` session for every change)**
+1. **Authenticators list:** each registered authenticator with a name the admin gives it ("Phone app", "Passwords app"), date added and last used.
+2. **Add an authenticator:** shows a new QR code and the text secret (once, with a "Copy secret" button), asks for a correct 6-digit code to confirm. Either authenticator then signs in. Names the passwords-app option on screen.
+3. **Remove an authenticator:** allowed only if at least one other confirmed authenticator remains, so the admin can never remove their last way in by accident. Logged.
+4. **Switching:** add the new one, sign out and back in with it once as a check, then remove the old one.
+5. **Recovery codes:** make or replace the 8 codes (section below).
+6. **Later:** a passkey row when available.
+Needs from the service: list, add (enrol with a name), confirm and remove calls; `getVerifiedTotpFactor` becomes a list and the sign-in step accepts any confirmed factor (`already_enrolled` is only refused for the first set-up). Size: B about 5-7 h, no migration. A about 9-14 h, one migration. Total about 14-21 h.
 
 **How A works**
 1. At authenticator setup, after the first correct code, the portal shows 8 recovery codes once (also "Copy" and "Print"), and asks the admin to confirm they saved them. They are never shown again. "Make new codes" (needs a current `aal2` session) voids all old codes and shows a fresh set.
@@ -531,7 +540,7 @@ Staff = an active row in staff (role owner or assistant) plus a verified authent
 **Build steps (when approved):** (1) migration, (2) service: generate, hash, verify, rate limit, factor removal, notice email with copy in `src/emails/*.copy.ts`, contract entries, (3) web: codes screen at setup, "I can't use my authenticator" screen, "Make new codes", Settings reset for the assistant, (4) tests: wrong code, reused code, lock, assistant cannot reset owner, old codes void after regeneration, sessions end, (5) runbook for the last resort plus one real dry run on UAT.
 
 **Owner questions (answer before any build):**
-1. Is recommendation A (recovery codes) the one to build, with a second authenticator (B) offered as an extra now or later?
+1. Decided 4 December 2026: Security tab first (B), then recovery codes (A). Still open: confirm the order.
 2. How many codes, and are 8 right?
 3. Should the portal email a notice to a second address (for example a personal one) as well as the admin address?
 4. Should the assistant be able to see only their own codes, with the owner able to reset them (as above)?
@@ -1062,7 +1071,7 @@ This checklist is also the owner's to-do list. The separate Drive file `portal-o
 - [x] SUPABASE_SERVICE_KEY and RESEND_API_KEY added as Previews Base secrets on the API Worker (owner, 17 November 2026). Applies to previews built from now on; first check is the next pull request preview.
 
 ### Still to decide (none block Phase 1)
-- [ ] Admin backup sign-in and recovery (plan in section 12.6a, 9-14 h, one migration): owner answers the six questions there
+- [ ] Admin backup sign-in and recovery (plan in section 12.6a: Security tab with add/switch authenticators first, then recovery codes; 14-21 h, one migration for the codes): owner answers the open questions there
 - [ ] D1 Supabase Pro at launch (recommended)
 - [ ] D2 how long files are kept
 - [ ] D3 review days per round
