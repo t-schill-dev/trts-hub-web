@@ -93,7 +93,7 @@ const widest = computed(() => Math.max(1, ...steps.value.map((s) => s.n)));
       <ul v-else class="funnel-steps">
         <li v-for="s in steps" :key="s.name">
           <strong>{{ s.name }}</strong>
-          <span class="funnel-bar" :style="{ width: `${Math.round((s.n / widest) * 100)}%`, minWidth: '3rem', background: 'var(--navy)', color: 'var(--white)' }">{{ s.n }}</span>
+          <span class="funnel-bar" :style="{ width: `${Math.round((s.n / widest) * 100)}%`, minWidth: '3rem', background: 'var(--sea)', color: 'var(--navy)' }">{{ s.n }}</span>
         </li>
       </ul>
     </section>

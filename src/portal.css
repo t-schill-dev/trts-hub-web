@@ -6,7 +6,7 @@
 .portal {
   font-family: var(--font-body);
   color: var(--ink);
-  background: var(--linen);
+  background: var(--bg);
   min-height: 100vh;
   display: flex;
 }
@@ -67,7 +67,10 @@
   color: var(--linen) !important; text-decoration: none; font-size: var(--text-ui);
 }
 .nav-item:hover { background: var(--navy-hover); }
-.nav-item[aria-current='page'] { background: var(--linen); color: var(--navy) !important; font-weight: 700; box-shadow: inset 0 0 0 2px var(--accent); }
+/* Current item: a solid linen fill with navy bold text (11:1 against the sidebar).
+   No ring, so it can never be mistaken for the focus outline. */
+.nav-item[aria-current='page'] { background: var(--linen); color: var(--navy) !important; font-weight: 700; }
+.nav-item.planned:not([aria-current='page']) { color: var(--on-navy-muted) !important; }
 .nav-note { margin-left: auto; font-size: var(--text-micro); color: var(--on-navy-muted); display: inline-flex; gap: .25rem; align-items: center; }
 .nav-item[aria-current='page'] .nav-note { color: var(--muted); }
 .nav-note .icon { width: 16px; height: 16px; }
@@ -81,8 +84,7 @@
 .who-role { color: var(--on-navy-muted); }
 .who-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: break-word; }
 /* Staff sidebar is wider on big screens so most of an email shows on the first line; the rest wraps to a second line. */
-@media (min-width: 64rem) { .portal.staff { --sidebar: 280px; } }
-@media (min-width: 80rem) { .portal.staff { --sidebar: 320px; } }
+@media (min-width: 64rem) { .portal.staff { --sidebar: 264px; } }
 .nav-button {
   width: 100%; margin: 0; justify-content: flex-start; background: transparent; border: 0; font-weight: 400;
 }
@@ -126,7 +128,7 @@
 }
 .main-button:hover { background: var(--navy-hover); }
 
-.contact-card { background: var(--sea-soft); border-color: var(--sea-soft); }
+.contact-card { background: var(--sea-soft); border-color: var(--sea); }
 .contact-card h2 { margin-top: 0; }
 .contact-card p { margin: .25rem 0; }
 .contact-name { font-weight: 700; font-size: var(--text-subtitle); }
@@ -138,7 +140,7 @@
 }
 .phase-strip li {
   display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 6px;
-  padding: 14px; border-radius: var(--radius-panel); background: var(--linen);
+  padding: 14px; border-radius: var(--radius-panel); background: var(--ground);
 }
 .phase-dot { display: none; }
 .phase-now { background: var(--sea-soft) !important; }
@@ -155,6 +157,7 @@
 .tag-waiting { color: var(--waiting-fg); background: var(--waiting-bg); }
 .tag-working { color: var(--working-fg); background: var(--working-bg); }
 .tag-later { color: var(--later-fg); background: var(--later-bg); }
+.tag-overdue { color: var(--overdue-fg); background: var(--overdue-bg); } /* staff screens only, next to the word "Overdue" */
 
 /* Getting started */
 .progress-line { font-size: var(--text-subtitle); }
@@ -162,8 +165,15 @@
 .step-group { padding: 0; }
 .step-group > summary {
   display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; justify-content: space-between;
-  padding: 1rem 1.75rem; cursor: pointer; min-height: 44px; list-style-position: inside;
+  padding: 1rem 1.75rem 1rem 3.25rem; cursor: pointer; min-height: 44px; list-style: none; position: relative;
 }
+/* A drawn chevron shows the group opens (the native marker is lost on a flex summary). */
+.step-group > summary::-webkit-details-marker { display: none; }
+.step-group > summary::before {
+  content: ''; position: absolute; left: 1.6rem; top: 1.5rem; width: .55rem; height: .55rem;
+  border-right: 2px solid var(--navy); border-bottom: 2px solid var(--navy); transform: rotate(-45deg);
+}
+.step-group[open] > summary::before { transform: rotate(45deg); top: 1.35rem; }
 .step-group > summary h2 { display: inline; margin: 0; }
 .group-count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: var(--text-caption); }
 .task-list { list-style: none; margin: 0; padding: 0 1.75rem 1rem; }
@@ -180,7 +190,13 @@
 .facts-list dt { font-weight: 700; }
 .facts-list dd { margin: 0 0 .75rem; }
 .more-list { list-style: none; padding: 0; }
-.more-list a { display: flex; gap: .75rem; align-items: center; min-height: 48px; padding: .5rem 0; border-bottom: 1px solid var(--row-line); }
+/* Phone "More": menu rows, not underlined web links. A drawn chevron marks each row. */
+.more-list a { display: flex; gap: .75rem; align-items: center; min-height: 52px; padding: .5rem 0; border-bottom: 1px solid var(--row-line); text-decoration: none; font-weight: 700; }
+.more-list a::after, .more-list button.link::after {
+  content: ''; margin-left: auto; margin-right: .35rem; width: .5rem; height: .5rem; flex: none;
+  border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(-45deg);
+}
+.more-list a[aria-current='page'] { color: var(--navy); background: var(--white); border-radius: var(--radius-nav); padding-inline: .75rem; }
 
 /* Staff screens inside the frame */
 .staff-main .page-head { margin-bottom: 1rem; }
@@ -210,7 +226,7 @@
   .tab .icon { width: 22px; height: 22px; }
   .tab-button { width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; font-weight: 400; }
   .tab-button:hover:not(:disabled) { background: var(--navy-hover); color: var(--linen); }
-  .tab[aria-current='page'] { background: var(--linen); color: var(--navy) !important; font-weight: 700; box-shadow: inset 0 0 0 2px var(--accent); }
+  .tab[aria-current='page'] { background: var(--linen); color: var(--navy) !important; font-weight: 700; }
   /* The fixed bar never hides the focused item (WCAG 2.4.11). */
   html { scroll-padding-bottom: calc(var(--tabbar) + 1rem); }
 }
@@ -221,7 +237,7 @@
 .settings-list li { padding: .75rem 0; border-bottom: 1px solid var(--row-line); }
 .settings-list li:last-child { border-bottom: 0; }
 .settings-list .hint { margin: .25rem 0 0; }
-.more-list button.link { display: flex; gap: .75rem; align-items: center; width: 100%; min-height: 48px; margin: 0; padding: .5rem 0; border-bottom: 1px solid var(--row-line); text-align: left; }
+.more-list button.link { display: flex; gap: .75rem; align-items: center; width: 100%; min-height: 52px; margin: 0; padding: .5rem 0; border-bottom: 1px solid var(--row-line); text-align: left; text-decoration: none; font-weight: 700; }
 
 /* Today: a task row is one big tap target. */
 .task-row { display: flex; gap: .75rem; align-items: center; min-height: 44px; margin: 0; font-weight: 400; }
@@ -231,16 +247,18 @@
 .nav-badge { margin-left: auto; min-width: 1.4rem; padding: 0 .4rem; border-radius: 999px; font-size: var(--text-caption); font-weight: 700; text-align: center; background: var(--waiting-bg); color: var(--waiting-fg); }
 .tab .nav-badge { margin-left: .25rem; }
 
-/* Staff menu: buttons fill the sidebar, and the selected item is sea-soft with a copper frame (same as the client menu). */
-.staff .nav-list { gap: 6px; }
-.staff .nav-item { background: var(--navy-hover); }
-.staff .nav-item:hover { background: var(--navy-line); }
-.staff .nav-item[aria-current='page'] {
-  background: var(--sea-soft); color: var(--navy) !important; font-weight: 700;
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
-.staff .group-label { padding: 14px 4px 4px; }
-.staff .tab[aria-current='page'] {
-  background: var(--sea-soft); color: var(--navy) !important; font-weight: 700;
-  box-shadow: inset 0 0 0 2px var(--accent);
+/* Staff menu: the same plain items as the client menu (no filled boxes), so
+   the one current item is the only solid shape in the sidebar. */
+.staff .group-label { padding: 12px 12px 2px; }
+/* Desktop staff menu: 40px rows so every item fits a laptop screen without scrolling.
+   Phones use the tab bar, which keeps its 64px targets. */
+@media (min-width: 48rem) { .staff .nav-item { min-height: 40px; padding-block: 8px; } }
+
+/* Phones: slightly tighter card padding so content keeps its width. */
+@media (max-width: 47.99rem) {
+  .card, .panel, .next-step, .contact-card { padding: 18px 20px; }
+  .step-group { padding: 0; }
+  .step-group > summary { padding: 1rem 1.25rem 1rem 2.75rem; }
+  .step-group > summary::before { left: 1.25rem; }
+  .task-list { padding: 0 1.25rem 1rem; }
 }

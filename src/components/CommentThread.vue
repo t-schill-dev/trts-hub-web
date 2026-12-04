@@ -169,7 +169,7 @@ onMounted(refresh);
 .switch { display: flex; align-items: center; gap: 8px; font-size: var(--text-caption); }
 .switch input { width: auto; min-height: auto; margin: 0; }
 .comment-list { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 8px; }
-.comment { padding: 10px 12px; border-radius: var(--radius-nav); background: var(--linen); }
+.comment { padding: 10px 12px; border-radius: var(--radius-nav); background: var(--ground); }
 .comment .who { font-weight: 700; font-size: var(--text-caption); }
 .comment .when { color: var(--muted); font-size: var(--text-caption); margin-left: 6px; }
 .comment p { margin: 4px 0 0; overflow-wrap: anywhere; }

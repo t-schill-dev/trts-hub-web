@@ -132,7 +132,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
               <td data-label="Category"><span class="tag" :class="`tag-${cat(r).replace('_', '-')}`">{{ CATEGORY_LABEL[cat(r)] }}</span></td>
               <td data-label="Stage">{{ r.portalStage ? portalStageText(r.portalStage) : r.stage ? STAGE_LABEL[r.stage] : '' }}</td>
               <td data-label="Source">{{ r.source ?? '' }}<div v-if="r.origin" class="row-sub">{{ ORIGIN_SHORT[r.origin] }}</div></td>
-              <td data-label="Next follow-up"><span class="tag" :class="`tag-${tone(r)}`">{{ followUp(r.followUpOn).text }}</span></td>
+              <td data-label="Next follow-up"><span v-if="r.followUpOn" class="tag" :class="`tag-${tone(r)}`">{{ followUp(r.followUpOn).text }}</span><span v-else class="hint">None</span></td>
               <td data-label="Last activity">{{ r.lastActivityAt ? formatDate(r.lastActivityAt) : '' }}</td>
               <td v-if="tab === 'past_client'" data-label="Restore">
                 <button type="button" class="secondary" :disabled="restoring === r.organizationId" @click="restore(r)">Restore<span class="sr-only"> {{ r.name }}</span></button>

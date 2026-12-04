@@ -34,7 +34,7 @@ const groups = computed(() => {
     { key: 'none', label: 'No open project', rows: all.filter((c) => c.status !== 'draft' && !c.phase) },
   ].filter((g) => g.rows.length || PHASES.some((p) => p.key === g.key));
 });
-const ballTone = (c: ClientSummary) => (c.overdueSteps ? 'overdue' : c.waitingOn === 'owner' ? 'working' : c.waitingOn === 'client' ? 'waiting' : 'done');
+const ballTone = (c: ClientSummary) => (!c.phase ? 'later' : c.overdueSteps ? 'overdue' : c.waitingOn === 'owner' ? 'working' : c.waitingOn === 'client' ? 'waiting' : 'done');
 </script>
 
 <template>

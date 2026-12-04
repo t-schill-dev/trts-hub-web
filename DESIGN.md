@@ -10,13 +10,14 @@ colors:
   sea: "#85abab"
   sea-soft: "#dce8e8"
   linen: "#f6f3ee"
+  ground: "#efeae1"
   white: "#ffffff"
   warm-soft: "#fbf7ef"
   warm-line: "#e3d3bc"
   avatar: "#f3e6d7"
   muted: "#51666a"
-  line: "#d9dedc"
-  row-line: "#ecefee"
+  line: "#b4bdbf"
+  row-line: "#d3d9d8"
   pebble: "#7a838c"
   accent: "#8a5a28"
   done-fg: "#2f6b4f"
@@ -231,7 +232,7 @@ Components are plain and sure: flat, bordered, solid fills, no effects. Confiden
 
 ## Colors
 
-A quiet, warm-neutral palette taken from the business website: deep navy structure, sea for place, linen for ground, and a dark copper accent used sparingly.
+A quiet, warm-neutral palette taken from the business website: deep navy structure, sea for place, a linen-toned ground, and a dark copper accent used sparingly.
 
 ### Primary
 - **Harbour Navy** (`navy`): the sidebar, the phone top bar and tab bar, all body and heading text (it is also the `--ink` token), primary button fills, the next-step card's outline, and the focus ring on inputs. It is the most-used colour after the grounds.
@@ -248,11 +249,12 @@ A quiet, warm-neutral palette taken from the business website: deep navy structu
 - **Dark Copper** (`accent`): the one accent. Eyebrow words such as "Your next step", link hover colour, and the default 3px focus ring on light grounds. It is never a fill and never body text. Its contrast on linen is about 5.3:1.
 
 ### Neutral
-- **Linen** (`linen`): the page ground on every screen, phase tiles and the current sidebar item.
+- **Linen** (`linen`): text on navy, and the fill of the current sidebar item and tab.
+- **Ground** (`ground`, also `--bg`): the page ground on every screen, and inset tiles inside white cards (phase tiles, pipeline cards, comments, fieldsets). One step deeper than linen, so a white card reads as its own section (1.2:1) instead of melting into the page (1.1:1). Copper (4.9:1), Slate Teal (5.1:1) and Pebble (3.2:1) all still pass on it.
 - **White** (`white`): cards, tables, inputs and secondary buttons.
 - **Slate Teal** (`muted`): hints, captions, table headers, counts and secondary lines. About 6:1 on white.
-- **Card Line** (`line`): 1px card, fieldset and stacked-row borders.
-- **Row Line** (`row-line`): the lighter dividers between list rows and table rows inside a card.
+- **Card Line** (`line`): 1px card, fieldset and stacked-row borders. About 1.9:1 on white and 1.6:1 on the ground, so every section edge stays visible on a phone in daylight.
+- **Row Line** (`row-line`): the lighter dividers between list rows and table rows inside a card (about 1.4:1 on white).
 - **Pebble** (`pebble`): input borders only, so fields keep 3:1 against white and linen.
 - **Warm Paper** (`warm-soft`) and **Warm Rule** (`warm-line`): the confirm box before an irreversible staff action, and the environment banner on local, dev and UAT.
 - **Peach Avatar** (`avatar`): the initial circle for the signed-in person in the staff sidebar.
@@ -360,11 +362,11 @@ Plain and sure: solid fills, a clear verb, no effects.
 
 ### Cards / Containers
 - **Corner Style:** 16px.
-- **Background:** white on linen.
+- **Background:** white on the ground.
 - **Shadow Strategy:** none (see Elevation & Depth).
 - **Border:** 1px `line`.
 - **Internal Padding:** 22px by 28px; 24px between cards.
-- **Contact card:** Sea Wash ground with a matching border; the person's name in bold 18px.
+- **Contact card:** Sea Wash ground with a 1px Sea Glass border (Sea Wash alone disappears on the ground); the person's name in bold 18px.
 - **Fieldsets and contact blocks** inside forms use the 12px panel radius and the same 1px line.
 
 ### Next-step card (signature)
@@ -379,11 +381,17 @@ The one prominent card on a client screen. White, 2px navy outline, 16px radius,
 - **Error:** a problem notice with a plain sentence; the typed value is kept.
 - **Radios and checkboxes:** native controls at their own size, label beside them in regular weight.
 
+### Grouped fields and destructive actions
+- **Fieldsets and nested form blocks** inside a card (step editors, "Add a person") are inset panels: the ground tint, a 1px Card Line edge and a white legend chip. They never read as a second card.
+- **Close or remove:** archive, close-project and delete live together in the last card of a record, titled "Close or remove", never between sections and never as a list row's only action. List rows offer "Open".
+- **Disabled buttons** use the Later pair (grey ink on a grey ground, Card Line edge), not a faded primary.
+
 ### Notices
 A tinted panel with the 12px panel radius and 12px by 16px padding, with no border. Info: Sea Wash. Success: the done pair. Problem: the problem pair, in a sentence that says what to do, announced to screen readers. The confirm box before an irreversible staff action is Warm Paper with a Warm Rule border and the 12px panel radius.
 
 ### Navigation
-- **Sidebar item:** at least 44px tall, 18px outline icon plus label, 15px linen text, 8px radius. Hover: Navy Hover. Current: linen fill, navy bold text, `aria-current="page"`. A note can sit at the right end of an item (for example "Complete" with a check on Getting started).
+- **Sidebar item:** at least 44px tall (40px in the desktop staff menu, so every item fits a laptop screen), 18px outline icon plus label, 15px linen text, 8px radius, no fill. Hover: Navy Hover. Current: linen fill, navy bold text, `aria-current="page"`, and no ring, so it is never confused with the focus outline. The client and staff menus use exactly the same item style.
+- **Staff menu groups:** Today and Calendar, then Sales (Pipeline, Funnel, Contacts), Clients (Clients, Project stages), Team (Messages) and Planned (Email, Marketing, Reports, Accounting). Planned items are muted with a "Soon" note and open the "Not built yet" page.
 - **Focus on navy:** 3px linen outline, offset 2px.
 - **Phone tab bar:** fixed, 64px, navy, five equal tabs with a 22px icon over a 13px label. Current tab: linen fill, navy bold text. The page scroll padding keeps the focused item clear of the bar.
 - **Skip link:** "Skip to main content" sits before the sidebar and appears on focus.

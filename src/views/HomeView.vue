@@ -31,16 +31,23 @@ onMounted(load);
 
 const data = computed(() => overview.data);
 const project = computed(() => data.value?.project ?? null);
-const next = computed(() => data.value?.nextStep ?? null);
+/** The course review belongs to the owner (Getting started shows it as "Waiting on" the owner, and
+ *  the client does nothing until it is done), so it is never the client's next step or theirs to wait on. */
+const ownersReview = (s: { type: string; state?: string }) => s.type === 'acknowledge' && s.state !== 'done';
+const rawNext = computed(() => data.value?.nextStep ?? null);
+const next = computed(() => (rawNext.value && !ownersReview(rawNext.value) ? rawNext.value : null));
 const hello = computed(() => greeting(new Date(), session.me?.displayName));
 const contact = computed(() => data.value?.contact ?? null);
 
 /** The approver's step, shown on the card only when this person has nothing of their own. */
 const approverStep = computed(() => (next.value ? null : data.value?.approverStep ?? null));
 
-const yours = computed(() => data.value?.waitingOnYou ?? []);
+const yours = computed(() => (data.value?.waitingOnYou ?? []).filter((s) => !ownersReview(s)));
 const approvers = computed(() => data.value?.waitingOnApprover ?? []);
-const owners = computed(() => (data.value?.waitingOnOwner ?? []).map((s) => ({ id: s.id, text: ownerDoing(s) })));
+const owners = computed(() => {
+  const reviews = [rawNext.value, ...(data.value?.waitingOnYou ?? [])].filter((s) => s && ownersReview(s));
+  return [...reviews, ...(data.value?.waitingOnOwner ?? [])].map((s) => ({ id: s!.id, text: ownerDoing(s!) }));
+});
 
 const closed = computed(() => project.value?.phase === 'closed');
 const onboardingDone = computed(
@@ -87,7 +94,7 @@ const phaseWord = (i: number) =>
                 <StepLinkButton :step="{ ...next, link: next.link }" @opened="load" />
               </template>
               <router-link v-else class="main-button" :to="{ name: 'getting-started', hash: `#step-${next.id}` }">
-                {{ next.type === 'acknowledge' ? 'See the status' : next.type === 'upload_request' ? 'See the documents needed' : 'Open this step' }}
+                {{ next.type === 'upload_request' ? 'See the documents needed' : 'Open this step' }}
               </router-link>
             </template>
             <template v-else-if="approverStep && !closed">

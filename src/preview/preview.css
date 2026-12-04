@@ -16,8 +16,8 @@
 .tag-lead { color: var(--navy); background: var(--sea-soft); }
 .tag-client { color: var(--done-fg); background: var(--done-bg); }
 .tag-past-client { color: var(--later-fg); background: var(--later-bg); }
-.tag-opportunity { color: var(--white); background: var(--navy); }
-.tag-closed { color: var(--overdue-fg); background: var(--overdue-bg); }
+.tag-opportunity { color: var(--working-fg); background: var(--working-bg); }
+.tag-closed { color: var(--later-fg); background: var(--later-bg); } /* Lost and closed are neutral: red is only for the word Overdue */
 .row-list { list-style: none; margin: 0; padding: 0; }
 .row-list > li { display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: .75rem 0; border-top: 1px solid var(--row-line); }
 .row-list > li:first-child { border-top: 0; }
@@ -26,7 +26,7 @@
 .row-sub { color: var(--muted); font-size: var(--text-ui); }
 .today-grid { display: grid; gap: 0 24px; grid-template-columns: 1fr; }
 @media (min-width: 64rem) { .today-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
-.quote { margin: .5rem 0; padding: .75rem 1rem; background: var(--linen); border-radius: var(--radius-panel); }
+.quote { margin: .5rem 0; padding: .75rem 1rem; background: var(--ground); border-radius: var(--radius-panel); }
 .inline-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
 .inline-actions button { margin-top: 0; }
 .mini-bars { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
@@ -41,7 +41,7 @@
 .board-group { margin: 0 0 .25rem; font-size: var(--text-caption); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 .lost-reason { margin-top: .5rem; padding: .5rem; border: 1px solid var(--line); border-radius: var(--radius-panel); }
 .board-col h2 { font-family: var(--font-body); font-size: var(--text-ui); font-weight: 700; margin: 0 0 .75rem; display: flex; justify-content: space-between; }
-.deal { background: var(--linen); border-radius: var(--radius-nav); padding: 10px 12px; margin: 0 0 8px; display: grid; gap: 4px; }
+.deal { background: var(--ground); border-radius: var(--radius-nav); padding: 10px 12px; margin: 0 0 8px; display: grid; gap: 4px; }
 .deal a { font-weight: 700; }
 .deal .row-sub { font-size: var(--text-caption); }
 .deal select { min-height: 36px; font-size: var(--text-caption); }
@@ -58,13 +58,13 @@
 /* Record */
 .stage-flow { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin: .5rem 0 1rem; }
 .stage-steps { display: flex; gap: 6px; flex-wrap: wrap; list-style: none; padding: 0; margin: .5rem 0 0; }
-.stage-steps li { padding: 4px 12px; border-radius: 999px; background: var(--linen); font-size: var(--text-caption); }
+.stage-steps li { padding: 4px 12px; border-radius: 999px; background: var(--ground); font-size: var(--text-caption); }
 .stage-steps li[aria-current='step'] { background: var(--navy); color: var(--white); font-weight: 700; }
 .stage-steps li[aria-current='step'] .row-sub { color: inherit; }
 .tl { list-style: none; margin: 0; padding: 0; }
 .tl li { padding: .5rem 0 .5rem 1.25rem; border-left: 2px solid var(--sea); position: relative; }
 .tl li::before { content: ''; position: absolute; left: -6px; top: 1rem; width: 10px; height: 10px; border-radius: 999px; background: var(--navy); }
-.comment { background: var(--linen); border-radius: var(--radius-nav); padding: .6rem .85rem; margin: 0 0 .5rem; }
+.comment { background: var(--ground); border-radius: var(--radius-nav); padding: .6rem .85rem; margin: 0 0 .5rem; }
 .comment .row-sub { margin: 0; }
 
 /* Messages */
@@ -119,7 +119,13 @@ html:has(.board) { overscroll-behavior-x: none; }
 /* Wide screens: all seven columns, Nurture included, fit without sideways scrolling, so a card can be dropped on it. */
 @media (min-width: 1100px) {
   .staff-main:has(.board) .board { grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+  .staff-main:has(.board) { padding-inline: 24px; }
+  .staff-main:has(.board) .board-col { padding: 10px 8px; }
 }
+/* Card controls fill the card width, so a narrow column never cuts off "Move to" or wraps a button to three lines. */
+.board-col .deal select { width: 100%; padding-inline: .4rem; }
+.board-col .deal button, .board-col .deal .button-link { width: 100%; min-height: 36px; padding: 0 .5rem; font-size: var(--text-caption); margin-top: 4px; }
+.board-col .deal .project-call button { width: auto; }
 
 /* Pipeline: Won and Lost share one small Closed column (temporary there). */
 .closed-col { background: var(--done-bg); }

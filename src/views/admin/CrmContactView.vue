@@ -141,7 +141,7 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         <ol class="stage-steps">
           <template v-for="g in BOARD_GROUPS" :key="g.category">
             <li v-for="s in g.stages" :key="s" :aria-current="s === d.stage ? 'step' : undefined">
-              <span class="row-sub">{{ g.label }}</span> {{ STAGE_LABEL[s] }}
+              <span v-if="s === g.stages[0]" class="row-sub">{{ g.label }} ·</span> {{ STAGE_LABEL[s] }}
             </li>
           </template>
         </ol>
@@ -217,12 +217,6 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         <TeamThread :organization-id="record.organization.id" label="Team comments on this contact" />
       </section>
 
-      <section v-if="session.isOwner" class="card" aria-labelledby="remove-heading">
-        <h2 id="remove-heading">Remove this contact</h2>
-        <p class="hint">Deleting removes the record and everything attached to it. Clients can be archived instead from the client page.</p>
-        <DeleteClientPanel :organization-id="record.organization.id" :name="record.organization.name" @deleted="router.push({ name: 'admin-contacts' })" />
-      </section>
-
       <section class="card">
         <h2>Timeline</h2>
         <p v-if="!timeline.length" class="hint">Nothing yet.</p>
@@ -238,6 +232,12 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
           <textarea id="note" v-model="note" rows="2" maxlength="4000"></textarea>
           <button type="submit" :disabled="busy || !note.trim()">Save note</button>
         </form>
+      </section>
+
+      <section v-if="session.isOwner" class="card" aria-labelledby="remove-heading">
+        <h2 id="remove-heading">Remove this contact</h2>
+        <p class="hint">Deleting removes the record and everything attached to it. Clients can be archived instead from the client page.</p>
+        <DeleteClientPanel :organization-id="record.organization.id" :name="record.organization.name" @deleted="router.push({ name: 'admin-contacts' })" />
       </section>
     </template>
   </div>

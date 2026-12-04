@@ -11,19 +11,20 @@
   /* Sea and linen grounds */
   --sea: #85abab;
   --sea-soft: #dce8e8;
-  --linen: #f6f3ee;
+  --linen: #f6f3ee; /* text and the current menu item on navy */
+  --ground: #efeae1; /* page ground and inset tiles: a step deeper than linen so white cards separate */
   --white: #ffffff;
   --warm-soft: #fbf7ef;
   --warm-line: #e3d3bc;
   --avatar: #f3e6d7;
-  --bg: var(--linen);
+  --bg: var(--ground);
 
   /* Text, lines and the one accent */
   --ink: var(--navy);
   --muted: #51666a;
-  --line: #d9dedc;
-  --row-line: #ecefee;
-  --pebble: #7a838c;
+  --line: #b4bdbf;      /* card, panel and fieldset edges: 1.9:1 on white, 1.6:1 on the ground */
+  --row-line: #d3d9d8;  /* dividers between rows inside a card: 1.4:1 on white */
+  --pebble: #7a838c;    /* control edges (inputs, outlined controls): 3.2:1 or more */
   --accent: #8a5a28; /* dark copper: eyebrow text, link hover, focus ring */
 
   /* Status pairs. Always shown with a word. */

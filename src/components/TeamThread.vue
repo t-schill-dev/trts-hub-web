@@ -190,15 +190,14 @@ async function send() {
 }
 .reaction:hover:not(:disabled) { background: var(--sea-soft); color: var(--ink); }
 .reaction.mine { background: var(--sea-soft); border-color: var(--sea); color: var(--navy-deep); font-weight: 700; }
-.reaction.add { color: var(--muted); }
+.reaction.add { color: var(--muted); border-color: var(--pebble); }
 .reaction.pick { font-size: var(--text-subtitle); min-height: 36px; min-width: 36px; justify-content: center; border-color: transparent; }
 .picker { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); }
-.msg:not(:hover):not(:focus-within) .reaction.add { opacity: 0.45; }
 .compose { display: grid; gap: 6px; margin-top: 10px; }
 .compose-box { display: grid; border: 1px solid var(--navy-line); border-radius: 10px; background: var(--white); overflow: hidden; }
 .compose-box:focus-within { outline: 3px solid var(--accent); outline-offset: 1px; }
 .compose-box textarea { border: 0; border-radius: 0; width: 100%; resize: vertical; outline: none; box-shadow: none; }
-.send { justify-self: end; margin: 0 8px 8px; padding: 6px 16px; min-height: 36px; }
+.send { justify-self: end; margin: 0 8px 8px; padding: 6px 16px; min-height: 44px; }
 .hint { color: var(--muted); font-size: var(--text-caption); margin: 0; }
 .hint.empty { padding: 16px 8px; }
 </style>

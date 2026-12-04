@@ -23,13 +23,16 @@ describe('staff menu', () => {
     await router.push('/admin-pipeline');
     const w = mount(StaffLayout, { global: { plugins: [router] } });
     // Links only: the sign-out button is also a nav item but is not a link.
-    const labels = w.findAll('.sidebar a.nav-item').map((a) => a.text());
+    const labels = w.findAll('.sidebar a.nav-item').map((a) => a.find('span').text());
     expect(labels).toEqual([
       'Today', 'Calendar', 'Pipeline', 'Funnel', 'Contacts', 'Clients', 'Project stages', 'Messages', 'Email',
       'Marketing', 'Reports', 'Accounting', 'Settings', 'Preview client view',
     ]);
     const headings = w.findAll('.sidebar .group-label').map((h) => h.text());
-    expect(headings).toEqual(['Sales', 'Contacts', 'Projects', 'Communication', 'Marketing', 'Reporting', 'Accounting']);
+    expect(headings).toEqual(['Sales', 'Clients', 'Team', 'Planned']);
+    // Unbuilt items are marked, in words, as not built yet.
+    expect(w.findAll('.sidebar a.nav-item.planned').map((a) => a.find('span').text())).toEqual(['Email', 'Marketing', 'Reports', 'Accounting']);
+    expect(w.find('.sidebar a.nav-item.planned').text()).toContain('Soon');
   });
 
   it('the phone bar holds Today, Pipeline, Contacts and Messages, with the rest under More', () => {

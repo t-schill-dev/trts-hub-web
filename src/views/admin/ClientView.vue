@@ -274,28 +274,7 @@ function activityText(a: ClientPage['activity'][number]) {
         <router-link class="button-link" :to="{ name: 'admin-start-project', params: { id: props.id } }">Start a project</router-link>
       </section>
 
-      <div v-if="!archived" class="row-actions">
-        <button v-if="project && project.phase !== 'closed'" type="button" class="secondary" @click="closing = 'project'">Close project</button>
-        <button type="button" class="secondary" @click="closing = 'archive'">Archive client</button>
-      </div>
-      <div v-if="closing === 'project'" class="confirm" role="group" aria-label="Close this project">
-        <p>Close “{{ project?.name }}”? The client keeps portal access. Their files for this project are removed 6 months after today.</p>
-        <div class="row-actions">
-          <button type="button" :disabled="busy" @click="closeProject">Yes, close the project</button>
-          <button type="button" class="secondary" @click="closing = ''">Cancel</button>
-        </div>
-      </div>
-      <div v-if="closing === 'archive'" class="confirm" role="group" aria-label="Archive this client">
-        <p>Archive {{ page.organization.name }}? They become a past client and <strong>lose portal access right away</strong>, including anyone signed in now. Nothing is deleted. You can restore them from Contacts, Past clients.</p>
-        <p v-if="project && project.phase !== 'closed'" class="hint">Their project is still open. Close it first if the work is finished.</p>
-        <div class="row-actions">
-          <button type="button" :disabled="busy" @click="archiveClient">Yes, archive and end access</button>
-          <button type="button" class="secondary" @click="closing = ''">Cancel</button>
-        </div>
-      </div>
       <p v-if="archived" class="hint">Archived. Their portal access has ended. Restore them from Contacts, Past clients.</p>
-      <DeleteClientPanel v-if="session.isOwner" :organization-id="props.id" :name="page.organization.name"
-        @deleted="router.push({ name: 'admin-contacts' })" />
 
       <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" role="status">{{ notice.text }}</p>
 
@@ -481,6 +460,33 @@ function activityText(a: ClientPage['activity'][number]) {
       <ul v-else>
         <li v-for="(a, i) in page.activity" :key="i">{{ formatDateTime(a.at) }}: {{ activityText(a) }}</li>
       </ul>
+      </section>
+
+      <section class="card closing-card" aria-labelledby="closing-heading">
+        <h2 id="closing-heading">Close or remove</h2>
+        <p class="hint">Close the project when the work is finished. Archive ends portal access and keeps everything. Delete removes the client for good.</p>
+        <p v-if="archived" class="ok">Archived. Restore them from Contacts, Past clients.</p>
+        <div v-if="!archived" class="row-actions">
+          <button v-if="project && project.phase !== 'closed'" type="button" class="secondary" @click="closing = 'project'">Close project</button>
+          <button type="button" class="secondary" @click="closing = 'archive'">Archive client</button>
+        </div>
+        <div v-if="closing === 'project'" class="confirm" role="group" aria-label="Close this project">
+          <p>Close “{{ project?.name }}”? The client keeps portal access. Their files for this project are removed 6 months after today.</p>
+          <div class="row-actions">
+            <button type="button" :disabled="busy" @click="closeProject">Yes, close the project</button>
+            <button type="button" class="secondary" @click="closing = ''">Cancel</button>
+          </div>
+        </div>
+        <div v-if="closing === 'archive'" class="confirm" role="group" aria-label="Archive this client">
+          <p>Archive {{ page.organization.name }}? They become a past client and <strong>lose portal access right away</strong>, including anyone signed in now. Nothing is deleted. You can restore them from Contacts, Past clients.</p>
+          <p v-if="project && project.phase !== 'closed'" class="hint">Their project is still open. Close it first if the work is finished.</p>
+          <div class="row-actions">
+            <button type="button" :disabled="busy" @click="archiveClient">Yes, archive and end access</button>
+            <button type="button" class="secondary" @click="closing = ''">Cancel</button>
+          </div>
+        </div>
+        <DeleteClientPanel v-if="session.isOwner" :organization-id="props.id" :name="page.organization.name"
+          @deleted="router.push({ name: 'admin-contacts' })" />
       </section>
     </template>
   </div>

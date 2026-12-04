@@ -189,12 +189,27 @@ describe('client Home', () => {
   it('does not list the next step again under Waiting on you, and links the other items', async () => {
     mockApi({
       'GET /api/me/overview': () =>
-        json(200, overview({ waitingOnYou: [{ id: 's6', title: 'Review the course material', type: 'acknowledge', linkSlot: null }] })),
+        json(200, overview({ waitingOnYou: [{ id: 's6', title: 'Upload your documents', type: 'upload_request', linkSlot: null }] })),
     });
     const w = await mountWith(HomeView);
     const mine = w.get('.two-col > div:first-child');
     expect(mine.text()).not.toContain('Sign the Services Agreement');
     expect(mine.get('a').attributes('href')).toBe('/getting-started#step-s6');
+  });
+
+  it("never asks the client to act on the course review: it is the owner's, as on Getting started", async () => {
+    mockApi({
+      'GET /api/me/overview': () =>
+        json(200, overview({
+          nextStep: { ...overview().nextStep!, id: 's6', title: 'Review the course material', body: 'Take a look at the material.', type: 'acknowledge', link: null, linkSlot: null },
+          waitingOnYou: [],
+        })),
+    });
+    const w = await mountWith(HomeView);
+    const card = w.get('.next-step');
+    expect(card.text()).not.toContain('Review the course material');
+    expect(card.text()).not.toContain('See the status');
+    expect(w.get('.two-col > div:last-child').text()).toContain('Reviewing your course material');
   });
 
   it("says what the owner is doing in the owner's words, not the client's task title", async () => {

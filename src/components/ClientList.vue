@@ -86,16 +86,16 @@ onMounted(async () => {
         <span v-if="c.archivedAt" class="badge">Archived</span>
       </div>
       <div class="row-actions client-action">
-        <button v-if="!c.archivedAt" type="button" class="secondary" :disabled="busy" @click="setArchived(c, true)">
-          Archive<span class="sr-only"> {{ c.name }}</span>
-        </button>
+        <router-link v-if="!c.archivedAt" class="button-link secondary" :to="{ name: 'admin-client', params: { id: c.id } }">
+          Open<span class="sr-only"> {{ c.name }}</span>
+        </router-link>
         <button v-else type="button" class="secondary" :disabled="busy" @click="setArchived(c, false)">
           Restore<span class="sr-only"> {{ c.name }}</span>
         </button>
       </div>
       <ul class="facts">
-        <li v-if="c.waitingOn"><strong>{{ c.waitingOn === 'owner' ? 'Waiting on you' : 'Waiting on the client' }}</strong></li>
-        <li v-if="c.overdueSteps > 0"><strong>Overdue steps: {{ c.overdueSteps }}</strong></li>
+        <li v-if="c.waitingOn"><span class="tag" :class="c.waitingOn === 'owner' ? 'tag-waiting' : 'tag-later'">{{ c.waitingOn === 'owner' ? 'Waiting on you' : 'Waiting on the client' }}</span></li>
+        <li v-if="c.overdueSteps > 0"><span class="tag tag-overdue">Overdue steps: {{ c.overdueSteps }}</span></li>
         <li v-if="c.projectName">Project: {{ c.projectName }}</li>
         <li>People: {{ c.peopleActive }} of {{ c.peopleLimit }}</li>
         <li v-if="c.notInvited > 0">Not invited yet: {{ c.notInvited }}</li>
