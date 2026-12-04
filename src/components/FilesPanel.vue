@@ -169,9 +169,7 @@ defineExpose({ refresh });
         Add to
         <select v-model="target" :disabled="uploading">
           <option value="from_owner">Project files: any file</option>
-          <option value="proposal">Agreements: the proposal (marks the deal Proposal sent)</option>
-          <option value="signed_agreement">Agreements: the signed agreement (marks that step done)</option>
-          <option value="signed">Agreements: another signed or legal document, such as an amendment</option>
+          <option value="signed">Additional agreements: an amendment or other signed or legal document</option>
         </select>
       </label>
       <label class="button-link" :class="{ disabled: uploading }">

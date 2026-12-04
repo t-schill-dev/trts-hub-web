@@ -26,6 +26,22 @@ const emit = defineEmits<{ changed: [] }>();
 const busy = ref(false);
 const notice = ref<{ ok: boolean; text: string } | null>(null);
 const counter = ref<SigningCounter | null>(null);
+/** Actions already sent from a step, so its button can say so. */
+const sent = ref<Record<string, { status: 'open' | 'done' | 'cancelled' }>>({});
+async function loadActions() {
+  try {
+    const list = (await adminApi.actions(props.organizationId)).actions;
+    const map: Record<string, { status: 'open' | 'done' | 'cancelled' }> = {};
+    for (const a of list) if (a.stepId && (!map[a.stepId] || a.status === 'open')) map[a.stepId] = { status: a.status };
+    sent.value = map;
+  } catch {
+    sent.value = {};
+  }
+}
+onMounted(loadActions);
+const canAskClient = (s: Step) => s.type !== 'info' && s.status === 'open' && s.forWhom !== 'owner' && s.type !== 'acknowledge';
+const sendToClient = (s: Step) =>
+  run(() => adminApi.sendStepAction(s.id).then(loadActions), `"${s.title}" sent to the client as an action.`);
 
 async function loadCounter() {
   try {
@@ -107,6 +123,8 @@ const markItem = (itemId: string, received: boolean, name: string) =>
 // ---- phase
 /** Done and skipped steps fold to one line, so the open ones are easy to find. */
 const closedStep = (s: Step) => s.type !== 'info' && s.status !== 'open';
+const currentStepId = computed(() => props.project.steps.find((s) => s.status === 'open' && s.type !== 'info')?.id ?? null);
+const doneCount = computed(() => props.project.steps.filter((s) => s.status !== 'open').length);
 const closedCount = computed(() => props.project.steps.filter(closedStep).length);
 const shown = ref<Record<string, boolean>>({});
 const allFinished = computed(() => props.project.steps.every((s) => s.status !== 'open'));
@@ -124,14 +142,14 @@ const suggestionText = computed(() => {
 </script>
 
 <template>
-  <section aria-labelledby="steps-heading">
-    <h2 id="steps-heading">Onboarding steps</h2>
+  <details class="steps-fold" :open="!allFinished">
+    <summary><h2 id="steps-heading">Onboarding steps <span class="hint">{{ doneCount }} of {{ project.steps.length }} done</span></h2></summary>
     <p v-if="counter" class="hint">{{ counterText }}. <strong v-if="suggestionText">{{ suggestionText }}</strong></p>
     <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" role="status">{{ notice.text }}</p>
 
     <p v-if="closedCount" class="hint">{{ closedCount }} of {{ project.steps.length }} steps are done or skipped. They are folded; open one to see its details and comments.</p>
-    <ol class="admin-steps">
-      <li v-for="s in project.steps" :key="s.id" class="admin-step">
+    <ol class="admin-steps timeline">
+      <li v-for="s in project.steps" :key="s.id" class="admin-step" :class="{ 'is-done': s.status !== 'open', 'is-current': s.id === currentStepId }">
         <div class="page-head">
           <h3>{{ s.title }}</h3>
           <span class="step-head-end">
@@ -201,6 +219,12 @@ const suggestionText = computed(() => {
         </template>
 
         <div v-if="s.type !== 'info'" class="row-actions">
+          <template v-if="canAskClient(s)">
+            <span v-if="sent[s.id]?.status === 'open'" class="badge">Sent to the client as an action</span>
+            <button v-else type="button" class="secondary" :disabled="busy || (s.type === 'external_link' && !s.link)" @click="sendToClient(s)">
+              Send to client as action<span class="sr-only">: {{ s.title }}</span>
+            </button>
+          </template>
           <template v-if="s.status === 'open'">
             <button type="button" :disabled="busy" @click="setStatus(s, 'done')">{{ doneLabel(s) }}<span class="sr-only">: {{ s.title }}</span></button>
             <button type="button" class="secondary" :disabled="busy" @click="setStatus(s, 'skipped')">Skip<span class="sr-only">: {{ s.title }}</span></button>
@@ -234,5 +258,5 @@ const suggestionText = computed(() => {
       </template>
       <p v-else>When every step is done or skipped, you can move this project to the Project phase here.</p>
     </div>
-  </section>
+  </details>
 </template>

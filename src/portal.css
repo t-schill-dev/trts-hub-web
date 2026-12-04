@@ -267,3 +267,14 @@
 @media (min-width: 64rem) {
   .staff-main { max-width: none; padding-inline: 32px; }
 }
+
+/* Steps as a vertical timeline: a dot per step, and the line fills as steps are done. */
+.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline > li { position: relative; padding-left: 2.25rem; }
+.timeline > li::before { content: ''; position: absolute; left: .55rem; top: 1.6rem; bottom: -.9rem; width: 3px; border-radius: 2px; background: var(--line); }
+.timeline > li:last-child::before { display: none; }
+.timeline > li.is-done::before { background: var(--navy); }
+.timeline > li::after { content: ''; position: absolute; left: 0; top: .95rem; width: 1.15rem; height: 1.15rem; border-radius: 50%; background: var(--white); border: 3px solid var(--line); box-sizing: border-box; }
+.timeline > li.is-done::after { background: var(--navy); border-color: var(--navy); }
+.timeline > li.is-current::after { border-color: var(--navy); box-shadow: 0 0 0 3px var(--sea-soft); }
+.timeline > li { border-top: 0; }

@@ -76,6 +76,8 @@ export const adminApi = {
   actions: (organizationId: string) => api(`/admin/clients/${organizationId}/actions`, {}, c.actionsResponse),
   sendAction: (organizationId: string, body: z.input<typeof c.createActionRequest>) =>
     api(`/admin/clients/${organizationId}/actions`, json('POST', requestBody(c.createActionRequest, body)), c.actionRecord),
+  /** Send an onboarding step to the client as an action (one open action per step). */
+  sendStepAction: (stepId: string) => api(`/admin/steps/${stepId}/action`, json('POST', {}), c.actionRecord),
   setActionStatus: (actionId: string, status: 'open' | 'done' | 'cancelled') =>
     api(`/admin/actions/${actionId}/status`, json('POST', requestBody(c.setActionStatusRequest, { status })), c.actionRecord),
   archiveClient: (id: string, archived: boolean) =>
@@ -208,6 +210,8 @@ export function explain(code: string, field?: string): string {
       return 'Please confirm your authenticator code on the Admin page first.';
     case 'unexpected_response':
       return 'The portal got an answer it did not expect. Please reload the page; if it keeps happening, the app needs an update.';
+    case 'link_missing':
+      return 'Add the link first, then send this step to the client.';
     case 'provider_required':
       return 'Choose which signing tool this agreement link is from (PandaDoc or Documenso).';
     case 'info_step':
