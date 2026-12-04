@@ -163,6 +163,7 @@ const suggestionText = computed(() => {
                 {{ PROVIDER_LABEL[p] }}<template v-if="counter?.suggested === p"> (suggested)</template>
               </label>
             </fieldset>
+            <p v-if="notice && !notice.ok" class="problem" role="alert">{{ notice.text }}</p>
             <div class="row-actions">
               <button type="submit" :disabled="busy">Save link</button>
               <button type="button" class="secondary" @click="editing = null">Cancel</button>
