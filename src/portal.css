@@ -273,9 +273,13 @@
 .timeline > li { position: relative; padding-left: 2.25rem; }
 .timeline > li::before { content: ''; position: absolute; left: .55rem; top: 1.6rem; bottom: -.9rem; width: 3px; border-radius: 2px; background: var(--line); }
 .timeline > li:last-child::before { display: none; }
-.timeline > li.is-done::before { background: var(--navy); }
+.timeline > li.is-filled::before { background: var(--navy); }
 .timeline > li::after { content: ''; position: absolute; left: 0; top: .95rem; width: 1.15rem; height: 1.15rem; border-radius: 50%; background: var(--white); border: 3px solid var(--line); box-sizing: border-box; }
 .timeline > li.is-done::after { background: var(--navy); border-color: var(--navy); }
 .timeline > li.is-current::after { border-color: var(--navy); box-shadow: 0 0 0 3px var(--sea-soft); }
 .timeline > li { border-top: 0; }
+.step-toggle { all: unset; cursor: pointer; display: inline-flex; gap: .5rem; align-items: baseline; font: inherit; color: inherit; }
+.step-toggle:hover { text-decoration: underline; }
+.step-toggle:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; }
+.toggle-mark { width: 1rem; }
 .block-note { display: block; margin-top: .25rem; font-weight: 400; }
