@@ -63,3 +63,43 @@ describe('Today with client steps', () => {
     expect(w.text()).toContain('Harbor Health');
   });
 });
+
+describe('Today ranking', () => {
+  it('puts overdue first, then today, then waiting client steps, and lists website leads', async () => {
+    as('owner');
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+    vi.mocked(fetch).mockImplementation((url) => {
+      if (String(url) === '/api/admin/crm/contacts') {
+        return json(200, { contacts: [
+          { organizationId: ORG, name: 'Harbor Health', lifecycle: 'lead', tags: [], source: 'Contact form', origin: 'inbound', contactName: 'Casey M.',
+            stage: 'to_contact', followUpOn: null, lastActivityAt: null, portalStage: null, active: true, emails: [] },
+          { organizationId: ORG, name: 'Old lead', lifecycle: 'lead', tags: [], source: null, origin: 'inbound', contactName: null,
+            stage: 'contacted', followUpOn: null, lastActivityAt: null, portalStage: null, active: true, emails: [] },
+        ] });
+      }
+      if (String(url) !== '/api/admin/crm/today') return json(404, { error: 'not_found' });
+      return json(200, {
+        calls: [],
+        tasks: [{ id: 't2', title: 'Plan the week', dueOn: null, done: false, organizationId: null, organizationName: null }],
+        clientSteps: [{ stepId: 's1', title: 'Add the signing link', dueAt: null, organizationId: ORG, organizationName: 'Harbor Health' }],
+        followUps: [
+          { dealId: 'd2', organizationId: ORG, organizationName: 'Camp', stage: 'contacted', followUpOn: today, nextStep: 'Due today' },
+          { dealId: 'd1', organizationId: ORG, organizationName: 'Camp', stage: 'contacted', followUpOn: '2020-01-01', nextStep: 'Long overdue' },
+        ],
+      });
+    });
+    const w = mount(TodayView, { global: { stubs } });
+    await flushPromises();
+    const order = w.findAll('.ranked > li strong').map((x) => x.text());
+    expect(order).toEqual(['Long overdue', 'Due today', 'Add the signing link']);
+    expect(w.get('.ranked').text()).toContain('Open record');
+    expect(w.text()).toContain('Good');
+    // The task with no date is not in Do next; it stays under Tasks.
+    expect(w.get('.ranked').text()).not.toContain('Plan the week');
+    expect(w.text()).toContain('Plan the week');
+    const web = w.get('section[aria-labelledby="web"]').text();
+    expect(web).toContain('Harbor Health');
+    expect(web).toContain('Casey M. · Contact form');
+    expect(web).not.toContain('Old lead');
+  });
+});
