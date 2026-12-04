@@ -26,6 +26,17 @@ const props = defineProps<{ id: string }>();
 const session = useSession();
 const filesApi = computed(() => adminFiles(props.id));
 const downloads = ref<DownloadEntry[]>([]);
+// Count per file name over the log (the newest 200 downloads the server returns).
+const fileCounts = computed(() => {
+  const byName = new Map<string, { name: string; count: number; last: string }>();
+  for (const d of downloads.value) {
+    const f = byName.get(d.name) ?? { name: d.name, count: 0, last: d.at };
+    f.count += 1;
+    if (d.at > f.last) f.last = d.at;
+    byName.set(d.name, f);
+  }
+  return [...byName.values()].sort((a, b) => b.last.localeCompare(a.last));
+});
 const loadDownloads = () => adminDownloadLog(props.id).then((d) => (downloads.value = d)).catch(() => (downloads.value = []));
 onMounted(loadDownloads);
 const PHASE_LABEL = { onboarding: 'Onboarding phase', project: 'Project phase', closed: 'Closed' } as const;
@@ -382,6 +393,14 @@ function activityText(a: ClientPage['activity'][number]) {
       <section class="card" aria-labelledby="files-heading">
         <h2 id="files-heading">Files</h2>
         <FilesPanel :files="filesApi" :mode="session.isOwner ? 'owner' : 'assistant'" :owner-name="site.ownerFirstName" />
+        <h3 class="download-log">Download count per file</h3>
+        <ul v-if="fileCounts.length" class="plain-list file-counts">
+          <li v-for="f in fileCounts" :key="f.name">
+            <span class="file-name">{{ f.name }}</span>
+            <span class="file-meta hint">{{ f.count }} {{ f.count === 1 ? 'download' : 'downloads' }}, last {{ formatDateTime(f.last) }}</span>
+          </li>
+        </ul>
+        <p v-else class="hint">No downloads yet.</p>
         <h3 class="download-log">Download log</h3>
         <ul v-if="downloads.length" class="plain-list">
           <li v-for="(d, i) in downloads" :key="i">{{ formatDateTime(d.at) }}: {{ d.by ?? 'Someone' }} downloaded {{ d.name }}</li>

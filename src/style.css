@@ -183,3 +183,6 @@ ul.card.client-list { padding: .5rem 1.5rem; }
 .earlier-projects { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--row-line); }
 .earlier-projects > summary { cursor: pointer; font-weight: 700; padding-block: .35rem; }
 .earlier-projects > .file-folder:first-of-type { margin-top: .75rem; }
+
+/* Download counts: the count sits on its own line under the file name. */
+.file-counts .file-meta { display: block; }
