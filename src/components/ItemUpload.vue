@@ -16,6 +16,7 @@ const REASONS: Record<string, string> = {
   file_type_not_accepted: 'That file type is not accepted. Use PDF, Word, Excel, PowerPoint, PNG, JPG, text, CSV, MP4 or MP3.',
   file_rejected: 'The file did not match its name or size, so it was not saved. Please try again.',
   storage_unavailable: 'File storage is not available just now. Please try again later.',
+  storage_local_only: 'File uploads do not work on a local copy of the portal. Please upload on the UAT portal instead.',
 };
 
 async function chosen(event: Event) {
