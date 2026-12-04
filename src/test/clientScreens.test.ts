@@ -528,7 +528,7 @@ describe('admin steps panel', () => {
 
   it('lists the documents to ask for', async () => {
     const w = await mountPanel();
-    await w.findAll('button').find((b) => b.text().startsWith('Edit documents'))!.trigger('click');
+    await w.findAll('button').find((b) => b.text().startsWith('Add documents'))!.trigger('click');
     await w.get('#item-a5-0').setValue('Current slide deck');
     await w.findAll('button').find((b) => b.text() === 'Add a document')!.trigger('click');
     await w.get('#item-a5-1').setValue('Brand guide');
