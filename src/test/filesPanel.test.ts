@@ -110,4 +110,13 @@ describe('files panel', () => {
     await flushPromises();
     expect(w.find('[role=alert]').text()).toContain('UAT portal');
   });
+
+  it('the staff preview of a client files list shows the same list with nothing to upload or download', async () => {
+    const w = mount(FilesPanel, { props: { files: api(), mode: 'client', ownerName: 'Saige', previewOnly: true } });
+    await flushPromises();
+    expect(w.find('input[type=file]').exists()).toBe(false);
+    expect(w.text()).toContain('Handbook.pdf');
+    const download = w.findAll('button').find((b) => b.text().startsWith('Download'));
+    expect(download!.attributes('disabled')).toBeDefined();
+  });
 });
