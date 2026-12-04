@@ -55,4 +55,33 @@ describe('files panel', () => {
     await flushPromises();
     expect(w.find('[role=alert]').text()).toContain('That file type is not accepted');
   });
+
+  it('shows the open project first and keeps earlier projects together below', async () => {
+    const list = async () => [
+      file({ id: 'a', name: 'New brief.pdf', projectId: 'p2', projectName: 'Second course', projectPhase: 'project' }),
+      file({ id: 'b', name: 'Old handbook.pdf', projectId: 'p1', projectName: 'First course', projectPhase: 'closed' }),
+    ];
+    const w = mount(FilesPanel, { props: { files: api({ list }), mode: 'client', ownerName: 'Saige' } });
+    await flushPromises();
+    const folderText = w.findAll('section.file-folder')[0]!.text();
+    expect(folderText).toContain('New brief.pdf');
+    expect(folderText).not.toContain('Old handbook.pdf');
+    const earlier = w.find('details.earlier-projects');
+    expect(earlier.text()).toContain('Earlier projects (1)');
+    expect(earlier.text()).toContain('First course');
+    expect(earlier.text()).toContain('Old handbook.pdf');
+  });
+
+  it('a contact who is not a client yet gets only the proposal upload', async () => {
+    const upload = vi.fn(async () => {});
+    const w = mount(FilesPanel, { props: { files: api({ upload }), mode: 'owner', ownerName: 'Saige', proposalOnly: true } });
+    await flushPromises();
+    expect(w.findAll('h3').map((h) => h.text())).toEqual(['From Saige']);
+    expect(w.find('select').exists()).toBe(false);
+    const input = w.find('input[type=file]');
+    Object.defineProperty(input.element, 'files', { value: [new File(['%PDF'], 'Proposal.pdf')] });
+    await input.trigger('change');
+    await flushPromises();
+    expect(upload).toHaveBeenCalledWith(expect.anything(), { purpose: 'proposal' }, expect.any(Function));
+  });
 });

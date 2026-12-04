@@ -14,6 +14,8 @@ const props = defineProps<{
   files: FilesApi;
   mode: 'client' | 'owner' | 'assistant';
   ownerName: string;
+  /** A contact who is not a client yet: one upload, the proposal, and nothing else. */
+  proposalOnly?: boolean;
 }>();
 
 const ACCEPTED = 'PDF, Word, Excel, PowerPoint, PNG, JPG, text, CSV, MP4 or MP3';
@@ -25,7 +27,7 @@ const problem = ref('');
 const note = ref('');
 const progress = ref<number | null>(null);
 const uploading = ref(false);
-const target = ref<'from_owner' | 'proposal' | 'signed' | 'signed_agreement'>('from_owner');
+const target = ref<'from_owner' | 'proposal' | 'signed' | 'signed_agreement'>(props.proposalOnly ? 'proposal' : 'from_owner');
 
 const folders = computed<{ id: Folder; title: string; hint: string }[]>(() => {
   const mine = props.mode === 'client';
@@ -35,7 +37,22 @@ const folders = computed<{ id: Folder; title: string; hint: string }[]>(() => {
     { id: 'signed', title: 'Signed documents', hint: 'Signed copies. They cannot be changed or removed by you.' },
   ];
 });
-const inFolder = (f: Folder) => list.value.filter((x) => x.folder === f);
+// Files of the project that is open now (or of a contact with no project yet) come first.
+// Files of earlier, closed projects are kept below, one group per project.
+const isCurrent = (x: FileRecord) => !x.projectId || x.projectPhase !== 'closed';
+const current = computed(() => list.value.filter(isCurrent));
+const earlier = computed(() => {
+  const groups = new Map<string, { id: string; name: string; files: FileRecord[] }>();
+  for (const x of list.value) {
+    if (isCurrent(x)) continue;
+    const g = groups.get(x.projectId!) ?? { id: x.projectId!, name: x.projectName ?? 'Earlier project', files: [] };
+    g.files.push(x);
+    groups.set(x.projectId!, g);
+  }
+  return [...groups.values()];
+});
+const inFolder = (f: Folder) => current.value.filter((x) => x.folder === f);
+const visibleFolders = computed(() => (props.proposalOnly ? folders.value.filter((f) => f.id === 'from_owner') : folders.value));
 const canAdd = computed(() => props.mode !== 'assistant');
 const canRemove = computed(() => props.mode === 'owner');
 
@@ -122,7 +139,7 @@ defineExpose({ refresh });
   <div class="files-panel">
     <div v-if="canAdd" class="upload-box">
       <p class="hint">Accepted: {{ ACCEPTED }}. Up to {{ LIMIT }} each. Large files can take a while on a phone; keep this page open until it says the file was added.</p>
-      <label v-if="mode !== 'client'" class="field">
+      <label v-if="mode !== 'client' && !proposalOnly" class="field">
         Add to
         <select v-model="target" :disabled="uploading">
           <option value="from_owner">From {{ ownerName }}: any file</option>
@@ -140,7 +157,7 @@ defineExpose({ refresh });
     <p v-if="note" role="status" class="status-note">{{ note }}</p>
     <p v-if="problem" role="alert" class="problem">{{ problem }}</p>
 
-    <section v-for="f in folders" :key="f.id" class="file-folder" :aria-labelledby="`folder-${f.id}`">
+    <section v-for="f in visibleFolders" :key="f.id" class="file-folder" :aria-labelledby="`folder-${f.id}`">
       <h3 :id="`folder-${f.id}`">{{ f.title }}</h3>
       <p class="hint">{{ f.hint }}</p>
       <ul v-if="inFolder(f.id).length" class="plain-list file-list">
@@ -155,5 +172,22 @@ defineExpose({ refresh });
       </ul>
       <p v-else-if="ready" class="hint">Nothing here yet.</p>
     </section>
+
+    <details v-if="earlier.length && !proposalOnly" class="earlier-projects">
+      <summary>Earlier projects ({{ earlier.length }})</summary>
+      <section v-for="g in earlier" :key="g.id" class="file-folder" :aria-labelledby="`project-${g.id}`">
+        <h3 :id="`project-${g.id}`">{{ g.name }}</h3>
+        <ul class="plain-list file-list">
+          <li v-for="x in g.files" :key="x.id">
+            <span class="file-name">{{ x.name }}</span>
+            <span class="file-meta hint">{{ size(x.size) }}<template v-if="x.addedAt"> · added {{ formatDate(x.addedAt) }}</template></span>
+            <span class="file-actions">
+              <button type="button" class="secondary" @click="open(x)">Download<span class="sr-only"> {{ x.name }}</span></button>
+              <button v-if="canRemove" type="button" class="link" @click="remove(x)">Remove<span class="sr-only"> {{ x.name }}</span></button>
+            </span>
+          </li>
+        </ul>
+      </section>
+    </details>
   </div>
 </template>

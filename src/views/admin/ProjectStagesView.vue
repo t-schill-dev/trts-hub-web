@@ -57,7 +57,7 @@ const ballTone = (c: ClientSummary) => (c.overdueSteps ? 'overdue' : c.waitingOn
         <ul v-else class="row-list">
           <li v-for="c in g.rows" :key="c.id" class="project-row">
             <span class="row-main">
-              <router-link :to="{ name: 'admin-contact', params: { id: c.id } }"><strong>{{ c.name }}</strong></router-link>
+              <router-link :to="{ name: 'admin-client', params: { id: c.id } }"><strong>{{ c.name }}</strong></router-link>
               <span class="row-sub">{{ c.projectName ?? 'No open project' }}{{ c.lastClientSignIn ? ` · last signed in ${formatDate(c.lastClientSignIn)}` : '' }}</span>
               <span><span class="tag" :class="`tag-${ballTone(c)}`">{{ portalStageText(c) }}</span></span>
             </span>

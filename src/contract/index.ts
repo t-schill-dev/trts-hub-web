@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: fae3df9b25c17e96623f2762fb6d4bf0fb9a31f99aa2235523a75330243f543b
+// Do not edit here: change the API's contract, then sync. sha256: 8fa80686d75a93472bd02fd793bf0e855b4e96025e7b2d9a316303402ff4ff40
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -952,6 +952,10 @@ export const fileRecord = z.object({
   contentType: z.string(),
   readOnly: z.boolean(),
   addedAt: z.string().nullable(),
+  /** The project the file belongs to; none while the person is still a lead. */
+  projectId: z.string().nullable().optional(),
+  projectName: z.string().nullable().optional(),
+  projectPhase: z.enum(['onboarding', 'project', 'closed']).nullable().optional(),
 });
 export const filesResponse = z.object({ files: z.array(fileRecord) });
 /** Ask to upload. The API checks name, size and type, then answers with a short-lived link. */
