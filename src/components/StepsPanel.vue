@@ -19,6 +19,7 @@ import {
 import { ApiError } from '../lib/api';
 import CommentThread from './CommentThread.vue';
 import { site } from '../config/site';
+import { adminFiles } from '../lib/filesApi';
 
 const props = defineProps<{ organizationId: string; project: ClientPage['projects'][number] }>();
 const emit = defineEmits<{ changed: [] }>();
@@ -42,6 +43,26 @@ onMounted(loadActions);
 const canAskClient = (s: Step) => s.type !== 'info' && s.status === 'open' && s.forWhom !== 'owner' && s.type !== 'acknowledge';
 const sendToClient = (s: Step) =>
   run(() => adminApi.sendStepAction(s.id).then(loadActions), `"${s.title}" sent to the client as an action.`);
+
+// ---- deposit invoice as a file: upload it to Files and send it as an action in one go
+const invoiceHow = ref<Record<string, 'link' | 'file'>>({});
+const invoiceUploading = ref('');
+const needsInvoiceChoice = (s: Step) =>
+  s.linkSlot === 'deposit_invoice' && s.status === 'open' && !s.link && sent.value[s.id]?.status !== 'open';
+async function invoiceFileChosen(s: Step, event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  invoiceUploading.value = s.id;
+  const ok = await run(async () => {
+    await adminFiles(props.organizationId).upload(file, { folder: 'from_owner' }, () => {});
+    await adminApi.sendStepAction(s.id);
+    await loadActions();
+  }, `"${file.name}" was added to Files and sent to the client as an action.`);
+  if (ok) delete invoiceHow.value[s.id];
+  invoiceUploading.value = '';
+}
 
 async function loadCounter() {
   try {
@@ -231,10 +252,23 @@ const suggestionText = computed(() => {
           </template>
         </template>
 
+        <fieldset v-if="needsInvoiceChoice(s)" class="invoice-how">
+          <legend>How does the client get this invoice?</legend>
+          <label class="radio"><input v-model="invoiceHow[s.id]" type="radio" :name="`invoice-how-${s.id}`" value="link" /> A link</label>
+          <label class="radio"><input v-model="invoiceHow[s.id]" type="radio" :name="`invoice-how-${s.id}`" value="file" /> A file (for example an ACH form to sign)</label>
+          <p v-if="invoiceHow[s.id] === 'link'" class="hint">Add the link below with Edit link, then send it as an action.</p>
+          <p v-if="invoiceHow[s.id] === 'file'">
+            <label class="button-link" :class="{ disabled: busy }">
+              <span>{{ invoiceUploading === s.id ? 'Uploading…' : 'Choose the file to upload and send' }}</span>
+              <input class="sr-only" type="file" :disabled="busy" @change="invoiceFileChosen(s, $event)" />
+            </label>
+          </p>
+          <p v-if="invoiceHow[s.id] === 'file'" class="hint">It is added to Files (Project files) for you and the client, and sent as an action that opens Files.</p>
+        </fieldset>
         <div v-if="s.type !== 'info'" class="row-actions">
           <template v-if="canAskClient(s)">
             <span v-if="sent[s.id]?.status === 'open'" class="badge">Sent to the client as an action</span>
-            <button v-else type="button" class="secondary" :disabled="busy || (s.type === 'external_link' && !s.link && s.linkSlot !== 'deposit_invoice')" @click="sendToClient(s)">
+            <button v-else-if="!needsInvoiceChoice(s)" type="button" class="secondary" :disabled="busy || (s.type === 'external_link' && !s.link)" @click="sendToClient(s)">
               Send to client as action<span class="sr-only">: {{ s.title }}</span>
             </button>
           </template>
