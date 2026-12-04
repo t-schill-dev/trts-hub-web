@@ -74,3 +74,38 @@ describe('admin second step', () => {
     expect(spy.mock.calls.map((c) => String(c[0])).sort()).toEqual(['/api/admin/clients', '/api/admin/crm/board']);
   });
 });
+
+describe('admin recovery code', () => {
+  it('lets an admin with a lost authenticator use a recovery code', async () => {
+    const calls: string[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
+      const path = String(url);
+      calls.push(`${init?.method ?? 'GET'} ${path}`);
+      if (path === '/api/admin/mfa') return json(200, { enrolled: true, secondStepDone: false });
+      if (path === '/api/admin/recovery/use') return json(200, { ok: true });
+      return json(401, { error: 'unauthenticated' });
+    });
+    const w = mountAdmin(true);
+    await flushPromises();
+    await w.findAll('button').find((b) => b.text().includes("can't use my authenticator"))!.trigger('click');
+    await w.get('#recovery-code').setValue('ABCDE-FGHJK');
+    await w.get('form').trigger('submit');
+    await flushPromises();
+    expect(calls).toContain('POST /api/admin/recovery/use');
+    expect(w.text()).toContain('signed out everywhere');
+  });
+
+  it('says so when recovery is locked', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
+      if (String(url) === '/api/admin/mfa') return json(200, { enrolled: true, secondStepDone: false });
+      return json(429, { error: 'locked' });
+    });
+    const w = mountAdmin(true);
+    await flushPromises();
+    await w.findAll('button').find((b) => b.text().includes("can't use my authenticator"))!.trigger('click');
+    await w.get('#recovery-code').setValue('ABCDE-FGHJK');
+    await w.get('form').trigger('submit');
+    await flushPromises();
+    expect(w.text()).toContain('locked for 15 minutes');
+  });
+});

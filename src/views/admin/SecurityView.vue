@@ -7,6 +7,8 @@ import { nextTick, onMounted, ref } from 'vue';
 import { api, ApiError, requestBody } from '../../lib/api';
 import { formatDate } from '../../lib/format';
 import {
+  recoveryCodesResponse,
+  recoveryStatusResponse,
   addAuthenticatorRequest,
   authenticatorEnrollResponse,
   authenticatorListResponse,
@@ -20,6 +22,7 @@ const loading = ref(true);
 const problem = ref('');
 const notice = ref('');
 const busy = ref(false);
+const print = () => globalThis.print();
 
 const stage = ref<'list' | 'name' | 'scan'>('list');
 const name = ref('');
@@ -40,7 +43,34 @@ async function load() {
     loading.value = false;
   }
 }
-onMounted(load);
+
+const recovery = ref<{ remaining: number; createdAt: string | null } | null>(null);
+const newCodes = ref<string[]>([]);
+const confirmReplace = ref(false);
+async function loadRecovery() {
+  try {
+    recovery.value = await api('/admin/security/recovery-codes', {}, recoveryStatusResponse);
+  } catch {
+    problem.value = 'We could not load your recovery codes just now. Please reload the page.';
+  }
+}
+async function makeCodes() {
+  problem.value = '';
+  busy.value = true;
+  try {
+    newCodes.value = (await api('/admin/security/recovery-codes', { method: 'POST', body: {} }, recoveryCodesResponse)).codes;
+    confirmReplace.value = false;
+    await loadRecovery();
+  } catch {
+    problem.value = 'We could not make new codes just now. Your old codes still work. Please try again.';
+  } finally {
+    busy.value = false;
+  }
+}
+onMounted(() => {
+  load();
+  loadRecovery();
+});
 
 async function startAdd() {
   problem.value = '';
@@ -196,6 +226,43 @@ async function remove(id: string) {
       </form>
     </section>
 
+    <section class="panel" aria-labelledby="sec-recovery">
+      <h2 id="sec-recovery">Recovery codes</h2>
+      <p class="hint">
+        Use one only if every authenticator is lost. After your emailed code, a recovery code removes your old
+        authenticators so you can set up a new one. Each code works once. Keep them offline (printed, or in a
+        password manager), not in the email account that gets your sign-in code.
+      </p>
+      <p v-if="recovery" role="status">
+        <template v-if="recovery.remaining > 0">You have {{ recovery.remaining }} unused recovery codes<template v-if="recovery.createdAt"> (made {{ formatDate(recovery.createdAt) }})</template>.</template>
+        <template v-else><strong>You have no recovery codes.</strong> Make a set now.</template>
+      </p>
+      <div v-if="newCodes.length" class="card" aria-labelledby="sec-new-codes">
+        <h3 id="sec-new-codes">Your new codes</h3>
+        <p>These are shown once. Save them now. The old set no longer works.</p>
+        <ul class="plain-list codes"><li v-for="c in newCodes" :key="c"><code>{{ c }}</code></li></ul>
+        <div class="row-actions">
+          <button type="button" class="secondary" @click="print">Print</button>
+          <button type="button" @click="newCodes = []">I have saved them</button>
+        </div>
+      </div>
+      <div v-else-if="confirmReplace" class="row-actions">
+        <p>Make a new set? The old codes stop working.</p>
+        <button type="button" :disabled="busy" @click="makeCodes">Yes, make new codes</button>
+        <button type="button" class="secondary" @click="confirmReplace = false">Cancel</button>
+      </div>
+      <button v-else type="button" :disabled="busy || !recovery"
+        @click="recovery && recovery.remaining > 0 ? (confirmReplace = true) : makeCodes()">
+        {{ recovery && recovery.remaining > 0 ? 'Make new codes' : 'Make recovery codes' }}
+      </button>
+    </section>
+
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
   </div>
 </template>
+
+<style scoped>
+.codes { list-style: none; padding-left: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .5rem; }
+.codes code { font-size: 1.125rem; letter-spacing: .05em; }
+@media print { .row-actions { display: none; } }
+</style>
