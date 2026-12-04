@@ -31,16 +31,38 @@ describe('files panel', () => {
     expect(w.text()).toContain('Handbook.pdf');
   });
 
-  it('clients get no remove button; the owner does; the assistant cannot upload', async () => {
+  it('a client can remove only their own files, never signed documents; the owner removes any; the assistant cannot upload', async () => {
     const client = mount(FilesPanel, { props: { files: api({ remove: vi.fn() }), mode: 'client', ownerName: 'Saige' } });
     await flushPromises();
-    expect(client.text()).not.toContain('Remove');
+    const removes = client.findAll('button').filter((b) => b.text().startsWith('Remove'));
+    expect(removes).toHaveLength(1);
+    expect(removes[0]!.text()).toContain('Handbook.pdf');
+    const staffPreview = mount(FilesPanel, { props: { files: api({ remove: vi.fn() }), mode: 'client', ownerName: 'Saige', previewOnly: true } });
+    await flushPromises();
+    expect(staffPreview.text()).not.toContain('Remove');
     const owner = mount(FilesPanel, { props: { files: api({ remove: vi.fn() }), mode: 'owner', ownerName: 'Saige' } });
     await flushPromises();
     expect(owner.text()).toContain('Remove');
     const assistant = mount(FilesPanel, { props: { files: api(), mode: 'assistant', ownerName: 'Saige' } });
     await flushPromises();
     expect(assistant.find('input[type=file]').exists()).toBe(false);
+  });
+
+  it('removing asks first, then removes the file and refreshes the list', async () => {
+    let files = [file()];
+    const remove = vi.fn(async () => {
+      files = [];
+    });
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const w = mount(FilesPanel, { props: { files: api({ list: async () => files, remove }), mode: 'client', ownerName: 'Saige' } });
+    await flushPromises();
+    await w.findAll('button').find((b) => b.text().startsWith('Remove'))!.trigger('click');
+    await flushPromises();
+    expect(confirm).toHaveBeenCalled();
+    expect(remove).toHaveBeenCalledWith('f1');
+    expect(w.find('.file-list').exists()).toBe(false);
+    expect(w.text()).toContain('Handbook.pdf was removed.');
+    confirm.mockRestore();
   });
 
   it('says in plain words when a file is refused', async () => {
