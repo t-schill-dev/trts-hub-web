@@ -92,6 +92,10 @@ describe('comment thread on a step', () => {
       },
     });
     await flushPromises();
+    // Folded: only a short "Off for the client" marker; the switch and full note wait inside.
+    expect(w.text()).toContain('Off for the client');
+    expect(w.find('input[type="checkbox"]').exists()).toBe(false);
+    await w.get('button.fold').trigger('click');
     expect(w.text()).toContain('Off: the client does not see this thread.');
     const box = w.get('input[type="checkbox"]');
     expect((box.element as HTMLInputElement).checked).toBe(false);

@@ -312,5 +312,5 @@ button.compact { min-height: 36px; padding: 0 .875rem; font-size: var(--text-ui)
 .field-pair > form > label { margin-top: .75rem; }
 .field-pair > form > :is(input, select) { margin-bottom: 1rem; }
 /* "What the client sees now": three facts on one row from tablet width up. */
-@media (min-width: 48rem) { .client-mirror .facts-list.two-col { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 48rem) { .client-mirror .facts-list.two-col { grid-template-columns: repeat(3, minmax(0, 1fr)); } .client-mirror .facts-list .wide { grid-column: 1 / -1; } }
 .record .table-wrap + button { margin-top: 1rem; }

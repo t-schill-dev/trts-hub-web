@@ -182,7 +182,7 @@ const addOpen = ref(false);
 
 // Every section folds, like the onboarding steps. Quiet ones start closed;
 // starting an edit, or jumping from the index, opens the section it belongs to.
-const fold = reactive({ people: false, files: false, notes: false, activity: false, danger: false });
+const fold = reactive({ people: false, files: false, notes: false, activity: false });
 type FoldKey = keyof typeof fold;
 function onFold(key: FoldKey, e: Event) { fold[key] = (e.target as HTMLDetailsElement).open; }
 function jump(key: FoldKey) { fold[key] = true; }
@@ -285,7 +285,6 @@ function activityText(a: ClientPage['activity'][number]) {
 
 watch(() => personEdit.open || addOpen.value, (v) => { if (v) fold.people = true; });
 watch(editing, (v) => { if (v) fold.notes = true; });
-watch(closing, (v) => { if (v) fold.danger = true; });
 </script>
 
 <template>
@@ -323,7 +322,7 @@ watch(closing, (v) => { if (v) fold.danger = true; });
         <a href="#files-heading" @click="jump('files')">Files</a>
         <a href="#notes-heading" @click="jump('notes')">Private notes</a>
         <a href="#activity-heading" @click="jump('activity')">Activity</a>
-        <a href="#closing-heading" @click="jump('danger')">Danger zone</a>
+        <a href="#closing-heading">Danger zone</a>
       </nav>
 
       <section v-if="canStartProject" class="card" aria-labelledby="start-heading">
@@ -538,8 +537,8 @@ watch(closing, (v) => { if (v) fold.danger = true; });
       </ul>
       </details>
 
-      <details class="card fold closing-card" id="fold-danger" :open="fold.danger" @toggle="onFold('danger', $event)">
-        <summary><h2 id="closing-heading">Danger zone</h2></summary>
+      <section class="card closing-card" aria-labelledby="closing-heading">
+        <h2 id="closing-heading">Danger zone</h2>
         <p class="hint">Close the project when the work is finished. Archive ends portal access and keeps everything. Delete removes the client for good.</p>
         <div v-if="!archived && session.isOwner" class="row-actions">
           <button v-if="project && project.phase !== 'closed'" type="button" class="caution" @click="closing = 'project'">Close project</button>
@@ -562,7 +561,7 @@ watch(closing, (v) => { if (v) fold.danger = true; });
         </div>
         <DeleteClientPanel v-if="session.isOwner" :organization-id="props.id" :name="page.organization.name"
           @deleted="router.push({ name: 'admin-contacts' })" />
-      </details>
+      </section>
 
       
 
