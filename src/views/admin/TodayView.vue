@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFormCheck } from '../../lib/formCheck';
 // Today: what needs the owner now. Follow-ups come from the pipeline (open
 // deals with a follow-up date); tasks are the owner's own to-dos. The assistant
 // sees the same lists and changes nothing.
@@ -11,6 +12,8 @@ import { STAGE_LABEL, followUp } from '../../lib/crm';
 import { useSession } from '../../stores/session';
 import '../../preview/preview.css';
 
+/** Validate on submit: buttons stay enabled and say what is missing. */
+const check = useFormCheck();
 const session = useSession();
 const tasks = ref<CrmTask[]>([]);
 const followUps = ref<CrmFollowUp[]>([]);
@@ -187,11 +190,12 @@ const tone = (on: string | null) => { const t = followUp(on).tone; return t === 
             <span v-else-if="t.done" class="tag tag-soon">Done</span>
           </li>
         </ul>
-        <form v-if="session.isOwner" class="two-col" @submit.prevent="addTask">
+        <form v-if="session.isOwner" class="two-col" @submit.prevent="check.need('task', !!title.trim(), 'Type the task first.', 'task-title') && addTask()">
           <div><label for="task-title">New task</label><input id="task-title" v-model="title" maxlength="300" /></div>
           <div><label for="task-due">Due on (optional)</label><input id="task-due" v-model="dueOn" type="date" /></div>
-          <div><button type="submit" :disabled="busy || !title.trim()">Add task</button></div>
+          <div><button type="submit" :disabled="busy">Add task</button></div>
         </form>
+        <p v-if="check.missingFor('task')" class="problem" role="alert">{{ check.missingFor('task') }}</p>
       </section>
     </div>
   </template>

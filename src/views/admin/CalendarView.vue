@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFormCheck } from '../../lib/formCheck';
 // Calendar: each staff member's own calendars, read in by a private iCal link.
 // The page starts empty; "Link my calendar" walks through getting the link
 // and pasting it. Links are secrets: they are typed into the box once, sent to
@@ -10,6 +11,8 @@ import type { CalendarEvent, CalendarLink } from '../../contract';
 import { site } from '../../config/site';
 import '../../preview/preview.css';
 
+/** Validate on submit: buttons stay enabled and say what is missing. */
+const check = useFormCheck();
 const DAY = 24 * 60 * 60 * 1000;
 const calendars = ref<CalendarLink[]>([]);
 const events = ref<CalendarEvent[]>([]);
@@ -143,13 +146,14 @@ const removeLink = (c: CalendarLink) =>
           <strong>Paste it below</strong> (webcal:// or https:// both work). The hub checks it and names the calendar for you.
         </li>
       </ol>
-      <form class="link-row" @submit.prevent="addLink">
+      <form class="link-row" @submit.prevent="check.need('cal-link', !!pasted.trim(), 'Paste the calendar link first.', 'cal-link') && addLink()">
         <div class="link-field">
           <label for="cal-link">Calendar link</label>
           <input id="cal-link" v-model="pasted" type="password" autocomplete="off" spellcheck="false" maxlength="2000" />
         </div>
-        <button type="submit" :disabled="busy || !pasted.trim()">Check and link</button>
+        <button type="submit" :disabled="busy">Check and link</button>
       </form>
+      <p v-if="check.missingFor('cal-link')" class="problem" role="alert">{{ check.missingFor('cal-link') }}</p>
     </section>
 
     <div v-if="hasCalendars" class="today-grid">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFormCheck } from '../../lib/formCheck';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import DeleteClientPanel from '../../components/DeleteClientPanel.vue';
@@ -18,6 +19,8 @@ import { site } from '../../config/site';
 import ClientStageMirror from '../../components/ClientStageMirror.vue';
 import '../../preview/preview.css';
 
+/** Validate on submit: buttons stay enabled and say what is missing. */
+const check = useFormCheck();
 const props = defineProps<{ id: string }>();
 const session = useSession();
 const router = useRouter();
@@ -185,7 +188,7 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
           </div>
         </div>
         <button v-if="session.isOwner && !personForm.open" type="button" class="secondary" @click="editPerson()">Add a person</button>
-        <form v-if="personForm.open" class="confirm" novalidate @submit.prevent="savePerson">
+        <form v-if="personForm.open" class="confirm" novalidate @submit.prevent="check.need('person', !!personForm.name.trim(), 'Type their name first.', 'pf-name') && savePerson()">
           <h3>{{ personForm.id ? 'Edit person' : 'Add a person' }}</h3>
           <div class="two-col">
             <div><label for="pf-name">Name</label><input id="pf-name" v-model="personForm.name" maxlength="120" /></div>
@@ -194,9 +197,10 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
             <div><label for="pf-phone">Phone (optional)</label><input id="pf-phone" v-model="personForm.phone" maxlength="60" /></div>
           </div>
           <div class="row-actions">
-            <button type="submit" :disabled="busy || !personForm.name.trim()">Save person</button>
-            <button type="button" class="secondary" @click="personForm.open = false">Cancel</button>
+            <button type="submit" :disabled="busy">Save person</button>
+            <button type="button" class="secondary" @click="(personForm.open = false), check.clear('person')">Cancel</button>
           </div>
+          <p v-if="check.missingFor('person')" class="problem" role="alert">{{ check.missingFor('person') }}</p>
         </form>
         <p v-if="record.organization.lifecycle === 'lead'" class="hint">These people have no portal access until they are invited as a client.</p>
       </section>
@@ -227,10 +231,11 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
             <p v-if="t.body" style="margin:.25rem 0 0">{{ t.body }}</p>
           </li>
         </ul>
-        <form v-if="session.isOwner" @submit.prevent="addNote">
+        <form v-if="session.isOwner" @submit.prevent="check.need('note', !!note.trim(), 'Write the note first.', 'note') && addNote()">
           <label for="note">Add a note</label>
           <textarea id="note" v-model="note" rows="2" maxlength="4000"></textarea>
-          <button type="submit" :disabled="busy || !note.trim()">Save note</button>
+          <button type="submit" :disabled="busy">Save note</button>
+          <p v-if="check.missingFor('note')" class="problem" role="alert">{{ check.missingFor('note') }}</p>
         </form>
       </section>
 

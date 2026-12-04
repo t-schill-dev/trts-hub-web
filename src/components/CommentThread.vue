@@ -68,9 +68,13 @@ usePolling(() => {
 
 async function send() {
   const text = draft.value.trim();
-  if (!text) return;
-  busy.value = true;
   problem.value = '';
+  if (!text) {
+    problem.value = 'Write your comment first.';
+    field.value?.focus();
+    return;
+  }
+  busy.value = true;
   try {
     thread.value = await props.post(text);
     draft.value = '';
@@ -152,7 +156,7 @@ onMounted(refresh);
           {{ ownerMode ? 'Visible to the client on this step.' : 'Comments can’t approve or sign off this step.' }}
         </p>
         <div class="actions">
-          <button type="submit" class="main-button" :disabled="busy || !draft.trim()">Post comment</button>
+          <button type="submit" class="main-button" :disabled="busy">Post comment</button>
           <button type="button" class="secondary" :disabled="busy" @click="closeCompose">Cancel</button>
         </div>
       </form>

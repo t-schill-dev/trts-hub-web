@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFormCheck } from '../../lib/formCheck';
 // Client page: people, approver, people limit, sign-in counts, invitations,
 // private notes, onboarding steps and recent activity.
 import { computed, onMounted, ref } from 'vue';
@@ -24,6 +25,8 @@ import { ApiError } from '../../lib/api';
 import type { CrmRecord } from '../../contract';
 import { LIFECYCLE_LABEL, STAGE_LABEL, followUp } from '../../lib/crm';
 
+/** Validate on submit: buttons stay enabled and say what is missing. */
+const check = useFormCheck();
 const props = defineProps<{ id: string }>();
 const session = useSession();
 const router = useRouter();
@@ -258,13 +261,14 @@ function activityText(a: ClientPage['activity'][number]) {
         </h1>
         <button v-if="!renaming" type="button" class="link" @click="(renaming = true), (newName = page.organization.name)">Rename</button>
       </div>
-      <form v-if="renaming" class="confirm" novalidate @submit.prevent="rename">
+      <form v-if="renaming" class="confirm" novalidate @submit.prevent="check.need('rename', !!newName.trim(), 'Type the client name.', 'rename') && rename()">
         <label for="rename">Client name</label>
         <input id="rename" v-model="newName" maxlength="200" />
         <div class="row-actions">
-          <button type="submit" :disabled="busy || !newName.trim()">Save name</button>
-          <button type="button" class="secondary" @click="renaming = false">Cancel</button>
+          <button type="submit" :disabled="busy">Save name</button>
+          <button type="button" class="secondary" @click="(renaming = false), check.clear('rename')">Cancel</button>
         </div>
+        <p v-if="check.missingFor('rename')" class="problem" role="alert">{{ check.missingFor('rename') }}</p>
       </form>
       <p v-if="project" class="record-sub">Project: <strong>{{ project.name }}</strong> ({{ PHASE_LABEL[project.phase] }})</p>
 
@@ -359,7 +363,7 @@ function activityText(a: ClientPage['activity'][number]) {
       <AuthenticatorConfirm v-if="pending" :action="pendingLabel" :busy="busy" :problem="confirmProblem"
         @confirm="confirm" @cancel="pending = null" />
 
-      <form class="contact" novalidate @submit.prevent="addPerson">
+      <form class="contact" novalidate @submit.prevent="check.need('person', !!newPerson.displayName.trim(), 'Type their name.', 'new-name') && check.need('person', newPerson.email.trim().includes('@'), 'Type their email address.', 'new-email') && addPerson()">
         <h3>Add a person</h3>
         <p v-if="activePeople.length >= page.organization.peopleLimit" class="hint">
           The people limit is reached. Raise the limit below before adding someone.
@@ -375,11 +379,12 @@ function activityText(a: ClientPage['activity'][number]) {
           </div>
         </div>
         <label class="radio"><input v-model="newPerson.send" type="checkbox" /> Send the invitation now</label>
-        <button type="submit" :disabled="busy || !newPerson.displayName.trim() || !newPerson.email.trim()">Add person</button>
+        <button type="submit" :disabled="busy">Add person</button>
+        <p v-if="check.missingFor('person')" class="problem" role="alert">{{ check.missingFor('person') }}</p>
       </form>
 
       <div class="two-col">
-        <form v-if="project" novalidate @submit.prevent="ask({ kind: 'approver', personId: approverChoice })">
+        <form v-if="project" novalidate @submit.prevent="check.need('approver', !!approverChoice, 'Choose who the new approver is.', 'approver') && ask({ kind: 'approver', personId: approverChoice })">
           <h3>Named approver</h3>
           <p>Now: <strong>{{ project.approverPersonId ? personName(project.approverPersonId) : 'nobody yet' }}</strong></p>
           <label for="approver">Change to</label>
@@ -389,14 +394,16 @@ function activityText(a: ClientPage['activity'][number]) {
               {{ p.displayName || p.email }}
             </option>
           </select>
-          <button type="submit" :disabled="busy || !approverChoice">Change approver</button>
+          <button type="submit" :disabled="busy">Change approver</button>
+          <p v-if="check.missingFor('approver')" class="problem" role="alert">{{ check.missingFor('approver') }}</p>
         </form>
-        <form novalidate @submit.prevent="ask({ kind: 'limit', limit: limitChoice })">
+        <form novalidate @submit.prevent="check.need('limit', limitChoice !== page.organization.peopleLimit, 'That is already the limit. Type a different number.', 'limit') && ask({ kind: 'limit', limit: limitChoice })">
           <h3>People limit</h3>
           <p>Now: <strong>{{ page.organization.peopleLimit }}</strong> ({{ activePeople.length }} with access)</p>
           <label for="limit">New limit</label>
           <input id="limit" v-model.number="limitChoice" type="number" :min="Math.max(1, activePeople.length)" max="50" />
-          <button type="submit" :disabled="busy || limitChoice === page.organization.peopleLimit">Change limit</button>
+          <button type="submit" :disabled="busy">Change limit</button>
+          <p v-if="check.missingFor('limit')" class="problem" role="alert">{{ check.missingFor('limit') }}</p>
         </form>
       </div>
       <p class="hint">Removing access, changing the approver and changing the limit ask for your authenticator code again.</p>
@@ -405,20 +412,22 @@ function activityText(a: ClientPage['activity'][number]) {
       <section class="card" aria-labelledby="notes-heading">
       <h2 id="notes-heading">Private notes</h2>
       <p class="hint">Only you see these. They are never shown to the client.</p>
-      <form novalidate @submit.prevent="addNote">
+      <form novalidate @submit.prevent="check.need('note', !!noteDraft.trim(), 'Write the note first.', 'note') && addNote()">
         <label for="note">New note</label>
         <textarea id="note" v-model="noteDraft" rows="3" maxlength="10000" />
-        <button type="submit" :disabled="busy || !noteDraft.trim()">Save note</button>
+        <button type="submit" :disabled="busy">Save note</button>
+        <p v-if="check.missingFor('note')" class="problem" role="alert">{{ check.missingFor('note') }}</p>
       </form>
       <ul class="client-list">
         <li v-for="n in page.notes" :key="n.id">
-          <form v-if="editing?.id === n.id" novalidate @submit.prevent="saveNote">
+          <form v-if="editing?.id === n.id" novalidate @submit.prevent="check.need('edit-note', !!editing.body.trim(), 'The note is empty. Write something, or use Delete.', `note-${n.id}`) && saveNote()">
             <label :for="`note-${n.id}`">Edit note</label>
             <textarea :id="`note-${n.id}`" v-model="editing.body" rows="3" maxlength="10000" />
             <div class="row-actions">
-              <button type="submit" :disabled="busy || !editing.body.trim()">Save</button>
-              <button type="button" class="secondary" @click="editing = null">Cancel</button>
+              <button type="submit" :disabled="busy">Save</button>
+              <button type="button" class="secondary" @click="(editing = null), check.clear('edit-note')">Cancel</button>
             </div>
+            <p v-if="check.missingFor('edit-note')" class="problem" role="alert">{{ check.missingFor('edit-note') }}</p>
           </form>
           <template v-else>
             <p style="white-space: pre-wrap; margin: 0">{{ n.body }}</p>

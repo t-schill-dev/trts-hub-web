@@ -20,6 +20,8 @@ const ready = ref(false);
 const draft = ref('');
 const busy = ref(false);
 const problem = ref('');
+/** Shown under the compose box when Send is pressed with nothing written. */
+const missing = ref('');
 const list = ref<HTMLElement | null>(null);
 const fieldId = `team-${props.organizationId ?? props.channelId ?? 'chat'}`;
 
@@ -96,9 +98,14 @@ const otherRoles = computed(() => unread.summary?.staff ?? []);
 
 async function send() {
   const text = draft.value.trim();
-  if (!text) return;
-  busy.value = true;
   problem.value = '';
+  missing.value = '';
+  if (!text) {
+    missing.value = 'Write a message first.';
+    document.getElementById(fieldId)?.focus();
+    return;
+  }
+  busy.value = true;
   try {
     await adminApi.teamPost(text, props.organizationId, props.channelId);
     draft.value = '';
@@ -153,8 +160,9 @@ async function send() {
       <div class="compose-box">
         <textarea :id="fieldId" v-model="draft" rows="2" maxlength="4000" :disabled="busy" placeholder="Write a message"
           @keydown.enter.exact.prevent="send"></textarea>
-        <button type="submit" class="send" :disabled="busy || !draft.trim()">Send</button>
+        <button type="submit" class="send" :disabled="busy">Send</button>
       </div>
+      <p v-if="missing" class="problem" role="alert">{{ missing }}</p>
       <p v-if="otherRoles.length" class="hint">
         Type {{ otherRoles.map((r) => `@${r}`).join(' or ') }} to mention them. Press Enter to send, Shift+Enter for a new line.
       </p>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFormCheck } from '../../lib/formCheck';
 import '../../preview/preview.css';
 // Messages: team channels (General plus topic channels) and a list of contacts
 // with unread comments. Comments themselves are written on each contact's page,
@@ -11,6 +12,8 @@ import { ApiError } from '../../lib/api';
 import { useSession } from '../../stores/session';
 import { useTeamUnread } from '../../stores/teamUnread';
 
+/** Validate on submit: buttons stay enabled and say what is missing. */
+const check = useFormCheck();
 const unread = useTeamUnread();
 const session = useSession();
 const channels = computed(() => unread.summary?.channels ?? []);
@@ -79,13 +82,14 @@ const archive = () => run(async () => {
         </ul>
         <template v-if="session.isOwner">
           <button v-if="mode !== 'new'" type="button" class="secondary" @click="start('new')">New channel</button>
-          <form v-else class="channel-form" novalidate @submit.prevent="create">
+          <form v-else class="channel-form" novalidate @submit.prevent="check.need('new-channel', !!nameDraft.trim(), 'Type a name for the channel.', 'new-channel') && create()">
             <label for="new-channel">Channel name</label>
             <input id="new-channel" v-model="nameDraft" maxlength="40" :disabled="busy" autocomplete="off" />
             <div class="form-actions">
-              <button type="submit" :disabled="busy || !nameDraft.trim()">Create channel</button>
+              <button type="submit" :disabled="busy">Create channel</button>
               <button type="button" class="secondary" :disabled="busy" @click="mode = 'none'">Cancel</button>
             </div>
+            <p v-if="check.missingFor('new-channel')" class="problem" role="alert">{{ check.missingFor('new-channel') }}</p>
           </form>
         </template>
       </nav>
@@ -99,13 +103,14 @@ const archive = () => run(async () => {
           </div>
         </div>
         <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
-        <form v-if="mode === 'rename'" class="channel-form" novalidate @submit.prevent="rename">
+        <form v-if="mode === 'rename'" class="channel-form" novalidate @submit.prevent="check.need('rename-channel', !!nameDraft.trim(), 'Type the new name.', 'rename-channel') && rename()">
           <label for="rename-channel">New name</label>
           <input id="rename-channel" v-model="nameDraft" maxlength="40" :disabled="busy" autocomplete="off" />
           <div class="form-actions">
-            <button type="submit" :disabled="busy || !nameDraft.trim()">Save name</button>
+            <button type="submit" :disabled="busy">Save name</button>
             <button type="button" class="secondary" :disabled="busy" @click="mode = 'none'">Cancel</button>
           </div>
+          <p v-if="check.missingFor('rename-channel')" class="problem" role="alert">{{ check.missingFor('rename-channel') }}</p>
         </form>
         <div v-if="mode === 'archive'" class="channel-form" role="group" aria-label="Archive this channel">
           <p>Archive “{{ current?.name }}”? It leaves the list and stops counting as unread. Its messages are kept.</p>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFormCheck } from '../../lib/formCheck';
 import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
@@ -12,6 +13,8 @@ import MoveStage from '../../components/MoveStage.vue';
 import ProposalSend from '../../components/ProposalSend.vue';
 import '../../preview/preview.css';
 
+/** Validate on submit: buttons stay enabled and say what is missing. */
+const check = useFormCheck();
 const session = useSession();
 const cards = ref<CrmBoardCard[]>([]);
 const loading = ref(true);
@@ -275,8 +278,9 @@ async function added() {
       <div class="nurture-row">
         <label for="nurture-date">Follow up on</label>
         <input id="nurture-date" v-model="nurtureDate" type="date" />
-        <button type="button" :disabled="!nurtureDate" @click="saveNurtureFollowUp">Set follow-up</button>
+        <button type="button" @click="check.need('nurture-date', !!nurtureDate, 'Choose the follow-up date first.', 'nurture-date') && saveNurtureFollowUp()">Set follow-up</button>
       </div>
+      <p v-if="check.missingFor('nurture-date')" class="problem" role="alert">{{ check.missingFor('nurture-date') }}</p>
       <div class="nurture-row">
         <label for="nurture-reason">Or archive, reason</label>
         <select id="nurture-reason" v-model="archiveReason">

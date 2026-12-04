@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFormCheck } from '../../lib/formCheck';
 // Funnel: where contacts come from and how far each source gets, plus tracked
 // links for social posts. Counts are real deals by their current stage, grouped
 // as Lead, Opportunity, Client and Closed (docs/client-lifecycle.md), by source
@@ -13,6 +14,8 @@ import { site } from '../../config/site';
 import { useSession } from '../../stores/session';
 import '../../preview/preview.css';
 
+/** Validate on submit: buttons stay enabled and say what is missing. */
+const check = useFormCheck();
 const session = useSession();
 const rows = ref<FunnelRow[]>([]);
 const origins = ref<FunnelOriginRow[]>([]);
@@ -173,10 +176,11 @@ const widest = computed(() => Math.max(1, ...steps.value.map((s) => s.n)));
             </span>
           </li>
         </ul>
-        <form v-if="session.isOwner" @submit.prevent="addLink">
+        <form v-if="session.isOwner" @submit.prevent="check.need('link', !!label.trim(), 'Name the link first.', 'link-label') && addLink()">
           <label for="link-label">Name this link (for example LinkedIn post: accessibility)</label>
           <input id="link-label" v-model="label" maxlength="60" />
-          <button type="submit" class="secondary" :disabled="busy || !label.trim()">Create tracked link</button>
+          <button type="submit" class="secondary" :disabled="busy">Create tracked link</button>
+          <p v-if="check.missingFor('link')" class="problem" role="alert">{{ check.missingFor('link') }}</p>
         </form>
         <p class="hint">
           A Cal.com booking that came through a link is labeled with the link's name. For a lead you add by hand,

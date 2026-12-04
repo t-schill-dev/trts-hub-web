@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFormCheck } from '../../lib/formCheck';
 // Settings, Team and roles: who has staff access. The owner can add the
 // assistant (by email) and remove their access; both ask for the
 // authenticator code again. The assistant sees the list, read only.
@@ -10,6 +11,8 @@ import type { StaffMember } from '../../contract';
 import { useSession } from '../../stores/session';
 import '../../preview/preview.css';
 
+/** Validate on submit: buttons stay enabled and say what is missing. */
+const check = useFormCheck();
 const ROLE_LABEL = { owner: 'Owner, full access', assistant: 'Assistant, read only (can send team messages)' } as const;
 
 const session = useSession();
@@ -108,10 +111,11 @@ const status = (s: StaffMember) =>
     <section v-if="session.isOwner && !loading" class="panel" aria-labelledby="add-heading">
       <h2 id="add-heading">Add your assistant</h2>
       <p class="hint">They can see everything you see, except your private notes, and change nothing except team messages. Get a confidentiality agreement signed before you add them.</p>
-      <form novalidate @submit.prevent="askAdd">
+      <form novalidate @submit.prevent="check.need('assistant', newEmail.trim().includes('@'), 'Type their email address.', 'assistant-email') && askAdd()">
         <label for="assistant-email">Their email</label>
         <input id="assistant-email" v-model="newEmail" type="email" autocomplete="off" maxlength="254" />
-        <button type="submit" :disabled="busy || !newEmail.trim()">Add assistant</button>
+        <button type="submit" :disabled="busy">Add assistant</button>
+        <p v-if="check.missingFor('assistant')" class="problem" role="alert">{{ check.missingFor('assistant') }}</p>
       </form>
     </section>
   </div>
