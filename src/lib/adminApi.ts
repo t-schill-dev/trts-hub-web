@@ -56,6 +56,7 @@ export const adminApi = {
       json('POST', requestBody(c.reactivatePersonRequest, { totpCode })),
       c.okResponse,
     ),
+  closeProject: (projectId: string) => api(`/admin/projects/${projectId}/close`, json('POST', {}), c.okResponse),
   archiveClient: (id: string, archived: boolean) =>
     api(`/admin/clients/${id}/archive`, json('POST', requestBody(c.archiveClientRequest, { archived })), c.okResponse),
   setApprover: (projectId: string, personId: string, totpCode: string) =>
@@ -274,7 +275,8 @@ export const ACTIVITY_LABEL: Record<string, string> = {
   phase_changed: 'Moved to the Project phase',
   person_reactivated: 'Access given back',
   comment_added: 'Comment on a step',
-  client_archived: 'Client archived (now a past client)',
+  client_archived: 'Client archived (now a past client, portal access ended)',
+  project_closed: 'Project closed',
   client_restored: 'Client restored',
   first_sign_in: 'First sign-in',
   lead_created: 'Lead added',

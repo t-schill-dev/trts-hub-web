@@ -47,6 +47,39 @@ const notice = ref<{ ok: boolean; text: string } | null>(null);
 const busy = ref(false);
 
 const project = computed(() => page.value?.projects[0] ?? null);
+
+// Close the project by hand, then archive the client. Both ask first; archiving ends their access at once.
+const archived = computed(() => !!sales.value?.organization.archivedAt);
+const closing = ref<'' | 'project' | 'archive'>('');
+async function closeProject() {
+  if (!project.value) return;
+  busy.value = true;
+  notice.value = null;
+  try {
+    await adminApi.closeProject(project.value.id);
+    closing.value = '';
+    notice.value = { ok: true, text: 'The project is closed. Its files are removed 6 months from now.' };
+    await load();
+  } catch (e) {
+    notice.value = { ok: false, text: explain(e instanceof ApiError ? e.code : 'unknown') };
+  } finally {
+    busy.value = false;
+  }
+}
+async function archiveClient() {
+  busy.value = true;
+  notice.value = null;
+  try {
+    await adminApi.archiveClient(props.id, true);
+    closing.value = '';
+    notice.value = { ok: true, text: 'The client is archived. Their portal access has ended. Restore them from Contacts, Past clients.' };
+    await load();
+  } catch (e) {
+    notice.value = { ok: false, text: explain(e instanceof ApiError ? e.code : 'unknown') };
+  } finally {
+    busy.value = false;
+  }
+}
 const activePeople = computed(() => page.value?.people.filter((p) => p.active) ?? []);
 const notInvited = computed(() => activePeople.value.filter((p) => !p.invitedAt));
 const personName = (id: string | null) => page.value?.people.find((p) => p.id === id)?.displayName || 'someone';
@@ -229,6 +262,27 @@ function activityText(a: ClientPage['activity'][number]) {
         </div>
       </form>
       <p v-if="project" class="record-sub">Project: <strong>{{ project.name }}</strong> ({{ PHASE_LABEL[project.phase] }})</p>
+
+      <div v-if="!archived" class="row-actions">
+        <button v-if="project && project.phase !== 'closed'" type="button" class="secondary" @click="closing = 'project'">Close project</button>
+        <button type="button" class="secondary" @click="closing = 'archive'">Archive client</button>
+      </div>
+      <div v-if="closing === 'project'" class="confirm" role="group" aria-label="Close this project">
+        <p>Close “{{ project?.name }}”? The client keeps portal access. Their files for this project are removed 6 months after today.</p>
+        <div class="row-actions">
+          <button type="button" :disabled="busy" @click="closeProject">Yes, close the project</button>
+          <button type="button" class="secondary" @click="closing = ''">Cancel</button>
+        </div>
+      </div>
+      <div v-if="closing === 'archive'" class="confirm" role="group" aria-label="Archive this client">
+        <p>Archive {{ page.organization.name }}? They become a past client and <strong>lose portal access right away</strong>, including anyone signed in now. Nothing is deleted. You can restore them from Contacts, Past clients.</p>
+        <p v-if="project && project.phase !== 'closed'" class="hint">Their project is still open. Close it first if the work is finished.</p>
+        <div class="row-actions">
+          <button type="button" :disabled="busy" @click="archiveClient">Yes, archive and end access</button>
+          <button type="button" class="secondary" @click="closing = ''">Cancel</button>
+        </div>
+      </div>
+      <p v-if="archived" class="hint">Archived. Their portal access has ended. Restore them from Contacts, Past clients.</p>
 
       <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" role="status">{{ notice.text }}</p>
 
