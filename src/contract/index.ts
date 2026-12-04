@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 3175855ed46a690a1d9c020e718a7f6e2122c0c2680a110decfae11b012aba6a
+// Do not edit here: change the API's contract, then sync. sha256: 2d87fcbaca5284cce60e7c7e5615a8fa4a194c34ab036e10f06ef0956a040b52
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -1070,7 +1070,7 @@ export const fileRecord = z.object({
   uploadedByRole: z.enum(['client', 'owner']).optional(),
   uploadedBy: z.string().nullable().optional(),
   /** True when the person asking uploaded this file (for the owner's list: the owner did). */
-  mine: z.boolean().optional(),
+  mine: z.boolean().nullable().optional(),
   /** Files in a closed project are deleted 6 months after it closed; this is that date. */
   expiresAt: z.string().nullable().optional(),
   /** Set once the stored file has been deleted; the record stays, the download does not. */
