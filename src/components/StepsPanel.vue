@@ -295,7 +295,12 @@ const suggestionText = computed(() => {
           </p>
           <p v-if="invoiceHow[s.id] === 'file'" class="hint">It is added to Files (Invoices) for you and the client, and sent as an action that opens Files.</p>
         </fieldset>
-        <div v-if="s.type !== 'info' && session.isOwner" class="row-actions">
+        <div v-if="s.type !== 'info' && session.isOwner" class="row-actions step-actions">
+          <template v-if="s.status === 'open'">
+            <button type="button" :disabled="busy" @click="setStatus(s, 'done')">{{ doneLabel(s) }}<span class="sr-only">: {{ s.title }}</span></button>
+            <button type="button" class="secondary" :disabled="busy" @click="setStatus(s, 'skipped')">Skip<span class="sr-only">: {{ s.title }}</span></button>
+          </template>
+          <button v-else type="button" class="secondary" :disabled="busy" @click="setStatus(s, 'open')">Reopen<span class="sr-only">: {{ s.title }}</span></button>
           <template v-if="canAskClient(s)">
             <template v-if="sent[s.id]?.status === 'open'">
               <span class="badge">Sent to the client as an action</span>
@@ -305,15 +310,10 @@ const suggestionText = computed(() => {
               Send to client as action<span class="sr-only">: {{ s.title }}</span>
             </button>
           </template>
-          <template v-if="s.status === 'open'">
-            <button type="button" :disabled="busy" @click="setStatus(s, 'done')">{{ doneLabel(s) }}<span class="sr-only">: {{ s.title }}</span></button>
-            <button type="button" class="secondary" :disabled="busy" @click="setStatus(s, 'skipped')">Skip<span class="sr-only">: {{ s.title }}</span></button>
-          </template>
-          <button v-else type="button" class="secondary" :disabled="busy" @click="setStatus(s, 'open')">Reopen<span class="sr-only">: {{ s.title }}</span></button>
-          <button v-if="s.type === 'external_link' && editing?.id !== s.id" type="button" class="link" @click="editLink(s)">
+          <button v-if="s.type === 'external_link' && editing?.id !== s.id" type="button" class="link push" @click="editLink(s)">
             Edit link<span class="sr-only">: {{ s.title }}</span>
           </button>
-          <button v-if="s.type === 'upload_request' && !itemDrafts[s.id]" type="button" class="link" @click="editItems(s)">
+          <button v-if="s.type === 'upload_request' && !itemDrafts[s.id]" type="button" class="link push" @click="editItems(s)">
             Edit documents<span class="sr-only">: {{ s.title }}</span>
           </button>
         </div>

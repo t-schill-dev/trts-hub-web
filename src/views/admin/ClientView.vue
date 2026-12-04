@@ -345,8 +345,7 @@ function activityText(a: ClientPage['activity'][number]) {
               <th scope="col">Person</th>
               <th scope="col">Access</th>
               <th scope="col">Last sign-in</th>
-              <th scope="col">Sign-ins (this / last month)</th>
-              <th scope="col">Codes (this / last month)</th>
+              <th scope="col">This month / last month</th>
               <th scope="col"><span class="sr-only">Actions</span></th>
             </tr>
           </thead>
@@ -364,22 +363,24 @@ function activityText(a: ClientPage['activity'][number]) {
                 <template v-else>Not invited yet</template>
               </td>
               <td data-label="Last sign-in">{{ formatDateTime(p.lastSignInAt) }}</td>
-              <td data-label="Sign-ins (this / last month)">{{ p.signInsThisMonth }} / {{ p.signInsLastMonth }}</td>
-              <td data-label="Codes (this / last month)">{{ p.codesThisMonth }} / {{ p.codesLastMonth }}</td>
+              <td data-label="This month / last month" class="usage-cell">
+                <span>Sign-ins {{ p.signInsThisMonth }} / {{ p.signInsLastMonth }}</span>
+                <span>Codes {{ p.codesThisMonth }} / {{ p.codesLastMonth }}</span>
+              </td>
               <td class="actions-cell">
                 <div v-if="p.active && session.isOwner" class="row-actions">
-                  <button type="button" class="secondary" :disabled="busy" @click="editPortalPerson(p)">
+                  <button type="button" class="secondary compact" :disabled="busy" @click="editPortalPerson(p)">
                     Edit<span class="sr-only"> {{ p.displayName || p.email }}</span>
                   </button>
-                  <button type="button" class="secondary" :disabled="busy" @click="resend(p)">
+                  <button type="button" class="secondary compact" :disabled="busy" @click="resend(p)">
                     {{ p.invitedAt ? 'Send invitation again' : 'Send invitation' }}<span class="sr-only"> to {{ p.displayName || p.email }}</span>
                   </button>
-                  <button type="button" class="danger" :disabled="busy" @click="ask({ kind: 'remove', person: p })">
+                  <button type="button" class="danger compact" :disabled="busy" @click="ask({ kind: 'remove', person: p })">
                     Remove access<span class="sr-only"> for {{ p.displayName || p.email }}</span>
                   </button>
                 </div>
                 <div v-else-if="session.isOwner" class="row-actions">
-                  <button type="button" class="secondary" :disabled="busy" @click="ask({ kind: 'reactivate', person: p })">
+                  <button type="button" class="secondary compact" :disabled="busy" @click="ask({ kind: 'reactivate', person: p })">
                     Restore access<span class="sr-only"> for {{ p.displayName || p.email }}</span>
                   </button>
                 </div>
@@ -437,7 +438,7 @@ function activityText(a: ClientPage['activity'][number]) {
         <p v-if="check.missingFor('person')" class="problem" role="alert">{{ check.missingFor('person') }}</p>
       </form>
 
-      <div v-if="session.isOwner" class="two-col">
+      <div v-if="session.isOwner" class="two-col field-pair">
         <form v-if="project" novalidate @submit.prevent="check.need('approver', !!approverChoice, 'Choose who the new approver is.', 'approver') && ask({ kind: 'approver', personId: approverChoice })">
           <h3>Named approver</h3>
           <p>Now: <strong>{{ project.approverPersonId ? personName(project.approverPersonId) : 'nobody yet' }}</strong></p>
@@ -487,8 +488,8 @@ function activityText(a: ClientPage['activity'][number]) {
             <p class="note-body">{{ n.body }}</p>
             <p class="hint">{{ formatDateTime(n.updatedAt) }}</p>
             <div v-if="session.isOwner" class="row-actions">
-              <button type="button" class="secondary" @click="editing = { id: n.id, body: n.body }">Edit<span class="sr-only"> note from {{ formatDateTime(n.updatedAt) }}</span></button>
-              <button type="button" class="secondary" :disabled="busy" @click="deleteNote(n.id)">Delete<span class="sr-only"> note from {{ formatDateTime(n.updatedAt) }}</span></button>
+              <button type="button" class="secondary compact" @click="editing = { id: n.id, body: n.body }">Edit<span class="sr-only"> note from {{ formatDateTime(n.updatedAt) }}</span></button>
+              <button type="button" class="secondary compact" :disabled="busy" @click="deleteNote(n.id)">Delete<span class="sr-only"> note from {{ formatDateTime(n.updatedAt) }}</span></button>
             </div>
           </template>
         </li>

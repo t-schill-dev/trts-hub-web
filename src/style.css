@@ -266,3 +266,29 @@ button.danger:hover:not(:disabled) { background: var(--danger-hover); color: var
 
 .steps-fold > summary { cursor: pointer; list-style: revert; }
 .steps-fold > summary h2 { display: inline; }
+
+/* Client portal tab: buttons and spacing. */
+/* Compact buttons for repeated row actions (people, notes); phones keep the 44px touch target. */
+button.compact { min-height: 36px; padding: 0 .875rem; font-size: var(--text-ui); }
+@media (pointer: coarse) { button.compact { min-height: 44px; } }
+/* People table: one usage cell with two short lines; actions in one right-aligned row. */
+.usage-cell { white-space: nowrap; }
+.usage-cell span { display: block; }
+.actions-cell .row-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; width: auto; min-width: 0; margin-left: auto; }
+@media (max-width: 47.99rem) { .actions-cell .row-actions { justify-content: flex-start; } }
+/* Approver and people limit: equal-height columns, button on the same line in both. */
+.field-pair { align-items: stretch; row-gap: 1.75rem; }
+.field-pair > form { display: flex; flex-direction: column; align-items: flex-start; }
+.field-pair > form > :is(input, select) { align-self: stretch; }
+.field-pair > form > button[type='submit'] { margin-top: auto; }
+.field-pair > form > h3 + p { margin-bottom: .75rem; }
+/* Step actions: Mark done and Skip lead, the send action follows, edit links sit at the right edge. */
+.admin-step .step-actions { gap: .5rem .75rem; margin-top: .75rem; }
+.admin-step .step-actions button, .admin-step .step-actions .badge { margin-top: 0; }
+.admin-step .step-actions button.link { padding-block: .35rem; }
+.admin-step .step-actions .push { margin-left: auto; }
+.admin-step .row-actions button { margin-top: 0; }
+.admin-step .client-list .row-actions { justify-content: space-between; }
+/* Notes: the note, its date, then its actions with a clear gap between notes. */
+.record .client-list > li > .row-actions { margin-top: .5rem; }
+.record .client-list > li > .row-actions button { margin-top: 0; }
