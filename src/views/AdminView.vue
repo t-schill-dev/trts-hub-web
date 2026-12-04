@@ -53,8 +53,13 @@ async function startSetup() {
 }
 
 async function checkCode() {
-  busy.value = true;
   problem.value = '';
+  if (!/^\d{6}$/.test(code.value.trim())) {
+    problem.value = 'Type the 6-digit code. Only the numbers, no spaces.';
+    document.getElementById('mfa-code')?.focus();
+    return;
+  }
+  busy.value = true;
   try {
     await api('/admin/mfa/verify', {
       method: 'POST',
@@ -109,7 +114,7 @@ async function checkCode() {
         pattern="[0-9]{6}"
         required
       />
-      <button type="submit" :disabled="busy || code.trim().length !== 6">Confirm</button>
+      <button type="submit" :disabled="busy">Confirm</button>
     </form>
 
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>

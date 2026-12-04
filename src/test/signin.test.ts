@@ -46,14 +46,30 @@ describe('sign-in screen', () => {
     expect((w.get('#code').element as HTMLInputElement).value).toBe('123456');
   });
 
-  it('does not let you submit an incomplete code', async () => {
-    vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(202, {}));
+  it('does not send an incomplete code, and says what to type', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(202, {}));
     const w = mountView();
     await w.get('#email').setValue('someone@example.test');
     await w.get('form').trigger('submit');
     await flushPromises();
+    const calls = fetch.mock.calls.length;
     await w.get('#code').setValue('123');
-    expect(w.get('button[type="submit"]').attributes('disabled')).toBeDefined();
+    // The button stays enabled (validate on submit); pressing it explains instead of sending.
+    expect(w.get('button[type="submit"]').attributes('disabled')).toBeUndefined();
+    await w.get('form').trigger('submit');
+    await flushPromises();
+    expect(fetch.mock.calls.length).toBe(calls);
+    expect(w.get('.problem').text()).toContain('6-digit code');
+  });
+
+  it('asks for an email address before sending a code', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(202, {}));
+    const w = mountView();
+    await w.get('form').trigger('submit');
+    await flushPromises();
+    expect(fetch).not.toHaveBeenCalledWith(expect.stringContaining('code'), expect.anything());
+    expect(w.get('.problem').text()).toContain('email address');
+    expect((w.get('#email').element as HTMLInputElement).value).toBe('');
   });
 });
 

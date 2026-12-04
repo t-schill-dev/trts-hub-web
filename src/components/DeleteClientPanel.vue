@@ -47,7 +47,7 @@ async function confirm(code: string) {
 
 <template>
   <div class="delete-client">
-    <button v-if="!open" type="button" class="secondary" @click="start">Delete for good…</button>
+    <button v-if="!open" type="button" class="danger" @click="start">Delete for good…</button>
     <p v-if="problem && !open" class="problem" role="alert">{{ problem }}</p>
     <div v-if="open && summary" class="confirm" role="group" aria-label="Delete for good">
       <p><strong>Delete {{ summary.name }} for good?</strong> This cannot be undone. Archive instead if you may want them back.</p>

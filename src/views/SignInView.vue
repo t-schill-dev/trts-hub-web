@@ -24,8 +24,13 @@ const idleNotice = computed(() => route.query.reason === 'idle');
 const TOO_MANY = 'Too many tries in a short time. Please wait a minute, then try again.';
 
 async function sendCode() {
-  busy.value = true;
   problem.value = '';
+  if (!/^\S+@\S+\.\S+$/.test(email.value.trim())) {
+    problem.value = 'Type your email address, for example name@organization.org.';
+    document.getElementById('email')?.focus();
+    return;
+  }
+  busy.value = true;
   try {
     await session.requestCode(email.value.trim());
     message.value =
@@ -46,8 +51,13 @@ async function sendCode() {
 }
 
 async function checkCode() {
-  busy.value = true;
   problem.value = '';
+  if (!/^\d{6}$/.test(code.value.trim())) {
+    problem.value = 'Type the 6-digit code. Only the numbers, no spaces.';
+    document.getElementById('code')?.focus();
+    return;
+  }
+  busy.value = true;
   try {
     await session.verifyCode(email.value.trim(), code.value.trim());
     await router.push({ name: session.isAdmin ? 'admin' : 'home' });
@@ -71,8 +81,13 @@ onMounted(async () => {
 });
 
 async function testSignIn() {
-  busy.value = true;
   testProblem.value = '';
+  if (!testEmail.value.trim()) {
+    testProblem.value = 'Type the email of an admin or client first.';
+    document.getElementById('test-email')?.focus();
+    return;
+  }
+  busy.value = true;
   try {
     await session.testSignIn(testEmail.value.trim());
     await router.push({ name: session.isAdmin ? 'admin' : 'home' });
@@ -105,7 +120,7 @@ function back() {
       <p>Enter the email address we invited. We will send you a 6-digit code. There is no password.</p>
       <label for="email">Email address</label>
       <input id="email" v-model="email" type="email" autocomplete="email" inputmode="email" required />
-      <button type="submit" :disabled="busy || !email">Send my code</button>
+      <button type="submit" :disabled="busy">Send my code</button>
     </form>
 
     <form v-else novalidate @submit.prevent="checkCode">
@@ -123,7 +138,7 @@ function back() {
         required
       />
       <div class="row-actions">
-        <button type="submit" :disabled="busy || code.trim().length !== 6">Sign in</button>
+        <button type="submit" :disabled="busy">Sign in</button>
         <button type="button" class="link small-link" @click="back">Use a different email</button>
       </div>
     </form>
@@ -140,7 +155,7 @@ function back() {
     <form novalidate @submit.prevent="testSignIn">
       <label for="test-email">Email of an admin or client in the portal</label>
       <input id="test-email" v-model="testEmail" type="email" autocomplete="off" inputmode="email" required />
-      <button type="submit" :disabled="busy || !testEmail">Sign in for testing</button>
+      <button type="submit" :disabled="busy">Sign in for testing</button>
     </form>
     <p v-if="testProblem" class="problem" role="alert">{{ testProblem }}</p>
   </section>

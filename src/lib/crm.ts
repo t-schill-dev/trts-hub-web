@@ -15,15 +15,15 @@ export const STAGE_LABEL: Record<CrmStage, string> = {
   nurture: 'Nurture',
   lost: 'Lost',
 };
-export type Category = 'lead' | 'opportunity' | 'client' | 'past_client' | 'closed';
+export type Category = 'lead' | 'opportunity' | 'client' | 'past_client' | 'later' | 'closed';
 export const CATEGORY_LABEL: Record<Category, string> = {
-  lead: 'Lead', opportunity: 'Opportunity', client: 'Client', past_client: 'Past client', closed: 'Lost',
+  lead: 'Lead', opportunity: 'Opportunity', client: 'Client', past_client: 'Past client', later: 'Later', closed: 'Lost',
 };
-/** Which category a stage belongs to. Nurture counts as a Lead; Lost is closed. */
+/** Which category a stage belongs to. Nurture is Later (as on the board and the Later tab); Lost is closed. */
 export const STAGE_CATEGORY: Record<CrmStage, Category> = {
   to_contact: 'lead', contacted: 'lead', meeting_scheduled: 'lead',
   in_conversation: 'opportunity', proposal_sent: 'opportunity',
-  won: 'client', nurture: 'lead', lost: 'closed',
+  won: 'client', nurture: 'later', lost: 'closed',
 };
 /** A record's category: clients and past clients by lifecycle, leads by their deal's stage. */
 export function categoryOf(lifecycle: Lifecycle, stage: CrmStage | null): Category {
@@ -35,7 +35,7 @@ export const BOARD_GROUPS: { category: Category; label: string; stages: CrmStage
   { category: 'lead', label: 'Lead', stages: ['to_contact', 'contacted', 'meeting_scheduled'] },
   { category: 'opportunity', label: 'Opportunity', stages: ['in_conversation', 'proposal_sent'] },
   { category: 'client', label: 'Client', stages: ['won'] },
-  { category: 'closed', label: 'Later', stages: ['nurture'] },
+  { category: 'later', label: 'Later', stages: ['nurture'] },
 ];
 export const BOARD_STAGES: CrmStage[] = ['to_contact', 'contacted', 'meeting_scheduled', 'in_conversation', 'proposal_sent', 'won'];
 export const OTHER_STAGES: CrmStage[] = ['nurture'];

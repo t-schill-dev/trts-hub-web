@@ -66,6 +66,11 @@ export const adminApi = {
     api(`/admin/crm/contacts/${organizationId}/people`, json('POST', requestBody(c.crmContactPersonRequest, body)), c.okResponse),
   crmUpdatePerson: (organizationId: string, personId: string, body: z.input<typeof c.crmContactPersonRequest>) =>
     api(`/admin/crm/contacts/${organizationId}/people/${personId}`, json('POST', requestBody(c.crmContactPersonRequest, body)), c.okResponse),
+  /** Edit a portal person from the Client portal tab: portal name plus their sales contact details. */
+  crmEditPortalPerson: (organizationId: string, personId: string, body: z.input<typeof c.crmPortalPersonRequest>) =>
+    api(`/admin/crm/contacts/${organizationId}/portal-people/${personId}`, json('POST', requestBody(c.crmPortalPersonRequest, body)), c.okResponse),
+  crmUpdateOrganization: (organizationId: string, body: z.input<typeof c.updateOrganizationRequest>) =>
+    api(`/admin/crm/contacts/${organizationId}/organization`, json('POST', requestBody(c.updateOrganizationRequest, body)), c.okResponse),
   crmRemovePerson: (organizationId: string, personId: string) =>
     api(`/admin/crm/contacts/${organizationId}/people/${personId}/remove`, json('POST', {}), c.okResponse),
   archiveClient: (id: string, archived: boolean) =>
@@ -180,6 +185,8 @@ export function explain(code: string, field?: string): string {
       return "This would go over the client's people limit. Raise the limit first, or remove someone.";
     case 'limit_below_active':
       return 'The limit cannot be lower than the number of people who have access now.';
+    case 'portal_email':
+      return 'This person signs in with that email, so it cannot change here. To use a new email, remove their access and add them again.';
     case 'is_approver':
       return 'This person is the named approver. Choose a different approver first, then remove them.';
     case 'authenticator_code_wrong':

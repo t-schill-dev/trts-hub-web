@@ -11,19 +11,20 @@
   /* Sea and linen grounds */
   --sea: #85abab;
   --sea-soft: #dce8e8;
-  --linen: #f6f3ee;
+  --linen: #f6f3ee; /* text and the current menu item on navy */
+  --ground: #efeae1; /* page ground and inset tiles: a step deeper than linen so white cards separate */
   --white: #ffffff;
   --warm-soft: #fbf7ef;
   --warm-line: #e3d3bc;
   --avatar: #f3e6d7;
-  --bg: var(--linen);
+  --bg: var(--ground);
 
   /* Text, lines and the one accent */
   --ink: var(--navy);
   --muted: #51666a;
-  --line: #d9dedc;
-  --row-line: #ecefee;
-  --pebble: #7a838c;
+  --line: #b4bdbf;      /* card, panel and fieldset edges: 1.9:1 on white, 1.6:1 on the ground */
+  --row-line: #d3d9d8;  /* dividers between rows inside a card: 1.4:1 on white */
+  --pebble: #7a838c;    /* control edges (inputs, outlined controls): 3.2:1 or more */
   --accent: #8a5a28; /* dark copper: eyebrow text, link hover, focus ring */
 
   /* Status pairs. Always shown with a word. */
@@ -33,6 +34,12 @@
   --later-fg: #5e6670; --later-bg: #ecebe6;
   --problem-fg: #8a3b12; --problem-bg: #fbf3ec;
   --overdue-fg: #9b3b32; --overdue-bg: #f6deda; /* staff screens only */
+  /* Danger zone buttons (staff only). Caution: can be undone (close, archive). Danger: cannot (delete). */
+  /* Secondary buttons: warm sand with a copper edge, the palette's one non-blue family.
+     Navy text 11:1 on the fill; the edge is 3.3:1 on the ground and 3.9:1 on white. */
+  --sand-bg: #f8ecdc; --sand-hover: #f1dcc0; --sand-edge: #a9773f;
+  --caution-fg: #5c4700; --caution-bg: #fbf0c2; --caution-hover: #f7e6a6; --caution-edge: #a88a1c;
+  --danger-fg: #9b3b32; --danger-bg: #f6deda; --danger-hover: #f1cdc7; --danger-edge: #b46f65;
 
   /* Type */
   --font-body: 'Atkinson Hyperlegible', system-ui, sans-serif;

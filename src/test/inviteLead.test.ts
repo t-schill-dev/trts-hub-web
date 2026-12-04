@@ -49,10 +49,23 @@ describe('Invite to portal', () => {
     const client = mount(CrmContactView, { props: { id: ORG }, global: { stubs } });
     await flushPromises();
     expect(client.text()).not.toContain('Invite to portal');
-    expect(client.text()).toContain('Manage steps on the client page');
-    expect(client.text()).toContain('2 of 7 steps done');
-    expect(client.text()).toContain('Invited, not signed in yet');
-    expect(client.text()).toContain('Preview as this client');
+    // Portal details live on the Client portal tab; the Sales tab points there.
+    expect(client.text()).toContain('Client portal tab');
+    // A portal person who is not a sales contact is still listed, marked Portal access.
+    expect(client.text()).not.toContain('No one on this record yet');
+  });
+
+  it('a client added through the portal shows its portal people on the Sales tab', async () => {
+    const r = record('client');
+    vi.mocked(fetch).mockImplementation(() => json(200, { ...r, contacts: [] }));
+    const w = mount(CrmContactView, { props: { id: ORG }, global: { stubs } });
+    await flushPromises();
+    expect(w.text()).not.toContain('No one on this record yet');
+    expect(w.text()).toContain('Jordan P.');
+    expect(w.text()).toContain('portal access only');
+    expect(w.text()).toContain('Invited, not signed in yet');
+    // Read-only here: no Edit or Remove for a portal person.
+    expect(w.findAll('button').some((b) => b.text().startsWith('Remove'))).toBe(false);
   });
 
   it('the wizard starts from the lead and posts to the invite route', async () => {

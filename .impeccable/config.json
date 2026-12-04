@@ -5,5 +5,20 @@
       "maxFindings": 5,
       "maxChars": 8000
     }
+  },
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/portal.css"
+        ],
+        "createdAt": "2026-12-04T12:28:05.963Z",
+        "reason": "Claude: L197 is the drawn disclosure chevron (two borders rotated 45deg on summary::before), not a card side stripe; recorded as a false positive in docs/design/ui-critique-2026-12-03.md"
+      }
+    ]
   }
 }

@@ -8,18 +8,29 @@ const emit = defineEmits<{ confirm: [code: string]; cancel: [] }>();
 const code = ref('');
 const input = ref<HTMLInputElement | null>(null);
 const id = `totp-${Math.random().toString(36).slice(2, 8)}`;
+const missing = ref('');
+function submit() {
+  missing.value = '';
+  if (!/^\d{6}$/.test(code.value.trim())) {
+    missing.value = 'Type the 6-digit code. Only the numbers, no spaces.';
+    input.value?.focus();
+    return;
+  }
+  emit('confirm', code.value.trim());
+}
 onMounted(() => input.value?.focus());
 </script>
 
 <template>
-  <form class="confirm" novalidate @submit.prevent="emit('confirm', code.trim())">
+  <form class="confirm" novalidate @submit.prevent="submit">
     <p><strong>{{ props.action }}</strong></p>
     <label :for="id">Authenticator code (6 digits)</label>
     <input :id="id" ref="input" v-model="code" inputmode="numeric" autocomplete="one-time-code"
       maxlength="6" pattern="[0-9]{6}" required />
-    <p v-if="props.problem" class="problem" role="alert">{{ props.problem }}</p>
+    <p v-if="missing" class="problem" role="alert">{{ missing }}</p>
+    <p v-else-if="props.problem" class="problem" role="alert">{{ props.problem }}</p>
     <div class="row-actions">
-      <button type="submit" :disabled="props.busy || code.trim().length !== 6">Confirm</button>
+      <button type="submit" :disabled="props.busy">Confirm</button>
       <button type="button" class="secondary" @click="emit('cancel')">Cancel</button>
     </div>
   </form>

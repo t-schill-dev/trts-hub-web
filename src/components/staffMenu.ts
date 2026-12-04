@@ -1,5 +1,6 @@
 // The staff menu (owner and assistant). Items are grouped into labelled sections
-// on the desktop sidebar, in this order. Every planned item is always shown;
+// on the desktop sidebar (Sales, Clients, Team, Planned), in this order. Unbuilt
+// items sit together under Planned so the working ones read first. Every planned item is always shown;
 // items not built yet open a "Not built yet" page. Items never move or reorder.
 // Phone bottom bar: Today, Pipeline, Contacts, Messages and More (everything else).
 import type { PATHS } from './PortalIcon.vue';
@@ -11,25 +12,27 @@ export type StaffItem = {
   current: string[];
   /** Sidebar section heading. An empty group is the top, unlabelled section. */
   group: string;
+  /** Not built yet: listed last under Planned, muted, with a "Soon" note. */
+  planned?: boolean;
 };
 
 export const STAFF_MAIN: StaffItem[] = [
-  { name: 'admin-today', label: 'Today', icon: 'calendar', current: ['admin-today'], group: '' },
+  { name: 'admin-today', label: 'Today', icon: 'sun', current: ['admin-today'], group: '' },
   { name: 'admin-calendar', label: 'Calendar', icon: 'calendar', current: ['admin-calendar'], group: '' },
   { name: 'admin-pipeline', label: 'Pipeline', icon: 'board', current: ['admin-pipeline'], group: 'Sales' },
   { name: 'admin-funnel', label: 'Funnel', icon: 'funnel', current: ['admin-funnel'], group: 'Sales' },
-  { name: 'admin-contacts', label: 'Contacts', icon: 'users', current: ['admin-contacts', 'admin-contact', 'admin-invite'], group: 'Contacts' },
-  { name: 'admin', label: 'Clients', icon: 'list', current: ['admin', 'admin-client', 'admin-new-client', 'admin-start-project'], group: 'Contacts' },
-  { name: 'admin-projects', label: 'Project stages', icon: 'folder', current: ['admin-projects'], group: 'Projects' },
-  { name: 'admin-messages', label: 'Messages', icon: 'message', current: ['admin-messages'], group: 'Communication' },
-  { name: 'admin-email', label: 'Email', icon: 'mail', current: ['admin-email'], group: 'Communication' },
-  { name: 'admin-marketing', label: 'Marketing', icon: 'flag', current: ['admin-marketing'], group: 'Marketing' },
-  { name: 'admin-reports', label: 'Reports', icon: 'chart', current: ['admin-reports'], group: 'Reporting' },
-  { name: 'admin-accounting', label: 'Accounting', icon: 'receipt', current: ['admin-accounting'], group: 'Accounting' },
+  { name: 'admin-contacts', label: 'Contacts', icon: 'users', current: ['admin-contacts', 'admin-contact', 'admin-invite'], group: 'Sales' },
+  { name: 'admin', label: 'Clients', icon: 'list', current: ['admin', 'admin-client', 'admin-new-client', 'admin-start-project'], group: 'Clients' },
+  { name: 'admin-projects', label: 'Project stages', icon: 'folder', current: ['admin-projects'], group: 'Clients' },
+  { name: 'admin-messages', label: 'Messages', icon: 'message', current: ['admin-messages'], group: 'Team' },
+  { name: 'admin-email', label: 'Email', icon: 'mail', current: ['admin-email'], group: 'Planned', planned: true },
+  { name: 'admin-marketing', label: 'Marketing', icon: 'flag', current: ['admin-marketing'], group: 'Planned', planned: true },
+  { name: 'admin-reports', label: 'Reports', icon: 'chart', current: ['admin-reports'], group: 'Planned', planned: true },
+  { name: 'admin-accounting', label: 'Accounting', icon: 'receipt', current: ['admin-accounting'], group: 'Planned', planned: true },
 ];
 
 export const STAFF_BOTTOM: StaffItem[] = [
-  { name: 'admin-settings', label: 'Settings', icon: 'layers', current: ['admin-settings', 'admin-steps', 'admin-team'], group: '' },
+  { name: 'admin-settings', label: 'Settings', icon: 'gear', current: ['admin-settings', 'admin-steps', 'admin-team'], group: '' },
   { name: 'admin-preview-client', label: 'Preview client view', icon: 'eye', current: ['admin-preview-client'], group: '' },
 ];
 

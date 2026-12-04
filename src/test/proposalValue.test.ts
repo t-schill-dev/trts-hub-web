@@ -27,7 +27,7 @@ beforeEach(() => {
     }
     if (p === '/api/admin/crm/board') return json(200, { cards });
     if (p === '/api/admin/crm/today') return json(200, { tasks: [], calls: [], clientSteps: [], events: [] });
-    if (p === '/api/admin/crm/funnel') return json(200, { sources: [{ source: 'LinkedIn', lead: 1, opportunity: 0, client: 2, closed: 0, total: 3, clientValue: 8400 }], origins: [], links: [] });
+    if (p === '/api/admin/crm/funnel') return json(200, { sources: [{ source: 'LinkedIn', lead: 1, opportunity: 0, client: 2, closed: 0, later: 0, total: 3, clientValue: 8400 }], origins: [], links: [] });
     if (p === '/api/admin/crm/revenue') return json(200, {
       months: [{ month: '2026-12', wonCount: 2, wonValue: 8400, lostCount: 1, lostValue: 1500 }],
       openValue: 6000, openWithoutValue: 1, wonWithoutValue: 0,
@@ -38,10 +38,11 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('Proposal value, Closed column and revenue', () => {
-  it('saves the value as a number and the link', async () => {
-    const w = mount(ProposalValue, { props: { dealId: 'd1', value: null, url: null } });
+  it('saves the value as a number, with no link field, and keeps a link saved earlier', async () => {
+    const w = mount(ProposalValue, { props: { dealId: 'd1', value: null, url: 'https://drive.google.com/file/d/abc' } });
+    expect(w.find('input[type="url"]').exists()).toBe(false);
+    expect(w.text()).not.toContain('Open the proposal');
     await w.get('input[id="pv-d1"]').setValue('$4,200');
-    await w.get('input[id="pu-d1"]').setValue('https://drive.google.com/file/d/abc');
     await w.get('form').trigger('submit');
     await flushPromises();
     expect(posts).toEqual([{ url: '/api/admin/crm/deals/d1/proposal', body: { value: 4200, url: 'https://drive.google.com/file/d/abc' } }]);

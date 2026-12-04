@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFormCheck } from '../../lib/formCheck';
 import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
@@ -12,6 +13,8 @@ import MoveStage from '../../components/MoveStage.vue';
 import ProposalSend from '../../components/ProposalSend.vue';
 import '../../preview/preview.css';
 
+/** Validate on submit: buttons stay enabled and say what is missing. */
+const check = useFormCheck();
 const session = useSession();
 const cards = ref<CrmBoardCard[]>([]);
 const loading = ref(true);
@@ -132,6 +135,17 @@ const columns = computed(() =>
   }))),
 );
 
+// Phones: the board does not fit, so one stage shows at a time, picked from a row of
+// stage buttons with counts (hidden from 48rem up, where the whole board shows).
+// It starts on the first stage that has cards.
+const phonePick = ref<CrmStage | null>(null);
+const phoneStages = computed(() => [
+  ...columns.value.map((c) => ({ stage: c.stage, label: STAGE_LABEL[c.stage], count: c.cards.length })),
+  { stage: 'won' as CrmStage, label: 'Won', count: closedWon.value.length },
+  { stage: 'lost' as CrmStage, label: 'Lost', count: closedLost.value.length },
+]);
+const phoneStage = computed<CrmStage>(() => phonePick.value ?? phoneStages.value.find((s) => s.count)?.stage ?? 'to_contact');
+
 // Nurture popup: after a card lands in Nurture, set a follow-up or archive it with a reason.
 const nurtureCard = ref<CrmBoardCard | null>(null);
 const nurtureDate = ref('');
@@ -208,8 +222,17 @@ async function added() {
         {{ showAllNurture ? 'Show only relevant nurture leads' : `Show all nurture leads (${nurtureHidden} hidden)` }}
       </button>
     </p>
+    <nav class="phone-stages" aria-label="Show one stage">
+      <ul>
+        <li v-for="s in phoneStages" :key="s.stage">
+          <button type="button" class="chip" :aria-pressed="phoneStage === s.stage" @click="phonePick = s.stage">
+            {{ s.label }} <span class="count">{{ s.count }}</span>
+          </button>
+        </li>
+      </ul>
+    </nav>
     <div class="board" role="group" aria-label="Pipeline stages">
-      <section v-for="col in columns" :key="col.stage" class="board-col" :class="{ 'drop-hot': hoverStage === col.stage }"
+      <section v-for="col in columns" :key="col.stage" class="board-col" :class="{ 'drop-hot': hoverStage === col.stage, 'phone-off': phoneStage !== col.stage }"
         @dragover="overColumn($event, col.stage)" @dragleave="hoverStage = null" @drop.prevent="dropOn(col.stage)">
         <p class="board-group" aria-hidden="true">{{ col.first ? col.group : '\u00a0' }}</p>
         <h2><span><span class="sr-only">{{ col.group }}: </span>{{ STAGE_LABEL[col.stage] }}</span><span>{{ col.cards.length }}</span></h2>
@@ -217,10 +240,10 @@ async function added() {
           :class="{ dragging: dragging?.dealId === d.dealId }" :draggable="session.isOwner"
           @dragstart="startDrag(d, $event)" @dragend="endDrag">
           <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
-          <span class="row-sub">{{ d.contactName ?? 'No contact' }}{{ d.source ? ` · ${d.source}` : '' }}</span>
+          <span class="row-sub">{{ [d.contactName && d.contactName !== d.organizationName ? d.contactName : d.contactName ? '' : 'No contact', d.source].filter(Boolean).join(' · ') }}</span>
           <span v-if="d.valueEstimate !== null" class="row-sub">Proposal value {{ formatMoney(d.valueEstimate) }}</span>
           <span v-if="nextCall[d.organizationId]" class="row-sub booked-call">Call booked: {{ formatDateTime(nextCall[d.organizationId] ?? null) }}</span>
-          <span><span class="tag" :class="`tag-${followUp(d.followUpOn).tone === 'none' ? 'soon' : followUp(d.followUpOn).tone}`">{{ followUp(d.followUpOn).text }}</span></span>
+          <span v-if="d.followUpOn"><span class="tag" :class="`tag-${followUp(d.followUpOn).tone}`">{{ followUp(d.followUpOn).text }}</span></span>
           <div v-if="session.isOwner && d.stage === 'in_conversation'" class="project-call">
             <a :href="site.projectCallUrl" target="_blank" rel="noopener" draggable="false">Project details call<span class="sr-only"> (opens in a new tab)</span></a>
             <button type="button" class="secondary" @click="copyProjectCall(d.dealId)">{{ copied === d.dealId ? 'Link copied' : 'Copy link' }}</button>
@@ -232,9 +255,9 @@ async function added() {
         </article>
         <p v-if="!col.cards.length" class="empty-note">Nothing here.</p>
       </section>
-      <section class="board-col closed-col" aria-label="Closed">
+      <section class="board-col closed-col" :class="{ 'phone-off': phoneStage !== 'won' && phoneStage !== 'lost' }" aria-label="Closed">
         <p class="board-group" aria-hidden="true">Closed</p>
-        <div class="closed-won" :class="{ 'drop-hot': hoverStage === 'won' }"
+        <div class="closed-won" :class="{ 'drop-hot': hoverStage === 'won', 'phone-off': phoneStage === 'lost' }"
           @dragover="overColumn($event, 'won')" @dragleave="hoverStage = null" @drop.prevent="dropOn('won')">
           <h2><span>Won</span><span>{{ closedWon.length }}</span></h2>
           <article v-for="d in closedWon" :key="d.dealId" class="deal deal-compact"
@@ -248,7 +271,7 @@ async function added() {
           </article>
           <p v-if="!closedWon.length" class="empty-note">Nothing here.</p>
         </div>
-        <div class="closed-lost" :class="{ 'drop-hot': hoverStage === 'lost' }"
+        <div class="closed-lost" :class="{ 'drop-hot': hoverStage === 'lost', 'phone-off': phoneStage === 'won' }"
           @dragover="overLost" @dragleave="hoverStage = null" @drop.prevent="dropLost">
           <h2><span>Lost</span><span>{{ closedLost.length }}</span></h2>
           <form v-if="lostCard" class="lost-reason" @submit.prevent="confirmLost" @keydown.esc="lostCard = null">
@@ -275,8 +298,9 @@ async function added() {
       <div class="nurture-row">
         <label for="nurture-date">Follow up on</label>
         <input id="nurture-date" v-model="nurtureDate" type="date" />
-        <button type="button" :disabled="!nurtureDate" @click="saveNurtureFollowUp">Set follow-up</button>
+        <button type="button" @click="check.need('nurture-date', !!nurtureDate, 'Choose the follow-up date first.', 'nurture-date') && saveNurtureFollowUp()">Set follow-up</button>
       </div>
+      <p v-if="check.missingFor('nurture-date')" class="problem" role="alert">{{ check.missingFor('nurture-date') }}</p>
       <div class="nurture-row">
         <label for="nurture-reason">Or archive, reason</label>
         <select id="nurture-reason" v-model="archiveReason">
@@ -291,6 +315,23 @@ async function added() {
         <button type="button" class="secondary" @click="nurtureCard = null">Close</button>
       </div>
     </div>
-    <p class="hint">Drag a card to move it, or use its Move to menu, which works on every device.</p>
+    <p class="hint board-hint">Drag a card to move it, or use its Move to menu, which works on every device.</p>
+    <p class="hint phone-hint">Pick a stage to see its cards. Use a card's Move to menu to change its stage.</p>
   </template>
 </template>
+
+<style scoped>
+.phone-stages, .phone-hint { display: none; }
+@media (max-width: 47.99rem) {
+  .phone-stages { display: block; margin: 0 0 1rem; }
+  .phone-stages ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  /* One stage at a time, full width: no sideways board on a phone. */
+  .board { display: block; overflow: visible; min-height: 0 !important; }
+  .board-col { min-height: 0 !important; }
+  .phone-off { display: none; }
+  .closed-lost { margin-top: 0; padding-top: 0; border-top: 0; }
+  .board-group { display: none; }
+  .board-hint { display: none; }
+  .phone-hint { display: block; }
+}
+</style>

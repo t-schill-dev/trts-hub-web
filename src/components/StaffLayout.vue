@@ -63,11 +63,12 @@ async function signOut() {
           <p v-if="s.label" class="group-label">{{ s.label }}</p>
           <ul class="nav-list">
             <li v-for="i in s.items" :key="i.name">
-              <router-link :to="{ name: i.name }" class="nav-item"
+              <router-link :to="{ name: i.name }" class="nav-item" :class="{ planned: i.planned }"
                 :aria-current="isCurrent(i) ? 'page' : undefined">
                 <PortalIcon :name="i.icon" />
                 <span>{{ i.label }}</span>
                 <span v-if="badge(i)" class="nav-badge">{{ badge(i) }}<span class="sr-only"> unread</span></span>
+                <span v-else-if="i.planned" class="nav-note">Soon<span class="sr-only">, not built yet</span></span>
               </router-link>
             </li>
           </ul>

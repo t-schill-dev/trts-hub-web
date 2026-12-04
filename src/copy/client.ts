@@ -58,7 +58,8 @@ export function ownerDoing(step: { title: string; type?: ClientStep['type']; lin
   if (step.linkSlot === 'deposit_invoice') return 'Confirming your deposit payment';
   if (step.linkSlot === 'kickoff') return 'Checking your kickoff booking';
   if (step.type === 'upload_request') return 'Marking your documents Received as they arrive';
-  if (step.type === 'info' || step.type === 'acknowledge') return `Reviewing “${step.title}”`;
+  if (step.type === 'acknowledge') return 'Reviewing your course material';
+  if (step.type === 'info') return `Reviewing “${step.title}”`;
   return step.title;
 }
 

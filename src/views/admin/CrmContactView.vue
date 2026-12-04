@@ -1,23 +1,48 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue';
+import { useFormCheck } from '../../lib/formCheck';
+import { computed, inject, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import DeleteClientPanel from '../../components/DeleteClientPanel.vue';
 import { ACTIVITY_LABEL, adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { CrmRecord, CrmStage } from '../../contract';
-import { BOARD_GROUPS, CATEGORY_LABEL, ORIGIN_SHORT, STAGE_LABEL, categoryOf, followUp } from '../../lib/crm';
+import { ORIGIN_LABEL, STAGE_LABEL, followUp } from '../../lib/crm';
+import type { Origin } from '../../contract';
 import { formatDate, formatDateTime, formatMoney } from '../../lib/format';
 import { useSession } from '../../stores/session';
 import TeamThread from '../../components/TeamThread.vue';
-import MoveStage from '../../components/MoveStage.vue';
+import StageButtons from '../../components/StageButtons.vue';
 import ProposalValue from '../../components/ProposalValue.vue';
 import ProposalSend from '../../components/ProposalSend.vue';
 import FilesPanel from '../../components/FilesPanel.vue';
 import { adminFiles } from '../../lib/filesApi';
 import { site } from '../../config/site';
-import ClientStageMirror from '../../components/ClientStageMirror.vue';
 import '../../preview/preview.css';
 
+/** Validate on submit: buttons stay enabled and say what is missing. */
+const check = useFormCheck();
+/**
+ * Portal people who are not also sales contacts (matched by email). A client
+ * added through the portal often has no sales contact, so without these the
+ * Sales tab would say "No one on this record yet".
+ */
+/** A portal exists once the record has one or the lead was invited. */
+const hasPortal = computed(() => !!record.value?.portal || (!!record.value && record.value.organization.lifecycle !== 'lead'));
+const portalOnly = computed(() => {
+  const r = record.value;
+  if (!r?.portal) return [];
+  const known = new Set(r.contacts.map((c) => (c.email ?? '').toLowerCase()).filter(Boolean));
+  return r.portal.people.filter((p) => !known.has(p.email.toLowerCase()));
+});
+/** One line on portal access for a person, matched by email: what the Client portal tab shows. */
+function portalStatus(email: string | null): string {
+  const r = record.value;
+  if (!r?.portal) return r?.organization.lifecycle === 'lead' ? 'Not invited (lead)' : 'No access';
+  const p = email ? r.portal.people.find((x) => x.email.toLowerCase() === email.toLowerCase()) : undefined;
+  if (!p) return 'No access';
+  if (p.lastSignInAt) return `Signed in ${formatDateTime(p.lastSignInAt)}`;
+  return p.invitedAt ? 'Invited, not signed in yet' : 'Not invited yet';
+}
 const props = defineProps<{ id: string }>();
 const session = useSession();
 const router = useRouter();
@@ -46,14 +71,27 @@ async function run(fn: () => Promise<unknown>) {
   try {
     await fn();
     await load();
+    // Keep the shared record header (name, stage, source) in step.
+    void refreshRecord?.();
   } catch (e) {
     problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not save that. Please try again.';
   } finally {
     busy.value = false;
   }
 }
+const refreshRecord = inject<(() => Promise<void>) | null>('refreshRecord', null);
+/** Edit details: name, source and origin (owner only). */
+const details = reactive({ open: false, name: '', source: '', origin: '' as Origin | '' });
+function editDetails() {
+  const o = record.value!.organization;
+  Object.assign(details, { open: true, name: o.name, source: o.source ?? '', origin: o.origin ?? '' });
+}
+const saveDetails = () =>
+  run(async () => {
+    await adminApi.crmUpdateOrganization(props.id, { name: details.name.trim(), source: details.source.trim(), origin: details.origin || null });
+    details.open = false;
+  });
 const setStage = (dealId: string, stage: CrmStage, lostReason?: string) => run(() => adminApi.crmMoveStage(dealId, stage, lostReason));
-const category = computed(() => record.value ? categoryOf(record.value.organization.lifecycle, record.value.deals[0]?.stage ?? null) : 'lead');
 const saveFollow = (dealId: string) => run(() => adminApi.crmSetFollowUp(dealId, followOn.value || null, nextStep.value));
 /** Sales notes and portal events in one timeline, newest first. */
 const timeline = computed(() => {
@@ -69,91 +107,81 @@ const timeline = computed(() => {
   }));
   return [...sales, ...portal].sort((x, y) => y.at.localeCompare(x.at));
 });
-const PORTAL_STATUS: Record<string, string> = { draft: 'Draft, not invited yet', active: 'Active', paused: 'Paused' };
 // People on the record: add, change, remove. Owner only.
-const personForm = reactive({ id: '' as string, name: '', email: '', title: '', phone: '', open: false });
+const personForm = reactive({ id: '' as string, name: '', email: '', title: '', phone: '', isMain: false, open: false });
+/** The person being edited can sign in to the portal: their email is their sign-in, so it is locked here. */
+const signsIn = computed(() => {
+  const e = (personForm.id && personForm.email.trim().toLowerCase()) || '';
+  return !!e && !!record.value?.portal?.people.some((x) => x.email.toLowerCase() === e);
+});
 function editPerson(c?: CrmRecord['contacts'][number]) {
-  Object.assign(personForm, { id: c?.id ?? '', name: c?.name ?? '', email: c?.email ?? '', title: c?.title ?? '', phone: c?.phone ?? '', open: true });
+  Object.assign(personForm, { id: c?.id ?? '', name: c?.name ?? '', email: c?.email ?? '', title: c?.title ?? '', phone: c?.phone ?? '', isMain: c?.isMain ?? false, open: true });
 }
 const savePerson = () =>
   run(async () => {
-    const body = { name: personForm.name.trim(), email: personForm.email.trim(), title: personForm.title.trim(), phone: personForm.phone.trim() };
+    const body = { name: personForm.name.trim(), email: personForm.email.trim(), title: personForm.title.trim(), phone: personForm.phone.trim(), isMain: personForm.isMain };
     if (personForm.id) await adminApi.crmUpdatePerson(props.id, personForm.id, body);
     else await adminApi.crmAddPerson(props.id, body);
     personForm.open = false;
   });
 const removePerson = (cid: string) => run(() => adminApi.crmRemovePerson(props.id, cid));
-const needsProject = computed(
-  () => !!record.value && !record.value.organization.archivedAt && record.value.organization.lifecycle !== 'lead' && !!record.value.portal && !record.value.portal.projectName,
-);
 const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note.value); note.value = ''; });
 </script>
 
 <template>
   <div class="record">
-    <p class="back"><router-link :to="{ name: 'admin-contacts' }">Back to contacts</router-link></p>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <p v-if="!record && !problem" role="status">Loading…</p>
     <template v-if="record">
-      <div class="page-head">
-        <div>
-          <h1>{{ record.organization.name }}</h1>
-          <p class="record-sub">
-            <span class="tag" :class="`tag-${category.replace('_', '-')}`">{{ CATEGORY_LABEL[category] }}</span>
-            <span v-if="record.organization.source"> · {{ record.organization.source }}</span>
-            <span v-if="record.organization.origin"> · {{ ORIGIN_SHORT[record.organization.origin] }}</span>
-          </p>
-        </div>
-      </div>
-      <p v-if="record.organization.lifecycle === 'lead' && session.isOwner" class="row-actions">
+      <p v-if="record.organization.lifecycle === 'lead' && !hasPortal && session.isOwner" class="row-actions">
         <router-link class="button-link" :to="{ name: 'admin-invite', params: { leadId: record.organization.id } }">Invite to portal</router-link>
       </p>
+      <div v-if="session.isOwner" class="details-edit">
+        <button v-if="!details.open" type="button" class="link" @click="editDetails">Edit name, source and origin</button>
+        <form v-else class="confirm" novalidate
+          @submit.prevent="check.need('details', !!details.name.trim(), 'Type the organization name.', 'd-name') && saveDetails()">
+          <h3>Edit details</h3>
+          <div class="two-col">
+            <div><label for="d-name">Organization name</label><input id="d-name" v-model="details.name" maxlength="200" /></div>
+            <div><label for="d-source">Source (optional)</label><input id="d-source" v-model="details.source" maxlength="60" placeholder="For example Cal.com, referral, event" /></div>
+            <div>
+              <label for="d-origin">Who reached out first</label>
+              <select id="d-origin" v-model="details.origin">
+                <option value="">{{ ORIGIN_LABEL.unknown }}</option>
+                <option value="inbound">{{ ORIGIN_LABEL.inbound }}</option>
+                <option value="outbound">{{ ORIGIN_LABEL.outbound }}</option>
+              </select>
+            </div>
+          </div>
+          <p class="hint">To change the category, move the stage below. Lead, client and past client change through Invite to portal, Archive and Restore.</p>
+          <div class="row-actions">
+            <button type="submit" :disabled="busy">Save details</button>
+            <button type="button" class="secondary" @click="(details.open = false), check.clear('details')">Cancel</button>
+          </div>
+          <p v-if="check.missingFor('details')" class="problem" role="alert">{{ check.missingFor('details') }}</p>
+        </form>
+      </div>
       <p v-if="!session.isOwner" class="readonly-band" role="note">
         <strong>Read-only access.</strong> You can see everything. Changes to records are made by the owner.
       </p>
 
-      <section v-if="record.portal" class="card" aria-labelledby="portal-heading">
-        <h2 id="portal-heading">Client portal</h2>
-        <dl class="facts-list two-col">
-          <div><dt>Portal</dt><dd>{{ record.organization.archivedAt ? 'Archived' : PORTAL_STATUS[record.portal.status] ?? record.portal.status }}</dd></div>
-          <div><dt>Project</dt><dd>{{ record.portal.projectName ?? 'No open project' }}</dd></div>
-        </dl>
-        <ClientStageMirror :organization-id="record.organization.id" :steps-done="record.portal.stepsDone" :steps-total="record.portal.stepsTotal" />
-        <h3>People with portal access</h3>
-        <p v-if="!record.portal.people.length" class="hint">No one yet.</p>
-        <ul v-else class="row-list">
-          <li v-for="p in record.portal.people" :key="p.email">
-            <span class="row-main">
-              <strong>{{ p.name ?? p.email }}</strong>
-              <span class="row-sub">{{ p.name ? p.email : '' }}</span>
-            </span>
-            <span class="row-sub">{{ p.lastSignInAt ? `Last signed in ${formatDateTime(p.lastSignInAt)}` : p.invitedAt ? 'Invited, not signed in yet' : 'Not invited yet' }}</span>
-          </li>
-        </ul>
-        <p class="row-actions">
-          <router-link class="button-link" :to="{ name: 'admin-client', params: { id: record.organization.id } }">{{ session.isOwner ? 'Manage steps on the client page' : 'Open the client page' }}</router-link>
-          <router-link class="button-link secondary" :to="{ name: 'admin-preview-client', query: { client: record.organization.id } }">Preview as this client</router-link>
-        </p>
-      </section>
+      <p v-if="record.portal" class="tab-pointer">
+        Who can sign in, the onboarding steps and the client's files are on the
+        <router-link :to="{ name: 'admin-client', params: { id: record.organization.id } }">Client portal tab</router-link>.
+      </p>
 
       <section v-for="d in record.deals" :key="d.id" class="card">
         <h2>Stage</h2>
-        <ol class="stage-steps">
-          <template v-for="g in BOARD_GROUPS" :key="g.category">
-            <li v-for="s in g.stages" :key="s" :aria-current="s === d.stage ? 'step' : undefined">
-              <span class="row-sub">{{ g.label }}</span> {{ STAGE_LABEL[s] }}
-            </li>
-          </template>
-        </ol>
-        <p v-if="d.stage === 'lost'" class="hint">This deal is marked Lost{{ d.lostReason ? `: ${d.lostReason}` : '' }}.</p>
-        <MoveStage v-if="session.isOwner" :id="d.id" :stage="d.stage" :name="record.organization.name" :disabled="busy" show-label
+        <p v-if="session.isOwner" class="hint">Click a stage to move this deal there. The category follows the stage.</p>
+        <StageButtons :id="d.id" :stage="d.stage" :name="record.organization.name" :disabled="busy" :read-only="!session.isOwner"
           @move="(s, r) => setStage(d.id, s, r)" />
+        <p v-if="d.stage === 'lost'" class="hint">This deal is marked Lost{{ d.lostReason ? `: ${d.lostReason}` : '' }}.</p>
         <ProposalSend v-if="session.isOwner && (d.stage === 'in_conversation' || d.stage === 'proposal_sent')" :deal-id="d.id"
           :organization-name="record.organization.name" :contact-name="record.contacts[0]?.name ?? null"
           :contact-email="record.contacts[0]?.email ?? null" :proposal-sent-at="d.proposalSentAt" :value="d.valueEstimate" :url="d.proposalUrl" @changed="load" />
         <p v-else-if="d.stage === 'proposal_sent'" class="row-sub">{{ d.proposalSentAt ? `Proposal sent ${formatDate(d.proposalSentAt)}` : 'Proposal not sent yet' }}</p>
         <ProposalValue v-if="session.isOwner && d.stage !== 'lost'" :deal-id="d.id" :value="d.valueEstimate" :url="d.proposalUrl" @changed="load" />
-        <p v-else-if="d.valueEstimate !== null" class="row-sub">Proposal value {{ formatMoney(d.valueEstimate) }}<template v-if="d.proposalUrl"> · <a :href="d.proposalUrl" target="_blank" rel="noopener">Open the proposal<span class="sr-only"> (opens in a new tab)</span></a></template></p>
+        <p v-else-if="d.valueEstimate !== null" class="row-sub">Proposal value {{ formatMoney(d.valueEstimate) }}</p>
         <dl class="facts-list two-col" style="margin-top:1rem">
           <div><dt>Need</dt><dd>{{ d.need ?? 'Not noted' }}</dd></div>
           <div><dt>Follow up</dt><dd>{{ followUp(d.followUpOn).text }}</dd></div>
@@ -166,37 +194,75 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         </form>
       </section>
 
-      <p v-if="needsProject && session.isOwner" class="row-actions">
-        <router-link class="button-link" :to="{ name: 'admin-start-project', params: { id: record.organization.id } }">Start a project</router-link>
-      </p>
-
       <section class="card" aria-labelledby="people-heading">
-        <h2 id="people-heading">{{ record.portal ? 'Sales contacts' : 'People' }}</h2>
-        <p v-if="!record.contacts.length" class="hint">No one on this record yet.</p>
-        <div class="two-col">
-          <div v-for="c in record.contacts" :key="c.id">
-            <h3>{{ c.name }}</h3>
-            <p class="row-sub">{{ [c.title, c.isMain ? 'main contact' : ''].filter(Boolean).join(' · ') }}</p>
-            <p v-if="c.email" class="row-sub">{{ c.email }}</p>
-            <div v-if="session.isOwner" class="row-actions">
-              <button type="button" class="link" @click="editPerson(c)">Edit<span class="sr-only"> {{ c.name }}</span></button>
-              <button type="button" class="link" :disabled="busy" @click="removePerson(c.id)">Remove<span class="sr-only"> {{ c.name }}</span></button>
-            </div>
-          </div>
+        <h2 id="people-heading">People</h2>
+        <p v-if="!record.contacts.length && !portalOnly.length" class="hint">No one on this record yet.</p>
+        <div v-if="record.contacts.length || portalOnly.length" class="table-wrap">
+          <table class="stack-table people-table" aria-labelledby="people-heading">
+            <thead>
+              <tr>
+                <th scope="col">Person</th>
+                <th scope="col">Role</th>
+                <th scope="col">Phone</th>
+                <th scope="col">Portal</th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="c in record.contacts" :key="c.id">
+                <td class="person-cell">
+                  {{ c.name }}<template v-if="c.email"><br /><span class="hint">{{ c.email }}</span></template>
+                  <template v-if="c.isMain"><br /><strong>Main contact</strong></template>
+                </td>
+                <td data-label="Role" :class="{ blank: !c.title }">{{ c.title ?? '' }}</td>
+                <td data-label="Phone" :class="{ blank: !c.phone }">{{ c.phone ?? '' }}</td>
+                <td data-label="Portal">{{ portalStatus(c.email) }}</td>
+                <td class="actions-cell">
+                  <div v-if="session.isOwner" class="row-actions">
+                    <button type="button" class="secondary" :disabled="busy" @click="editPerson(c)">Edit<span class="sr-only"> {{ c.name }}</span></button>
+                    <button type="button" class="secondary" :disabled="busy" @click="removePerson(c.id)">Remove<span class="sr-only"> {{ c.name }}</span></button>
+                  </div>
+                </td>
+              </tr>
+              <!-- People who can sign in to the portal but are not sales contacts. Managed on the Client portal tab. -->
+              <tr v-for="p in portalOnly" :key="p.email">
+                <td class="person-cell">
+                  {{ p.name ?? p.email }}<template v-if="p.name"><br /><span class="hint">{{ p.email }}</span></template>
+                </td>
+                <td data-label="Role" class="blank"></td>
+                <td data-label="Phone" class="blank"></td>
+                <td data-label="Portal">{{ portalStatus(p.email) }}</td>
+                <td class="actions-cell">
+                  <router-link :to="{ name: 'admin-client', params: { id: record.organization.id } }">Edit on the Client portal tab<span class="sr-only">: {{ p.name ?? p.email }}</span></router-link>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
+        <p v-if="portalOnly.length" class="hint">
+          People with portal access only are managed on the
+          <router-link :to="{ name: 'admin-client', params: { id: record.organization.id } }">Client portal tab</router-link>.
+        </p>
         <button v-if="session.isOwner && !personForm.open" type="button" class="secondary" @click="editPerson()">Add a person</button>
-        <form v-if="personForm.open" class="confirm" novalidate @submit.prevent="savePerson">
+        <form v-if="personForm.open" id="person-form" class="confirm" novalidate @submit.prevent="check.need('person', !!personForm.name.trim(), 'Type their name first.', 'pf-name') && check.need('person', !!personForm.email.trim(), 'Type their email. It links them to the client portal.', 'pf-email') && savePerson()">
           <h3>{{ personForm.id ? 'Edit person' : 'Add a person' }}</h3>
           <div class="two-col">
             <div><label for="pf-name">Name</label><input id="pf-name" v-model="personForm.name" maxlength="120" /></div>
-            <div><label for="pf-email">Email (optional)</label><input id="pf-email" v-model="personForm.email" type="email" autocomplete="off" /></div>
+            <div>
+              <label for="pf-email">Email</label>
+              <input id="pf-email" v-model="personForm.email" type="email" autocomplete="off" :readonly="signsIn" :aria-describedby="signsIn ? 'pf-email-hint' : undefined" />
+              <span v-if="signsIn" id="pf-email-hint" class="hint">They sign in with this email. To use a new one, remove their access on the Client portal tab and add them again.</span>
+            </div>
             <div><label for="pf-title">Role (optional)</label><input id="pf-title" v-model="personForm.title" maxlength="200" /></div>
             <div><label for="pf-phone">Phone (optional)</label><input id="pf-phone" v-model="personForm.phone" maxlength="60" /></div>
           </div>
+          <label class="radio"><input v-model="personForm.isMain" type="checkbox" /> Main contact</label>
+          <p class="hint">Only one person is the main contact. Ticking it here moves it from whoever has it now.</p>
           <div class="row-actions">
-            <button type="submit" :disabled="busy || !personForm.name.trim()">Save person</button>
-            <button type="button" class="secondary" @click="personForm.open = false">Cancel</button>
+            <button type="submit" :disabled="busy">Save person</button>
+            <button type="button" class="secondary" @click="(personForm.open = false), check.clear('person')">Cancel</button>
           </div>
+          <p v-if="check.missingFor('person')" class="problem" role="alert">{{ check.missingFor('person') }}</p>
         </form>
         <p v-if="record.organization.lifecycle === 'lead'" class="hint">These people have no portal access until they are invited as a client.</p>
       </section>
@@ -206,9 +272,9 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         <p class="hint">Add the proposal here. It stays with this contact. When they become a client and you create their project, it moves onto that project and shows in their portal.</p>
         <FilesPanel :files="adminFiles(record.organization.id)" :mode="session.isOwner ? 'owner' : 'assistant'" :owner-name="site.ownerFirstName" proposal-only />
       </section>
-      <section v-else class="card" aria-labelledby="contact-files">
+      <section v-else-if="!record.portal" class="card" aria-labelledby="contact-files">
         <h2 id="contact-files">Files</h2>
-        <p>Files belong to the client's project. <router-link :to="{ name: 'admin-client', params: { id: record.organization.id } }">Open the client page to see and add files</router-link>.</p>
+        <p>Files belong to the client's project, on the <router-link :to="{ name: 'admin-client', params: { id: record.organization.id } }">Client portal tab</router-link>.</p>
       </section>
 
       <section class="card" aria-labelledby="team-comments">
@@ -217,14 +283,9 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         <TeamThread :organization-id="record.organization.id" label="Team comments on this contact" />
       </section>
 
-      <section v-if="session.isOwner" class="card" aria-labelledby="remove-heading">
-        <h2 id="remove-heading">Remove this contact</h2>
-        <p class="hint">Deleting removes the record and everything attached to it. Clients can be archived instead from the client page.</p>
-        <DeleteClientPanel :organization-id="record.organization.id" :name="record.organization.name" @deleted="router.push({ name: 'admin-contacts' })" />
-      </section>
-
-      <section class="card">
-        <h2>Timeline</h2>
+      <section class="card" aria-labelledby="timeline-heading">
+        <h2 id="timeline-heading">Sales notes and timeline</h2>
+        <p class="hint">Only staff see these.<template v-if="record.portal"> Client portal events are marked "Portal". Private notes about the project are on the Client portal tab.</template></p>
         <p v-if="!timeline.length" class="hint">Nothing yet.</p>
         <ul class="tl">
           <li v-for="t in timeline" :key="t.key">
@@ -233,11 +294,18 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
             <p v-if="t.body" style="margin:.25rem 0 0">{{ t.body }}</p>
           </li>
         </ul>
-        <form v-if="session.isOwner" @submit.prevent="addNote">
-          <label for="note">Add a note</label>
+        <form v-if="session.isOwner" @submit.prevent="check.need('note', !!note.trim(), 'Write the note first.', 'note') && addNote()">
+          <label for="note">Add a sales note</label>
           <textarea id="note" v-model="note" rows="2" maxlength="4000"></textarea>
-          <button type="submit" :disabled="busy || !note.trim()">Save note</button>
+          <button type="submit" :disabled="busy">Save note</button>
+          <p v-if="check.missingFor('note')" class="problem" role="alert">{{ check.missingFor('note') }}</p>
         </form>
+      </section>
+
+      <section v-if="session.isOwner" class="card" aria-labelledby="remove-heading">
+        <h2 id="remove-heading">Danger zone</h2>
+        <p class="hint">Deleting removes the record and everything attached to it. Clients can be archived instead on the Client portal tab.</p>
+        <DeleteClientPanel :organization-id="record.organization.id" :name="record.organization.name" @deleted="router.push({ name: 'admin-contacts' })" />
       </section>
     </template>
   </div>

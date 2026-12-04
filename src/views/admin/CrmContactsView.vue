@@ -6,6 +6,7 @@ import type { CrmContactRow, CrmStage } from '../../contract';
 import { CATEGORY_LABEL, ORIGIN_SHORT, STAGE_LABEL, categoryOf, followUp, portalStageText, type Category } from '../../lib/crm';
 import { formatDate } from '../../lib/format';
 import AddLeadForm from '../../components/AddLeadForm.vue';
+import ContactQuickEdit from '../../components/ContactQuickEdit.vue';
 import { useSession } from '../../stores/session';
 import '../../preview/preview.css';
 
@@ -16,6 +17,12 @@ async function added() {
   rows.value = await adminApi.crmContacts();
 }
 const rows = ref<CrmContactRow[]>([]);
+/** The row whose stage and follow-up are open for editing (owner only). */
+const editing = ref('');
+/** After a quick edit, refresh the list quietly so the row shows the new stage and follow-up. */
+async function reload() {
+  try { rows.value = await adminApi.crmContacts(); } catch { /* the row panel already said what went wrong */ }
+}
 const loading = ref(true);
 const problem = ref('');
 const tab = ref<'all' | Category>('all');
@@ -91,8 +98,8 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
   <p v-if="loading" role="status">Loading contacts…</p>
   <template v-else>
     <div class="seg" role="group" aria-label="Show">
-      <button v-for="t in tabs" :key="t.key" type="button" class="secondary" :aria-pressed="tab === t.key"
-        @click="tab = t.key">{{ t.label }} ({{ count(t.key) }})</button>
+      <button v-for="t in tabs" :key="t.key" type="button" class="chip" :aria-pressed="tab === t.key"
+        @click="tab = t.key">{{ t.label }} <span class="count">{{ count(t.key) }}</span></button>
     </div>
     <div class="filter-bar">
       <div><label for="q">Search</label><input id="q" v-model="q" type="search" aria-describedby="q-hint" /><span id="q-hint" class="hint">Name, company or email</span></div>
@@ -121,23 +128,36 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
       <p class="hint" role="status">{{ shown.length }} contacts. Select a name to open the record.</p>
       <div class="table-wrap">
         <table class="stack-table">
-          <thead><tr><th>Organization</th><th>Main contact</th><th>Category</th><th>Stage</th><th>Source</th><th>Next follow-up</th><th>Last activity</th><th v-if="tab === 'past_client'"><span class="sr-only">Restore</span></th></tr></thead>
+          <thead><tr><th>Organization</th><th>Main contact</th><th>Category</th><th>Stage</th><th>Source</th><th>Next follow-up</th><th>Last activity</th><th v-if="tab === 'past_client'"><span class="sr-only">Restore</span></th><th v-else-if="session.isOwner"><span class="sr-only">Edit</span></th></tr></thead>
           <tbody>
-            <tr v-for="r in shown" :key="r.organizationId">
+            <template v-for="r in shown" :key="r.organizationId">
+            <tr :class="{ editing: editing === r.organizationId }">
               <td data-label="Organization">
                 <router-link :to="{ name: 'admin-contact', params: { id: r.organizationId } }"><strong>{{ r.name }}</strong></router-link>
                 <div v-if="r.tags.length" class="row-sub">{{ r.tags.join(' · ') }}</div>
               </td>
-              <td data-label="Main contact">{{ r.contactName ?? '' }}</td>
+              <td data-label="Main contact"><template v-if="r.contactName">{{ r.contactName }}</template><span v-else class="hint">Not chosen</span></td>
               <td data-label="Category"><span class="tag" :class="`tag-${cat(r).replace('_', '-')}`">{{ CATEGORY_LABEL[cat(r)] }}</span></td>
               <td data-label="Stage">{{ r.portalStage ? portalStageText(r.portalStage) : r.stage ? STAGE_LABEL[r.stage] : '' }}</td>
               <td data-label="Source">{{ r.source ?? '' }}<div v-if="r.origin" class="row-sub">{{ ORIGIN_SHORT[r.origin] }}</div></td>
-              <td data-label="Next follow-up"><span class="tag" :class="`tag-${tone(r)}`">{{ followUp(r.followUpOn).text }}</span></td>
+              <td data-label="Next follow-up"><span v-if="r.followUpOn" class="tag" :class="`tag-${tone(r)}`">{{ followUp(r.followUpOn).text }}</span><span v-else class="hint">None</span></td>
               <td data-label="Last activity">{{ r.lastActivityAt ? formatDate(r.lastActivityAt) : '' }}</td>
               <td v-if="tab === 'past_client'" data-label="Restore">
                 <button type="button" class="secondary" :disabled="restoring === r.organizationId" @click="restore(r)">Restore<span class="sr-only"> {{ r.name }}</span></button>
               </td>
+              <td v-else-if="session.isOwner" data-label="Edit">
+                <button type="button" class="secondary" :aria-expanded="editing === r.organizationId"
+                  @click="editing = editing === r.organizationId ? '' : r.organizationId">
+                  {{ editing === r.organizationId ? 'Done' : 'Edit' }}<span class="sr-only"> stage and follow-up for {{ r.name }}</span>
+                </button>
+              </td>
             </tr>
+            <tr v-if="editing === r.organizationId" class="quick-edit-row">
+              <td colspan="8">
+                <ContactQuickEdit :organization-id="r.organizationId" :name="r.name" @changed="reload" @close="editing = ''" />
+              </td>
+            </tr>
+            </template>
           </tbody>
         </table>
       </div>
@@ -145,3 +165,11 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
     </section>
   </template>
 </template>
+
+<style scoped>
+tr.editing > td { border-bottom: 0; }
+/* Row buttons (Edit, Restore) never wrap onto two lines. */
+td[data-label='Edit'], td[data-label='Restore'] { width: 1%; white-space: nowrap; }
+.quick-edit-row > td { padding-top: 0; }
+@media (max-width: 48rem) { .quick-edit-row > td::before { display: none; } }
+</style>

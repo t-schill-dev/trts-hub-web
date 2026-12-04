@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import CrmPipelineView from '../views/admin/CrmPipelineView.vue';
 import CrmContactView from '../views/admin/CrmContactView.vue';
+import ClientStageMirror from '../components/ClientStageMirror.vue';
 import { useSession } from '../stores/session';
 import { portalStageText } from '../lib/crm';
 
@@ -49,7 +50,9 @@ describe('CRM screens by role', () => {
     const rec = mount(CrmContactView, { props: { id: ORG }, global: { stubs } });
     await flushPromises();
     expect(rec.find('#note').exists()).toBe(true);
-    expect(rec.find('select[id^="mv-"]').exists()).toBe(true);
+    // The stages are buttons on the record: no Move to menu there.
+    expect(rec.find('select[id^="mv-"]').exists()).toBe(false);
+    expect(rec.findAll('.stage-buttons button.chip').length).toBeGreaterThan(5);
   });
 
   it('Proposal card: SEND opens the draft, and only "Yes, sent" stores the date', async () => {
@@ -120,6 +123,7 @@ describe('CRM screens by role', () => {
     expect(rec.text()).toContain('Read-only access');
     expect(rec.find('#note').exists()).toBe(false);
     expect(rec.find('select[id^="mv-"]').exists()).toBe(false);
+    expect(rec.findAll('.stage-buttons button').length).toBe(0);
   });
 
   it('a client leaves the pipeline once added, and the contact record shows the stage the client sees in their portal', async () => {
@@ -164,7 +168,10 @@ describe('CRM screens by role', () => {
 
     const rec = mount(CrmContactView, { props: { id: ORG }, global: { stubs } });
     await flushPromises();
-    const mirror = rec.find('.client-mirror');
+    expect(rec.text()).toContain('Client portal tab');
+    // The stage the client sees is shown on the Client portal tab.
+    const mirror = mount(ClientStageMirror, { props: { organizationId: ORG, stepsDone: 1, stepsTotal: 3 } });
+    await flushPromises();
     expect(mirror.text()).toContain('What the client sees now');
     expect(mirror.find('[aria-current="step"]').text()).toContain('Onboarding');
     expect(mirror.text()).toContain('Sign the Services Agreement');
@@ -172,7 +179,6 @@ describe('CRM screens by role', () => {
     expect(mirror.text()).toContain('Waiting on the client');
     expect(mirror.text()).toContain('1 of 3 steps done');
     expect(mirror.text()).toContain('Course material review');
-    expect(rec.text()).toContain('Manage steps on the client page');
   });
 
   it('says the portal stage in a few words for every state', () => {

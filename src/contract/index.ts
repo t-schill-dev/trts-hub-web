@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 2b43eaf87bc160ddaf58c43e1428ed906d09fe0a7f930ec4e1f3e1a6d6e51873
+// Do not edit here: change the API's contract, then sync. sha256: c41284d498bead604c95dca4511fd601359352d9541ada218de2a409eb56ead3
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -630,10 +630,48 @@ export const crmBoardResponse = z.object({ cards: z.array(crmBoardCard) });
 /** A person on a CRM record (add or change). Notes only until invited to the portal. */
 export const crmContactPersonRequest = z.object({
   name: requiredText(120),
-  email: email.nullish().transform((s) => s ?? ''),
+  /** Required: it ties the sales contact to the portal person with the same email. */
+  email,
   title: optionalText(200),
   phone: optionalText(60),
+  /** The record's main contact (at most one; ticking it clears the others). Left out on an edit: unchanged; on an add: not main. */
+  isMain: z.boolean().optional(),
 });
+
+/** POST /admin/crm/contacts/:id/portal-people/:personId: edit a portal person from the Client portal tab.
+ * Their portal name, and the matching sales contact (made if missing). The sign-in email is not changed here. Owner only. */
+export const crmPortalPersonRequest = z.object({
+  name: requiredText(120),
+  title: optionalText(200),
+  phone: optionalText(60),
+  isMain: z.boolean().optional(),
+});
+
+/** POST /admin/crm/contacts/:id/organization: edit the record's name, source and origin. Owner only. */
+export const updateOrganizationRequest = z.object({
+  name: requiredText(200),
+  source: optionalText(60),
+  origin: z.enum(ORIGINS).nullish().transform((s) => s ?? null),
+});
+
+/** POST /admin/crm/duplicates: records that may be the same company or person. Read only. */
+export const duplicatesRequest = z.object({
+  name: z.string().max(200).default(''),
+  emails: z.array(z.string().max(320)).max(20).default([]),
+  excludeOrganizationId: z.string().nullish().transform((s) => s ?? null),
+});
+export const duplicatesResponse = z.object({
+  matches: z.array(z.object({
+    organizationId: z.string(),
+    name: z.string(),
+    lifecycle: z.enum(LIFECYCLES),
+    reasons: z.array(z.enum(['same_email', 'same_name', 'same_domain'])),
+  })),
+});
+
+/** POST /admin/crm/contacts/:id/merge: move everything from mergeId into this record and remove mergeId. Owner only. */
+export const mergeOrganizationsRequest = z.object({ mergeId: id });
+export const mergeOrganizationsResponse = z.object({ ok: z.boolean(), organizationId: id });
 
 export const crmContactRow = z.object({
   organizationId: z.string(),
@@ -806,12 +844,14 @@ export type CrmFollowUp = z.output<typeof crmFollowUp>;
 export type CrmCall = z.output<typeof crmCall>;
 export type CrmClientStep = z.output<typeof crmClientStep>;
 /** GET /admin/crm/funnel: counts by source and stage, and the tracked links. */
-/** Counts by category: Lead (New, Contacted, Call booked), Opportunity (Qualified, Proposal sent), Client (Won), Closed (Nurture, Lost). */
+/** Counts by category: Lead (New, Contacted, Call booked), Opportunity (Qualified, Proposal sent), Client (Won), Later (Nurture), Closed (Lost). */
 const funnelCounts = {
   lead: z.number(),
   opportunity: z.number(),
   client: z.number(),
   closed: z.number(),
+  /** Nurture: waiting for a later follow-up. Not lost, so not in `closed`. */
+  later: z.number(),
   total: z.number(),
   /** Total proposal value of the Won deals (the clients this source or origin brought in). */
   clientValue: z.number(),

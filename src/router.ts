@@ -48,12 +48,19 @@ export const router = createRouter({
       name: 'admin-new-client',
       component: () => import('./views/admin/AddClientView.vue'),
     },
+    // One record per organization, with a Sales tab and a Client portal tab.
+    // The old addresses redirect, and the route names are unchanged.
     {
-      path: '/admin/clients/:id',
-      name: 'admin-client',
-      component: () => import('./views/admin/ClientView.vue'),
+      path: '/admin/records/:id',
+      component: () => import('./views/admin/RecordShell.vue'),
       props: true,
+      children: [
+        { path: '', name: 'admin-contact', component: () => import('./views/admin/CrmContactView.vue'), props: true },
+        { path: 'portal', name: 'admin-client', component: () => import('./views/admin/ClientView.vue'), props: true },
+      ],
     },
+    { path: '/admin/clients/:id', redirect: (to) => ({ name: 'admin-client', params: { id: to.params.id }, hash: to.hash }) },
+    { path: '/admin/contacts/:id', redirect: (to) => ({ name: 'admin-contact', params: { id: to.params.id }, hash: to.hash }) },
     {
       path: '/admin/clients/:id/start-project',
       name: 'admin-start-project',
@@ -68,7 +75,6 @@ export const router = createRouter({
     },
     { path: '/admin/pipeline', name: 'admin-pipeline', component: () => import('./views/admin/CrmPipelineView.vue') },
     { path: '/admin/contacts', name: 'admin-contacts', component: () => import('./views/admin/CrmContactsView.vue') },
-    { path: '/admin/contacts/:id', name: 'admin-contact', component: () => import('./views/admin/CrmContactView.vue'), props: true },
     { path: '/admin/today', name: 'admin-today', component: () => import('./views/admin/TodayView.vue') },
     { path: '/admin/calendar', name: 'admin-calendar', component: () => import('./views/admin/CalendarView.vue') },
     { path: '/admin/messages', name: 'admin-messages', component: () => import('./views/admin/MessagesView.vue') },

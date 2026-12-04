@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFormCheck } from '../../lib/formCheck';
 // Funnel: where contacts come from and how far each source gets, plus tracked
 // links for social posts. Counts are real deals by their current stage, grouped
 // as Lead, Opportunity, Client and Closed (docs/client-lifecycle.md), by source
@@ -13,6 +14,8 @@ import { site } from '../../config/site';
 import { useSession } from '../../stores/session';
 import '../../preview/preview.css';
 
+/** Validate on submit: buttons stay enabled and say what is missing. */
+const check = useFormCheck();
 const session = useSession();
 const rows = ref<FunnelRow[]>([]);
 const origins = ref<FunnelOriginRow[]>([]);
@@ -65,12 +68,13 @@ async function copy(l: TrackedLink) {
   }
 }
 
-const sum = (k: 'lead' | 'opportunity' | 'client' | 'closed' | 'total') => rows.value.reduce((n, r) => n + r[k], 0);
+const sum = (k: 'lead' | 'opportunity' | 'client' | 'later' | 'closed' | 'total') => rows.value.reduce((n, r) => n + r[k], 0);
 const rate = (r: { client: number; total: number }) => (r.total ? `${Math.round((r.client / r.total) * 100)}%` : 'None yet');
 const steps = computed(() => [
   { name: 'Lead', n: sum('lead') },
   { name: 'Opportunity', n: sum('opportunity') },
   { name: 'Client', n: sum('client') },
+  { name: 'Later', n: sum('later') },
   { name: 'Lost', n: sum('closed') },
 ]);
 const widest = computed(() => Math.max(1, ...steps.value.map((s) => s.n)));
@@ -93,7 +97,7 @@ const widest = computed(() => Math.max(1, ...steps.value.map((s) => s.n)));
       <ul v-else class="funnel-steps">
         <li v-for="s in steps" :key="s.name">
           <strong>{{ s.name }}</strong>
-          <span class="funnel-bar" :style="{ width: `${Math.round((s.n / widest) * 100)}%`, minWidth: '3rem', background: 'var(--navy)', color: 'var(--white)' }">{{ s.n }}</span>
+          <span class="funnel-bar" :style="{ width: `${Math.round((s.n / widest) * 100)}%`, minWidth: '3rem', background: 'var(--sea)', color: 'var(--navy)' }">{{ s.n }}</span>
         </li>
       </ul>
     </section>
@@ -123,31 +127,31 @@ const widest = computed(() => Math.max(1, ...steps.value.map((s) => s.n)));
       <h2>By source</h2>
       <div class="table-wrap">
         <table class="stack-table">
-          <thead><tr><th>Source</th><th>Lead</th><th>Opportunity</th><th>Client</th><th>Lost</th><th>Clients of all</th><th>Client value</th></tr></thead>
+          <thead><tr><th>Source</th><th>Lead</th><th>Opportunity</th><th>Client</th><th>Later</th><th>Lost</th><th>Clients of all</th><th>Client value</th></tr></thead>
           <tbody>
             <tr v-for="r in rows" :key="r.source">
               <td data-label="Source"><strong>{{ r.source }}</strong></td>
               <td data-label="Lead">{{ r.lead }}</td><td data-label="Opportunity">{{ r.opportunity }}</td>
-              <td data-label="Client">{{ r.client }}</td><td data-label="Lost">{{ r.closed }}</td>
+              <td data-label="Client">{{ r.client }}</td><td data-label="Later">{{ r.later }}</td><td data-label="Lost">{{ r.closed }}</td>
               <td data-label="Clients of all">{{ rate(r) }}</td>
               <td data-label="Client value">{{ formatMoney(r.clientValue) }}</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="hint">Lead is New, Contacted, Get to know call and Nurture. Opportunity is Qualified and Proposal. Client is Won. Client value adds up the proposal values of the Won deals.</p>
+      <p class="hint">Lead is New, Contacted and Get to know call. Opportunity is Qualified and Proposal. Client is Won. Later is Nurture. Client value adds up the proposal values of the Won deals.</p>
     </section>
 
     <section v-if="origins.length" class="card wide-card">
       <h2>Inbound and outbound</h2>
       <div class="table-wrap">
         <table class="stack-table">
-          <thead><tr><th>Who reached out first</th><th>Lead</th><th>Opportunity</th><th>Client</th><th>Lost</th><th>Clients of all</th><th>Client value</th></tr></thead>
+          <thead><tr><th>Who reached out first</th><th>Lead</th><th>Opportunity</th><th>Client</th><th>Later</th><th>Lost</th><th>Clients of all</th><th>Client value</th></tr></thead>
           <tbody>
             <tr v-for="r in origins" :key="r.origin">
               <td data-label="Who reached out first"><strong>{{ ORIGIN_LABEL[r.origin] }}</strong></td>
               <td data-label="Lead">{{ r.lead }}</td><td data-label="Opportunity">{{ r.opportunity }}</td>
-              <td data-label="Client">{{ r.client }}</td><td data-label="Lost">{{ r.closed }}</td>
+              <td data-label="Client">{{ r.client }}</td><td data-label="Later">{{ r.later }}</td><td data-label="Lost">{{ r.closed }}</td>
               <td data-label="Clients of all">{{ rate(r) }}</td>
               <td data-label="Client value">{{ formatMoney(r.clientValue) }}</td>
             </tr>
@@ -173,10 +177,11 @@ const widest = computed(() => Math.max(1, ...steps.value.map((s) => s.n)));
             </span>
           </li>
         </ul>
-        <form v-if="session.isOwner" @submit.prevent="addLink">
+        <form v-if="session.isOwner" @submit.prevent="check.need('link', !!label.trim(), 'Name the link first.', 'link-label') && addLink()">
           <label for="link-label">Name this link (for example LinkedIn post: accessibility)</label>
           <input id="link-label" v-model="label" maxlength="60" />
-          <button type="submit" class="secondary" :disabled="busy || !label.trim()">Create tracked link</button>
+          <button type="submit" class="secondary" :disabled="busy">Create tracked link</button>
+          <p v-if="check.missingFor('link')" class="problem" role="alert">{{ check.missingFor('link') }}</p>
         </form>
         <p class="hint">
           A Cal.com booking that came through a link is labeled with the link's name. For a lead you add by hand,

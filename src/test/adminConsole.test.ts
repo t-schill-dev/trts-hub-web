@@ -40,6 +40,7 @@ function makeRouter() {
       { path: '/admin', name: 'admin', component: Empty },
       { path: '/admin/clients/new', name: 'admin-new-client', component: Empty },
       { path: '/admin/clients/:id', name: 'admin-client', component: Empty },
+      { path: '/admin/records/:id', name: 'admin-contact', component: Empty },
       { path: '/admin/steps', name: 'admin-steps', component: Empty },
     ],
   });
@@ -252,13 +253,42 @@ describe('client page', () => {
     mockApi({ 'GET /api/admin/clients/org-1': () => json(200, page) });
     const w = mountWith(ClientView, { id: 'org-1' });
     await flushPromises();
-    expect(w.get('h1').text()).toContain('Harbor Health');
+    // The name is in the shared record header (RecordShell); this tab links back to Sales.
+    expect(w.text()).toContain('Sales tab');
     expect(w.text()).toContain('People (2 of 3)');
     expect(w.text()).toContain('Named approver');
     expect(w.text()).toContain('2 / 1');
     expect(w.text()).toContain('1 person has not been invited yet');
     expect(w.text()).toContain('Prefers Tuesday calls');
     expect(w.text()).toContain('Invitation sent: Dana');
+  });
+
+  it('edits a person from the Client portal tab; the sign-in email is locked; Remove access is red', async () => {
+    const crm = {
+      organization: { id: 'org-1', name: 'Harbor Health', lifecycle: 'client', source: null, origin: null, tags: [], createdAt: '2026-11-01T12:00:00Z', archivedAt: null },
+      contacts: [{ id: 'c1', name: 'Dana', email: 'dana@harbor.example', title: 'Director', phone: null, isMain: true }],
+      deals: [], timeline: [], portal: null, portalActivity: [],
+    };
+    mockApi({
+      'GET /api/admin/clients/org-1': () => json(200, page),
+      'GET /api/admin/crm/contacts/org-1': () => json(200, crm),
+      'POST /api/admin/crm/contacts/org-1/portal-people/p2': () => json(200, { ok: true }),
+    });
+    const w = mountWith(ClientView, { id: 'org-1' });
+    await flushPromises();
+    expect(w.text()).toContain('Main contact');
+    expect(w.findAll('button').find((b) => b.text() === 'Remove access for Lee')!.classes()).toContain('danger');
+    await w.findAll('button').find((b) => b.text().startsWith('Edit') && b.text().endsWith('Lee'))!.trigger('click');
+    expect((w.get('#pe-email').element as HTMLInputElement).readOnly).toBe(true);
+    await w.get('#pe-title').setValue('Coordinator');
+    await w.get('#portal-person-form input[type="checkbox"]').setValue(true);
+    await w.get('#portal-person-form').trigger('submit');
+    await flushPromises();
+    expect(calls.find((c) => c.method === 'POST')).toMatchObject({
+      path: '/api/admin/crm/contacts/org-1/portal-people/p2',
+      body: { name: 'Lee', title: 'Coordinator', phone: '', isMain: true },
+    });
+    expect(w.text()).toContain('Lee saved.');
   });
 
   it('asks for the authenticator code before removing a person, and explains a wrong code', async () => {

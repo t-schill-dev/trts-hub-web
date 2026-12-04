@@ -27,25 +27,27 @@ const as = (role: 'owner' | 'assistant') => {
 };
 
 describe('Today', () => {
-  it('the owner sees overdue follow-ups, tasks and the add form', async () => {
+  it('is read only: follow-ups and calls with links, no tasks and no controls', async () => {
     as('owner');
     const w = mount(TodayView, { global: { stubs } });
     await flushPromises();
-    expect(w.text()).toContain('1 follow-up due, 1 open task.');
+    expect(w.text()).toContain('1 follow-up due.');
     expect(w.text()).toContain('Call Jordan');
     expect(w.text()).toContain('Overdue');
     expect(w.text()).toContain('Discovery call');
-    expect(w.find('#task-title').exists()).toBe(true);
-    expect(w.find('input[type=checkbox]').attributes('disabled')).toBeUndefined();
+    expect(w.text()).toContain('Open record');
+    // Tasks are not on Today, and nothing here can be changed.
+    expect(w.text()).not.toContain('Send the proposal');
+    expect(w.text()).not.toContain('Tasks');
+    expect(w.findAll('input, button, form, select, textarea')).toHaveLength(0);
   });
 
-  it('the assistant sees the same lists and cannot change them', async () => {
+  it('the assistant sees the same read-only page', async () => {
     as('assistant');
     const w = mount(TodayView, { global: { stubs } });
     await flushPromises();
-    expect(w.text()).toContain('Send the proposal');
-    expect(w.find('#task-title').exists()).toBe(false);
-    expect(w.find('input[type=checkbox]').attributes('disabled')).toBeDefined();
+    expect(w.text()).toContain('Call Jordan');
+    expect(w.findAll('input, button, form')).toHaveLength(0);
   });
 });
 
@@ -61,5 +63,43 @@ describe('Today with client steps', () => {
     expect(w.text()).toContain('1 client step waiting on you');
     expect(w.text()).toContain('Add the signing link');
     expect(w.text()).toContain('Harbor Health');
+  });
+});
+
+describe('Today ranking', () => {
+  it('puts overdue first, then today, then waiting client steps, and lists website leads', async () => {
+    as('owner');
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+    vi.mocked(fetch).mockImplementation((url) => {
+      if (String(url) === '/api/admin/crm/contacts') {
+        return json(200, { contacts: [
+          { organizationId: ORG, name: 'Harbor Health', lifecycle: 'lead', tags: [], source: 'Contact form', origin: 'inbound', contactName: 'Casey M.',
+            stage: 'to_contact', followUpOn: null, lastActivityAt: null, portalStage: null, active: true, emails: [] },
+          { organizationId: ORG, name: 'Old lead', lifecycle: 'lead', tags: [], source: null, origin: 'inbound', contactName: null,
+            stage: 'contacted', followUpOn: null, lastActivityAt: null, portalStage: null, active: true, emails: [] },
+        ] });
+      }
+      if (String(url) !== '/api/admin/crm/today') return json(404, { error: 'not_found' });
+      return json(200, {
+        calls: [],
+        tasks: [{ id: 't2', title: 'Plan the week', dueOn: null, done: false, organizationId: null, organizationName: null }],
+        clientSteps: [{ stepId: 's1', title: 'Add the signing link', dueAt: null, organizationId: ORG, organizationName: 'Harbor Health' }],
+        followUps: [
+          { dealId: 'd2', organizationId: ORG, organizationName: 'Camp', stage: 'contacted', followUpOn: today, nextStep: 'Due today' },
+          { dealId: 'd1', organizationId: ORG, organizationName: 'Camp', stage: 'contacted', followUpOn: '2020-01-01', nextStep: 'Long overdue' },
+        ],
+      });
+    });
+    const w = mount(TodayView, { global: { stubs } });
+    await flushPromises();
+    const order = w.findAll('.ranked > li strong').map((x) => x.text());
+    expect(order).toEqual(['Long overdue', 'Due today', 'Add the signing link']);
+    expect(w.get('.ranked').text()).toContain('Open record');
+    expect(w.text()).toContain('Good');
+    expect(w.text()).not.toContain('Plan the week');
+    const web = w.get('section[aria-labelledby="web"]').text();
+    expect(web).toContain('Harbor Health');
+    expect(web).toContain('Casey M. · Contact form');
+    expect(web).not.toContain('Old lead');
   });
 });

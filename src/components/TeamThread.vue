@@ -20,6 +20,8 @@ const ready = ref(false);
 const draft = ref('');
 const busy = ref(false);
 const problem = ref('');
+/** Shown under the compose box when Send is pressed with nothing written. */
+const missing = ref('');
 const list = ref<HTMLElement | null>(null);
 const fieldId = `team-${props.organizationId ?? props.channelId ?? 'chat'}`;
 
@@ -96,9 +98,14 @@ const otherRoles = computed(() => unread.summary?.staff ?? []);
 
 async function send() {
   const text = draft.value.trim();
-  if (!text) return;
-  busy.value = true;
   problem.value = '';
+  missing.value = '';
+  if (!text) {
+    missing.value = 'Write a message first.';
+    document.getElementById(fieldId)?.focus();
+    return;
+  }
+  busy.value = true;
   try {
     await adminApi.teamPost(text, props.organizationId, props.channelId);
     draft.value = '';
@@ -153,8 +160,9 @@ async function send() {
       <div class="compose-box">
         <textarea :id="fieldId" v-model="draft" rows="2" maxlength="4000" :disabled="busy" placeholder="Write a message"
           @keydown.enter.exact.prevent="send"></textarea>
-        <button type="submit" class="send" :disabled="busy || !draft.trim()">Send</button>
+        <button type="submit" class="send" :disabled="busy">Send</button>
       </div>
+      <p v-if="missing" class="problem" role="alert">{{ missing }}</p>
       <p v-if="otherRoles.length" class="hint">
         Type {{ otherRoles.map((r) => `@${r}`).join(' or ') }} to mention them. Press Enter to send, Shift+Enter for a new line.
       </p>
@@ -190,15 +198,14 @@ async function send() {
 }
 .reaction:hover:not(:disabled) { background: var(--sea-soft); color: var(--ink); }
 .reaction.mine { background: var(--sea-soft); border-color: var(--sea); color: var(--navy-deep); font-weight: 700; }
-.reaction.add { color: var(--muted); }
+.reaction.add { color: var(--muted); border-color: var(--pebble); }
 .reaction.pick { font-size: var(--text-subtitle); min-height: 36px; min-width: 36px; justify-content: center; border-color: transparent; }
 .picker { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); }
-.msg:not(:hover):not(:focus-within) .reaction.add { opacity: 0.45; }
 .compose { display: grid; gap: 6px; margin-top: 10px; }
 .compose-box { display: grid; border: 1px solid var(--navy-line); border-radius: 10px; background: var(--white); overflow: hidden; }
 .compose-box:focus-within { outline: 3px solid var(--accent); outline-offset: 1px; }
 .compose-box textarea { border: 0; border-radius: 0; width: 100%; resize: vertical; outline: none; box-shadow: none; }
-.send { justify-self: end; margin: 0 8px 8px; padding: 6px 16px; min-height: 36px; }
+.send { justify-self: end; margin: 0 8px 8px; padding: 6px 16px; min-height: 44px; }
 .hint { color: var(--muted); font-size: var(--text-caption); margin: 0; }
 .hint.empty { padding: 16px 8px; }
 </style>
