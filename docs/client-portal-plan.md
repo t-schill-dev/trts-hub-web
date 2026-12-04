@@ -196,6 +196,8 @@ A progress strip with one next step at a time. Each step is a row in the steps t
 | 6 | Course material review | Info (admin reviews; client sees status) | Client team | You review the material and mark it done; the client sees "Saige is reviewing" and then Done. Clients can comment on requests; they cannot approve |
 | 7 | Book your kickoff | External link (Cal.com) | Client team | You mark it done after the call is booked |
 
+**Optional step 5b, intake form (added 4 December 2026):** a short form step (Form step type) that you can add to a project's steps from the step templates. It is never on by default. Details in the addendum "Automations, intake forms and invoice list" at the end of this plan.
+
 The screen always says whether an action happens outside the portal (PandaDoc, invoice, Cal.com) or inside it. When all steps are done, you move the project to the Project phase.
 
 ### Project phase (client view)
@@ -575,6 +577,8 @@ Each phase ends with a demo on UAT and your go or stop. Inside each phase the or
 | 2. Admin core | All clients list, client page, Add client wizard, invitations, approver, people limit and sign-in counts, private notes, step templates | You add a test client end to end | 15 to 20 |
 | 3. Steps and onboarding | Steps engine, Overview with next step and decisions box, proposal, agreement link and signed PDF, deposit invoice, itemized document requests, acknowledgement, Cal.com, welcome step | A test client completes onboarding, tested with real and empty values | 15 to 22 |
 | 4. Files and audit | R2 uploads and downloads with 5-minute links, file type checks, 1 GB phone test, three folders, read-only signed docs, download and activity logs | Cross-client file access refused; logs correct | 10 to 15 |
+| 4b. Automations screen (added 4 December 2026) | One staff screen to see, switch on or off, edit and add automations (rule: trigger, optional wait, action), editable email templates, run log; follow-up emails after a discovery call or proposal; review-request email after a project closes. See the addendum below | A test rule fires on a test contact, the email arrives from the template, and the run log shows it; switching it off stops it | 20 to 30 |
+| 4c. Optional intake forms (added 4 December 2026) | Optional form step in onboarding; the answers fill the client or contact record and a context note. See the addendum below | A test client fills a form and the note and fields appear on the record | 8 to 12 |
 | 5. Project and approvals | Modules and sign-off gates, deliverables, rounds, comments, Approve or Request changes, frozen rounds, extra round, project conversation | A full review cycle with changes requested and a second round | 20 to 28 |
 | 6. Requirements, invoices, weekly note | Requirements tab, change requests CR-n with approver approval, invoice list, "This week" note | A change request and a module invoice shown end to end | 8 to 12 |
 | 7. Notifications and polish | Bell, one email per event, reminder 2 days before, overdue sorting, phone layout, accessibility review, wording review | Notification tests and accessibility review passed | 10 to 15 |
@@ -1160,6 +1164,10 @@ Pick these up one at a time, in this order. Hours are build hours (mostly Claude
 - [ ] 13. Optional, later: newsletter (CRM 3b). You: decision C6 (consent wording) first. About 10 to 15 build hours. **Migration** (decision card).
 - [ ] 14. Proposal stage and Send proposal button (owner request 3 December 2026): the stage is now called Proposal; each Proposal card and the contact record show "Proposal sent <date>" or "Proposal not sent yet". Send proposal opens a Gmail compose window with the draft filled in (no secrets, no email API); you attach the proposal file, send it, then press "Yes, sent" so the date is stored and logged on the timeline. The portal cannot see whether the email really went out, and a link cannot attach files. **Migration** 0023 (adds the sent date, board and record fields): You: approve before it is applied. Draft wording lives in src/lib/proposalEmail.ts; replace it with your own template text. Later, when the Email module exists, the same button can use its templates.
 
+- [ ] 15. Automations screen (owner request 4 December 2026), placed after Phase 4 files and audit. One staff screen to see, switch on or off, edit and add automations; email template editing; run log; follow-up emails and review-request email. About 20 to 30 build hours. **Migration** (automation rules, templates, run log): You: approve before it is applied. See the addendum.
+- [ ] 16. Optional intake forms in onboarding (owner request 4 December 2026). About 8 to 12 build hours. **Migration** (form definitions and answers): You: approve before it is applied. See the addendum.
+- [ ] 17. Invoice list per project with Unpaid and Paid (owner question 4 December 2026): not built, no table exists yet. Planned as part of Phase 6 (section 11.4). Staff-only first version 4 to 6 build hours; the client view is already part of Phase 6. **Migration** (decision card). See the addendum.
+
 </details>
 
 ## Addendum, November 13, 2026: Backup signing provider
@@ -1177,3 +1185,56 @@ Pick these up one at a time, in this order. Hours are build hours (mostly Claude
 **Set up once (owner):** put the same Services Agreement as a template in both tools; make sure the lawyer's OK covers signing with either provider; test sends count toward the 5, so test with drafts.
 **Open check (owner):** open an agreement signed in PandaDoc in Adobe Acrobat Reader. "Signed and all signatures are valid" means PandaDoc is trusted by Adobe. If it is not, consider making Documenso's hosted service the main tool ($0 for 5 a month, $25 a month unlimited).
 **Later option:** signing inside the portal with automatic status uses Documenso Cloud Teams ($40 a month, Vue embed component and webhooks). Self-hosting Documenso is not recommended. Details: `docs/esign-comparison.md`.
+
+## Addendum, December 4, 2026: Automations, intake forms and invoice list
+
+Owner requests of 4 December 2026. This is planning only: no migration is applied and no code is written until you approve each step.
+
+### A. Automations screen (after Phase 4, about 20 to 30 build hours)
+
+**What you get:** one staff screen called Automations where you can see every automation, switch it on or off, edit it, and add a new one without a code change. The assistant role can view the screen but not change anything.
+
+**An automation is a rule with three parts:**
+
+| Part | Choices |
+| :---- | :---- |
+| Trigger | Discovery call booked or held (from Cal.com), proposal sent, stage changed, client step done, project closed, no reply after a set number of days |
+| Wait (optional) | Minutes, hours or days, counted in business time (Eastern) |
+| Action | Send an email (from an editable template), create a task on Today, change the stage, add a tag |
+
+**Also on the screen:**
+- **Email templates:** edit subject and body in plain text with fields such as the contact's first name and project name. Wording follows the brand voice (warm, plain, no pressure). A "Send me a test" button sends to your own address only.
+- **Run log:** every time a rule fires, one line with the rule, the contact, what happened and when. Failed sends show the reason. A skipped run (for example, contact asked not to be emailed) is logged too.
+- **Safety rules:** emails go through Resend from the existing sending domain; one email per rule per contact; never email a contact marked do-not-contact; every marketing-style email carries the opt-out line; a "Pause all automations" switch at the top.
+
+**Two gaps this closes (shipped as starter rules, off until you switch them on):**
+1. **Follow-up after a discovery call or proposal:** a short note one day after a discovery call, and a gentle check-in a few days after a proposal is sent if the stage has not changed. Stops when the contact replies or the stage moves.
+2. **Review request after a project closes:** one email a set number of days after you close a project, asking for feedback or a short review. Nothing is published without the client's permission (this matches the no-testimonials-without-permission rule).
+
+**How it runs:** a scheduled job (Cloudflare Workers cron, every 15 minutes) reads due rules and sends through Resend. No new paid service.
+
+**Migration (needs your approval before it is applied):** new tables for automation rules, email templates and the run log, with staff-only access rules and tests that a client can read none of them. **Hours:** 20 to 30, including the two starter rules and their wording (about 3 to 5 of those hours).
+
+**Your part:** approve the migration, review the starter email wording, and switch each rule on yourself.
+
+### B. Optional intake forms in onboarding (about 8 to 12 build hours)
+
+**What you get:** an optional Form step type. You add it to a project's onboarding steps from the step templates; it is off by default, so existing onboarding is unchanged.
+
+- A form is a short list of questions you define (short text, long text, choice, yes or no, date). Each question is written in plain language, can be skipped, and says why you ask.
+- The client fills it in on the portal, can save and come back, and can see what they sent.
+- **Filling the record:** each question is mapped to a field on the client or contact record (for example job title or organization size). Every answer is also written to a context note on the record, headed "What their project is about", with the date and the form name, so you see it on the contact and on the timeline.
+- Answers never overwrite a field you filled in yourself: a different value is held for you to accept, with the old and new value side by side.
+- Trauma-responsive rules apply: no sensitive questions by default, every question skippable, a "Why we ask" line, nothing asked twice.
+- Staff can read answers; clients see only their own organization's; the assistant role is read-only.
+
+**Migration (needs your approval before it is applied):** new tables for form definitions and answers, plus a context-note link on the record, with access rules and two-client separation tests. **Hours:** 8 to 12. **Your part:** write or approve the first form's questions.
+
+### C. Invoice list per project with Unpaid and Paid
+
+**Answer: yes, it is possible in the current setup, but it is not built yet.**
+- **What exists today:** only the deposit invoice step (step 4 of onboarding). It stores a link slot for the invoice link and you mark the step done once the payment arrives. There is no invoices table and no per-project list in the database or the screens.
+- **What is planned:** section 11.4 already defines an `invoices` table (project, module, label, amount, status draft, sent or paid, link) and Phase 6 (8 to 12 hours, together with requirements and the weekly note) includes the client's invoice list. Payments stay outside the portal (PDF or Mercury pay link); you mark Paid by hand.
+- **Smallest useful version (staff only):** a per-project invoice list with label, amount, link and Unpaid or Paid, plus totals per project and an "Unpaid invoices" count on Today. About 4 to 6 build hours and one migration (the planned `invoices` table with staff-only access rules). Showing the same list to the client adds about 2 to 3 hours and is already inside the Phase 6 estimate. Needs your approval before the migration is applied.
+- **Does Ledgerline Books already cover it?** No. Ledgerline is bookkeeping (transactions, categories, tax reports, customers as payees). It does not create invoices or track Unpaid and Paid per project, so it does not replace this list. Later, a Paid mark could be matched to a Ledgerline deposit, but that sync is not planned.
+- **Decision for you:** build the staff-only list early (after Phase 4), or leave it inside Phase 6. Recommendation: build it together with Phase 6 unless you are already sending invoices that need tracking now.
