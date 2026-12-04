@@ -67,6 +67,8 @@ const REASONS: Record<string, string> = {
   file_rejected: 'The file that arrived did not match its name or size, so it was not saved. Please try again.',
   upload_missing: 'The file did not finish uploading. Please try again.',
   upload_failed: 'The upload did not finish. Check your connection and try again; nothing was saved.',
+  upload_connection_lost: 'The connection dropped while the file was sending, so nothing was saved. Try again on Wi-Fi, and keep the screen on until it says the file was added.',
+  upload_refused: 'The file storage did not accept the upload, so nothing was saved. Please try again. If it fails again, let us know the time.',
   storage_unavailable: 'File storage is not available just now. Please try again later.',
   storage_local_only: 'File uploads do not work on a local copy of the portal. Please upload on the UAT portal instead.',
   invalid_input: `Choose a file up to ${LIMIT}.`,

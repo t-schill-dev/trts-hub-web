@@ -28,8 +28,10 @@ export function putFile(url: string, file: File, contentType: string, onProgress
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable) onProgress(e.loaded / e.total);
     };
-    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new ApiError(xhr.status, 'upload_failed')));
-    xhr.onerror = () => reject(new ApiError(0, 'upload_failed'));
+    // Say which kind of failure it was, so a report from a phone says more than "did not finish".
+    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new ApiError(xhr.status, 'upload_refused')));
+    xhr.onerror = () => reject(new ApiError(0, 'upload_connection_lost'));
+    xhr.onabort = () => reject(new ApiError(0, 'upload_connection_lost'));
     xhr.send(file);
   });
 }
