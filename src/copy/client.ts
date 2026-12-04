@@ -90,6 +90,7 @@ export const copy = {
   ownerWorking: `${owner} is working on it`,
   linkComing: `${owner} will add the link here.`,
   itemsComing: `You can upload your documents at any time. ${owner} can add a list of what is needed, and each item shows Received once it is here.`,
+  uploadInFiles: `This step is yours. Documents are asked for under Actions and uploaded in Files.`,
   uploadAnytime: 'Upload any document here, or on the Files page, at any time.',
   sendItems: (email: string) =>
     `Upload each item here. If you prefer, email it to ${email} and ${owner} marks it Received.`,
@@ -113,7 +114,6 @@ export function greeting(now: Date, name: string | undefined): string {
 /** "Coming soon" pages: what each later area will hold. */
 export const COMING_SOON: Record<string, { title: string; text: string }> = {
   project: { title: 'Your project', text: 'This is where your modules, reviews and sign-offs will be, in order.' },
-  requests: { title: 'Requests', text: 'This is where you will ask for something new or a change, and see what happens with it.' },
   messages: { title: 'Messages', text: `This is where you and ${owner} will talk about the project in one conversation.` },
   files: { title: 'Files', text: `This is where your files, files from ${owner} and your signed documents will be.` },
   invoices: { title: 'Invoices', text: 'This is where each invoice and its status will be listed.' },

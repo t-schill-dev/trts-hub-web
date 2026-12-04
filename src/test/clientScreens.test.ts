@@ -33,7 +33,7 @@ function mockApi(routes: Record<string, (body: any) => Promise<Response>>) {
   });
 }
 
-const NAMES = ['home', 'getting-started', 'project', 'requests', 'messages', 'files', 'invoices', 'updates', 'help', 'account', 'more', 'sign-in'];
+const NAMES = ['home', 'getting-started', 'project', 'actions', 'messages', 'files', 'invoices', 'updates', 'help', 'account', 'more', 'sign-in'];
 function makeRouter() {
   const Empty = { template: '<div />' };
   return createRouter({
@@ -327,7 +327,9 @@ describe('Getting started', () => {
     ]);
     expect(w.text()).toContain('1 of 2 received');
     expect(w.text()).toContain('Still needed');
-    expect(w.text()).toContain('hello@studio.example');
+    // uploading happens under Actions and Files, never on this page
+    expect(w.find('#step-s5 input[type=file]').exists()).toBe(false);
+    expect(w.get('#step-s5').text()).toContain('This step is yours.');
     // the locked kickoff has no button yet
     const kickoff = w.get('#step-s7');
     expect(kickoff.find('a.main-button').exists()).toBe(false);
@@ -360,9 +362,9 @@ describe('Getting started', () => {
     const w = await mountWith(GettingStartedView);
     expect(w.get('#step-s3').text()).toContain(`${site.ownerFirstName} will add the link here.`);
     expect(w.get('#step-s3').find('a.main-button').exists()).toBe(false);
-    expect(w.get('#step-s5').text()).toContain('You can upload your documents at any time.');
+    expect(w.get('#step-s5').text()).toContain('Documents are asked for under Actions and uploaded in Files.');
     expect(w.get('#step-s5').text()).not.toContain('Waiting on');
-    expect(w.get('#step-s5').find('input[type=file]').exists()).toBe(true);
+    expect(w.get('#step-s5').find('input[type=file]').exists()).toBe(false);
   });
 
   it('shows the all set message when every step is finished', async () => {
@@ -387,7 +389,7 @@ describe('portal frame', () => {
     const sidebar = w.get('nav.sidebar');
     expect(sidebar.attributes('aria-label')).toBe('Portal');
     expect(sidebar.findAll('.nav-item').map((a) => a.text())).toEqual([
-      'Home', 'Getting started', 'Your project', 'Requests', 'Messages', 'Files', 'Invoices',
+      'Home', 'Getting started', 'Your project', 'Actions', 'Messages', 'Files', 'Invoices',
       'Updates', 'Help and contact', 'Your account',
     ]);
     expect(sidebar.get('[aria-current="page"]').text()).toBe('Getting started');
