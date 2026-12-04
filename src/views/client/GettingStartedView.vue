@@ -13,21 +13,13 @@ import { useOverview } from '../../stores/overview';
 import { copy, GROUPS, groupOf, stateTone, stateWord, whereItHappens, type GroupKey } from '../../copy/client';
 import { formatDateTime } from '../../lib/format';
 import { usePolling } from '../../lib/usePolling';
-import { clientDownloadUrl, clientProposal } from '../../lib/filesApi';
+import { clientProposal } from '../../lib/filesApi';
 
 const data = ref<ClientSteps | null>(null);
 const failed = ref(false);
 const problem = ref('');
 const overview = useOverview();
 const proposal = ref<{ id: string; name: string } | null>(null);
-async function openProposal() {
-  if (!proposal.value) return;
-  try {
-    window.location.assign(await clientDownloadUrl(proposal.value.id));
-  } catch {
-    problem.value = 'The proposal did not open. Please try again.';
-  }
-}
 const route = useRoute();
 
 async function load() {
@@ -88,11 +80,7 @@ function refresh() {
     <p class="progress-line"><strong>{{ doneCount }} of {{ steps.length }} done</strong></p>
     <p v-if="allDone" class="ok-note"><PortalIcon name="check" /> {{ copy.allSet }}</p>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
-    <section v-if="proposal" class="panel" aria-labelledby="proposal-heading">
-      <h2 id="proposal-heading">Your proposal</h2>
-      <p>{{ proposal.name }}</p>
-      <button type="button" class="secondary" @click="openProposal">Download your proposal</button>
-    </section>
+    <p v-if="proposal" class="hint">Your proposal and signed documents are in <router-link :to="{ name: 'files' }">Files</router-link>.</p>
 
     <details v-for="g in groups" :key="g.key" class="step-group" :open="g.done < g.steps.length || allDone">
       <summary>

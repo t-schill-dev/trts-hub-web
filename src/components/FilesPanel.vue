@@ -49,8 +49,19 @@ const earlier = computed(() => {
   }
   return [...groups.values()];
 });
-// One list, no folders: a file is shown in the list of its project, newest first, with who added it.
-const shownFiles = computed(() => (props.proposalOnly ? current.value.filter((x) => x.folder === 'from_owner') : current.value));
+// Two groups, the same on both ends: Agreements (the proposal, signed agreements and other legal
+// documents, read-only for the client) and Project files (everything else).
+const isAgreement = (x: FileRecord) => x.purpose === 'proposal' || x.purpose === 'signed_agreement' || x.folder === 'signed';
+const shownFiles = computed(() => (props.proposalOnly ? current.value.filter((x) => x.purpose === 'proposal' || (x.purpose === undefined && x.folder === 'from_owner')) : current.value));
+const groupsShown = computed(() => {
+  const agreements = shownFiles.value.filter(isAgreement);
+  const project = shownFiles.value.filter((x) => !isAgreement(x));
+  const list = [
+    { id: 'agreements', title: 'Agreements', hint: props.mode === 'client' ? `The proposal and signed documents. ${props.ownerName} adds these; they cannot be changed or removed by you.` : 'The proposal and signed or legal documents. The client can read these but not change or remove them.', files: agreements },
+    { id: 'project', title: 'Project files', hint: props.mode === 'client' ? `Files you and ${props.ownerName} share for your project.` : 'Files you and the client share for the project.', files: project },
+  ];
+  return props.proposalOnly ? list.slice(0, 1) : list;
+});
 const noFiles = computed(() => ready.value && shownFiles.value.length === 0);
 /** Who added the file, in words the reader uses ("You" for their own). */
 function addedBy(x: FileRecord): string {
@@ -59,7 +70,6 @@ function addedBy(x: FileRecord): string {
   if (props.mode === 'client' && (x.mine ?? true)) return 'You';
   return x.uploadedBy || (props.mode === 'client' ? 'A teammate' : 'The client');
 }
-const isSigned = (x: FileRecord) => x.folder === 'signed';
 const canAdd = computed(() => props.mode !== 'assistant' && !props.previewOnly && !props.uploadsWaiting);
 // The owner removes any file. A client removes only a file they added themselves; signed documents stay.
 const canRemove = (x: FileRecord) =>
@@ -158,10 +168,10 @@ defineExpose({ refresh });
       <label v-if="mode !== 'client' && !proposalOnly" class="field">
         Add to
         <select v-model="target" :disabled="uploading">
-          <option value="from_owner">From {{ ownerName }}: any file</option>
-          <option value="proposal">From {{ ownerName }}: the proposal (marks the deal Proposal sent)</option>
-          <option value="signed">Signed documents: any file (read-only for the client)</option>
-          <option value="signed_agreement">Signed documents: the signed agreement (marks that step done)</option>
+          <option value="from_owner">Project files: any file</option>
+          <option value="proposal">Agreements: the proposal (marks the deal Proposal sent)</option>
+          <option value="signed_agreement">Agreements: the signed agreement (marks that step done)</option>
+          <option value="signed">Agreements: another signed or legal document, such as an amendment</option>
         </select>
       </label>
       <label class="button-link" :class="{ disabled: uploading }">
@@ -175,25 +185,30 @@ defineExpose({ refresh });
     <p v-if="problem" role="alert" class="problem">{{ problem }}</p>
 
     <p v-if="noFiles" class="hint file-folder">No files yet.</p>
-    <section v-else-if="shownFiles.length" class="file-folder" aria-label="Files">
-      <div class="table-wrap">
-        <table class="stack-table files-table">
-          <thead><tr><th>Name</th><th>Added by</th><th>Added</th><th>Size</th><th><span class="sr-only">Actions</span></th></tr></thead>
-          <tbody>
-            <tr v-for="x in shownFiles" :key="x.id">
-              <td data-label="Name"><strong class="file-name">{{ x.name }}</strong><span v-if="isSigned(x)" class="tag tag-done">Signed copy</span></td>
-              <td data-label="Added by">{{ addedBy(x) }}</td>
-              <td data-label="Added">{{ x.addedAt ? formatDate(x.addedAt) : '' }}</td>
-              <td data-label="Size">{{ size(x.size) }}</td>
-              <td data-label="Actions" class="file-actions">
-                <button type="button" class="secondary" :disabled="previewOnly" @click="open(x)">Download<span class="sr-only"> {{ x.name }}</span></button>
-                <button v-if="canRemove(x)" type="button" class="link" @click="remove(x)">Remove<span class="sr-only"> {{ x.name }}</span></button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <template v-else>
+      <section v-for="g in groupsShown" :key="g.id" class="file-folder" :aria-labelledby="`group-${g.id}`">
+        <h3 :id="`group-${g.id}`">{{ g.title }}</h3>
+        <p class="hint">{{ g.hint }}</p>
+        <div v-if="g.files.length" class="table-wrap">
+          <table class="stack-table files-table">
+            <thead><tr><th>Name</th><th>Added by</th><th>Added</th><th>Size</th><th><span class="sr-only">Actions</span></th></tr></thead>
+            <tbody>
+              <tr v-for="x in g.files" :key="x.id">
+                <td data-label="Name"><strong class="file-name">{{ x.name }}</strong></td>
+                <td data-label="Added by">{{ addedBy(x) }}</td>
+                <td data-label="Added">{{ x.addedAt ? formatDate(x.addedAt) : '' }}</td>
+                <td data-label="Size">{{ size(x.size) }}</td>
+                <td data-label="Actions" class="file-actions">
+                  <button type="button" class="secondary" :disabled="previewOnly" @click="open(x)">Download<span class="sr-only"> {{ x.name }}</span></button>
+                  <button v-if="canRemove(x)" type="button" class="link" @click="remove(x)">Remove<span class="sr-only"> {{ x.name }}</span></button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p v-else class="hint">Nothing here yet.</p>
+      </section>
+    </template>
 
     <details v-if="earlier.length && !proposalOnly" class="earlier-projects">
       <summary>Earlier projects ({{ earlier.length }})</summary>
