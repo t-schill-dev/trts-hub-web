@@ -7,11 +7,16 @@ import { useRoute } from 'vue-router';
 import PortalIcon, { PATHS } from './PortalIcon.vue';
 import { site } from '../config/site';
 import { useOverview } from '../stores/overview';
+import { useActionCount } from '../stores/actionCount';
+import { usePolling } from '../lib/usePolling';
 
 const overview = useOverview();
+const actionCount = useActionCount();
 onMounted(() => {
   if (!overview.data) overview.load();
+  actionCount.load();
 });
+usePolling(() => actionCount.load());
 const route = useRoute();
 
 type Item = { name: string; label: string; icon: keyof typeof PATHS };
@@ -66,6 +71,7 @@ const onboardingDone = computed(() => !!project.value && project.value.phase !==
             <span v-if="i.name === 'getting-started' && onboardingDone" class="nav-note">
               <PortalIcon name="check" /> Complete
             </span>
+            <span v-if="i.name === 'actions' && actionCount.open" class="nav-badge">{{ actionCount.open }}<span class="sr-only"> open</span></span>
           </router-link>
         </li>
       </ul>
@@ -100,6 +106,7 @@ const onboardingDone = computed(() => !!project.value && project.value.phase !==
             v-bind="t.name === 'more' && inMore ? { 'aria-current': 'page' } : {}">
             <PortalIcon :name="t.icon" />
             <span>{{ t.label }}</span>
+            <span v-if="t.name === 'more' && actionCount.open" class="nav-badge">{{ actionCount.open }}<span class="sr-only"> open actions</span></span>
           </router-link>
         </li>
       </ul>
