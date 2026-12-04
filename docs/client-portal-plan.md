@@ -1302,3 +1302,29 @@ Owner requests of 4 December 2026. This is planning only: no migration is applie
 - **Link with Ledgerline:** Ledgerline records money that has already moved (it has no sent-invoice or pending-revenue tracking). The shared client id on Ledgerline's customer payees lets a matching deposit suggest "Mark paid"; you confirm. No automatic sync in the first version.
 - **Size:** about 6 to 9 build hours (Finance nav, Invoices list, follow-up date, Today card) and one migration (the planned `invoices` table plus a follow-up date, staff-only access rules; needs your approval before it is applied).
 - **Decision for you:** build the staff-only list early (after Phase 4), or leave it inside Phase 6. Recommendation: build it together with Phase 6 unless you are already sending invoices that need tracking now.
+
+## Addendum, December 4, 2026 (evening): Invoice files, the all-invoices list and Ledgerline pending invoices
+
+**Owner decision (4 December 2026):** invoices are saved per client and also listed in one place, and Ledgerline records pending invoices. All three are wanted.
+
+### 1. Per client: Invoices group in Files (built)
+
+- Files has a third group, **Invoices**, on both ends. You pick "Invoices" in the upload menu, or send the deposit invoice as a file from the onboarding step. The client can read and download it, and cannot remove it.
+- The deposit step offers **A link** or **A file** (for example an ACH form to sign). A file is saved as an Invoices file and sent to the client as an action in one go. The step shows the file name with Download and Remove.
+- Needs migration 0046 (deposit invoice action without a link) and 0047 (invoice purpose, file kept on the action), both applied by the owner.
+
+### 2. All invoices in one place (Phase 6, as in addendum C)
+
+The staff-only Finance > Invoices list stays planned for Phase 6. When it is built, it reads the Invoices files and the `invoices` table together, so a file sent from a step already appears as a row (client, label, amount, sent date, Unpaid or Paid). Amount and status are entered by hand until Ledgerline is linked.
+
+### 3. Ledgerline records pending invoices (to design, not built)
+
+Today Ledgerline records money that has already moved, so there is no place for an invoice that is sent but unpaid. Proposed shape, to confirm before any build:
+
+- A **receivable** record in Ledgerline: customer (the existing customer payee), invoice number, amount, date sent, due date, status Pending or Paid, and an optional portal client id and link back to the portal invoice.
+- Pending receivables are shown separately from bank transactions and are not counted as income until paid (cash basis stays as today; confirm with your accountant).
+- When a matching deposit arrives, Ledgerline suggests marking the receivable Paid and you confirm. The portal's Invoices list can show the same status.
+- First version: entered by hand in Ledgerline, or copied from the portal list. A later version can send an invoice from the portal to Ledgerline through an API (needs a design for sign-in between the two systems).
+- Rough size: 8 to 12 build hours in the Ledgerline repository, one migration there. This is an estimate to be confirmed after Ledgerline's own plan is reviewed.
+
+**Open questions for you:** (a) should pending invoices count in Ledgerline reports as "expected income", shown apart from actual income; (b) is hand entry acceptable for the first version; (c) do you want the portal to push invoices to Ledgerline later.
