@@ -124,6 +124,15 @@ const markItem = (itemId: string, received: boolean, name: string) =>
 /** Done and skipped steps fold to one line, so the open ones are easy to find. */
 const closedStep = (s: Step) => s.type !== 'info' && s.status !== 'open';
 const currentStepId = computed(() => props.project.steps.find((s) => s.status === 'open' && s.type !== 'info')?.id ?? null);
+/** The progress line only runs through steps finished in order from the top; a step done out of order keeps its own filled dot. */
+const filledIds = computed(() => {
+  const ids = new Set<string>();
+  for (const s of props.project.steps) {
+    if (s.type !== 'info' && s.status === 'open') break;
+    ids.add(s.id);
+  }
+  return ids;
+});
 const doneCount = computed(() => props.project.steps.filter((s) => s.status !== 'open').length);
 const closedCount = computed(() => props.project.steps.filter(closedStep).length);
 const shown = ref<Record<string, boolean>>({});
@@ -149,11 +158,12 @@ const suggestionText = computed(() => {
 
     <p v-if="closedCount" class="hint">{{ closedCount }} of {{ project.steps.length }} steps are done or skipped. They are folded; open one to see its details and comments.</p>
     <ol class="admin-steps timeline">
-      <li v-for="s in project.steps" :key="s.id" class="admin-step" :class="{ 'is-done': s.status !== 'open', 'is-current': s.id === currentStepId }">
+      <li v-for="s in project.steps" :key="s.id" class="admin-step" :class="{ 'is-done': s.status !== 'open', 'is-filled': filledIds.has(s.id), 'is-current': s.id === currentStepId }">
         <div class="page-head">
           <h3>{{ s.title }}</h3>
           <span class="step-head-end">
             <span class="badge">{{ s.type === 'info' ? 'Shown to the client' : s.type === 'acknowledge' && s.state === 'not_started' ? 'Waiting on you' : s.type === 'upload_request' && s.state === 'waiting_on_owner' ? 'Waiting on the client' : ADMIN_STATE_LABEL[s.state] }}</span>
+            <button v-if="closedStep(s)" type="button" class="secondary" :disabled="busy" @click="setStatus(s, 'open')">Reopen<span class="sr-only">: {{ s.title }}</span></button>
             <button v-if="closedStep(s)" type="button" class="link" :aria-expanded="!!shown[s.id]" :aria-controls="`step-body-${s.id}`"
               @click="shown[s.id] = !shown[s.id]">
               {{ shown[s.id] ? 'Hide details' : 'Details and comments' }}<span class="sr-only">: {{ s.title }}</span>

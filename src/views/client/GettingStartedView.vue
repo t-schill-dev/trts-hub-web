@@ -61,6 +61,15 @@ const groups = computed(() =>
     .filter((g) => g.steps.length > 0),
 );
 /** The first step that is not finished, across all groups: the dot with a ring. */
+/** The progress line runs only through steps finished in order from the top. */
+const filledIds = computed(() => {
+  const ids = new Set<string>();
+  for (const s of steps.value) {
+    if (!finished(s)) break;
+    ids.add(s.id);
+  }
+  return ids;
+});
 const currentId = computed(() => steps.value.find((s) => !finished(s))?.id ?? null);
 const contactEmail = computed(() => overview.data?.contact.email ?? '');
 const received = (s: ClientStep) => s.items.filter((i) => i.status === 'received').length;
@@ -89,7 +98,7 @@ function refresh() {
         <span class="group-count">{{ g.done }} of {{ g.steps.length }} done</span>
       </summary>
       <ol class="task-list timeline">
-        <li v-for="s in g.steps" :id="`step-${s.id}`" :key="s.id" class="task" :class="{ 'is-done': finished(s), 'is-current': s.id === currentId }" tabindex="-1">
+        <li v-for="s in g.steps" :id="`step-${s.id}`" :key="s.id" class="task" :class="{ 'is-done': finished(s), 'is-filled': filledIds.has(s.id), 'is-current': s.id === currentId }" tabindex="-1">
           <div class="task-head">
             <h3>{{ s.title }}</h3>
             <span class="tag" :class="`tag-${stateTone(shownState(s))}`">{{ stateWord({ ...s, state: shownState(s) }) }}</span>
