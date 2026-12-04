@@ -159,10 +159,14 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         <p v-if="record.organization.lifecycle === 'lead'" class="hint">These people have no portal access until they are invited as a client.</p>
       </section>
 
-      <section class="card" aria-labelledby="contact-files">
+      <section v-if="record.organization.lifecycle === 'lead'" class="card" aria-labelledby="contact-files">
+        <h2 id="contact-files">Proposal</h2>
+        <p class="hint">Add the proposal here. It stays with this contact. When they become a client and you create their project, it moves onto that project and shows in their portal.</p>
+        <FilesPanel :files="adminFiles(record.organization.id)" :mode="session.isOwner ? 'owner' : 'assistant'" :owner-name="site.ownerFirstName" proposal-only />
+      </section>
+      <section v-else class="card" aria-labelledby="contact-files">
         <h2 id="contact-files">Files</h2>
-        <p class="hint">The proposal and other files you add here stay with this contact. When this contact becomes a client and you invite them, the same files show in their portal.</p>
-        <FilesPanel :files="adminFiles(record.organization.id)" :mode="session.isOwner ? 'owner' : 'assistant'" :owner-name="site.ownerFirstName" />
+        <p>Files belong to the client's project. <router-link :to="{ name: 'admin-client', params: { id: record.organization.id } }">Open the client page to see and add files</router-link>.</p>
       </section>
 
       <section class="card" aria-labelledby="team-comments">
