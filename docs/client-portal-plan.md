@@ -302,6 +302,7 @@ Why: the portal holds signed agreements and client documents.
 - **Signed documents:** read-only for clients; every download is logged; download links expire after 5 minutes.
 - **Sign out after 30 minutes of inactivity.**
 - **Admin:** authenticator app code required for everything in the admin console.
+- **Admin backup and recovery (planned, section 12.6a):** one-time recovery codes that reset the authenticator; not built yet.
 - **Later (optional):** email the person when they sign in from a new device.
 
 ---
@@ -491,6 +492,53 @@ A database trigger refuses to insert or reactivate a person when the organizatio
 ### 12.6 Admin two-step sign-in
 
 Staff = an active row in staff (role owner or assistant) plus a verified authenticator code (Supabase "aal2" level). Every staff rule in the database and every staff Worker endpoint requires both. Owner-only actions (invites, access, settings, deletes) also check the owner role. A client can never make themselves staff.
+
+### 12.6a Admin backup sign-in and recovery (planned 4 December 2026, not built)
+
+**Why:** an admin signs in with an emailed code plus an authenticator app (TOTP, section 12.6). Today, losing the phone locks the admin out. The only way back is a manual change in the Supabase dashboard. The owner is the only owner, so this is a real lockout risk, and the fix must not weaken the second step.
+
+**How sign-in works now (checked in the service code):** the person gets an email code, which gives a normal (aal1) session. Admin routes then need `aal2`, which only Supabase gives after a correct TOTP code (`requireAal2`, `src/middleware.ts`). Enrolment is `POST /admin/mfa/enroll`, and it refuses with `already_enrolled` if a confirmed factor exists. Nothing in the portal can remove or replace a factor, and the portal cannot create `aal2` itself. Any recovery path therefore has to either remove the old factor so the person can enrol a new one, or use a second real factor.
+
+| Option | What it is | Takeover risk | Hours | Migration |
+| :---- | :---- | :---- | :---- | :---- |
+| A. One-time recovery codes | 8 single-use codes shown once at setup. Entering one (after the emailed code) removes the old authenticator and forces a new setup in the same visit. | Low. Attacker needs the inbox and a code that was stored offline. | 9-14 | Yes (one table, plus new log event names) |
+| B. Second authenticator on a second device | Admin enrols a second TOTP factor while signed in. Either one gives `aal2`. | Low. Same strength as today. Needs the second device kept somewhere safe. | 3-5 | No (Supabase allows several factors; code that reads "the" factor must handle a list) |
+| C. Passkey or security key as second factor | Supabase passkeys have been in beta since May 2026. Wait for stable. | Low, and phishing-resistant. | 4-6 once stable | Probably not |
+| D. Owner re-enrolment by email link with a waiting period | Link to the owner address, 48 h wait, notice sent. | **Highest.** The email inbox is already the first factor. A link to that same inbox would let anyone who owns the inbox skip the authenticator, so it turns two steps into one. The notice also goes to the same inbox. | 10-16 | Yes |
+
+**Recommendation: A, one-time recovery codes, with B offered as an optional extra later.** Reasons: it is the standard answer, it keeps both steps (the inbox AND something kept offline), it needs no second device, and it works for a solo owner. D is not recommended because it removes the second step for anyone who controls the inbox. C is the best long-term extra once Supabase passkeys are stable.
+
+**How A works**
+1. At authenticator setup, after the first correct code, the portal shows 8 recovery codes once (also "Copy" and "Print"), and asks the admin to confirm they saved them. They are never shown again. "Make new codes" (needs a current `aal2` session) voids all old codes and shows a fresh set.
+2. If the authenticator is lost: sign in with the emailed code as usual, choose "I can't use my authenticator", enter one recovery code.
+3. The server checks the code, marks it used, **deletes every authenticator factor for that admin** through the Supabase admin API, ends all other sessions, and sends a notice email to the admin address. The admin goes straight to the normal authenticator setup (which already exists) and gets a fresh set of codes. The recovery code never grants admin access by itself; only a newly confirmed authenticator does.
+4. Codes are stored only as keyed hashes (HMAC with a server secret), never in plain text. Wrong guesses: 5 in 15 minutes locks recovery for that admin for 15 minutes. Every code use, failure, lock and regeneration goes in the sign-in log. Codes and secrets never appear in logs.
+
+**Assistant (second staff role):** the owner can "Reset authenticator" for the assistant in Settings. It needs the owner's `aal2`, deletes the assistant's factor, logs it, and emails the assistant. The assistant cannot reset the owner, and cannot reset themself. The assistant gets their own recovery codes the same way.
+
+**If the owner loses the authenticator AND all codes (last resort, no code needed):** the owner proves identity to themself in the Supabase dashboard (Authentication, Users, the owner's user, delete the authenticator factor). This is written into the runbook and tested once. It is deliberately manual: no portal screen can do it, so a hacker cannot reach it. Keep the Supabase login itself protected by its own 2-step.
+
+**Security risks and how the design handles them**
+- Someone with the inbox only: cannot use recovery without a code. Same as today.
+- Codes stolen from where they are kept: attacker still needs the inbox. Owner should store them offline (printed, or a password manager), not in the same email account.
+- Guessing: codes carry about 50 bits each, are single use, and recovery locks after 5 failures.
+- A client or the assistant becoming owner: recovery only exists for rows in `admins`, owner-only reset checks the owner role, and clients have no route to it.
+- Silent takeover: the notice email and the log entry go out on every use, and all other sessions end, so a real owner notices at once.
+- Test mode (`TEST_MODE`) stays local only and does not touch recovery.
+
+**Migration:** one new table, for example `portal.admin_recovery_codes` (admin id, code hash, created at, used at), no access for browser roles (API service key only, like the other portal tables), plus any new sign-in log event names. This needs the owner's approval before it is applied, as with every migration.
+
+**Build steps (when approved):** (1) migration, (2) service: generate, hash, verify, rate limit, factor removal, notice email with copy in `src/emails/*.copy.ts`, contract entries, (3) web: codes screen at setup, "I can't use my authenticator" screen, "Make new codes", Settings reset for the assistant, (4) tests: wrong code, reused code, lock, assistant cannot reset owner, old codes void after regeneration, sessions end, (5) runbook for the last resort plus one real dry run on UAT.
+
+**Owner questions (answer before any build):**
+1. Is recommendation A (recovery codes) the one to build, with a second authenticator (B) offered as an extra now or later?
+2. How many codes, and are 8 right?
+3. Should the portal email a notice to a second address (for example a personal one) as well as the admin address?
+4. Should the assistant be able to see only their own codes, with the owner able to reset them (as above)?
+5. Where do you keep offline copies (printed, password manager)? The screen wording will name it.
+6. Build when: before the first real client, or at Phase 8 with go-live?
+
+---
 
 ### 12.7 Who can do what (row-level security matrix)
 
@@ -1014,6 +1062,7 @@ This checklist is also the owner's to-do list. The separate Drive file `portal-o
 - [x] SUPABASE_SERVICE_KEY and RESEND_API_KEY added as Previews Base secrets on the API Worker (owner, 17 November 2026). Applies to previews built from now on; first check is the next pull request preview.
 
 ### Still to decide (none block Phase 1)
+- [ ] Admin backup sign-in and recovery (plan in section 12.6a, 9-14 h, one migration): owner answers the six questions there
 - [ ] D1 Supabase Pro at launch (recommended)
 - [ ] D2 how long files are kept
 - [ ] D3 review days per round
