@@ -26,7 +26,7 @@ describe('files panel', () => {
     const w = mount(FilesPanel, { props: { files: api(), mode: 'client', ownerName: 'Saige' } });
     await flushPromises();
     expect(w.text()).toContain('Accepted: PDF, Word');
-    expect(w.text()).toContain('Up to 1 GB');
+    expect(w.text()).toContain('Up to 1.1 GB');
     expect(w.findAll('h3').map((h) => h.text())).toEqual(['From you', 'From Saige', 'Signed documents']);
     expect(w.text()).toContain('Handbook.pdf');
   });
