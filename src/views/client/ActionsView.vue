@@ -84,7 +84,7 @@ async function markDone(a: Action) {
                 <button v-if="clientCanClose(a)" type="button" class="secondary" :disabled="busy === a.id" @click="markDone(a)">
                   {{ a.kind === 'documents' ? 'I have sent everything' : 'Mark as done' }}<span class="sr-only">: {{ a.title }}</span>
                 </button>
-                <span v-else class="hint">{{ site.ownerFirstName }} marks this done {{ a.kind === 'invoice' ? 'once the payment arrives' : 'once your signature is received' }}.</span>
+                <span v-else class="hint">{{ a.kind === 'invoice' ? `${site.ownerFirstName} marks this done once the payment arrives.` : 'Nothing to mark here. This closes by itself once it is signed.' }}</span>
               </td>
             </tr>
           </tbody>
