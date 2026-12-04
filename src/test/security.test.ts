@@ -61,3 +61,30 @@ describe('Security tab', () => {
     expect(calls).toContain('DELETE /api/admin/security/authenticators/f1');
   });
 });
+
+describe('Recovery codes in the Security tab', () => {
+  it('shows the count, makes a set once and replaces it only after asking', async () => {
+    const calls: string[] = [];
+    let remaining = 8;
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
+      const path = String(url);
+      calls.push(`${init?.method ?? 'GET'} ${path}`);
+      if (path === '/api/admin/security/recovery-codes' && init?.method === 'POST')
+        return json(200, { codes: ['AAAAA-BBBBB', 'CCCCC-DDDDD'] });
+      if (path === '/api/admin/security/recovery-codes') return json(200, { remaining, createdAt: '2026-12-04T10:00:00Z' });
+      return json(200, { authenticators: [one] });
+    });
+    const w = mount(SecurityView);
+    await flushPromises();
+    expect(w.text()).toContain('8 unused recovery codes');
+    await w.findAll('button').find((b) => b.text() === 'Make new codes')!.trigger('click');
+    expect(calls.some((c) => c.startsWith('POST'))).toBe(false);
+    await w.findAll('button').find((b) => b.text() === 'Yes, make new codes')!.trigger('click');
+    await flushPromises();
+    expect(w.text()).toContain('AAAAA-BBBBB');
+    expect(w.text()).toContain('shown once');
+    remaining = 2;
+    await w.findAll('button').find((b) => b.text() === 'I have saved them')!.trigger('click');
+    expect(w.text()).not.toContain('AAAAA-BBBBB');
+  });
+});

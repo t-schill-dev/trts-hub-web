@@ -2,6 +2,7 @@
 import { nextTick, onMounted, ref } from 'vue';
 import { api, ApiError, requestBody } from '../lib/api';
 import {
+  useRecoveryCodeRequest,
   authenticatorEnrollResponse,
   authenticatorStatusResponse,
   verifyAuthenticatorRequest,
@@ -11,7 +12,7 @@ import ClientList from '../components/ClientList.vue';
 
 const session = useSession();
 
-type Stage = 'loading' | 'start' | 'scan' | 'code' | 'done';
+type Stage = 'loading' | 'start' | 'scan' | 'code' | 'recover' | 'recovered' | 'done';
 const stage = ref<Stage>(session.me?.needsSecondStep ? 'loading' : 'done');
 const qrCode = ref('');
 const secret = ref('');
@@ -20,6 +21,7 @@ const code = ref('');
 const busy = ref(false);
 const problem = ref('');
 const codeInput = ref<HTMLInputElement | null>(null);
+const recoveryCode = ref('');
 
 onMounted(async () => {
   if (!session.me?.needsSecondStep) return;
@@ -74,6 +76,24 @@ async function checkCode() {
     busy.value = false;
   }
 }
+
+async function useRecovery() {
+  problem.value = '';
+  busy.value = true;
+  try {
+    await api('/admin/recovery/use', { method: 'POST', body: requestBody(useRecoveryCodeRequest, { code: recoveryCode.value }) });
+    recoveryCode.value = '';
+    stage.value = 'recovered';
+    await session.load();
+  } catch (e) {
+    problem.value =
+      e instanceof ApiError && e.code === 'locked'
+        ? 'Too many tries. Recovery is locked for 15 minutes. Try again then.'
+        : 'That recovery code did not work. Check it and try again. Each code works once.';
+  } finally {
+    busy.value = false;
+  }
+}
 </script>
 
 <template>
@@ -115,7 +135,31 @@ async function checkCode() {
         required
       />
       <button type="submit" :disabled="busy">Confirm</button>
+      <p v-if="stage === 'code'" class="hint">
+        <button type="button" class="link" @click="problem = ''; stage = 'recover'">I can't use my authenticator</button>
+      </p>
     </form>
+
+    <form v-else-if="stage === 'recover'" novalidate @submit.prevent="useRecovery">
+      <p>
+        Type one of your recovery codes. It works once. Your old authenticators are removed, and you set up a
+        new one at your next sign-in.
+      </p>
+      <label for="recovery-code">Recovery code</label>
+      <input id="recovery-code" v-model="recoveryCode" autocomplete="off" autocapitalize="characters" spellcheck="false"
+        maxlength="20" placeholder="XXXXX-XXXXX" required />
+      <button type="submit" :disabled="busy">Use recovery code</button>
+      <p class="hint"><button type="button" class="link" @click="problem = ''; stage = 'code'">Back to my authenticator code</button></p>
+    </form>
+
+    <div v-else-if="stage === 'recovered'" role="status">
+      <p>Done. Your old authenticators were removed and you were signed out everywhere.</p>
+      <p>
+        Sign in again with a new emailed code, then set up a new authenticator. After that, make a new set of
+        recovery codes in Settings, Sign-in security.
+      </p>
+      <router-link :to="{ name: 'sign-in' }">Go to sign in</router-link>
+    </div>
 
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
   </section>

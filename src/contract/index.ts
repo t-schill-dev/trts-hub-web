@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 9ca461014ab094167b55cef79fd02ec08d44fb2efc8ee4ec0c495cf24207bbac
+// Do not edit here: change the API's contract, then sync. sha256: b9573d702300b27ab9ae1e04280eea1de0b3deb846e84a8ea03318503ae6bb72
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -131,6 +131,13 @@ export const authenticatorListResponse = z.object({
 export const addAuthenticatorRequest = z.object({ name: z.string().trim().min(1).max(40) });
 /** POST /admin/security/authenticators/confirm */
 export const confirmAuthenticatorRequest = z.object({ factorId: z.string().min(1).max(100), code: totpCode });
+
+/** GET /admin/security/recovery-codes */
+export const recoveryStatusResponse = z.object({ remaining: z.number().int(), createdAt: z.string().nullable() });
+/** POST /admin/security/recovery-codes: the new set, shown once. */
+export const recoveryCodesResponse = z.object({ codes: z.array(z.string()) });
+/** POST /admin/recovery/use: one recovery code, after the emailed code. */
+export const useRecoveryCodeRequest = z.object({ code: z.string().trim().min(8).max(20) });
 
 /** GET /me */
 export const meResponse = z.discriminatedUnion('role', [
@@ -1087,7 +1094,7 @@ export const fileRecord = z.object({
   uploadedByRole: z.enum(['client', 'owner']).optional(),
   uploadedBy: z.string().nullable().optional(),
   /** True when the person asking uploaded this file (for the owner's list: the owner did). */
-  mine: z.boolean().optional(),
+  mine: z.boolean().nullable().optional(),
   /** Files in a closed project are deleted 6 months after it closed; this is that date. */
   expiresAt: z.string().nullable().optional(),
   /** Set once the stored file has been deleted; the record stays, the download does not. */
