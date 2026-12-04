@@ -2,15 +2,17 @@
 // Preview client view: Home and Getting started as one person of a client sees
 // them, with that client's real data. Read only: nothing here can be pressed
 // or changed, and nothing is logged as the client. Staff only (the API checks).
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, provide, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { adminApi, explain, type ClientSummary } from '../../lib/adminApi';
+import HomeView from '../HomeView.vue';
+import FilesView from '../client/FilesView.vue';
+import { useOverview } from '../../stores/overview';
+import { adminFiles, type FilesApi } from '../../lib/filesApi';
+import { FILES_SOURCE } from '../../lib/previewMode';
 import { ApiError } from '../../lib/api';
 import type { ClientPreview } from '../../contract';
-import { copy, ownerDoing, PHASES, stateTone, stateWord, whereItHappens } from '../../copy/client';
-import FilesPanel from '../../components/FilesPanel.vue';
-import { adminFiles } from '../../lib/filesApi';
-import { site } from '../../config/site';
+import { PHASES, stateTone, stateWord, whereItHappens } from '../../copy/client';
 import '../../preview/preview.css';
 
 const route = useRoute();
@@ -45,8 +47,32 @@ watch([clientId, personId], loadPreview);
 const pick = (client: string, person?: string) =>
   router.replace({ name: 'admin-preview-client', query: { client: client || undefined, person } });
 
-// The client's own Files list, read only: the same panel the client sees, with the staff list behind it.
-const previewFiles = computed(() => adminFiles(clientId.value));
+// The client's real Home and Files screens, fed with this client's data and made read only:
+// the wrapper is inert (no clicks, no keyboard), the Home data is frozen in the store, and the
+// Files list comes from staff, with no upload and no download.
+const overview = useOverview();
+const readOnlyFiles: FilesApi = {
+  list: () => adminFiles(clientId.value).list(),
+  upload: async () => {},
+  downloadUrl: async () => {
+    throw new Error('preview');
+  },
+};
+provide(FILES_SOURCE, readOnlyFiles);
+watch(
+  () => preview.value?.overview ?? null,
+  (data) => {
+    if (data) {
+      overview.failed = false;
+      overview.data = data;
+      overview.frozen = true;
+    } else {
+      overview.clear();
+    }
+  },
+  { immediate: true },
+);
+onUnmounted(() => overview.clear());
 
 const ov = computed(() => preview.value?.overview ?? null);
 const project = computed(() => ov.value?.project ?? null);
@@ -98,38 +124,10 @@ const phaseWord = (i: number) =>
       <p v-if="!preview.personId" class="note">This client has no one with portal access yet, so there is nothing to preview.</p>
 
       <template v-else-if="ov">
-        <section class="panel" aria-labelledby="pv-home">
-          <h2 id="pv-home">Home</h2>
-          <p v-if="!project">Their project is still being set up. They see: "When there is something for you, it will show up here as one clear step."</p>
-          <template v-else>
-            <div class="next-step">
-              <h2>{{ project.phase === 'closed' ? 'Your project' : 'Your next step' }}</h2>
-              <template v-if="ov.nextStep">
-                <p><strong>{{ ov.nextStep.title }}</strong></p>
-                <p v-if="ov.nextStep.body">{{ ov.nextStep.body }}</p>
-                <p v-if="ov.nextStep.type === 'external_link' && ov.nextStep.link" class="hint">{{ whereItHappens(ov.nextStep) }}</p>
-              </template>
-              <p v-else>{{ project.phase === 'closed' ? copy.wrappedUp : copy.nothingNeeded }}</p>
-              <p v-if="project.phase === 'onboarding'" class="hint">{{ ov.stepsDone }} of {{ ov.stepsTotal }} onboarding steps done.</p>
-            </div>
-            <h3>Where we are</h3>
-            <ol class="plain-list">
-              <li v-for="(p, i) in PHASES" :key="p.key">{{ p.label }}: {{ phaseWord(i) }}</li>
-            </ol>
-            <div class="two-col">
-              <div>
-                <h3>Waiting on you</h3>
-                <ul v-if="ov.waitingOnYou.length" class="plain-list"><li v-for="s in ov.waitingOnYou" :key="s.id">{{ s.title }}</li></ul>
-                <p v-else>{{ ov.nextStep ? copy.nothingElse : 'Nothing right now.' }}</p>
-              </div>
-              <div>
-                <h3>{{ copy.waitingOnApprover }}</h3>
-                <ul v-if="ov.waitingOnOwner.length" class="plain-list"><li v-for="s in ov.waitingOnOwner" :key="s.id">{{ ownerDoing(s) }}</li></ul>
-                <p v-else>Nothing right now.</p>
-              </div>
-            </div>
-          </template>
-        </section>
+        <div class="client-preview" inert>
+          <HomeView />
+          <FilesView />
+        </div>
 
         <section class="panel" aria-labelledby="pv-steps">
           <h2 id="pv-steps">Getting started</h2>
@@ -145,10 +143,6 @@ const phaseWord = (i: number) =>
           </ul>
         </section>
 
-        <section class="panel" aria-labelledby="pv-files">
-          <h2 id="pv-files">Files</h2>
-          <FilesPanel :files="previewFiles" mode="client" :owner-name="site.ownerFirstName" preview-only />
-        </section>
       </template>
     </template>
   </div>
