@@ -121,6 +121,16 @@ describe('files panel', () => {
   });
 });
 
+describe('before the project is set up', () => {
+  it('lists what was shared, but offers no upload', async () => {
+    const w = mount(FilesPanel, { props: { files: api(), mode: 'client', ownerName: 'Saige', uploadsWaiting: true } });
+    await flushPromises();
+    expect(w.find('input[type=file]').exists()).toBe(false);
+    expect(w.text()).toContain('Uploads open once your project is set up');
+    expect(w.text()).toContain('Handbook.pdf');
+  });
+});
+
 describe('upload failure messages name the step', () => {
   it.each([
     ['upload_file_unreadable', 'could not read the file'],
