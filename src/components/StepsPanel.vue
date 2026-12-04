@@ -28,12 +28,12 @@ const busy = ref(false);
 const notice = ref<{ ok: boolean; text: string } | null>(null);
 const counter = ref<SigningCounter | null>(null);
 /** Actions already sent from a step, so its button can say so. */
-const sent = ref<Record<string, { status: 'open' | 'done' | 'cancelled'; documentId: string | null; fileName: string | null }>>({});
+const sent = ref<Record<string, { status: 'open' | 'done' | 'cancelled'; documentId: string | null; fileName: string | null; id: string }>>({});
 async function loadActions() {
   try {
     const list = (await adminApi.actions(props.organizationId)).actions;
     const map: typeof sent.value = {};
-    for (const a of list) if (a.stepId && (!map[a.stepId] || a.status === 'open')) map[a.stepId] = { status: a.status, documentId: a.documentId ?? null, fileName: a.fileName ?? null };
+    for (const a of list) if (a.stepId && (!map[a.stepId] || a.status === 'open')) map[a.stepId] = { status: a.status, documentId: a.documentId ?? null, fileName: a.fileName ?? null, id: a.id };
     sent.value = map;
   } catch {
     sent.value = {};
@@ -48,7 +48,7 @@ const sendToClient = (s: Step) =>
 const invoiceHow = ref<Record<string, 'link' | 'file'>>({});
 const invoiceUploading = ref('');
 const needsInvoiceChoice = (s: Step) =>
-  s.linkSlot === 'deposit_invoice' && s.status === 'open' && !s.link && sent.value[s.id]?.status !== 'open';
+  s.linkSlot === 'deposit_invoice' && s.status === 'open' && !s.link && !sent.value[s.id]?.fileName;
 async function invoiceFileChosen(s: Step, event: Event) {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
@@ -57,6 +57,9 @@ async function invoiceFileChosen(s: Step, event: Event) {
   invoiceUploading.value = s.id;
   const ok = await run(async () => {
     const documentId = await adminFiles(props.organizationId).upload(file, { purpose: 'invoice' }, () => {});
+    // An earlier action without a file (sent before the file existed) is replaced by this one.
+    const earlier = sent.value[s.id];
+    if (earlier?.status === 'open') await adminApi.setActionStatus(earlier.id, 'cancelled');
     await adminApi.sendStepAction(s.id, documentId || undefined);
     await loadActions();
   }, `"${file.name}" was added to Files (Invoices) and sent to the client as an action.`);
