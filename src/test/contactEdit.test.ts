@@ -64,6 +64,41 @@ describe('editing a contact', () => {
   });
 });
 
+describe('people on the Sales tab', () => {
+  it('lists people as rows and sets the main contact only with the tick', async () => {
+    record.contacts = [
+      { id: 'c1', name: 'Jordan P.', email: 'jordan@camp.example', title: 'Director', phone: null, isMain: false },
+      { id: 'c2', name: 'Sam Lee', email: null, title: null, phone: '555-0100', isMain: true },
+    ] as any;
+    try {
+      const w = mount(CrmContactView, { props: { id: ORG }, global: { stubs } });
+      await flushPromises();
+      const rows = w.findAll('table.people-table tbody tr');
+      expect(rows).toHaveLength(2);
+      expect(rows[0]!.text()).toContain('Director');
+      expect(rows[0]!.text()).not.toContain('Main contact');
+      expect(rows[1]!.text()).toContain('Main contact');
+      // Edit Jordan, tick Main contact, save: the tick is sent.
+      await rows[0]!.findAll('button').find((b) => b.text().startsWith('Edit'))!.trigger('click');
+      const box = w.get('#person-form input[type="checkbox"]');
+      expect((box.element as HTMLInputElement).checked).toBe(false);
+      await box.setValue(true);
+      await w.get('#person-form').trigger('submit');
+      await flushPromises();
+      expect(posts).toEqual([{ path: `/api/admin/crm/contacts/${ORG}/people/c1`, body: { name: 'Jordan P.', email: 'jordan@camp.example', title: 'Director', phone: '', isMain: true } }]);
+      // A new person is not main unless ticked.
+      posts = [];
+      await w.findAll('button').find((b) => b.text() === 'Add a person')!.trigger('click');
+      await w.get('#pf-name').setValue('Riley');
+      await w.get('#person-form').trigger('submit');
+      await flushPromises();
+      expect(posts[0]!.body.isMain).toBe(false);
+    } finally {
+      record.contacts = [];
+    }
+  });
+});
+
 describe('category follows the stage', () => {
   it('maps every stage of a lead to the category shown on the board and the Contacts tabs', async () => {
     const { categoryOf, CATEGORY_LABEL, BOARD_GROUPS } = await import('../lib/crm');

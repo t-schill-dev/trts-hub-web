@@ -62,7 +62,7 @@ describe('Invite to portal', () => {
     await flushPromises();
     expect(w.text()).not.toContain('No one on this record yet');
     expect(w.text()).toContain('Jordan P.');
-    expect(w.text()).toContain('Portal access');
+    expect(w.text()).toContain('portal access only');
     expect(w.text()).toContain('Invited, not signed in yet');
     // Read-only here: no Edit or Remove for a portal person.
     expect(w.findAll('button').some((b) => b.text().startsWith('Remove'))).toBe(false);

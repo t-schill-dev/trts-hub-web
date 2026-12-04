@@ -136,7 +136,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
                 <router-link :to="{ name: 'admin-contact', params: { id: r.organizationId } }"><strong>{{ r.name }}</strong></router-link>
                 <div v-if="r.tags.length" class="row-sub">{{ r.tags.join(' · ') }}</div>
               </td>
-              <td data-label="Main contact">{{ r.contactName ?? '' }}</td>
+              <td data-label="Main contact"><template v-if="r.contactName">{{ r.contactName }}</template><span v-else class="hint">Not chosen</span></td>
               <td data-label="Category"><span class="tag" :class="`tag-${cat(r).replace('_', '-')}`">{{ CATEGORY_LABEL[cat(r)] }}</span></td>
               <td data-label="Stage">{{ r.portalStage ? portalStageText(r.portalStage) : r.stage ? STAGE_LABEL[r.stage] : '' }}</td>
               <td data-label="Source">{{ r.source ?? '' }}<div v-if="r.origin" class="row-sub">{{ ORIGIN_SHORT[r.origin] }}</div></td>

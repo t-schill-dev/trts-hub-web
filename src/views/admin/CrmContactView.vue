@@ -34,6 +34,15 @@ const portalOnly = computed(() => {
   const known = new Set(r.contacts.map((c) => (c.email ?? '').toLowerCase()).filter(Boolean));
   return r.portal.people.filter((p) => !known.has(p.email.toLowerCase()));
 });
+/** One line on portal access for a person, matched by email: what the Client portal tab shows. */
+function portalStatus(email: string | null): string {
+  const r = record.value;
+  if (!r?.portal) return r?.organization.lifecycle === 'lead' ? 'Not invited (lead)' : 'No access';
+  const p = email ? r.portal.people.find((x) => x.email.toLowerCase() === email.toLowerCase()) : undefined;
+  if (!p) return 'No access';
+  if (p.lastSignInAt) return `Signed in ${formatDateTime(p.lastSignInAt)}`;
+  return p.invitedAt ? 'Invited, not signed in yet' : 'Not invited yet';
+}
 const props = defineProps<{ id: string }>();
 const session = useSession();
 const router = useRouter();
@@ -99,13 +108,14 @@ const timeline = computed(() => {
   return [...sales, ...portal].sort((x, y) => y.at.localeCompare(x.at));
 });
 // People on the record: add, change, remove. Owner only.
-const personForm = reactive({ id: '' as string, name: '', email: '', title: '', phone: '', open: false });
+const personForm = reactive({ id: '' as string, name: '', email: '', title: '', phone: '', isMain: false, open: false });
 function editPerson(c?: CrmRecord['contacts'][number]) {
-  Object.assign(personForm, { id: c?.id ?? '', name: c?.name ?? '', email: c?.email ?? '', title: c?.title ?? '', phone: c?.phone ?? '', open: true });
+  Object.assign(personForm, { id: c?.id ?? '', name: c?.name ?? '', email: c?.email ?? '', title: c?.title ?? '', phone: c?.phone ?? '', isMain: c?.isMain ?? false, open: true });
 }
 const savePerson = () =>
   run(async () => {
-    const body = { name: personForm.name.trim(), email: personForm.email.trim(), title: personForm.title.trim(), phone: personForm.phone.trim() };
+    // No email is sent as null: an empty string fails the email check.
+    const body = { name: personForm.name.trim(), email: personForm.email.trim() || null, title: personForm.title.trim(), phone: personForm.phone.trim(), isMain: personForm.isMain };
     if (personForm.id) await adminApi.crmUpdatePerson(props.id, personForm.id, body);
     else await adminApi.crmAddPerson(props.id, body);
     personForm.open = false;
@@ -183,30 +193,54 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
       <section class="card" aria-labelledby="people-heading">
         <h2 id="people-heading">People</h2>
         <p v-if="!record.contacts.length && !portalOnly.length" class="hint">No one on this record yet.</p>
-        <div class="two-col">
-          <div v-for="c in record.contacts" :key="c.id">
-            <h3>{{ c.name }}</h3>
-            <p class="row-sub">{{ [c.title, c.isMain ? 'main contact' : ''].filter(Boolean).join(' · ') }}</p>
-            <p v-if="c.email" class="row-sub">{{ c.email }}</p>
-            <div v-if="session.isOwner" class="row-actions">
-              <button type="button" class="link" @click="editPerson(c)">Edit<span class="sr-only"> {{ c.name }}</span></button>
-              <button type="button" class="link" :disabled="busy" @click="removePerson(c.id)">Remove<span class="sr-only"> {{ c.name }}</span></button>
-            </div>
-          </div>
-          <!-- People who can sign in to the portal but are not sales contacts yet. Managed on the Client portal tab. -->
-          <div v-for="p in portalOnly" :key="p.email" class="portal-person">
-            <h3>{{ p.name ?? p.email }}</h3>
-            <p class="row-sub"><span class="tag tag-working">Portal access</span></p>
-            <p v-if="p.name" class="row-sub">{{ p.email }}</p>
-            <p class="row-sub">{{ p.lastSignInAt ? `Last signed in ${formatDateTime(p.lastSignInAt)}` : p.invitedAt ? 'Invited, not signed in yet' : 'Not invited yet' }}</p>
-          </div>
+        <div v-if="record.contacts.length || portalOnly.length" class="table-wrap">
+          <table class="stack-table people-table" aria-labelledby="people-heading">
+            <thead>
+              <tr>
+                <th scope="col">Person</th>
+                <th scope="col">Role</th>
+                <th scope="col">Phone</th>
+                <th scope="col">Portal</th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="c in record.contacts" :key="c.id">
+                <td class="person-cell">
+                  {{ c.name }}<template v-if="c.email"><br /><span class="hint">{{ c.email }}</span></template>
+                  <template v-if="c.isMain"><br /><strong>Main contact</strong></template>
+                </td>
+                <td data-label="Role" :class="{ blank: !c.title }">{{ c.title ?? '' }}</td>
+                <td data-label="Phone" :class="{ blank: !c.phone }">{{ c.phone ?? '' }}</td>
+                <td data-label="Portal">{{ portalStatus(c.email) }}</td>
+                <td class="actions-cell">
+                  <div v-if="session.isOwner" class="row-actions">
+                    <button type="button" class="secondary" :disabled="busy" @click="editPerson(c)">Edit<span class="sr-only"> {{ c.name }}</span></button>
+                    <button type="button" class="secondary" :disabled="busy" @click="removePerson(c.id)">Remove<span class="sr-only"> {{ c.name }}</span></button>
+                  </div>
+                </td>
+              </tr>
+              <!-- People who can sign in to the portal but are not sales contacts. Managed on the Client portal tab. -->
+              <tr v-for="p in portalOnly" :key="p.email">
+                <td class="person-cell">
+                  {{ p.name ?? p.email }}<template v-if="p.name"><br /><span class="hint">{{ p.email }}</span></template>
+                </td>
+                <td data-label="Role" class="blank"></td>
+                <td data-label="Phone" class="blank"></td>
+                <td data-label="Portal">{{ portalStatus(p.email) }}</td>
+                <td class="actions-cell">
+                  <router-link :to="{ name: 'admin-client', params: { id: record.organization.id } }">On the Client portal tab<span class="sr-only">: {{ p.name ?? p.email }}</span></router-link>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
         <p v-if="portalOnly.length" class="hint">
-          People marked Portal access are managed on the
+          People with portal access only are managed on the
           <router-link :to="{ name: 'admin-client', params: { id: record.organization.id } }">Client portal tab</router-link>.
         </p>
         <button v-if="session.isOwner && !personForm.open" type="button" class="secondary" @click="editPerson()">Add a person</button>
-        <form v-if="personForm.open" class="confirm" novalidate @submit.prevent="check.need('person', !!personForm.name.trim(), 'Type their name first.', 'pf-name') && savePerson()">
+        <form v-if="personForm.open" id="person-form" class="confirm" novalidate @submit.prevent="check.need('person', !!personForm.name.trim(), 'Type their name first.', 'pf-name') && savePerson()">
           <h3>{{ personForm.id ? 'Edit person' : 'Add a person' }}</h3>
           <div class="two-col">
             <div><label for="pf-name">Name</label><input id="pf-name" v-model="personForm.name" maxlength="120" /></div>
@@ -214,6 +248,8 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
             <div><label for="pf-title">Role (optional)</label><input id="pf-title" v-model="personForm.title" maxlength="200" /></div>
             <div><label for="pf-phone">Phone (optional)</label><input id="pf-phone" v-model="personForm.phone" maxlength="60" /></div>
           </div>
+          <label class="radio"><input v-model="personForm.isMain" type="checkbox" /> Main contact</label>
+          <p class="hint">Only one person is the main contact. Ticking it here moves it from whoever has it now.</p>
           <div class="row-actions">
             <button type="submit" :disabled="busy">Save person</button>
             <button type="button" class="secondary" @click="(personForm.open = false), check.clear('person')">Cancel</button>

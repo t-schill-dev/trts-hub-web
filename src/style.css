@@ -113,6 +113,8 @@ th { font-weight: 700; font-size: var(--text-caption); color: var(--muted); }
   .stack-table tr { border-top: 1px solid var(--line); padding: .75rem 0; }
   .stack-table tbody tr:first-child { border-top: 0; padding-top: 0; }
   .stack-table td { border: none; padding: .25rem 0; }
+  /* An empty cell would show a bare "Role:" on a phone; .blank marks one to leave out. */
+  .stack-table td.blank { display: none; }
   .stack-table td[data-label]::before { content: attr(data-label) ": "; font-weight: 700; }
   .stack-table td[data-label='Edit']::before, .stack-table td[data-label='Restore']::before, .stack-table td[data-label='Open']::before { content: none; }
   .stack-table td[data-label='Edit'], .stack-table td[data-label='Restore'], .stack-table td[data-label='Open'] { padding-top: .5rem; }

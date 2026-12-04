@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 739b961da9c54b3a43c941021f5141e2e7de850e9e422dcd1906aa18f990132a
+// Do not edit here: change the API's contract, then sync. sha256: d617606762704b2cdb72f3e476305fcb4220c5dc69bb9a8d278248d74053d013
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -633,6 +633,8 @@ export const crmContactPersonRequest = z.object({
   email: email.nullish().transform((s) => s ?? ''),
   title: optionalText(200),
   phone: optionalText(60),
+  /** The record's main contact (at most one; ticking it clears the others). Left out on an edit: unchanged; on an add: not main. */
+  isMain: z.boolean().optional(),
 });
 
 /** POST /admin/crm/contacts/:id/organization: edit the record's name, source and origin. Owner only. */
