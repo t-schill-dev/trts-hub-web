@@ -325,15 +325,6 @@ async function added() {
 @media (max-width: 47.99rem) {
   .phone-stages { display: block; margin: 0 0 1rem; }
   .phone-stages ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-  .phone-stages .chip {
-    display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; margin: 0; padding: 0 14px;
-    border-radius: 999px; border: 1px solid var(--line); background: var(--white); color: var(--navy);
-    font-size: var(--text-ui); font-weight: 700;
-  }
-  .phone-stages .chip .count { color: var(--muted); font-weight: 400; }
-  .phone-stages .chip:hover:not([aria-pressed='true']) { background: var(--sea-soft); color: var(--navy); }
-  .phone-stages .chip[aria-pressed='true'] { background: var(--navy); border-color: var(--navy); color: var(--white); }
-  .phone-stages .chip[aria-pressed='true'] .count { color: inherit; }
   /* One stage at a time, full width: no sideways board on a phone. */
   .board { display: block; overflow: visible; min-height: 0 !important; }
   .board-col { min-height: 0 !important; }

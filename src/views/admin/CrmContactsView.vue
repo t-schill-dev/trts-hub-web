@@ -98,8 +98,8 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
   <p v-if="loading" role="status">Loading contacts…</p>
   <template v-else>
     <div class="seg" role="group" aria-label="Show">
-      <button v-for="t in tabs" :key="t.key" type="button" class="secondary" :aria-pressed="tab === t.key"
-        @click="tab = t.key">{{ t.label }} ({{ count(t.key) }})</button>
+      <button v-for="t in tabs" :key="t.key" type="button" class="chip" :aria-pressed="tab === t.key"
+        @click="tab = t.key">{{ t.label }} <span class="count">{{ count(t.key) }}</span></button>
     </div>
     <div class="filter-bar">
       <div><label for="q">Search</label><input id="q" v-model="q" type="search" aria-describedby="q-hint" /><span id="q-hint" class="hint">Name, company or email</span></div>

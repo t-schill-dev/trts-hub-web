@@ -80,19 +80,7 @@ function saveLost() {
 .stage-steps { display: flex; gap: 6px; flex-wrap: wrap; list-style: none; padding: 0; margin: .5rem 0 0; }
 /* The older chip list (preview.css) styled each li as a pill; here the button is the pill. */
 .stage-steps li { padding: 0; background: none; border-radius: 0; }
-.chip {
-  display: inline-flex; align-items: center; gap: .3rem; min-height: 36px; margin: 0; padding: 0 14px;
-  border-radius: 999px; border: 1px solid var(--line); background: var(--white); color: var(--navy);
-  font-size: var(--text-ui); font-weight: 700; line-height: 1.2;
-}
-.chip .group { color: var(--muted); font-weight: 400; }
-button.chip { cursor: pointer; }
-/* Set every colour on hover: the site-wide button:hover would otherwise turn the text white. */
-button.chip:hover:not(:disabled):not([aria-pressed='true']) { background: var(--sea-soft); border-color: var(--navy); color: var(--navy); }
-button.chip:hover:not(:disabled):not([aria-pressed='true']) .group { color: var(--muted); }
-button.chip[aria-pressed='true']:hover { background: var(--navy); color: var(--white); }
-.chip[aria-pressed='true'], .chip[aria-current='step'] { background: var(--navy); border-color: var(--navy); color: var(--white); cursor: default; }
-.chip[aria-pressed='true'] .group, .chip[aria-current='step'] .group { color: inherit; }
+/* The chip itself is the shared .chip in style.css. */
 .chip.lost:not([aria-pressed='true']):not([aria-current='step']) { background: var(--later-bg); color: var(--later-fg); }
 button.chip:disabled:not([aria-pressed='true']) { background: var(--later-bg); color: var(--later-fg); border-color: var(--line); }
 .lost-reason { margin-top: .75rem; display: grid; gap: .5rem; max-width: 28rem; }

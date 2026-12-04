@@ -356,6 +356,7 @@ Plain and sure: solid fills, a clear verb, no effects.
 - **Primary:** navy fill, white bold text, 1px navy border. The default button everywhere, client and staff.
 - **Hover:** Navy Hover fill. **Focus:** 3px dark-copper outline, offset 2px. **Disabled:** 60% opacity with a not-allowed cursor.
 - **Secondary:** Sand fill (`sand-bg`, #f8ecdc), navy text, a copper edge (`sand-edge`, #a9773f). Hover deepens to `sand-hover` (#f1dcc0). Sand is the palette's one warm family: next to the navy primary it reads as "also possible" without competing. Toggles (filter tabs, stage chips) stay white so their filled navy state reads.
+- **Chip (`.chip`):** every on/off choice: the Contacts filters, the stage buttons on a record and in quick edit, the phone Pipeline stages. A white oval (999px radius, 40px tall, 44px on touch screens) with a line edge; navy fill when selected; counts in muted regular weight. The shape carries the meaning: an oval is "pick one", a rounded rectangle is "do something".
 - **Link button:** no fill or border, underlined, inherits the text colour; hover turns dark copper.
 - **Copy:** a specific verb ("Open the agreement in PandaDoc", "Post comment"), never "Go" or "Submit".
 

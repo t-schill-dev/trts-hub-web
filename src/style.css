@@ -232,6 +232,21 @@ form > button.secondary + button[type='submit'] { margin-left: .75rem; }
 .portal-head .record-sub { margin: 0; }
 
 /* Danger zone: light yellow for what can be undone, light red for delete. */
+/* Chips: every on/off choice (Contacts filters, stage buttons, the phone Pipeline stages).
+   An oval says "pick one"; a rounded rectangle says "do something". White when off,
+   navy when on (aria-pressed, or aria-current for a read-only chip). */
+.chip {
+  display: inline-flex; align-items: center; gap: .35rem; min-height: 40px; margin: 0; padding: 0 14px;
+  border-radius: 999px; border: 1px solid var(--line); background: var(--white); color: var(--navy);
+  font-size: var(--text-ui); font-weight: 700; line-height: 1.2;
+}
+button.chip { cursor: pointer; }
+button.chip:hover:not(:disabled):not([aria-pressed='true']) { background: var(--sea-soft); border-color: var(--navy); color: var(--navy); }
+.chip[aria-pressed='true'], .chip[aria-current='step'] { background: var(--navy); border-color: var(--navy); color: var(--white); cursor: default; }
+button.chip[aria-pressed='true']:hover { background: var(--navy); color: var(--white); }
+.chip .count, .chip .group { color: var(--muted); font-weight: 400; }
+.chip[aria-pressed='true'] .count, .chip[aria-pressed='true'] .group, .chip[aria-current='step'] .group { color: inherit; }
+@media (pointer: coarse) { .chip { min-height: 44px; } }
 button.caution { background: var(--caution-bg); color: var(--caution-fg); border: 1px solid var(--caution-edge); }
 button.caution:hover:not(:disabled) { background: var(--caution-hover); color: var(--caution-fg); }
 button.danger { background: var(--danger-bg); color: var(--danger-fg); border: 1px solid var(--danger-edge); }
