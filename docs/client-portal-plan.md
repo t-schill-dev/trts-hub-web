@@ -995,7 +995,7 @@ The API repo's default branch was switched from main to uat on 12 November 2026,
 - [x] R2 setup done by owner 3 December 2026 (buckets `trts-portal-files` and `trts-portal-backup`, tokens, Worker and GitHub secrets, CORS on the files bucket)
 - [x] R2 setup, done once for both uses (owner decided 16 November 2026 to do this in Phase 4): payment method on R2, private bucket for client files, private bucket `trts-portal-backup` with a 30-day delete rule, an R2 API token limited to the backup bucket, GitHub secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
 - [ ] Nightly backup moved from GitHub artifacts to the `trts-portal-backup` bucket (still encrypted, 30 days), run once and a restore checked. Until then the GitHub artifact backup stays in use.
-- [ ] Upload test from a phone with a 1 GB file; if it is unreliable, the pilot starts at 250 MB and the screen says so (section 2.2)
+- [x] Upload test from a phone with a 1 GB file (4 December 2026, owner): the 1 GB file uploaded and the file list showed it; the 1 GiB boundary was checked. The over-limit case (a file just above 1 GiB, which should be refused) was NOT run: the owner could not find a larger file, so this is still open. If it is unreliable, the pilot starts at 250 MB and the screen says so (section 2.2)
 
 ### To do (portal)
 This checklist is also the owner's to-do list. The separate Drive file `portal-owner-todo-2026-11-12.md` was folded in here on 18 November 2026: its open items are under Phase 0, Phase 4, "Still to decide" and "At launch"; everything else on it was already done.
