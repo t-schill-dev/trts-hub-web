@@ -7,7 +7,10 @@ import { useRoute, useRouter } from 'vue-router';
 import { adminApi, explain, type ClientSummary } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { ClientPreview } from '../../contract';
-import { ownerDoing, PHASES, stateTone, stateWord, whereItHappens } from '../../copy/client';
+import { copy, ownerDoing, PHASES, stateTone, stateWord, whereItHappens } from '../../copy/client';
+import FilesPanel from '../../components/FilesPanel.vue';
+import { adminFiles } from '../../lib/filesApi';
+import { site } from '../../config/site';
 import '../../preview/preview.css';
 
 const route = useRoute();
@@ -41,6 +44,9 @@ watch([clientId, personId], loadPreview);
 
 const pick = (client: string, person?: string) =>
   router.replace({ name: 'admin-preview-client', query: { client: client || undefined, person } });
+
+// The client's own Files list, read only: the same panel the client sees, with the staff list behind it.
+const previewFiles = computed(() => adminFiles(clientId.value));
 
 const ov = computed(() => preview.value?.overview ?? null);
 const project = computed(() => ov.value?.project ?? null);
@@ -97,13 +103,13 @@ const phaseWord = (i: number) =>
           <p v-if="!project">Their project is still being set up. They see: "When there is something for you, it will show up here as one clear step."</p>
           <template v-else>
             <div class="next-step">
-              <h3>{{ ov.nextStep ? 'Their next step' : 'Next step' }}</h3>
+              <h2>{{ project.phase === 'closed' ? 'Your project' : 'Your next step' }}</h2>
               <template v-if="ov.nextStep">
                 <p><strong>{{ ov.nextStep.title }}</strong></p>
                 <p v-if="ov.nextStep.body">{{ ov.nextStep.body }}</p>
                 <p v-if="ov.nextStep.type === 'external_link' && ov.nextStep.link" class="hint">{{ whereItHappens(ov.nextStep) }}</p>
               </template>
-              <p v-else>Nothing waiting on them right now.</p>
+              <p v-else>{{ project.phase === 'closed' ? copy.wrappedUp : copy.nothingNeeded }}</p>
               <p v-if="project.phase === 'onboarding'" class="hint">{{ ov.stepsDone }} of {{ ov.stepsTotal }} onboarding steps done.</p>
             </div>
             <h3>Where we are</h3>
@@ -112,12 +118,12 @@ const phaseWord = (i: number) =>
             </ol>
             <div class="two-col">
               <div>
-                <h3>Waiting on them</h3>
+                <h3>Waiting on you</h3>
                 <ul v-if="ov.waitingOnYou.length" class="plain-list"><li v-for="s in ov.waitingOnYou" :key="s.id">{{ s.title }}</li></ul>
-                <p v-else>Nothing right now.</p>
+                <p v-else>{{ ov.nextStep ? copy.nothingElse : 'Nothing right now.' }}</p>
               </div>
               <div>
-                <h3>What you are working on (as they see it)</h3>
+                <h3>{{ copy.waitingOnApprover }}</h3>
                 <ul v-if="ov.waitingOnOwner.length" class="plain-list"><li v-for="s in ov.waitingOnOwner" :key="s.id">{{ ownerDoing(s) }}</li></ul>
                 <p v-else>Nothing right now.</p>
               </div>
@@ -137,6 +143,11 @@ const phaseWord = (i: number) =>
               <span class="tag" :class="`tag-${stateTone(s.state)}`">{{ stateWord(s) }}</span>
             </li>
           </ul>
+        </section>
+
+        <section class="panel" aria-labelledby="pv-files">
+          <h2 id="pv-files">Files</h2>
+          <FilesPanel :files="previewFiles" mode="client" :owner-name="site.ownerFirstName" preview-only />
         </section>
       </template>
     </template>

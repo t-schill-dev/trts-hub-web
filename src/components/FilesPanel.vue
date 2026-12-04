@@ -16,6 +16,8 @@ const props = defineProps<{
   ownerName: string;
   /** A contact who is not a client yet: one upload, the proposal, and nothing else. */
   proposalOnly?: boolean;
+  /** The staff preview of a client's Files page: the same list, nothing can be uploaded or downloaded. */
+  previewOnly?: boolean;
 }>();
 
 const ACCEPTED = 'PDF, Word, Excel, PowerPoint, PNG, JPG, text, CSV, MP4 or MP3';
@@ -57,7 +59,7 @@ const earlier = computed(() => {
 });
 const inFolder = (f: Folder) => current.value.filter((x) => x.folder === f);
 const visibleFolders = computed(() => (props.proposalOnly ? folders.value.filter((f) => f.id === 'from_owner') : folders.value));
-const canAdd = computed(() => props.mode !== 'assistant');
+const canAdd = computed(() => props.mode !== 'assistant' && !props.previewOnly);
 const canRemove = computed(() => props.mode === 'owner');
 
 const REASONS: Record<string, string> = {
@@ -170,7 +172,7 @@ defineExpose({ refresh });
           <span class="file-name">{{ x.name }}</span>
           <span class="file-meta hint">{{ size(x.size) }}<template v-if="x.addedAt"> · added {{ formatDate(x.addedAt) }}</template></span>
           <span class="file-actions">
-            <button type="button" class="secondary" @click="open(x)">Download<span class="sr-only"> {{ x.name }}</span></button>
+            <button type="button" class="secondary" :disabled="previewOnly" @click="open(x)">Download<span class="sr-only"> {{ x.name }}</span></button>
             <button v-if="canRemove" type="button" class="link" @click="remove(x)">Remove<span class="sr-only"> {{ x.name }}</span></button>
           </span>
         </li>
@@ -190,7 +192,7 @@ defineExpose({ refresh });
             <span class="file-name">{{ x.name }}</span>
             <span class="file-meta hint">{{ size(x.size) }}<template v-if="x.addedAt"> · added {{ formatDate(x.addedAt) }}</template><template v-if="x.expiresAt"> · available until {{ formatDate(x.expiresAt) }}</template></span>
             <span class="file-actions">
-              <button type="button" class="secondary" @click="open(x)">Download<span class="sr-only"> {{ x.name }}</span></button>
+              <button type="button" class="secondary" :disabled="previewOnly" @click="open(x)">Download<span class="sr-only"> {{ x.name }}</span></button>
               <button v-if="canRemove" type="button" class="link" @click="remove(x)">Remove<span class="sr-only"> {{ x.name }}</span></button>
             </span>
           </li>
