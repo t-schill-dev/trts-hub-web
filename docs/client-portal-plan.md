@@ -1072,7 +1072,8 @@ This checklist is also the owner's to-do list. The separate Drive file `portal-o
 
 ### Still to decide (none block Phase 1)
 - [x] Security tab (Settings, Sign-in security): list, add, name and remove authenticators, built 4 December 2026 on UAT (service + web PRs); sign-in and sensitive-action codes accept any confirmed authenticator. Not yet logged in the sign-in log (needs the migration with recovery codes)
-- [ ] Admin backup sign-in and recovery (plan in section 12.6a: Security tab with add/switch authenticators first, then recovery codes; 14-21 h, one migration for the codes): owner answers the open questions there
+- [x] Recovery codes built 4 December 2026 (service + web PRs, migration 0042 written, applied only after owner approval): 8 one-time codes in Sign-in security, "I can't use my authenticator" on the admin code screen; a used code voids the set, removes authenticators, signs out everywhere and emails a notice; 5 wrong tries lock it for 15 minutes. Owner decision: no sign-in log entries for authenticator changes or recovery use
+- [ ] (old line, superseded) Admin backup sign-in and recovery (plan in section 12.6a: Security tab with add/switch authenticators first, then recovery codes; 14-21 h, one migration for the codes): owner answers the open questions there
 - [ ] D1 Supabase Pro at launch (recommended)
 - [ ] D2 how long files are kept
 - [ ] D3 review days per round
