@@ -89,7 +89,8 @@ export const copy = {
   allSet: `You're all set. ${owner} will move your project to the next phase.`,
   ownerWorking: `${owner} is working on it`,
   linkComing: `${owner} will add the link here.`,
-  itemsComing: `${owner} will list the documents needed here.`,
+  itemsComing: `You can upload your documents at any time. ${owner} can add a list of what is needed, and each item shows Received once it is here.`,
+  uploadAnytime: 'Upload any document here, or on the Files page, at any time.',
   sendItems: (email: string) =>
     `Upload each item here. If you prefer, email it to ${email} and ${owner} marks it Received.`,
   approverOnly: 'This step is for your named approver.',

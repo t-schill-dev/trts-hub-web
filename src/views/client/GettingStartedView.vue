@@ -53,7 +53,11 @@ onMounted(async () => {
 
 const steps = computed(() => data.value?.steps ?? []);
 // The course review belongs to the owner: while it is open, it reads as waiting on the owner, not as not started.
-const shownState = (s: ClientStep) => (s.type === 'acknowledge' && s.state === 'not_started' ? 'waiting_on_owner' : s.state);
+// Uploading documents is the client's job, so that step never reads as waiting on the owner.
+const shownState = (s: ClientStep) =>
+  s.type === 'acknowledge' && s.state === 'not_started' ? 'waiting_on_owner'
+  : s.type === 'upload_request' && s.state === 'waiting_on_owner' ? 'not_started'
+  : s.state;
 const finished = (s: ClientStep) => s.state === 'done' || s.state === 'skipped';
 const doneCount = computed(() => steps.value.filter(finished).length);
 const allDone = computed(() => steps.value.length > 0 && doneCount.value === steps.value.length);
@@ -112,7 +116,10 @@ function refresh() {
           </template>
 
           <template v-if="s.type === 'upload_request' && s.state !== 'skipped'">
-            <p v-if="s.items.length === 0">{{ copy.itemsComing }}</p>
+            <template v-if="s.items.length === 0">
+              <p>{{ copy.itemsComing }}</p>
+              <p v-if="s.forYou && s.state !== 'done' && s.state !== 'locked'"><ItemUpload label="a document" @uploaded="refresh" /></p>
+            </template>
             <template v-else>
               <p>{{ received(s) }} of {{ s.items.length }} received</p>
               <ul class="item-list">
@@ -125,6 +132,7 @@ function refresh() {
                     :item-id="i.id" :label="i.label" @uploaded="load" />
                 </li>
               </ul>
+              <p v-if="s.forYou && s.state !== 'done' && s.state !== 'locked'"><ItemUpload label="another document" @uploaded="refresh" /></p>
               <p v-if="s.state !== 'done' && contactEmail" class="hint">{{ copy.sendItems(contactEmail) }}</p>
             </template>
           </template>

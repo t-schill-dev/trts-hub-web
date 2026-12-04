@@ -5,7 +5,7 @@ import { ref } from 'vue';
 import { ApiError } from '../lib/api';
 import { clientFiles } from '../lib/filesApi';
 
-const props = defineProps<{ itemId: string; label: string }>();
+const props = defineProps<{ itemId?: string; label: string }>();
 const emit = defineEmits<{ uploaded: [] }>();
 
 const busy = ref(false);
@@ -33,7 +33,7 @@ async function chosen(event: Event) {
   problem.value = '';
   progress.value = 0;
   try {
-    await clientFiles.upload(file, { itemId: props.itemId }, (p) => (progress.value = p));
+    await clientFiles.upload(file, props.itemId ? { itemId: props.itemId } : {}, (p) => (progress.value = p));
     emit('uploaded');
   } catch (e) {
     problem.value =

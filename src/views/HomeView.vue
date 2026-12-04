@@ -42,11 +42,13 @@ const contact = computed(() => data.value?.contact ?? null);
 /** The approver's step, shown on the card only when this person has nothing of their own. */
 const approverStep = computed(() => (next.value ? null : data.value?.approverStep ?? null));
 
-const yours = computed(() => (data.value?.waitingOnYou ?? []).filter((s) => !ownersReview(s)));
+/** Uploading documents is the client's job, even when the API lists the step as the owner's. */
+const ownersUpload = computed(() => (data.value?.waitingOnOwner ?? []).filter((s) => s.type === 'upload_request'));
+const yours = computed(() => [...(data.value?.waitingOnYou ?? []).filter((s) => !ownersReview(s)), ...ownersUpload.value]);
 const approvers = computed(() => data.value?.waitingOnApprover ?? []);
 const owners = computed(() => {
   const reviews = [rawNext.value, ...(data.value?.waitingOnYou ?? [])].filter((s) => s && ownersReview(s));
-  return [...reviews, ...(data.value?.waitingOnOwner ?? [])].map((s) => ({ id: s!.id, text: ownerDoing(s!) }));
+  return [...reviews, ...(data.value?.waitingOnOwner ?? []).filter((s) => s.type !== 'upload_request')].map((s) => ({ id: s!.id, text: ownerDoing(s!) }));
 });
 
 const closed = computed(() => project.value?.phase === 'closed');

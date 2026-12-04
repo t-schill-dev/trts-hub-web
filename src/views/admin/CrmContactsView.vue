@@ -64,14 +64,14 @@ const shown = computed(() =>
 );
 const restoring = ref('');
 const restored = ref('');
-// Restore a past client: they become a client again and get portal access back.
+// Restore a past client: they become a client again. Portal access does not come back by itself; invite them again.
 async function restore(r: CrmContactRow) {
   restoring.value = r.organizationId;
   problem.value = '';
   restored.value = '';
   try {
     await adminApi.archiveClient(r.organizationId, false);
-    restored.value = `${r.name} is a client again and has portal access. Start a project for them next.`;
+    restored.value = `${r.name} is a client again. They do not have portal access yet: invite them again from their record, then start a project.`;
     rows.value = await adminApi.crmContacts();
   } catch (e) {
     problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That client was not restored. Please try again.';

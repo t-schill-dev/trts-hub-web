@@ -25,7 +25,7 @@ async function setArchived(c: ClientSummary, archived: boolean) {
   notice.value = '';
   try {
     await adminApi.archiveClient(c.id, archived);
-    notice.value = archived ? `${c.name} is archived.` : `${c.name} is back on the list.`;
+    notice.value = archived ? `${c.name} is archived.` : `${c.name} is back on the list. Portal access is still off: invite them again to turn it on.`;
     clients.value = await adminApi.listClients();
   } catch (e) {
     problem.value = explain(e instanceof ApiError ? e.code : 'unknown');
