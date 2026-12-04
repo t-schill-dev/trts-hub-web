@@ -279,7 +279,6 @@
 .timeline > li.is-current::after { border-color: var(--navy); box-shadow: 0 0 0 3px var(--sea-soft); }
 .timeline > li { border-top: 0; }
 .step-toggle { all: unset; cursor: pointer; display: inline-flex; gap: .5rem; align-items: baseline; font: inherit; color: inherit; }
-.step-toggle:hover { text-decoration: underline; }
 .step-toggle:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; }
 .toggle-mark { width: 1rem; }
 .block-note { display: block; margin-top: .25rem; font-weight: 400; }
