@@ -19,7 +19,7 @@ export const STAFF_MAIN: StaffItem[] = [
   { name: 'admin-pipeline', label: 'Pipeline', icon: 'board', current: ['admin-pipeline'], group: 'Sales' },
   { name: 'admin-funnel', label: 'Funnel', icon: 'funnel', current: ['admin-funnel'], group: 'Sales' },
   { name: 'admin-contacts', label: 'Contacts', icon: 'users', current: ['admin-contacts', 'admin-contact', 'admin-invite'], group: 'Contacts' },
-  { name: 'admin', label: 'Clients', icon: 'list', current: ['admin', 'admin-client', 'admin-new-client'], group: 'Contacts' },
+  { name: 'admin', label: 'Clients', icon: 'list', current: ['admin', 'admin-client', 'admin-new-client', 'admin-start-project'], group: 'Contacts' },
   { name: 'admin-projects', label: 'Project stages', icon: 'folder', current: ['admin-projects'], group: 'Projects' },
   { name: 'admin-messages', label: 'Messages', icon: 'message', current: ['admin-messages'], group: 'Communication' },
   { name: 'admin-email', label: 'Email', icon: 'mail', current: ['admin-email'], group: 'Communication' },

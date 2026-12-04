@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: d2eadb4854a0bf81dabdf831a7397a76af05284b1fad92c371bbf9645bd989e8
+// Do not edit here: change the API's contract, then sync. sha256: 2b43eaf87bc160ddaf58c43e1428ed906d09fe0a7f930ec4e1f3e1a6d6e51873
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -185,6 +185,36 @@ export const createClientRequest = z
       ctx.addIssue({ code: 'custom', path: ['approverIndex'], message: 'no such contact' });
     }
   });
+
+/** GET /admin/clients/:id/delete-summary: what a delete would remove, for the warning screen. */
+export const deleteSummaryResponse = z.object({
+  name: z.string(),
+  lifecycle: z.string(),
+  people: z.number(),
+  projects: z.number(),
+  openProjects: z.number(),
+  files: z.number(),
+  deals: z.number(),
+  contacts: z.number(),
+});
+/** POST /admin/clients/:id/delete: permanent. Needs the client's name typed again and the authenticator code. */
+export const deleteClientRequest = z.object({ name: requiredText(200), totpCode });
+
+/** POST /admin/clients/:id/start-project: a new project for a client that has none open. */
+export const startProjectRequest = z.object({
+  project: z.object({ name: requiredText(200) }),
+  approverPersonId: id,
+  links: z
+    .object(Object.fromEntries(LINK_SLOTS.map((s) => [s, httpsLink])) as Record<
+      (typeof LINK_SLOTS)[number],
+      typeof httpsLink
+    >)
+    .partial()
+    .default({}),
+  steps: stepList,
+  signingProvider: z.enum(SIGNING_PROVIDERS).default('pandadoc'),
+});
+export const startProjectResponse = z.object({ projectId: id });
 
 /** PATCH /admin/clients/:id */
 export const renameClientRequest = z.object({ name: requiredText(200) });
@@ -596,6 +626,14 @@ export const crmBoardCard = z.object({
   portalStage: portalStage.nullable(),
 });
 export const crmBoardResponse = z.object({ cards: z.array(crmBoardCard) });
+
+/** A person on a CRM record (add or change). Notes only until invited to the portal. */
+export const crmContactPersonRequest = z.object({
+  name: requiredText(120),
+  email: email.nullish().transform((s) => s ?? ''),
+  title: optionalText(200),
+  phone: optionalText(60),
+});
 
 export const crmContactRow = z.object({
   organizationId: z.string(),

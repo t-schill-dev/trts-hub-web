@@ -55,6 +55,12 @@ export const router = createRouter({
       props: true,
     },
     {
+      path: '/admin/clients/:id/start-project',
+      name: 'admin-start-project',
+      component: () => import('./views/admin/StartProjectView.vue'),
+      props: true,
+    },
+    {
       path: '/admin/contacts/:leadId/invite',
       name: 'admin-invite',
       component: () => import('./views/admin/AddClientView.vue'),

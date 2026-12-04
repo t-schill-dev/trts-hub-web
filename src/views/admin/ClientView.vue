@@ -2,7 +2,9 @@
 // Client page: people, approver, people limit, sign-in counts, invitations,
 // private notes, onboarding steps and recent activity.
 import { computed, onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import AuthenticatorConfirm from '../../components/AuthenticatorConfirm.vue';
+import DeleteClientPanel from '../../components/DeleteClientPanel.vue';
 import StepsPanel from '../../components/StepsPanel.vue';
 import FilesPanel from '../../components/FilesPanel.vue';
 import { adminDownloadLog, adminFiles, type DownloadEntry } from '../../lib/filesApi';
@@ -24,6 +26,7 @@ import { LIFECYCLE_LABEL, STAGE_LABEL, followUp } from '../../lib/crm';
 
 const props = defineProps<{ id: string }>();
 const session = useSession();
+const router = useRouter();
 const filesApi = computed(() => adminFiles(props.id));
 const downloads = ref<DownloadEntry[]>([]);
 // Count per file name over the log (the newest 200 downloads the server returns).
@@ -80,6 +83,8 @@ async function archiveClient() {
     busy.value = false;
   }
 }
+const noOpenProject = computed(() => !project.value || project.value.phase === 'closed');
+const canStartProject = computed(() => !archived.value && noOpenProject.value && session.isOwner);
 const activePeople = computed(() => page.value?.people.filter((p) => p.active) ?? []);
 const notInvited = computed(() => activePeople.value.filter((p) => !p.invitedAt));
 const personName = (id: string | null) => page.value?.people.find((p) => p.id === id)?.displayName || 'someone';
@@ -263,6 +268,12 @@ function activityText(a: ClientPage['activity'][number]) {
       </form>
       <p v-if="project" class="record-sub">Project: <strong>{{ project.name }}</strong> ({{ PHASE_LABEL[project.phase] }})</p>
 
+      <section v-if="canStartProject" class="card" aria-labelledby="start-heading">
+        <h2 id="start-heading">No open project</h2>
+        <p>{{ page.organization.name }} has no project in progress. Start one to give them a checklist and open file uploads.</p>
+        <router-link class="button-link" :to="{ name: 'admin-start-project', params: { id: props.id } }">Start a project</router-link>
+      </section>
+
       <div v-if="!archived" class="row-actions">
         <button v-if="project && project.phase !== 'closed'" type="button" class="secondary" @click="closing = 'project'">Close project</button>
         <button type="button" class="secondary" @click="closing = 'archive'">Archive client</button>
@@ -283,6 +294,8 @@ function activityText(a: ClientPage['activity'][number]) {
         </div>
       </div>
       <p v-if="archived" class="hint">Archived. Their portal access has ended. Restore them from Contacts, Past clients.</p>
+      <DeleteClientPanel v-if="session.isOwner" :organization-id="props.id" :name="page.organization.name"
+        @deleted="router.push({ name: 'admin-contacts' })" />
 
       <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" role="status">{{ notice.text }}</p>
 

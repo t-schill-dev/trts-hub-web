@@ -57,6 +57,17 @@ export const adminApi = {
       c.okResponse,
     ),
   closeProject: (projectId: string) => api(`/admin/projects/${projectId}/close`, json('POST', {}), c.okResponse),
+  deleteSummary: (id: string) => api(`/admin/clients/${id}/delete-summary`, {}, c.deleteSummaryResponse),
+  deleteClient: (id: string, name: string, totpCode: string) =>
+    api(`/admin/clients/${id}/delete`, json('POST', requestBody(c.deleteClientRequest, { name, totpCode })), c.okResponse),
+  startProject: (id: string, body: z.input<typeof c.startProjectRequest>) =>
+    api(`/admin/clients/${id}/start-project`, json('POST', requestBody(c.startProjectRequest, body)), c.startProjectResponse),
+  crmAddPerson: (organizationId: string, body: z.input<typeof c.crmContactPersonRequest>) =>
+    api(`/admin/crm/contacts/${organizationId}/people`, json('POST', requestBody(c.crmContactPersonRequest, body)), c.okResponse),
+  crmUpdatePerson: (organizationId: string, personId: string, body: z.input<typeof c.crmContactPersonRequest>) =>
+    api(`/admin/crm/contacts/${organizationId}/people/${personId}`, json('POST', requestBody(c.crmContactPersonRequest, body)), c.okResponse),
+  crmRemovePerson: (organizationId: string, personId: string) =>
+    api(`/admin/crm/contacts/${organizationId}/people/${personId}/remove`, json('POST', {}), c.okResponse),
   archiveClient: (id: string, archived: boolean) =>
     api(`/admin/clients/${id}/archive`, json('POST', requestBody(c.archiveClientRequest, { archived })), c.okResponse),
   setApprover: (projectId: string, personId: string, totpCode: string) =>
@@ -195,6 +206,18 @@ export function explain(code: string, field?: string): string {
       return 'This project has already moved on from onboarding.';
     case 'wrong_step_type':
       return 'That does not apply to this kind of step.';
+    case 'name_mismatch':
+      return 'The name you typed does not match. Type the client name exactly as shown.';
+    case 'project_open':
+      return 'This client already has an open project. Close it first to start a new one.';
+    case 'not_a_client':
+      return 'This contact is still a lead. Use Invite to portal to set them up as a client first.';
+    case 'client_archived':
+      return 'This client is archived. Restore them from Contacts, Past clients first.';
+    case 'approver_required':
+      return 'Choose a person with portal access as the approver.';
+    case 'already_closed':
+      return 'This project is already closed.';
     case 'not_owner':
     case 'forbidden':
       return 'Only the owner can change this. You can read everything and comment.';
@@ -278,6 +301,9 @@ export const ACTIVITY_LABEL: Record<string, string> = {
   client_archived: 'Client archived (now a past client, portal access ended)',
   project_closed: 'Project closed',
   client_restored: 'Client restored',
+  client_deleted: 'Client deleted for good',
+  project_started: 'Project started',
+  file_removed_by_client: 'Client removed a file',
   first_sign_in: 'First sign-in',
   lead_created: 'Lead added',
   lead_invited: 'Lead set up as a client',
