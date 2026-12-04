@@ -111,9 +111,6 @@ const savePerson = () =>
     personForm.open = false;
   });
 const removePerson = (cid: string) => run(() => adminApi.crmRemovePerson(props.id, cid));
-const needsProject = computed(
-  () => !!record.value && !record.value.organization.archivedAt && record.value.organization.lifecycle !== 'lead' && !!record.value.portal && !record.value.portal.projectName,
-);
 const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note.value); note.value = ''; });
 </script>
 
@@ -182,10 +179,6 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
           <div><button type="submit" class="secondary" :disabled="busy">Save follow-up</button></div>
         </form>
       </section>
-
-      <p v-if="needsProject && session.isOwner" class="row-actions">
-        <router-link class="button-link" :to="{ name: 'admin-start-project', params: { id: record.organization.id } }">Start a project</router-link>
-      </p>
 
       <section class="card" aria-labelledby="people-heading">
         <h2 id="people-heading">People</h2>
