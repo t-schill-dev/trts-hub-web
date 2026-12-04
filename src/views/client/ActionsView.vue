@@ -7,6 +7,7 @@ import { site } from '../../config/site';
 import { clientApi } from '../../lib/clientApi';
 import { formatDate } from '../../lib/format';
 import { usePolling } from '../../lib/usePolling';
+import { useActionCount } from '../../stores/actionCount';
 import type { z } from 'zod';
 import type { actionRecord } from '../../contract';
 
@@ -16,10 +17,12 @@ const actions = ref<Action[] | null>(null);
 const failed = ref(false);
 const problem = ref('');
 const busy = ref('');
+const count = useActionCount();
 
 async function load() {
   try {
     actions.value = (await clientApi.actions()).actions;
+    count.open = (actions.value ?? []).filter((a) => a.status === 'open').length;
     failed.value = false;
   } catch {
     if (!actions.value) failed.value = true;
@@ -31,6 +34,10 @@ onMounted(load);
 const open = computed(() => (actions.value ?? []).filter((a) => a.status === 'open'));
 const done = computed(() => (actions.value ?? []).filter((a) => a.status === 'done'));
 const KIND = { documents: 'Send documents', invoice: 'Pay an invoice', other: 'Action' } as const;
+
+function linkLabel(a: Action) {
+  return a.kind === 'invoice' ? 'Open the invoice' : 'Open the agreement';
+}
 
 async function markDone(a: Action) {
   busy.value = a.id;
@@ -55,37 +62,45 @@ async function markDone(a: Action) {
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <p v-if="!open.length && !done.length">Nothing has been asked of you yet.</p>
     <p v-else-if="!open.length"><PortalIcon name="check" /> Nothing needs you right now.</p>
-    <ol v-if="open.length" class="task-list">
-      <li v-for="a in open" :key="a.id" class="task">
-        <div class="task-head">
-          <h2>{{ a.title }}</h2>
-          <span class="tag tag-waiting">To do</span>
-        </div>
-        <p class="hint">{{ KIND[a.kind] }}<template v-if="a.dueOn"> · suggested by {{ formatDate(a.dueOn) }}</template></p>
-        <p v-if="a.note">{{ a.note }}</p>
-        <p v-if="a.linkUrl">
-          <a class="main-button" :href="a.linkUrl" target="_blank" rel="noopener noreferrer">Open the invoice<span class="sr-only"> (opens in a new tab)</span></a>
-        </p>
-        <p v-if="a.kind === 'documents'"><router-link class="button-link secondary" :to="{ name: 'files' }">Go to Files to upload</router-link></p>
-        <p v-if="a.kind !== 'invoice'">
-          <button type="button" class="secondary" :disabled="busy === a.id" @click="markDone(a)">
-            {{ a.kind === 'documents' ? 'I have sent everything' : 'Mark as done' }}<span class="sr-only">: {{ a.title }}</span>
-          </button>
-        </p>
-        <p v-else class="hint">{{ site.ownerFirstName }} marks this done once the payment arrives.</p>
-      </li>
-    </ol>
-    <details v-if="done.length" class="step-group">
-      <summary><h2>Done</h2><span class="group-count">{{ done.length }}</span></summary>
-      <ol class="task-list">
-        <li v-for="a in done" :key="a.id" class="task">
-          <div class="task-head">
-            <h3>{{ a.title }}</h3>
-            <span class="tag tag-done">Done</span>
-          </div>
-          <p class="hint">{{ KIND[a.kind] }}<template v-if="a.closedAt"> · done {{ formatDate(a.closedAt) }}</template></p>
-        </li>
-      </ol>
-    </details>
+    <section v-if="open.length" class="file-folder" aria-labelledby="actions-open">
+      <h3 id="actions-open">To do</h3>
+      <div class="table-wrap">
+        <table class="stack-table files-table">
+          <thead><tr><th>Action</th><th>What to do</th><th>Sent</th><th>Suggested by</th><th><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody>
+            <tr v-for="a in open" :key="a.id">
+              <td data-label="Action"><strong class="file-name">{{ a.title }}</strong><span v-if="a.note" class="hint block-note">{{ a.note }}</span></td>
+              <td data-label="What to do">{{ KIND[a.kind] }}</td>
+              <td data-label="Sent">{{ a.createdAt ? formatDate(a.createdAt) : '' }}</td>
+              <td data-label="Suggested by">{{ a.dueOn ? formatDate(a.dueOn) : 'No date' }}</td>
+              <td data-label="Actions" class="file-actions">
+                <a v-if="a.linkUrl" class="button-link" :href="a.linkUrl" target="_blank" rel="noopener noreferrer">{{ linkLabel(a) }}<span class="sr-only"> (opens in a new tab)</span></a>
+                <router-link v-if="a.kind === 'documents'" class="button-link secondary" :to="{ name: 'files' }">Go to Files</router-link>
+                <button v-if="a.kind !== 'invoice'" type="button" class="secondary" :disabled="busy === a.id" @click="markDone(a)">
+                  {{ a.kind === 'documents' ? 'I have sent everything' : 'Mark as done' }}<span class="sr-only">: {{ a.title }}</span>
+                </button>
+                <span v-else class="hint">{{ site.ownerFirstName }} marks this done once the payment arrives.</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section v-if="done.length" class="file-folder" aria-labelledby="actions-done">
+      <h3 id="actions-done">Done</h3>
+      <div class="table-wrap">
+        <table class="stack-table files-table">
+          <thead><tr><th>Action</th><th>What to do</th><th>Sent</th><th>Done</th></tr></thead>
+          <tbody>
+            <tr v-for="a in done" :key="a.id">
+              <td data-label="Action"><strong class="file-name">{{ a.title }}</strong></td>
+              <td data-label="What to do">{{ KIND[a.kind] }}</td>
+              <td data-label="Sent">{{ a.createdAt ? formatDate(a.createdAt) : '' }}</td>
+              <td data-label="Done">{{ a.closedAt ? formatDate(a.closedAt) : '' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </template>
 </template>

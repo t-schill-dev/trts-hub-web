@@ -278,3 +278,4 @@
 .timeline > li.is-done::after { background: var(--navy); border-color: var(--navy); }
 .timeline > li.is-current::after { border-color: var(--navy); box-shadow: 0 0 0 3px var(--sea-soft); }
 .timeline > li { border-top: 0; }
+.block-note { display: block; margin-top: .25rem; font-weight: 400; }
