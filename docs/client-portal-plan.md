@@ -1071,6 +1071,7 @@ This checklist is also the owner's to-do list. The separate Drive file `portal-o
 - [x] SUPABASE_SERVICE_KEY and RESEND_API_KEY added as Previews Base secrets on the API Worker (owner, 17 November 2026). Applies to previews built from now on; first check is the next pull request preview.
 
 ### Still to decide (none block Phase 1)
+- [x] Security tab (Settings, Sign-in security): list, add, name and remove authenticators, built 4 December 2026 on UAT (service + web PRs); sign-in and sensitive-action codes accept any confirmed authenticator. Not yet logged in the sign-in log (needs the migration with recovery codes)
 - [ ] Admin backup sign-in and recovery (plan in section 12.6a: Security tab with add/switch authenticators first, then recovery codes; 14-21 h, one migration for the codes): owner answers the open questions there
 - [ ] D1 Supabase Pro at launch (recommended)
 - [ ] D2 how long files are kept

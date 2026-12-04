@@ -30,6 +30,15 @@ const session = useSession();
         </li>
       </ul>
     </section>
+    <section class="panel" aria-labelledby="settings-security">
+      <h2 id="settings-security">Security</h2>
+      <ul class="settings-list">
+        <li>
+          <router-link :to="{ name: 'admin-security' }"><strong>Sign-in security</strong></router-link>
+          <p class="hint">Your authenticators. Add a new one, such as a passwords app, or remove an old one.</p>
+        </li>
+      </ul>
+    </section>
     <section class="panel" aria-labelledby="settings-later">
       <h2 id="settings-later">Planned</h2>
       <ul class="settings-list">
