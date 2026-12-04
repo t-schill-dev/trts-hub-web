@@ -71,8 +71,5 @@ onUnmounted(() => stopIdle?.());
     <main id="main" tabindex="-1">
       <router-view />
     </main>
-    <footer class="site-footer">
-      <p>{{ site.replyPromise }}</p>
-    </footer>
   </div>
 </template>

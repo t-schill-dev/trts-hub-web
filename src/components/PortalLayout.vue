@@ -89,7 +89,6 @@ const onboardingDone = computed(() => !!project.value && project.value.phase !==
       </div>
       <main id="main" tabindex="-1" class="portal-main">
         <slot />
-        <p class="reply-promise">{{ site.replyPromise }}</p>
       </main>
     </div>
 
