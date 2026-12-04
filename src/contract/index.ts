@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 34c6f4b498a5a97e4f5d33eba583c9a4125700bebca15ee7fa40fc733a574d58
+// Do not edit here: change the API's contract, then sync. sha256: f567f6388617d9ad014232d73a6a1871c8cbee5ce8e8b89551dd5d5a86369d41
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -1068,6 +1068,34 @@ export const calendarEventsResponse = z.object({
 });
 export type CalendarLink = z.output<typeof calendarLink>;
 export type CalendarEvent = z.output<typeof calendarEvent>;
+
+// ------------------------------------------------------------------- actions
+/** Actions: things the owner asks a client to do. Sent from the admin portal, listed on the client's Actions page. */
+export const ACTION_KINDS = ['documents', 'invoice', 'other'] as const;
+export const actionRecord = z.object({
+  id: z.string(),
+  kind: z.enum(ACTION_KINDS),
+  title: z.string(),
+  note: z.string(),
+  linkUrl: z.string().nullable(),
+  dueOn: z.string().nullable(),
+  status: z.enum(['open', 'done', 'cancelled']),
+  createdAt: z.string(),
+  closedAt: z.string().nullable(),
+  /** Who closed it: the client (documents, other) or the owner. */
+  closedBy: z.enum(['client', 'owner']).nullable(),
+});
+export const actionsResponse = z.object({ actions: z.array(actionRecord) });
+/** POST /admin/clients/:id/actions (owner only). linkUrl is for an invoice: https only. */
+export const createActionRequest = z.object({
+  kind: z.enum(ACTION_KINDS),
+  title: requiredText(200),
+  note: z.string().trim().max(2000).default(''),
+  linkUrl: z.string().trim().url().max(500).startsWith('https://').optional(),
+  dueOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+});
+/** POST /admin/actions/:id/status (owner only): mark Done, cancel, or reopen. */
+export const setActionStatusRequest = z.object({ status: z.enum(['open', 'done', 'cancelled']) });
 
 // ------------------------------------------------------------------- files (Phase 4)
 export const fileFolder = z.enum(['from_client', 'from_owner', 'signed']);

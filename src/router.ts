@@ -33,7 +33,7 @@ export const router = createRouter({
       meta: { client: true },
     },
     later('project'),
-    later('requests'),
+    { path: '/actions', name: 'actions', component: () => import('./views/client/ActionsView.vue'), meta: { client: true } },
     later('messages'),
     { path: '/files', name: 'files', component: () => import('./views/client/FilesView.vue'), meta: { client: true } },
     later('invoices'),

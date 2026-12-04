@@ -6,7 +6,6 @@ import { useRoute } from 'vue-router';
 import PortalIcon from '../../components/PortalIcon.vue';
 import CommentThread from '../../components/CommentThread.vue';
 import { site } from '../../config/site';
-import ItemUpload from '../../components/ItemUpload.vue';
 import StepLinkButton from '../../components/StepLinkButton.vue';
 import { clientApi, type ClientSteps, type ClientStep } from '../../lib/clientApi';
 import { useOverview } from '../../stores/overview';
@@ -104,25 +103,16 @@ function refresh() {
           </template>
 
           <template v-if="s.type === 'upload_request' && s.state !== 'skipped'">
-            <template v-if="s.items.length === 0">
-              <p>{{ copy.itemsComing }}</p>
-              <p v-if="s.forYou && s.state !== 'done' && s.state !== 'locked'"><ItemUpload label="a document" @uploaded="refresh" /></p>
-            </template>
-            <template v-else>
-              <p>{{ received(s) }} of {{ s.items.length }} received</p>
-              <ul class="item-list">
-                <li v-for="i in s.items" :key="i.id">
-                  <span>{{ i.label }}</span>
-                  <span class="tag" :class="i.status === 'received' ? 'tag-done' : 'tag-waiting'">
-                    {{ i.status === 'received' ? 'Received' : 'Still needed' }}
-                  </span>
-                  <ItemUpload v-if="i.status !== 'received' && s.forYou && s.state !== 'done' && s.state !== 'locked'"
-                    :item-id="i.id" :label="i.label" @uploaded="load" />
-                </li>
-              </ul>
-              <p v-if="s.forYou && s.state !== 'done' && s.state !== 'locked'"><ItemUpload label="another document" @uploaded="refresh" /></p>
-              <p v-if="s.state !== 'done' && contactEmail" class="hint">{{ copy.sendItems(contactEmail) }}</p>
-            </template>
+            <p v-if="s.items.length">{{ received(s) }} of {{ s.items.length }} received</p>
+            <ul v-if="s.items.length" class="item-list">
+              <li v-for="i in s.items" :key="i.id">
+                <span>{{ i.label }}</span>
+                <span class="tag" :class="i.status === 'received' ? 'tag-done' : 'tag-waiting'">
+                  {{ i.status === 'received' ? 'Received' : 'Still needed' }}
+                </span>
+              </li>
+            </ul>
+            <p v-if="s.state !== 'done'" class="hint">{{ copy.uploadInFiles }} <router-link :to="{ name: 'actions' }">Actions</router-link> · <router-link :to="{ name: 'files' }">Files</router-link></p>
           </template>
 
           <template v-if="s.type === 'acknowledge'">

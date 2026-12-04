@@ -19,7 +19,7 @@ const main: Item[] = [
   { name: 'home', label: 'Home', icon: 'home' },
   { name: 'getting-started', label: 'Getting started', icon: 'flag' },
   { name: 'project', label: 'Your project', icon: 'layers' },
-  { name: 'requests', label: 'Requests', icon: 'bulb' },
+  { name: 'actions', label: 'Actions', icon: 'bulb' },
   { name: 'messages', label: 'Messages', icon: 'message' },
   { name: 'files', label: 'Files', icon: 'folder' },
   { name: 'invoices', label: 'Invoices', icon: 'receipt' },

@@ -10,6 +10,7 @@ import AuthenticatorConfirm from '../../components/AuthenticatorConfirm.vue';
 import DeleteClientPanel from '../../components/DeleteClientPanel.vue';
 import StepsPanel from '../../components/StepsPanel.vue';
 import FilesPanel from '../../components/FilesPanel.vue';
+import ActionsPanel from '../../components/ActionsPanel.vue';
 import { adminDownloadLog, adminFiles, type DownloadEntry } from '../../lib/filesApi';
 import { useSession } from '../../stores/session';
 import { site } from '../../config/site';
@@ -481,6 +482,12 @@ function activityText(a: ClientPage['activity'][number]) {
 
       <section v-if="project" class="card">
         <StepsPanel :organization-id="props.id" :project="project" @changed="load" />
+      </section>
+
+      <section class="card" aria-labelledby="actions-heading">
+        <h2 id="actions-heading">Actions</h2>
+        <p class="hint">Things you ask this client to do. They see them on their Actions page.</p>
+        <ActionsPanel :organization-id="props.id" :can-send="session.isOwner" />
       </section>
 
       <section class="card" aria-labelledby="files-heading">

@@ -73,6 +73,11 @@ export const adminApi = {
     api(`/admin/crm/contacts/${organizationId}/organization`, json('POST', requestBody(c.updateOrganizationRequest, body)), c.okResponse),
   crmRemovePerson: (organizationId: string, personId: string) =>
     api(`/admin/crm/contacts/${organizationId}/people/${personId}/remove`, json('POST', {}), c.okResponse),
+  actions: (organizationId: string) => api(`/admin/clients/${organizationId}/actions`, {}, c.actionsResponse),
+  sendAction: (organizationId: string, body: z.input<typeof c.createActionRequest>) =>
+    api(`/admin/clients/${organizationId}/actions`, json('POST', requestBody(c.createActionRequest, body)), c.actionRecord),
+  setActionStatus: (actionId: string, status: 'open' | 'done' | 'cancelled') =>
+    api(`/admin/actions/${actionId}/status`, json('POST', requestBody(c.setActionStatusRequest, { status })), c.actionRecord),
   archiveClient: (id: string, archived: boolean) =>
     api(`/admin/clients/${id}/archive`, json('POST', requestBody(c.archiveClientRequest, { archived })), c.okResponse),
   setApprover: (projectId: string, personId: string, totpCode: string) =>
