@@ -265,8 +265,8 @@ describe('client page', () => {
 
   it('edits a person from the Client portal tab; the sign-in email is locked; Remove access is red', async () => {
     const crm = {
-      organization: { id: 'org-1', name: 'Harbor Health', lifecycle: 'client', source: null, origin: null, tags: [], createdAt: '2026-11-01T12:00:00Z', archivedAt: null },
-      contacts: [{ id: 'c1', name: 'Dana', email: 'dana@harbor.example', title: 'Director', phone: null, isMain: true }],
+      organization: { id: 'org-1', name: 'Harbor Health', lifecycle: 'client', source: null, origin: null, tags: [], createdAt: '2026-11-01T12:00:00Z', archivedAt: null, possibleDuplicateOf: null, possibleDuplicateName: null },
+      contacts: [{ id: 'c1', name: 'Dana', email: 'dana@harbor.example', title: 'Director', phone: null, isMain: true, portalAccess: false }],
       deals: [], timeline: [], portal: null, portalActivity: [],
     };
     mockApi({

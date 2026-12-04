@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: c41284d498bead604c95dca4511fd601359352d9541ada218de2a409eb56ead3
+// Do not edit here: change the API's contract, then sync. sha256: 3175855ed46a690a1d9c020e718a7f6e2122c0c2680a110decfae11b012aba6a
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -592,8 +592,22 @@ export const createLeadRequest = z.object({
   nextStep: optionalText(300),
   followUpOn: isoDate.nullish().transform((s) => s ?? null),
   tags: crmTags,
+  /** "Create anyway": skip the duplicate warning. */
+  force: z.boolean().optional(),
 });
-export const createLeadResponse = z.object({ organizationId: z.string(), dealId: z.string() });
+export const duplicateMatch = z.object({
+  organizationId: z.string(),
+  name: z.string(),
+  lifecycle: z.string(),
+  reasons: z.array(z.enum(['same_email', 'same_name', 'same_domain'])),
+});
+/** created:false with duplicates means nothing was written; ask the owner, then send force:true. */
+export const createLeadResponse = z.object({
+  created: z.boolean(),
+  organizationId: z.string().optional(),
+  dealId: z.string().optional(),
+  duplicates: z.array(duplicateMatch).optional(),
+});
 
 /**
  * What the client sees in their portal right now, shown on the hub's sales side
@@ -689,6 +703,17 @@ export const crmContactRow = z.object({
   active: z.boolean(),
   /** Every email on the client (portal people and CRM contacts), for searching. */
   emails: z.array(z.string()),
+  /** Everyone on the organization, for the list and for searching by person. */
+  people: z.array(z.object({
+    name: z.string(),
+    email: z.string().nullable(),
+    title: z.string().nullable(),
+    isMain: z.boolean(),
+    /** True once the person is invited to the portal. */
+    portalAccess: z.boolean(),
+  })),
+  /** Set when a lead that arrived by itself looks like another record. A label, never a merge. */
+  possibleDuplicateOf: z.string().nullable(),
 });
 export const crmContactsResponse = z.object({ contacts: z.array(crmContactRow) });
 
@@ -702,6 +727,8 @@ export const crmRecordResponse = z.object({
     tags: z.array(z.string()),
     createdAt: z.string(),
     archivedAt: z.string().nullable(),
+    possibleDuplicateOf: z.string().nullable(),
+    possibleDuplicateName: z.string().nullable(),
   }),
   contacts: z.array(z.object({
     id: z.string(),
@@ -710,6 +737,7 @@ export const crmRecordResponse = z.object({
     title: z.string().nullable(),
     phone: z.string().nullable(),
     isMain: z.boolean(),
+    portalAccess: z.boolean(),
   })),
   deals: z.array(z.object({
     id: z.string(),
@@ -1038,6 +1066,11 @@ export const fileRecord = z.object({
   projectId: z.string().nullable().optional(),
   projectName: z.string().nullable().optional(),
   projectPhase: z.enum(['onboarding', 'project', 'closed']).nullable().optional(),
+  /** Who uploaded it: a client's person or the owner. uploadedBy is the person's name for a client file. */
+  uploadedByRole: z.enum(['client', 'owner']).optional(),
+  uploadedBy: z.string().nullable().optional(),
+  /** True when the person asking uploaded this file (for the owner's list: the owner did). */
+  mine: z.boolean().optional(),
   /** Files in a closed project are deleted 6 months after it closed; this is that date. */
   expiresAt: z.string().nullable().optional(),
   /** Set once the stored file has been deleted; the record stays, the download does not. */

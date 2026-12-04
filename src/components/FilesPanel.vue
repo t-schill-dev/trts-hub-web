@@ -1,14 +1,11 @@
 <script setup lang="ts">
-// Files for one client: three folders, upload, download. The same panel serves
-// the client (Files page) and the owner (client page). The owner adds to
-// "From owner" and "Signed documents"; clients add to "From you" only, and
-// Signed documents are read-only for them.
+// Files for one client: one list with who added each file, upload, download. The same panel
+// serves the client (Files page) and the owner (client page). The owner can also add signed
+// documents, which are read-only for clients.
 import { computed, onMounted, ref } from 'vue';
 import { ApiError } from '../lib/api';
 import { formatDate } from '../lib/format';
 import type { FileRecord, FilesApi } from '../lib/filesApi';
-
-type Folder = FileRecord['folder'];
 
 const props = defineProps<{
   files: FilesApi;
@@ -34,14 +31,6 @@ const progress = ref<number | null>(null);
 const uploading = ref(false);
 const target = ref<'from_owner' | 'proposal' | 'signed' | 'signed_agreement'>(props.proposalOnly ? 'proposal' : 'from_owner');
 
-const folders = computed<{ id: Folder; title: string; hint: string }[]>(() => {
-  const mine = props.mode === 'client';
-  return [
-    { id: 'from_client', title: mine ? 'From you' : 'From the client', hint: mine ? 'Files you have sent us.' : 'Files the client uploaded.' },
-    { id: 'from_owner', title: `From ${props.ownerName}`, hint: `Files ${props.ownerName} shared with you.`.replace('with you', mine ? 'with you' : 'with the client') },
-    { id: 'signed', title: 'Signed documents', hint: 'Signed copies. They cannot be changed or removed by you.' },
-  ];
-});
 // Files of the project that is open now (or of a contact with no project yet) come first.
 // Files of earlier, closed projects are kept below, one group per project.
 const isCurrent = (x: FileRecord) => !x.projectId || x.projectPhase !== 'closed';
@@ -60,14 +49,21 @@ const earlier = computed(() => {
   }
   return [...groups.values()];
 });
-const inFolder = (f: Folder) => current.value.filter((x) => x.folder === f);
-const visibleFolders = computed(() => (props.proposalOnly ? folders.value.filter((f) => f.id === 'from_owner') : folders.value));
-/** Staff pages: when every folder is empty, one line says so instead of three empty blocks. */
-const staffAllEmpty = computed(() => props.mode !== 'client' && ready.value && visibleFolders.value.length > 1 && visibleFolders.value.every((f) => inFolder(f.id).length === 0));
+// One list, no folders: a file is shown in the list of its project, newest first, with who added it.
+const shownFiles = computed(() => (props.proposalOnly ? current.value.filter((x) => x.folder === 'from_owner') : current.value));
+const noFiles = computed(() => ready.value && shownFiles.value.length === 0);
+/** Who added the file, in words the reader uses ("You" for their own). */
+function addedBy(x: FileRecord): string {
+  const role = x.uploadedByRole ?? (x.folder === 'from_client' ? 'client' : 'owner');
+  if (role === 'owner') return props.mode === 'owner' ? 'You' : props.ownerName;
+  if (props.mode === 'client' && (x.mine ?? true)) return 'You';
+  return x.uploadedBy || (props.mode === 'client' ? 'A teammate' : 'The client');
+}
+const isSigned = (x: FileRecord) => x.folder === 'signed';
 const canAdd = computed(() => props.mode !== 'assistant' && !props.previewOnly && !props.uploadsWaiting);
-// The owner removes any file. A client removes only what they sent ("From you"); signed documents stay.
+// The owner removes any file. A client removes only a file they added themselves; signed documents stay.
 const canRemove = (x: FileRecord) =>
-  !props.previewOnly && !!props.files.remove && (props.mode === 'owner' || (props.mode === 'client' && x.folder === 'from_client'));
+  !props.previewOnly && !!props.files.remove && (props.mode === 'owner' || (props.mode === 'client' && x.folder === 'from_client' && (x.mine ?? true)));
 
 const REASONS: Record<string, string> = {
   file_type_not_accepted: `That file type is not accepted. Accepted: ${ACCEPTED}.`,
@@ -178,24 +174,26 @@ defineExpose({ refresh });
     <p v-if="note" role="status" class="status-note">{{ note }}</p>
     <p v-if="problem" role="alert" class="problem">{{ problem }}</p>
 
-    <p v-if="staffAllEmpty" class="hint file-folder">No files yet in {{ visibleFolders.map((f) => f.title).join(', ') }}.</p>
-    <template v-else>
-    <section v-for="f in visibleFolders" :key="f.id" class="file-folder" :aria-labelledby="`folder-${f.id}`">
-      <h3 :id="`folder-${f.id}`">{{ f.title }}</h3>
-      <p class="hint">{{ f.hint }}</p>
-      <ul v-if="inFolder(f.id).length" class="plain-list file-list">
-        <li v-for="x in inFolder(f.id)" :key="x.id">
-          <span class="file-name">{{ x.name }}</span>
-          <span class="file-meta hint">{{ size(x.size) }}<template v-if="x.addedAt"> · added {{ formatDate(x.addedAt) }}</template></span>
-          <span class="file-actions">
-            <button type="button" class="secondary" :disabled="previewOnly" @click="open(x)">Download<span class="sr-only"> {{ x.name }}</span></button>
-            <button v-if="canRemove(x)" type="button" class="link" @click="remove(x)">Remove<span class="sr-only"> {{ x.name }}</span></button>
-          </span>
-        </li>
-      </ul>
-      <p v-else-if="ready" class="hint">Nothing here yet.</p>
+    <p v-if="noFiles" class="hint file-folder">No files yet.</p>
+    <section v-else-if="shownFiles.length" class="file-folder" aria-label="Files">
+      <div class="table-wrap">
+        <table class="stack-table files-table">
+          <thead><tr><th>Name</th><th>Added by</th><th>Added</th><th>Size</th><th><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody>
+            <tr v-for="x in shownFiles" :key="x.id">
+              <td data-label="Name"><strong class="file-name">{{ x.name }}</strong><span v-if="isSigned(x)" class="tag tag-done">Signed copy</span></td>
+              <td data-label="Added by">{{ addedBy(x) }}</td>
+              <td data-label="Added">{{ x.addedAt ? formatDate(x.addedAt) : '' }}</td>
+              <td data-label="Size">{{ size(x.size) }}</td>
+              <td data-label="Actions" class="file-actions">
+                <button type="button" class="secondary" :disabled="previewOnly" @click="open(x)">Download<span class="sr-only"> {{ x.name }}</span></button>
+                <button v-if="canRemove(x)" type="button" class="link" @click="remove(x)">Remove<span class="sr-only"> {{ x.name }}</span></button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
-    </template>
 
     <details v-if="earlier.length && !proposalOnly" class="earlier-projects">
       <summary>Earlier projects ({{ earlier.length }})</summary>
@@ -207,7 +205,7 @@ defineExpose({ refresh });
         <ul v-if="g.files.length" class="plain-list file-list">
           <li v-for="x in g.files" :key="x.id">
             <span class="file-name">{{ x.name }}</span>
-            <span class="file-meta hint">{{ size(x.size) }}<template v-if="x.addedAt"> · added {{ formatDate(x.addedAt) }}</template><template v-if="x.expiresAt"> · available until {{ formatDate(x.expiresAt) }}</template></span>
+            <span class="file-meta hint">{{ size(x.size) }} · added by {{ addedBy(x) }}<template v-if="x.addedAt"> on {{ formatDate(x.addedAt) }}</template><template v-if="x.expiresAt"> · available until {{ formatDate(x.expiresAt) }}</template></span>
             <span class="file-actions">
               <button type="button" class="secondary" :disabled="previewOnly" @click="open(x)">Download<span class="sr-only"> {{ x.name }}</span></button>
               <button v-if="canRemove(x)" type="button" class="link" @click="remove(x)">Remove<span class="sr-only"> {{ x.name }}</span></button>
