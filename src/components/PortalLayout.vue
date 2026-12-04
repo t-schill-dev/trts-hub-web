@@ -89,8 +89,6 @@ const onboardingDone = computed(() => !!project.value && project.value.phase !==
       </div>
       <main id="main" tabindex="-1" class="portal-main">
         <slot />
-        <!-- Home and Help already say it in the contact card, so it is not repeated at the foot. -->
-        <p v-if="!['home', 'help'].includes(String(route.name))" class="reply-promise">{{ site.replyPromise }}</p>
       </main>
     </div>
 
