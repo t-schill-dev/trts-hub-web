@@ -79,9 +79,12 @@ async function openInvoiceFile(documentId: string) {
 }
 const removeInvoiceFile = (s: Step, documentId: string) =>
   run(async () => {
+    // The action that carried this file stops too, so the client is not left with an invoice that has no file.
+    const a = sent.value[s.id];
+    if (a?.status === 'open' && a.documentId === documentId) await adminApi.setActionStatus(a.id, 'cancelled');
     await adminFiles(props.organizationId).remove!(documentId);
     await loadActions();
-  }, `The invoice file for "${s.title}" was removed from Files.`);
+  }, `The invoice file for "${s.title}" was removed from Files and the action was cancelled.`);
 
 async function loadCounter() {
   try {
@@ -296,7 +299,7 @@ const suggestionText = computed(() => {
               <span class="badge">Sent to the client as an action</span>
               <button type="button" class="link" :disabled="busy" @click="cancelAction(s)">Cancel action<span class="sr-only">: {{ s.title }}</span></button>
             </template>
-            <button v-else-if="!needsInvoiceChoice(s)" type="button" class="secondary" :disabled="busy || (s.type === 'external_link' && !s.link)" @click="sendToClient(s)">
+            <button v-else-if="!needsInvoiceChoice(s)" type="button" class="secondary" :disabled="busy || (s.type === 'external_link' && !s.link && !sent[s.id]?.fileName)" @click="sendToClient(s)">
               Send to client as action<span class="sr-only">: {{ s.title }}</span>
             </button>
           </template>
