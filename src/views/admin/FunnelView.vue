@@ -68,12 +68,13 @@ async function copy(l: TrackedLink) {
   }
 }
 
-const sum = (k: 'lead' | 'opportunity' | 'client' | 'closed' | 'total') => rows.value.reduce((n, r) => n + r[k], 0);
+const sum = (k: 'lead' | 'opportunity' | 'client' | 'later' | 'closed' | 'total') => rows.value.reduce((n, r) => n + r[k], 0);
 const rate = (r: { client: number; total: number }) => (r.total ? `${Math.round((r.client / r.total) * 100)}%` : 'None yet');
 const steps = computed(() => [
   { name: 'Lead', n: sum('lead') },
   { name: 'Opportunity', n: sum('opportunity') },
   { name: 'Client', n: sum('client') },
+  { name: 'Later', n: sum('later') },
   { name: 'Lost', n: sum('closed') },
 ]);
 const widest = computed(() => Math.max(1, ...steps.value.map((s) => s.n)));
@@ -126,31 +127,31 @@ const widest = computed(() => Math.max(1, ...steps.value.map((s) => s.n)));
       <h2>By source</h2>
       <div class="table-wrap">
         <table class="stack-table">
-          <thead><tr><th>Source</th><th>Lead</th><th>Opportunity</th><th>Client</th><th>Lost</th><th>Clients of all</th><th>Client value</th></tr></thead>
+          <thead><tr><th>Source</th><th>Lead</th><th>Opportunity</th><th>Client</th><th>Later</th><th>Lost</th><th>Clients of all</th><th>Client value</th></tr></thead>
           <tbody>
             <tr v-for="r in rows" :key="r.source">
               <td data-label="Source"><strong>{{ r.source }}</strong></td>
               <td data-label="Lead">{{ r.lead }}</td><td data-label="Opportunity">{{ r.opportunity }}</td>
-              <td data-label="Client">{{ r.client }}</td><td data-label="Lost">{{ r.closed }}</td>
+              <td data-label="Client">{{ r.client }}</td><td data-label="Later">{{ r.later }}</td><td data-label="Lost">{{ r.closed }}</td>
               <td data-label="Clients of all">{{ rate(r) }}</td>
               <td data-label="Client value">{{ formatMoney(r.clientValue) }}</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="hint">Lead is New, Contacted, Get to know call and Nurture. Opportunity is Qualified and Proposal. Client is Won. Client value adds up the proposal values of the Won deals.</p>
+      <p class="hint">Lead is New, Contacted and Get to know call. Opportunity is Qualified and Proposal. Client is Won. Later is Nurture. Client value adds up the proposal values of the Won deals.</p>
     </section>
 
     <section v-if="origins.length" class="card wide-card">
       <h2>Inbound and outbound</h2>
       <div class="table-wrap">
         <table class="stack-table">
-          <thead><tr><th>Who reached out first</th><th>Lead</th><th>Opportunity</th><th>Client</th><th>Lost</th><th>Clients of all</th><th>Client value</th></tr></thead>
+          <thead><tr><th>Who reached out first</th><th>Lead</th><th>Opportunity</th><th>Client</th><th>Later</th><th>Lost</th><th>Clients of all</th><th>Client value</th></tr></thead>
           <tbody>
             <tr v-for="r in origins" :key="r.origin">
               <td data-label="Who reached out first"><strong>{{ ORIGIN_LABEL[r.origin] }}</strong></td>
               <td data-label="Lead">{{ r.lead }}</td><td data-label="Opportunity">{{ r.opportunity }}</td>
-              <td data-label="Client">{{ r.client }}</td><td data-label="Lost">{{ r.closed }}</td>
+              <td data-label="Client">{{ r.client }}</td><td data-label="Later">{{ r.later }}</td><td data-label="Lost">{{ r.closed }}</td>
               <td data-label="Clients of all">{{ rate(r) }}</td>
               <td data-label="Client value">{{ formatMoney(r.clientValue) }}</td>
             </tr>

@@ -135,6 +135,17 @@ const columns = computed(() =>
   }))),
 );
 
+// Phones: the board does not fit, so one stage shows at a time, picked from a row of
+// stage buttons with counts (hidden from 48rem up, where the whole board shows).
+// It starts on the first stage that has cards.
+const phonePick = ref<CrmStage | null>(null);
+const phoneStages = computed(() => [
+  ...columns.value.map((c) => ({ stage: c.stage, label: STAGE_LABEL[c.stage], count: c.cards.length })),
+  { stage: 'won' as CrmStage, label: 'Won', count: closedWon.value.length },
+  { stage: 'lost' as CrmStage, label: 'Lost', count: closedLost.value.length },
+]);
+const phoneStage = computed<CrmStage>(() => phonePick.value ?? phoneStages.value.find((s) => s.count)?.stage ?? 'to_contact');
+
 // Nurture popup: after a card lands in Nurture, set a follow-up or archive it with a reason.
 const nurtureCard = ref<CrmBoardCard | null>(null);
 const nurtureDate = ref('');
@@ -211,8 +222,17 @@ async function added() {
         {{ showAllNurture ? 'Show only relevant nurture leads' : `Show all nurture leads (${nurtureHidden} hidden)` }}
       </button>
     </p>
+    <nav class="phone-stages" aria-label="Show one stage">
+      <ul>
+        <li v-for="s in phoneStages" :key="s.stage">
+          <button type="button" class="chip" :aria-pressed="phoneStage === s.stage" @click="phonePick = s.stage">
+            {{ s.label }} <span class="count">{{ s.count }}</span>
+          </button>
+        </li>
+      </ul>
+    </nav>
     <div class="board" role="group" aria-label="Pipeline stages">
-      <section v-for="col in columns" :key="col.stage" class="board-col" :class="{ 'drop-hot': hoverStage === col.stage }"
+      <section v-for="col in columns" :key="col.stage" class="board-col" :class="{ 'drop-hot': hoverStage === col.stage, 'phone-off': phoneStage !== col.stage }"
         @dragover="overColumn($event, col.stage)" @dragleave="hoverStage = null" @drop.prevent="dropOn(col.stage)">
         <p class="board-group" aria-hidden="true">{{ col.first ? col.group : '\u00a0' }}</p>
         <h2><span><span class="sr-only">{{ col.group }}: </span>{{ STAGE_LABEL[col.stage] }}</span><span>{{ col.cards.length }}</span></h2>
@@ -235,9 +255,9 @@ async function added() {
         </article>
         <p v-if="!col.cards.length" class="empty-note">Nothing here.</p>
       </section>
-      <section class="board-col closed-col" aria-label="Closed">
+      <section class="board-col closed-col" :class="{ 'phone-off': phoneStage !== 'won' && phoneStage !== 'lost' }" aria-label="Closed">
         <p class="board-group" aria-hidden="true">Closed</p>
-        <div class="closed-won" :class="{ 'drop-hot': hoverStage === 'won' }"
+        <div class="closed-won" :class="{ 'drop-hot': hoverStage === 'won', 'phone-off': phoneStage === 'lost' }"
           @dragover="overColumn($event, 'won')" @dragleave="hoverStage = null" @drop.prevent="dropOn('won')">
           <h2><span>Won</span><span>{{ closedWon.length }}</span></h2>
           <article v-for="d in closedWon" :key="d.dealId" class="deal deal-compact"
@@ -251,7 +271,7 @@ async function added() {
           </article>
           <p v-if="!closedWon.length" class="empty-note">Nothing here.</p>
         </div>
-        <div class="closed-lost" :class="{ 'drop-hot': hoverStage === 'lost' }"
+        <div class="closed-lost" :class="{ 'drop-hot': hoverStage === 'lost', 'phone-off': phoneStage === 'won' }"
           @dragover="overLost" @dragleave="hoverStage = null" @drop.prevent="dropLost">
           <h2><span>Lost</span><span>{{ closedLost.length }}</span></h2>
           <form v-if="lostCard" class="lost-reason" @submit.prevent="confirmLost" @keydown.esc="lostCard = null">
@@ -295,6 +315,32 @@ async function added() {
         <button type="button" class="secondary" @click="nurtureCard = null">Close</button>
       </div>
     </div>
-    <p class="hint">Drag a card to move it, or use its Move to menu, which works on every device.</p>
+    <p class="hint board-hint">Drag a card to move it, or use its Move to menu, which works on every device.</p>
+    <p class="hint phone-hint">Pick a stage to see its cards. Use a card's Move to menu to change its stage.</p>
   </template>
 </template>
+
+<style scoped>
+.phone-stages, .phone-hint { display: none; }
+@media (max-width: 47.99rem) {
+  .phone-stages { display: block; margin: 0 0 1rem; }
+  .phone-stages ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .phone-stages .chip {
+    display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; margin: 0; padding: 0 14px;
+    border-radius: 999px; border: 1px solid var(--line); background: var(--white); color: var(--navy);
+    font-size: var(--text-ui); font-weight: 700;
+  }
+  .phone-stages .chip .count { color: var(--muted); font-weight: 400; }
+  .phone-stages .chip:hover:not([aria-pressed='true']) { background: var(--sea-soft); color: var(--navy); }
+  .phone-stages .chip[aria-pressed='true'] { background: var(--navy); border-color: var(--navy); color: var(--white); }
+  .phone-stages .chip[aria-pressed='true'] .count { color: inherit; }
+  /* One stage at a time, full width: no sideways board on a phone. */
+  .board { display: block; overflow: visible; min-height: 0 !important; }
+  .board-col { min-height: 0 !important; }
+  .phone-off { display: none; }
+  .closed-lost { margin-top: 0; padding-top: 0; border-top: 0; }
+  .board-group { display: none; }
+  .board-hint { display: none; }
+  .phone-hint { display: block; }
+}
+</style>
