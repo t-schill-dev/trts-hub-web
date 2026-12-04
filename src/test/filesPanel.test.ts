@@ -131,9 +131,7 @@ describe('files panel', () => {
     await flushPromises();
     expect(owner.findAll('option').map((o) => o.text())).toEqual([
       'Project files: any file',
-      'Agreements: the proposal (marks the deal Proposal sent)',
-      'Agreements: the signed agreement (marks that step done)',
-      'Agreements: another signed or legal document, such as an amendment',
+      'Additional agreements: an amendment or other signed or legal document',
     ]);
   });
 

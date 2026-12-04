@@ -263,3 +263,6 @@ button.danger:hover:not(:disabled) { background: var(--danger-hover); color: var
 /* Sales tab: the Edit details link sits under the record header. */
 .details-edit { margin: .75rem 0 0; }
 .details-edit > button.link { margin: 0; }
+
+.steps-fold > summary { cursor: pointer; list-style: revert; }
+.steps-fold > summary h2 { display: inline; }

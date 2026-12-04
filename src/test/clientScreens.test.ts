@@ -467,6 +467,8 @@ describe('admin steps panel', () => {
       'PUT /api/admin/steps/a5/upload-items': (b) => json(200, { items: b.items.map((i: any, n: number) => ({ id: `i${n}`, label: i.label, status: 'still_needed', receivedAt: null })) }),
       'POST /api/admin/upload-items/i1/received': () => json(200, { ok: true }),
       'POST /api/admin/projects/proj-1/phase': () => json(200, { ok: true }),
+      'GET /api/admin/clients/org-1/actions': () => json(200, { actions: [] }),
+      'POST /api/admin/steps/a3/action': () => json(201, { id: 'x1', kind: 'other', title: 'Sign the Services Agreement', note: '', linkUrl: 'https://app.pandadoc.example/s/1', dueOn: null, status: 'open', createdAt: '2026-12-04T20:00:00Z', closedAt: null, closedBy: null, stepId: 'a3' }),
     });
     return mountWith(StepsPanel, { organizationId: 'org-1', project: project(steps) });
   };
@@ -480,6 +482,15 @@ describe('admin steps panel', () => {
     expect(w.text()).toContain('Confirmed by Lee Park on');
     expect(w.text()).toContain('The client opened it on');
     expect(w.text()).toContain('Waiting on you');
+  });
+
+  it('sends a step to the client as an action, with the agreement link', async () => {
+    const w = await mountPanel();
+    const btn = w.findAll('button').find((b) => b.text().startsWith('Send to client as action') && b.text().includes('Services Agreement'))!;
+    await btn.trigger('click');
+    await flushPromises();
+    expect(calls.some((c) => c.method === 'POST' && c.path === '/api/admin/steps/a3/action')).toBe(true);
+    expect(w.text()).toContain('sent to the client as an action');
   });
 
   it('marks the deposit paid', async () => {
