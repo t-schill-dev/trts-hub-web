@@ -478,7 +478,7 @@ describe('admin steps panel', () => {
     expect(w.text()).toContain('PandaDoc: 2 of 5 used this month');
     // Done steps are folded to one line; their details open on request.
     expect(w.text()).not.toContain('Confirmed by Lee Park on');
-    await w.findAll('button').find((b) => b.text().classes().includes('step-toggle'))!.trigger('click');
+    await w.findAll('button').find((b) => b.classes().includes('step-toggle'))!.trigger('click');
     expect(w.text()).toContain('Confirmed by Lee Park on');
     expect(w.text()).toContain('The client opened it on');
     expect(w.text()).toContain('Waiting on you');
