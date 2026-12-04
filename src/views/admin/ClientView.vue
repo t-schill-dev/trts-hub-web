@@ -34,6 +34,12 @@ const props = defineProps<{ id: string }>();
 const session = useSession();
 const router = useRouter();
 const filesApi = computed(() => adminFiles(props.id));
+// A step can add or remove a file (an invoice), so the Files list refreshes with the steps.
+const filesPanel = ref<InstanceType<typeof FilesPanel> | null>(null);
+function stepsChanged() {
+  load();
+  filesPanel.value?.refresh();
+}
 const downloads = ref<DownloadEntry[]>([]);
 // Count per file name over the log (the newest 200 downloads the server returns).
 const fileCounts = computed(() => {
@@ -480,12 +486,12 @@ function activityText(a: ClientPage['activity'][number]) {
       </section>
 
       <section v-if="project" class="card">
-        <StepsPanel :organization-id="props.id" :project="project" @changed="load" />
+        <StepsPanel :organization-id="props.id" :project="project" @changed="stepsChanged" />
       </section>
 
       <section class="card" aria-labelledby="files-heading">
         <h2 id="files-heading">Files</h2>
-        <FilesPanel :files="filesApi" :mode="session.isOwner ? 'owner' : 'assistant'" :owner-name="site.ownerFirstName" />
+        <FilesPanel ref="filesPanel" :files="filesApi" :mode="session.isOwner ? 'owner' : 'assistant'" :owner-name="site.ownerFirstName" />
         <h3 class="download-log">Downloads</h3>
         <p v-if="!fileCounts.length" class="hint">No downloads yet.</p>
         <div v-else class="table-wrap">
