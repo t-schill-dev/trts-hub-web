@@ -249,6 +249,8 @@ button.chip[aria-pressed='true']:hover { background: var(--navy); color: var(--w
 .chip .count, .chip .group { color: var(--muted); font-weight: 400; }
 .chip[aria-pressed='true'] .count, .chip[aria-pressed='true'] .group, .chip[aria-current='step'] .group { color: inherit; }
 @media (pointer: coarse) { .chip { min-height: 44px; } }
+/* A locked field (a sign-in email, a lead's name in the wizard) reads as fixed, not as a box to type in. */
+input[readonly] { background: var(--ground); color: var(--muted); border-style: dashed; }
 button.caution { background: var(--caution-bg); color: var(--caution-fg); border: 1px solid var(--caution-edge); }
 button.caution:hover:not(:disabled) { background: var(--caution-hover); color: var(--caution-fg); }
 button.danger { background: var(--danger-bg); color: var(--danger-fg); border: 1px solid var(--danger-edge); }

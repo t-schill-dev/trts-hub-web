@@ -92,7 +92,12 @@ describe('people on the Sales tab', () => {
       await w.get('#pf-name').setValue('Riley');
       await w.get('#person-form').trigger('submit');
       await flushPromises();
-      expect(posts[0]!.body.isMain).toBe(false);
+      expect(posts).toEqual([]); // email is required
+      expect(w.text()).toContain('Type their email');
+      await w.get('#pf-email').setValue('riley@camp.example');
+      await w.get('#person-form').trigger('submit');
+      await flushPromises();
+      expect(posts[0]!.body).toMatchObject({ email: 'riley@camp.example', isMain: false });
     } finally {
       record.contacts = [];
     }

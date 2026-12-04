@@ -4,7 +4,7 @@ import { inject } from 'vue';
 import ClientStageMirror from '../../components/ClientStageMirror.vue';
 // Client page: people, approver, people limit, sign-in counts, invitations,
 // private notes, onboarding steps and recent activity.
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import AuthenticatorConfirm from '../../components/AuthenticatorConfirm.vue';
 import DeleteClientPanel from '../../components/DeleteClientPanel.vue';
@@ -144,6 +144,21 @@ function resend(p: Person) {
     await adminApi.resendInvitation(p.id);
     return `Invitation sent to ${p.displayName || p.email}.`;
   });
+}
+
+// ---- edit a person: portal name, and the sales contact details (role, phone, main contact)
+const personEdit = reactive({ id: '', email: '', name: '', title: '', phone: '', isMain: false, open: false });
+const salesContact = (email: string) => sales.value?.contacts.find((c) => (c.email ?? '').toLowerCase() === email.toLowerCase()) ?? null;
+function editPortalPerson(p: Person) {
+  const c = salesContact(p.email);
+  Object.assign(personEdit, { id: p.id, email: p.email, name: p.displayName || c?.name || '', title: c?.title ?? '', phone: c?.phone ?? '', isMain: c?.isMain ?? false, open: true });
+}
+async function savePortalPerson() {
+  const ok = await run(async () => {
+    await adminApi.crmEditPortalPerson(props.id, personEdit.id, { name: personEdit.name.trim(), title: personEdit.title.trim(), phone: personEdit.phone.trim(), isMain: personEdit.isMain });
+    return `${personEdit.name.trim()} saved.`;
+  });
+  if (ok) personEdit.open = false;
 }
 
 // ---- rename
@@ -327,7 +342,9 @@ function activityText(a: ClientPage['activity'][number]) {
             <tr v-for="p in page.people" :key="p.id">
               <td class="person-cell">
                 {{ p.displayName || '(no name)' }}<br /><span class="hint">{{ p.email }}</span>
+                <template v-if="salesContact(p.email)?.title"><br /><span class="hint">{{ salesContact(p.email)!.title }}</span></template>
                 <strong v-if="project?.approverPersonId === p.id"><br />Named approver</strong>
+                <strong v-if="salesContact(p.email)?.isMain"><br />Main contact</strong>
               </td>
               <td data-label="Access">
                 <template v-if="!p.active">Removed</template>
@@ -339,10 +356,13 @@ function activityText(a: ClientPage['activity'][number]) {
               <td data-label="Codes (this / last month)">{{ p.codesThisMonth }} / {{ p.codesLastMonth }}</td>
               <td class="actions-cell">
                 <div v-if="p.active" class="row-actions">
+                  <button type="button" class="secondary" :disabled="busy" @click="editPortalPerson(p)">
+                    Edit<span class="sr-only"> {{ p.displayName || p.email }}</span>
+                  </button>
                   <button type="button" class="secondary" :disabled="busy" @click="resend(p)">
                     {{ p.invitedAt ? 'Send invitation again' : 'Send invitation' }}<span class="sr-only"> to {{ p.displayName || p.email }}</span>
                   </button>
-                  <button type="button" class="secondary" :disabled="busy" @click="ask({ kind: 'remove', person: p })">
+                  <button type="button" class="danger" :disabled="busy" @click="ask({ kind: 'remove', person: p })">
                     Remove access<span class="sr-only"> for {{ p.displayName || p.email }}</span>
                   </button>
                 </div>
@@ -356,6 +376,27 @@ function activityText(a: ClientPage['activity'][number]) {
           </tbody>
         </table>
       </div>
+
+      <form v-if="personEdit.open" id="portal-person-form" class="confirm" novalidate
+        @submit.prevent="check.need('edit-person', !!personEdit.name.trim(), 'Type their name first.', 'pe-name') && savePortalPerson()">
+        <h3>Edit {{ personEdit.name || personEdit.email }}</h3>
+        <div class="two-col">
+          <div><label for="pe-name">Name</label><input id="pe-name" v-model="personEdit.name" maxlength="120" /></div>
+          <div>
+            <label for="pe-email">Email</label><input id="pe-email" :value="personEdit.email" readonly aria-describedby="pe-email-hint" />
+            <span id="pe-email-hint" class="hint">They sign in with this email. To use a new one, remove their access and add them again.</span>
+          </div>
+          <div><label for="pe-title">Role (optional)</label><input id="pe-title" v-model="personEdit.title" maxlength="200" /></div>
+          <div><label for="pe-phone">Phone (optional)</label><input id="pe-phone" v-model="personEdit.phone" maxlength="60" /></div>
+        </div>
+        <label class="radio"><input v-model="personEdit.isMain" type="checkbox" /> Main contact</label>
+        <p class="hint">The same details show on the Sales tab. Only one person is the main contact.</p>
+        <div class="row-actions">
+          <button type="submit" :disabled="busy">Save person</button>
+          <button type="button" class="secondary" @click="(personEdit.open = false), check.clear('edit-person')">Cancel</button>
+        </div>
+        <p v-if="check.missingFor('edit-person')" class="problem" role="alert">{{ check.missingFor('edit-person') }}</p>
+      </form>
 
       <AuthenticatorConfirm v-if="pending" :action="pendingLabel" :busy="busy" :problem="confirmProblem"
         @confirm="confirm" @cancel="pending = null" />

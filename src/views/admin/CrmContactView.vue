@@ -109,13 +109,17 @@ const timeline = computed(() => {
 });
 // People on the record: add, change, remove. Owner only.
 const personForm = reactive({ id: '' as string, name: '', email: '', title: '', phone: '', isMain: false, open: false });
+/** The person being edited can sign in to the portal: their email is their sign-in, so it is locked here. */
+const signsIn = computed(() => {
+  const e = (personForm.id && personForm.email.trim().toLowerCase()) || '';
+  return !!e && !!record.value?.portal?.people.some((x) => x.email.toLowerCase() === e);
+});
 function editPerson(c?: CrmRecord['contacts'][number]) {
   Object.assign(personForm, { id: c?.id ?? '', name: c?.name ?? '', email: c?.email ?? '', title: c?.title ?? '', phone: c?.phone ?? '', isMain: c?.isMain ?? false, open: true });
 }
 const savePerson = () =>
   run(async () => {
-    // No email is sent as null: an empty string fails the email check.
-    const body = { name: personForm.name.trim(), email: personForm.email.trim() || null, title: personForm.title.trim(), phone: personForm.phone.trim(), isMain: personForm.isMain };
+    const body = { name: personForm.name.trim(), email: personForm.email.trim(), title: personForm.title.trim(), phone: personForm.phone.trim(), isMain: personForm.isMain };
     if (personForm.id) await adminApi.crmUpdatePerson(props.id, personForm.id, body);
     else await adminApi.crmAddPerson(props.id, body);
     personForm.open = false;
@@ -229,7 +233,7 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
                 <td data-label="Phone" class="blank"></td>
                 <td data-label="Portal">{{ portalStatus(p.email) }}</td>
                 <td class="actions-cell">
-                  <router-link :to="{ name: 'admin-client', params: { id: record.organization.id } }">On the Client portal tab<span class="sr-only">: {{ p.name ?? p.email }}</span></router-link>
+                  <router-link :to="{ name: 'admin-client', params: { id: record.organization.id } }">Edit on the Client portal tab<span class="sr-only">: {{ p.name ?? p.email }}</span></router-link>
                 </td>
               </tr>
             </tbody>
@@ -240,11 +244,15 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
           <router-link :to="{ name: 'admin-client', params: { id: record.organization.id } }">Client portal tab</router-link>.
         </p>
         <button v-if="session.isOwner && !personForm.open" type="button" class="secondary" @click="editPerson()">Add a person</button>
-        <form v-if="personForm.open" id="person-form" class="confirm" novalidate @submit.prevent="check.need('person', !!personForm.name.trim(), 'Type their name first.', 'pf-name') && savePerson()">
+        <form v-if="personForm.open" id="person-form" class="confirm" novalidate @submit.prevent="check.need('person', !!personForm.name.trim(), 'Type their name first.', 'pf-name') && check.need('person', !!personForm.email.trim(), 'Type their email. It links them to the client portal.', 'pf-email') && savePerson()">
           <h3>{{ personForm.id ? 'Edit person' : 'Add a person' }}</h3>
           <div class="two-col">
             <div><label for="pf-name">Name</label><input id="pf-name" v-model="personForm.name" maxlength="120" /></div>
-            <div><label for="pf-email">Email (optional)</label><input id="pf-email" v-model="personForm.email" type="email" autocomplete="off" /></div>
+            <div>
+              <label for="pf-email">Email</label>
+              <input id="pf-email" v-model="personForm.email" type="email" autocomplete="off" :readonly="signsIn" :aria-describedby="signsIn ? 'pf-email-hint' : undefined" />
+              <span v-if="signsIn" id="pf-email-hint" class="hint">They sign in with this email. To use a new one, remove their access on the Client portal tab and add them again.</span>
+            </div>
             <div><label for="pf-title">Role (optional)</label><input id="pf-title" v-model="personForm.title" maxlength="200" /></div>
             <div><label for="pf-phone">Phone (optional)</label><input id="pf-phone" v-model="personForm.phone" maxlength="60" /></div>
           </div>
