@@ -49,10 +49,8 @@ describe('Invite to portal', () => {
     const client = mount(CrmContactView, { props: { id: ORG }, global: { stubs } });
     await flushPromises();
     expect(client.text()).not.toContain('Invite to portal');
-    expect(client.text()).toContain('Manage steps on the client page');
-    expect(client.text()).toContain('2 of 7 steps done');
-    expect(client.text()).toContain('Invited, not signed in yet');
-    expect(client.text()).toContain('Preview as this client');
+    // Portal details live on the Client portal tab; the Sales tab points there.
+    expect(client.text()).toContain('Client portal tab');
   });
 
   it('the wizard starts from the lead and posts to the invite route', async () => {

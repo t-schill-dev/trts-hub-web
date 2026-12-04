@@ -40,6 +40,7 @@ function makeRouter() {
       { path: '/admin', name: 'admin', component: Empty },
       { path: '/admin/clients/new', name: 'admin-new-client', component: Empty },
       { path: '/admin/clients/:id', name: 'admin-client', component: Empty },
+      { path: '/admin/records/:id', name: 'admin-contact', component: Empty },
       { path: '/admin/steps', name: 'admin-steps', component: Empty },
     ],
   });
@@ -252,7 +253,8 @@ describe('client page', () => {
     mockApi({ 'GET /api/admin/clients/org-1': () => json(200, page) });
     const w = mountWith(ClientView, { id: 'org-1' });
     await flushPromises();
-    expect(w.get('h1').text()).toContain('Harbor Health');
+    // The name is in the shared record header (RecordShell); this tab links back to Sales.
+    expect(w.text()).toContain('Sales tab');
     expect(w.text()).toContain('People (2 of 3)');
     expect(w.text()).toContain('Named approver');
     expect(w.text()).toContain('2 / 1');

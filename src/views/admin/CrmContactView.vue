@@ -6,7 +6,7 @@ import DeleteClientPanel from '../../components/DeleteClientPanel.vue';
 import { ACTIVITY_LABEL, adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { CrmRecord, CrmStage } from '../../contract';
-import { BOARD_GROUPS, CATEGORY_LABEL, ORIGIN_SHORT, STAGE_LABEL, categoryOf, followUp } from '../../lib/crm';
+import { BOARD_GROUPS, STAGE_LABEL, followUp } from '../../lib/crm';
 import { formatDate, formatDateTime, formatMoney } from '../../lib/format';
 import { useSession } from '../../stores/session';
 import TeamThread from '../../components/TeamThread.vue';
@@ -16,7 +16,6 @@ import ProposalSend from '../../components/ProposalSend.vue';
 import FilesPanel from '../../components/FilesPanel.vue';
 import { adminFiles } from '../../lib/filesApi';
 import { site } from '../../config/site';
-import ClientStageMirror from '../../components/ClientStageMirror.vue';
 import '../../preview/preview.css';
 
 /** Validate on submit: buttons stay enabled and say what is missing. */
@@ -56,7 +55,6 @@ async function run(fn: () => Promise<unknown>) {
   }
 }
 const setStage = (dealId: string, stage: CrmStage, lostReason?: string) => run(() => adminApi.crmMoveStage(dealId, stage, lostReason));
-const category = computed(() => record.value ? categoryOf(record.value.organization.lifecycle, record.value.deals[0]?.stage ?? null) : 'lead');
 const saveFollow = (dealId: string) => run(() => adminApi.crmSetFollowUp(dealId, followOn.value || null, nextStep.value));
 /** Sales notes and portal events in one timeline, newest first. */
 const timeline = computed(() => {
@@ -72,7 +70,6 @@ const timeline = computed(() => {
   }));
   return [...sales, ...portal].sort((x, y) => y.at.localeCompare(x.at));
 });
-const PORTAL_STATUS: Record<string, string> = { draft: 'Draft, not invited yet', active: 'Active', paused: 'Paused' };
 // People on the record: add, change, remove. Owner only.
 const personForm = reactive({ id: '' as string, name: '', email: '', title: '', phone: '', open: false });
 function editPerson(c?: CrmRecord['contacts'][number]) {
@@ -94,20 +91,9 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
 
 <template>
   <div class="record">
-    <p class="back"><router-link :to="{ name: 'admin-contacts' }">Back to contacts</router-link></p>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <p v-if="!record && !problem" role="status">Loading…</p>
     <template v-if="record">
-      <div class="page-head">
-        <div>
-          <h1>{{ record.organization.name }}</h1>
-          <p class="record-sub">
-            <span class="tag" :class="`tag-${category.replace('_', '-')}`">{{ CATEGORY_LABEL[category] }}</span>
-            <span v-if="record.organization.source"> · {{ record.organization.source }}</span>
-            <span v-if="record.organization.origin"> · {{ ORIGIN_SHORT[record.organization.origin] }}</span>
-          </p>
-        </div>
-      </div>
       <p v-if="record.organization.lifecycle === 'lead' && session.isOwner" class="row-actions">
         <router-link class="button-link" :to="{ name: 'admin-invite', params: { leadId: record.organization.id } }">Invite to portal</router-link>
       </p>
@@ -115,29 +101,10 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         <strong>Read-only access.</strong> You can see everything. Changes to records are made by the owner.
       </p>
 
-      <section v-if="record.portal" class="card" aria-labelledby="portal-heading">
-        <h2 id="portal-heading">Client portal</h2>
-        <dl class="facts-list two-col">
-          <div><dt>Portal</dt><dd>{{ record.organization.archivedAt ? 'Archived' : PORTAL_STATUS[record.portal.status] ?? record.portal.status }}</dd></div>
-          <div><dt>Project</dt><dd>{{ record.portal.projectName ?? 'No open project' }}</dd></div>
-        </dl>
-        <ClientStageMirror :organization-id="record.organization.id" :steps-done="record.portal.stepsDone" :steps-total="record.portal.stepsTotal" />
-        <h3>People with portal access</h3>
-        <p v-if="!record.portal.people.length" class="hint">No one yet.</p>
-        <ul v-else class="row-list">
-          <li v-for="p in record.portal.people" :key="p.email">
-            <span class="row-main">
-              <strong>{{ p.name ?? p.email }}</strong>
-              <span class="row-sub">{{ p.name ? p.email : '' }}</span>
-            </span>
-            <span class="row-sub">{{ p.lastSignInAt ? `Last signed in ${formatDateTime(p.lastSignInAt)}` : p.invitedAt ? 'Invited, not signed in yet' : 'Not invited yet' }}</span>
-          </li>
-        </ul>
-        <p class="row-actions">
-          <router-link class="button-link" :to="{ name: 'admin-client', params: { id: record.organization.id } }">{{ session.isOwner ? 'Manage steps on the client page' : 'Open the client page' }}</router-link>
-          <router-link class="button-link secondary" :to="{ name: 'admin-preview-client', query: { client: record.organization.id } }">Preview as this client</router-link>
-        </p>
-      </section>
+      <p v-if="record.portal" class="tab-pointer">
+        Who can sign in, the onboarding steps and the client's files are on the
+        <router-link :to="{ name: 'admin-client', params: { id: record.organization.id } }">Client portal tab</router-link>.
+      </p>
 
       <section v-for="d in record.deals" :key="d.id" class="card">
         <h2>Stage</h2>
@@ -210,9 +177,9 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         <p class="hint">Add the proposal here. It stays with this contact. When they become a client and you create their project, it moves onto that project and shows in their portal.</p>
         <FilesPanel :files="adminFiles(record.organization.id)" :mode="session.isOwner ? 'owner' : 'assistant'" :owner-name="site.ownerFirstName" proposal-only />
       </section>
-      <section v-else class="card" aria-labelledby="contact-files">
+      <section v-else-if="!record.portal" class="card" aria-labelledby="contact-files">
         <h2 id="contact-files">Files</h2>
-        <p>Files belong to the client's project. <router-link :to="{ name: 'admin-client', params: { id: record.organization.id } }">Open the client page to see and add files</router-link>.</p>
+        <p>Files belong to the client's project, on the <router-link :to="{ name: 'admin-client', params: { id: record.organization.id } }">Client portal tab</router-link>.</p>
       </section>
 
       <section class="card" aria-labelledby="team-comments">
@@ -221,8 +188,9 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         <TeamThread :organization-id="record.organization.id" label="Team comments on this contact" />
       </section>
 
-      <section class="card">
-        <h2>Timeline</h2>
+      <section class="card" aria-labelledby="timeline-heading">
+        <h2 id="timeline-heading">Sales notes and timeline</h2>
+        <p class="hint">Only staff see these.<template v-if="record.portal"> Client portal events are marked "Portal". Private notes about the project are on the Client portal tab.</template></p>
         <p v-if="!timeline.length" class="hint">Nothing yet.</p>
         <ul class="tl">
           <li v-for="t in timeline" :key="t.key">
@@ -232,7 +200,7 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
           </li>
         </ul>
         <form v-if="session.isOwner" @submit.prevent="check.need('note', !!note.trim(), 'Write the note first.', 'note') && addNote()">
-          <label for="note">Add a note</label>
+          <label for="note">Add a sales note</label>
           <textarea id="note" v-model="note" rows="2" maxlength="4000"></textarea>
           <button type="submit" :disabled="busy">Save note</button>
           <p v-if="check.missingFor('note')" class="problem" role="alert">{{ check.missingFor('note') }}</p>
@@ -240,8 +208,8 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
       </section>
 
       <section v-if="session.isOwner" class="card" aria-labelledby="remove-heading">
-        <h2 id="remove-heading">Remove this contact</h2>
-        <p class="hint">Deleting removes the record and everything attached to it. Clients can be archived instead from the client page.</p>
+        <h2 id="remove-heading">Danger zone</h2>
+        <p class="hint">Deleting removes the record and everything attached to it. Clients can be archived instead on the Client portal tab.</p>
         <DeleteClientPanel :organization-id="record.organization.id" :name="record.organization.name" @deleted="router.push({ name: 'admin-contacts' })" />
       </section>
     </template>

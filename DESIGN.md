@@ -383,7 +383,7 @@ The one prominent card on a client screen. White, 2px navy outline, 16px radius,
 
 ### Grouped fields and destructive actions
 - **Fieldsets and nested form blocks** inside a card (step editors, "Add a person") are inset panels: the ground tint, a 1px Card Line edge and a white legend chip. They never read as a second card.
-- **Close or remove:** archive, close-project and delete live together in the last card of a record, titled "Close or remove", never between sections and never as a list row's only action. List rows offer "Open".
+- **Danger zone:** archive, close-project and delete live together in the last card of a record, titled "Danger zone", never between sections and never as a list row's only action. Buttons that can be undone (Close project, Archive) use the light yellow Caution pair; Delete uses the light red Danger pair. Both keep a visible edge (3:1 or more on white). List rows offer "Open".
 - **Disabled buttons** use the Later pair (grey ink on a grey ground, Card Line edge), not a faded primary.
 
 ### Notices

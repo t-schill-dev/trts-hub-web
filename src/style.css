@@ -196,7 +196,7 @@ ul.card.client-list { padding: .5rem 1.5rem; }
 /* Download counts: the count sits on its own line under the file name. */
 .file-counts .file-meta { display: block; }
 
-/* "Close or remove" (client record): the actions sit side by side; notes and confirms take a full row. */
+/* "Danger zone" (client record): the actions sit side by side; notes and confirms take a full row. */
 .closing-card { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 .75rem; }
 .closing-card > h2, .closing-card > p, .closing-card > .confirm { flex-basis: 100%; }
 .closing-card > .delete-client:has(.confirm) { flex-basis: 100%; }
@@ -215,3 +215,14 @@ form > button.secondary + button[type='submit'] { margin-left: .75rem; }
 }
 .record-index a:hover { border-color: var(--navy); color: var(--navy); }
 .record h2[id] { scroll-margin-top: 4.5rem; }
+
+/* One record, two tabs: a line pointing to what lives on the other tab. */
+.tab-pointer { margin: 1rem 0; color: var(--muted); }
+.portal-head { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; margin-top: 1.25rem; }
+.portal-head .record-sub { margin: 0; }
+
+/* Danger zone: light yellow for what can be undone, light red for delete. */
+button.caution { background: var(--caution-bg); color: var(--caution-fg); border: 1px solid var(--caution-edge); }
+button.caution:hover:not(:disabled) { background: var(--caution-hover); color: var(--caution-fg); }
+button.danger { background: var(--danger-bg); color: var(--danger-fg); border: 1px solid var(--danger-edge); }
+button.danger:hover:not(:disabled) { background: var(--danger-hover); color: var(--danger-fg); }

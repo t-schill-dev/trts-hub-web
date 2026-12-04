@@ -34,6 +34,9 @@
   --later-fg: #5e6670; --later-bg: #ecebe6;
   --problem-fg: #8a3b12; --problem-bg: #fbf3ec;
   --overdue-fg: #9b3b32; --overdue-bg: #f6deda; /* staff screens only */
+  /* Danger zone buttons (staff only). Caution: can be undone (close, archive). Danger: cannot (delete). */
+  --caution-fg: #5c4700; --caution-bg: #fbf0c2; --caution-hover: #f7e6a6; --caution-edge: #a88a1c;
+  --danger-fg: #9b3b32; --danger-bg: #f6deda; --danger-hover: #f1cdc7; --danger-edge: #b46f65;
 
   /* Type */
   --font-body: 'Atkinson Hyperlegible', system-ui, sans-serif;

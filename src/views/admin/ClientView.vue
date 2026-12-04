@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { useFormCheck } from '../../lib/formCheck';
+import { inject } from 'vue';
+import ClientStageMirror from '../../components/ClientStageMirror.vue';
 // Client page: people, approver, people limit, sign-in counts, invitations,
 // private notes, onboarding steps and recent activity.
 import { computed, onMounted, ref } from 'vue';
@@ -23,10 +25,11 @@ import {
 } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { CrmRecord } from '../../contract';
-import { LIFECYCLE_LABEL, STAGE_LABEL, followUp } from '../../lib/crm';
 
 /** Validate on submit: buttons stay enabled and say what is missing. */
 const check = useFormCheck();
+/** Set by RecordShell so the shared header picks up a new name. */
+const refreshRecord = inject<(() => Promise<void>) | null>('refreshRecord', null);
 const props = defineProps<{ id: string }>();
 const session = useSession();
 const router = useRouter();
@@ -94,7 +97,6 @@ const personName = (id: string | null) => page.value?.people.find((p) => p.id ==
 
 /** The sales side of the same organization (CRM record). Optional: the page works without it. */
 const sales = ref<CrmRecord | null>(null);
-const deal = computed(() => sales.value?.deals.find((d) => d.stage !== 'lost') ?? sales.value?.deals[0] ?? null);
 
 async function load() {
   adminApi.crmRecord(props.id).then((r) => (sales.value = r)).catch(() => (sales.value = null));
@@ -148,7 +150,10 @@ function resend(p: Person) {
 const renaming = ref(false);
 const newName = ref('');
 async function rename() {
-  if (await run(async () => (await adminApi.rename(props.id, newName.value.trim()), 'Name saved.'))) renaming.value = false;
+  if (await run(async () => (await adminApi.rename(props.id, newName.value.trim()), 'Name saved.'))) {
+    renaming.value = false;
+    void refreshRecord?.();
+  }
 }
 
 // ---- add person
@@ -249,17 +254,16 @@ function activityText(a: ClientPage['activity'][number]) {
 
 <template>
   <div class="record">
-    <p class="back"><router-link :to="{ name: 'admin' }">Back to all clients</router-link></p>
     <p v-if="loadProblem" class="problem" role="alert">{{ loadProblem }}</p>
     <p v-else-if="!page" role="status">Loading…</p>
 
     <template v-else>
-      <div class="page-head">
-        <h1>
-          {{ page.organization.name }}
-          <span class="badge" :class="{ draft: page.organization.status === 'draft' }">{{ STATUS_LABEL[page.organization.status] }}</span>
-        </h1>
-        <button v-if="!renaming" type="button" class="link" @click="(renaming = true), (newName = page.organization.name)">Rename</button>
+      <div class="portal-head">
+        <p class="record-sub">
+          Portal: <span class="badge" :class="{ draft: page.organization.status === 'draft' }">{{ STATUS_LABEL[page.organization.status] }}</span>
+          <template v-if="project"> · Project: <strong>{{ project.name }}</strong> ({{ PHASE_LABEL[project.phase] }})</template>
+        </p>
+        <button v-if="!renaming" type="button" class="link" @click="(renaming = true), (newName = page.organization.name)">Rename client</button>
       </div>
       <form v-if="renaming" class="confirm" novalidate @submit.prevent="check.need('rename', !!newName.trim(), 'Type the client name.', 'rename') && rename()">
         <label for="rename">Client name</label>
@@ -270,17 +274,16 @@ function activityText(a: ClientPage['activity'][number]) {
         </div>
         <p v-if="check.missingFor('rename')" class="problem" role="alert">{{ check.missingFor('rename') }}</p>
       </form>
-      <p v-if="project" class="record-sub">Project: <strong>{{ project.name }}</strong> ({{ PHASE_LABEL[project.phase] }})</p>
+      <ClientStageMirror v-if="project" :organization-id="props.id" :steps-done="project.steps.filter((s) => s.status !== 'open').length" :steps-total="project.steps.length" />
 
       <!-- A long record: a jump list that stays at the top while scrolling. -->
       <nav class="record-index" aria-label="On this page">
-        <a v-if="sales" href="#sales-heading">Sales</a>
         <a href="#people-heading">People</a>
         <a href="#notes-heading">Private notes</a>
         <a v-if="project" href="#steps-heading">Steps</a>
         <a href="#files-heading">Files</a>
         <a href="#activity-heading">Activity</a>
-        <a href="#closing-heading">Close or remove</a>
+        <a href="#closing-heading">Danger zone</a>
       </nav>
 
       <section v-if="canStartProject" class="card" aria-labelledby="start-heading">
@@ -293,27 +296,10 @@ function activityText(a: ClientPage['activity'][number]) {
 
       <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" role="status">{{ notice.text }}</p>
 
-      <section v-if="sales" class="card" aria-labelledby="sales-heading">
-        <h2 id="sales-heading">Sales</h2>
-        <dl class="facts-list two-col">
-          <div><dt>Contact type</dt><dd>{{ LIFECYCLE_LABEL[sales.organization.lifecycle] }}</dd></div>
-          <div v-if="sales.organization.source"><dt>Source</dt><dd>{{ sales.organization.source }}</dd></div>
-          <div v-if="deal"><dt>Deal</dt><dd>{{ deal.title }} · {{ STAGE_LABEL[deal.stage] }}</dd></div>
-          <div v-if="deal?.followUpOn"><dt>Follow up</dt><dd>{{ followUp(deal.followUpOn).text }}</dd></div>
-          <div v-if="deal?.nextStep"><dt>Next step</dt><dd>{{ deal.nextStep }}</dd></div>
-        </dl>
-        <p v-if="!deal" class="hint">No deal yet. Add a note or a follow-up on the sales record.</p>
-        <template v-if="sales.timeline.length">
-          <h3>Latest sales notes</h3>
-          <ul>
-            <li v-for="t in sales.timeline.slice(0, 3)" :key="t.id">{{ formatDateTime(t.createdAt) }}: {{ t.title }}</li>
-          </ul>
-        </template>
-        <p class="row-actions">
-          <router-link class="button-link" :to="{ name: 'admin-contact', params: { id: props.id } }">Open the sales record</router-link>
-          <router-link class="button-link secondary" :to="{ name: 'admin-preview-client', query: { client: props.id } }">Preview as this client</router-link>
-        </p>
-      </section>
+      <p class="tab-pointer">
+        Deals, sales contacts and sales notes are on the
+        <router-link :to="{ name: 'admin-contact', params: { id: props.id } }">Sales tab</router-link>.
+      </p>
 
       <div v-if="notInvited.length > 0" class="note">
         <p>
@@ -486,17 +472,17 @@ function activityText(a: ClientPage['activity'][number]) {
       </section>
 
       <section class="card closing-card" aria-labelledby="closing-heading">
-        <h2 id="closing-heading">Close or remove</h2>
+        <h2 id="closing-heading">Danger zone</h2>
         <p class="hint">Close the project when the work is finished. Archive ends portal access and keeps everything. Delete removes the client for good.</p>
         <p v-if="archived" class="ok">Archived. Restore them from Contacts, Past clients.</p>
         <div v-if="!archived" class="row-actions">
-          <button v-if="project && project.phase !== 'closed'" type="button" class="secondary" @click="closing = 'project'">Close project</button>
-          <button type="button" class="secondary" @click="closing = 'archive'">Archive client</button>
+          <button v-if="project && project.phase !== 'closed'" type="button" class="caution" @click="closing = 'project'">Close project</button>
+          <button type="button" class="caution" @click="closing = 'archive'">Archive client</button>
         </div>
         <div v-if="closing === 'project'" class="confirm" role="group" aria-label="Close this project">
           <p>Close “{{ project?.name }}”? The client keeps portal access. Their files for this project are removed 6 months after today.</p>
           <div class="row-actions">
-            <button type="button" :disabled="busy" @click="closeProject">Yes, close the project</button>
+            <button type="button" class="caution" :disabled="busy" @click="closeProject">Yes, close the project</button>
             <button type="button" class="secondary" @click="closing = ''">Cancel</button>
           </div>
         </div>
@@ -504,7 +490,7 @@ function activityText(a: ClientPage['activity'][number]) {
           <p>Archive {{ page.organization.name }}? They become a past client and <strong>lose portal access right away</strong>, including anyone signed in now. Nothing is deleted. You can restore them from Contacts, Past clients.</p>
           <p v-if="project && project.phase !== 'closed'" class="hint">Their project is still open. Close it first if the work is finished.</p>
           <div class="row-actions">
-            <button type="button" :disabled="busy" @click="archiveClient">Yes, archive and end access</button>
+            <button type="button" class="caution" :disabled="busy" @click="archiveClient">Yes, archive and end access</button>
             <button type="button" class="secondary" @click="closing = ''">Cancel</button>
           </div>
         </div>
