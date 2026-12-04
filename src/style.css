@@ -264,8 +264,13 @@ button.danger:hover:not(:disabled) { background: var(--danger-hover); color: var
 .details-edit { margin: .75rem 0 0; }
 .details-edit > button.link { margin: 0; }
 
-.steps-fold > summary { cursor: pointer; list-style: revert; }
-.steps-fold > summary h2 { display: inline; }
+.steps-fold > summary, .fold > summary { cursor: pointer; list-style: revert; }
+.steps-fold > summary h2, .fold > summary h2 { display: inline; margin: 0; }
+.fold > summary { min-height: 44px; display: list-item; padding: .35rem 0; }
+.fold > summary .hint, .steps-fold > summary .hint { font-weight: 400; margin-left: .5rem; }
+.fold[open] > summary { margin-bottom: 1rem; }
+.record > .fold.card { padding-top: 12px; padding-bottom: 12px; }
+.record > .fold.card[open] { padding-bottom: 22px; }
 
 /* Client portal tab: buttons and spacing. */
 /* Compact buttons for repeated row actions (people, notes); phones keep the 44px touch target. */

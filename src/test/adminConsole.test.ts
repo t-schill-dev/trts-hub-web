@@ -259,7 +259,7 @@ describe('client page', () => {
     await flushPromises();
     // The name is in the shared record header (RecordShell); this tab links back to Sales.
     expect(w.text()).toContain('Sales tab');
-    expect(w.text()).toContain('People (2 of 3)');
+    expect(w.text()).toContain('People 2 of 3');
     expect(w.text()).toContain('Named approver');
     expect(w.text()).toContain('2 / 1');
     expect(w.text()).toContain('1 person has not been invited yet');

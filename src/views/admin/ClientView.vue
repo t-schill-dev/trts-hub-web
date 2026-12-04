@@ -4,7 +4,7 @@ import { inject } from 'vue';
 import ClientStageMirror from '../../components/ClientStageMirror.vue';
 // Client page: people, approver, people limit, sign-in counts, invitations,
 // private notes, onboarding steps and recent activity.
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import AuthenticatorConfirm from '../../components/AuthenticatorConfirm.vue';
 import DeleteClientPanel from '../../components/DeleteClientPanel.vue';
@@ -179,6 +179,13 @@ async function rename() {
 
 // ---- add person
 const addOpen = ref(false);
+
+// Every section folds, like the onboarding steps. Quiet ones start closed;
+// starting an edit, or jumping from the index, opens the section it belongs to.
+const fold = reactive({ people: false, files: false, notes: false, activity: false, danger: false });
+type FoldKey = keyof typeof fold;
+function onFold(key: FoldKey, e: Event) { fold[key] = (e.target as HTMLDetailsElement).open; }
+function jump(key: FoldKey) { fold[key] = true; }
 const newPerson = ref({ displayName: '', email: '', send: true });
 async function addPerson() {
   const ok = await run(async () => {
@@ -275,6 +282,10 @@ function activityText(a: ClientPage['activity'][number]) {
   if (typeof a.details.label === 'string') return `${label}: ${a.details.label}`;
   return label;
 }
+
+watch(() => personEdit.open || addOpen.value, (v) => { if (v) fold.people = true; });
+watch(editing, (v) => { if (v) fold.notes = true; });
+watch(closing, (v) => { if (v) fold.danger = true; });
 </script>
 
 <template>
@@ -307,12 +318,12 @@ function activityText(a: ClientPage['activity'][number]) {
 
       <!-- A long record: a jump list that stays at the top while scrolling. -->
       <nav class="record-index" aria-label="On this page">
-        <a href="#people-heading">People</a>
-        <a href="#notes-heading">Private notes</a>
         <a v-if="project" href="#steps-heading">Steps</a>
-        <a href="#files-heading">Files</a>
-        <a href="#activity-heading">Activity</a>
-        <a href="#closing-heading">Danger zone</a>
+        <a href="#people-heading" @click="jump('people')">People</a>
+        <a href="#files-heading" @click="jump('files')">Files</a>
+        <a href="#notes-heading" @click="jump('notes')">Private notes</a>
+        <a href="#activity-heading" @click="jump('activity')">Activity</a>
+        <a href="#closing-heading" @click="jump('danger')">Danger zone</a>
       </nav>
 
       <section v-if="canStartProject" class="card" aria-labelledby="start-heading">
@@ -336,8 +347,12 @@ function activityText(a: ClientPage['activity'][number]) {
         <button type="button" :disabled="busy" @click="sendInvitations">Send invitations</button>
       </div>
 
-      <section class="card" aria-labelledby="people-heading">
-      <h2 id="people-heading">People ({{ activePeople.length }} of {{ page.organization.peopleLimit }})</h2>
+      <section v-if="project" class="card">
+        <StepsPanel :organization-id="props.id" :project="project" @changed="stepsChanged" />
+      </section>
+
+      <details class="card fold" id="fold-people" :open="fold.people" @toggle="onFold('people', $event)">
+      <summary><h2 id="people-heading">People <span class="hint">{{ activePeople.length }} of {{ page.organization.peopleLimit }}<template v-if="notInvited.length"> · {{ notInvited.length }} not invited</template></span></h2></summary>
       <div class="table-wrap">
         <table class="stack-table" aria-labelledby="people-heading">
           <thead>
@@ -461,10 +476,30 @@ function activityText(a: ClientPage['activity'][number]) {
         </form>
       </div>
       <p v-if="session.isOwner" class="hint">Removing access, changing the approver and changing the limit ask for your authenticator code again.</p>
-      </section>
+      </details>
 
-      <section class="card" aria-labelledby="notes-heading">
-      <h2 id="notes-heading">Private notes</h2>
+      <details class="card fold" id="fold-files" :open="fold.files" @toggle="onFold('files', $event)">
+        <summary><h2 id="files-heading">Files</h2></summary>
+        <FilesPanel ref="filesPanel" :files="filesApi" :mode="session.isOwner ? 'owner' : 'assistant'" :owner-name="site.ownerFirstName" />
+        <h3 class="download-log">Downloads</h3>
+        <p v-if="!fileCounts.length" class="hint">No downloads yet.</p>
+        <div v-else class="table-wrap">
+          <table class="stack-table">
+            <thead><tr><th>File</th><th>Downloads</th><th>Last downloaded</th><th>By</th></tr></thead>
+            <tbody>
+              <tr v-for="f in fileCounts" :key="f.name">
+                <td data-label="File"><span class="file-name">{{ f.name }}</span></td>
+                <td data-label="Downloads">{{ f.count }}</td>
+                <td data-label="Last downloaded">{{ formatDateTime(f.last) }}</td>
+                <td data-label="By">{{ f.by ?? 'Someone' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details class="card fold" id="fold-notes" :open="fold.notes" @toggle="onFold('notes', $event)">
+      <summary><h2 id="notes-heading">Private notes <span class="hint">{{ page.notes.length }}</span></h2></summary>
       <p class="hint">Only you and your assistant see these. They are never shown to the client.</p>
       <form v-if="session.isOwner" novalidate @submit.prevent="check.need('note', !!noteDraft.trim(), 'Write the note first.', 'note') && addNote()">
         <label for="note">New note</label>
@@ -493,42 +528,18 @@ function activityText(a: ClientPage['activity'][number]) {
           </template>
         </li>
       </ul>
-      </section>
+      </details>
 
-      <section v-if="project" class="card">
-        <StepsPanel :organization-id="props.id" :project="project" @changed="stepsChanged" />
-      </section>
-
-      <section class="card" aria-labelledby="files-heading">
-        <h2 id="files-heading">Files</h2>
-        <FilesPanel ref="filesPanel" :files="filesApi" :mode="session.isOwner ? 'owner' : 'assistant'" :owner-name="site.ownerFirstName" />
-        <h3 class="download-log">Downloads</h3>
-        <p v-if="!fileCounts.length" class="hint">No downloads yet.</p>
-        <div v-else class="table-wrap">
-          <table class="stack-table">
-            <thead><tr><th>File</th><th>Downloads</th><th>Last downloaded</th><th>By</th></tr></thead>
-            <tbody>
-              <tr v-for="f in fileCounts" :key="f.name">
-                <td data-label="File"><span class="file-name">{{ f.name }}</span></td>
-                <td data-label="Downloads">{{ f.count }}</td>
-                <td data-label="Last downloaded">{{ formatDateTime(f.last) }}</td>
-                <td data-label="By">{{ f.by ?? 'Someone' }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section class="card" aria-labelledby="activity-heading">
-      <h2 id="activity-heading">Recent activity</h2>
+      <details class="card fold" id="fold-activity" :open="fold.activity" @toggle="onFold('activity', $event)">
+      <summary><h2 id="activity-heading">Recent activity <span class="hint">{{ page.activity.length }}</span></h2></summary>
       <p v-if="page.activity.length === 0">Nothing yet.</p>
       <ul v-else>
         <li v-for="(a, i) in page.activity" :key="i">{{ formatDateTime(a.at) }}: {{ activityText(a) }}</li>
       </ul>
-      </section>
+      </details>
 
-      <section class="card closing-card" aria-labelledby="closing-heading">
-        <h2 id="closing-heading">Danger zone</h2>
+      <details class="card fold closing-card" id="fold-danger" :open="fold.danger" @toggle="onFold('danger', $event)">
+        <summary><h2 id="closing-heading">Danger zone</h2></summary>
         <p class="hint">Close the project when the work is finished. Archive ends portal access and keeps everything. Delete removes the client for good.</p>
         <div v-if="!archived && session.isOwner" class="row-actions">
           <button v-if="project && project.phase !== 'closed'" type="button" class="caution" @click="closing = 'project'">Close project</button>
@@ -551,7 +562,17 @@ function activityText(a: ClientPage['activity'][number]) {
         </div>
         <DeleteClientPanel v-if="session.isOwner" :organization-id="props.id" :name="page.organization.name"
           @deleted="router.push({ name: 'admin-contacts' })" />
-      </section>
+      </details>
+
+      
+
+      
+
+      
+
+      
+
+      
     </template>
   </div>
 </template>
