@@ -178,6 +178,7 @@ async function rename() {
 }
 
 // ---- add person
+const addOpen = ref(false);
 const newPerson = ref({ displayName: '', email: '', send: true });
 async function addPerson() {
   const ok = await run(async () => {
@@ -186,7 +187,10 @@ async function addPerson() {
     if (r.invitation && r.invitation.result !== 'sent') return 'Person added, but the invitation did not go out. Use "Send invitation" to try again.';
     return newPerson.value.send ? 'Person added and invited.' : 'Person added. They can sign in once you send their invitation.';
   });
-  if (ok) newPerson.value = { displayName: '', email: '', send: true };
+  if (ok) {
+    newPerson.value = { displayName: '', email: '', send: true };
+    addOpen.value = false;
+  }
 }
 
 // ---- sensitive actions: ask for the authenticator code again
@@ -279,12 +283,16 @@ function activityText(a: ClientPage['activity'][number]) {
     <p v-else-if="!page" role="status">Loading…</p>
 
     <template v-else>
+      <p v-if="!session.isOwner" class="readonly-band" role="note">
+        <strong>Read-only access.</strong> You can see everything. Changes to the client portal are made by the owner.
+      </p>
+      <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" :role="notice.ok ? 'status' : 'alert'">{{ notice.text }}</p>
       <div class="portal-head">
         <p class="record-sub">
           Portal: <span class="badge" :class="{ draft: page.organization.status === 'draft' }">{{ STATUS_LABEL[page.organization.status] }}</span>
-          <template v-if="project"> · Project: <strong>{{ project.name }}</strong> ({{ PHASE_LABEL[project.phase] }})</template>
+          <template v-if="project"> · {{ PHASE_LABEL[project.phase] }}</template>
         </p>
-        <button v-if="!renaming" type="button" class="link" @click="(renaming = true), (newName = page.organization.name)">Rename client</button>
+        <button v-if="!renaming && session.isOwner" type="button" class="link" @click="(renaming = true), (newName = page.organization.name)">Rename client</button>
       </div>
       <form v-if="renaming" class="confirm" novalidate @submit.prevent="check.need('rename', !!newName.trim(), 'Type the client name.', 'rename') && rename()">
         <label for="rename">Client name</label>
@@ -315,14 +323,12 @@ function activityText(a: ClientPage['activity'][number]) {
 
       <p v-if="archived" class="hint">Archived. Their portal access has ended. Restore them from Contacts, Past clients; restoring does not turn access back on, so invite them again afterwards.</p>
 
-      <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" role="status">{{ notice.text }}</p>
-
       <p class="tab-pointer">
         Deals, sales contacts and sales notes are on the
         <router-link :to="{ name: 'admin-contact', params: { id: props.id } }">Sales tab</router-link>.
       </p>
 
-      <div v-if="notInvited.length > 0" class="note">
+      <div v-if="notInvited.length > 0 && session.isOwner" class="note">
         <p>
           {{ notInvited.length }} {{ notInvited.length === 1 ? 'person has' : 'people have' }} not been invited yet,
           so they cannot sign in.
@@ -361,7 +367,7 @@ function activityText(a: ClientPage['activity'][number]) {
               <td data-label="Sign-ins (this / last month)">{{ p.signInsThisMonth }} / {{ p.signInsLastMonth }}</td>
               <td data-label="Codes (this / last month)">{{ p.codesThisMonth }} / {{ p.codesLastMonth }}</td>
               <td class="actions-cell">
-                <div v-if="p.active" class="row-actions">
+                <div v-if="p.active && session.isOwner" class="row-actions">
                   <button type="button" class="secondary" :disabled="busy" @click="editPortalPerson(p)">
                     Edit<span class="sr-only"> {{ p.displayName || p.email }}</span>
                   </button>
@@ -372,7 +378,7 @@ function activityText(a: ClientPage['activity'][number]) {
                     Remove access<span class="sr-only"> for {{ p.displayName || p.email }}</span>
                   </button>
                 </div>
-                <div v-else class="row-actions">
+                <div v-else-if="session.isOwner" class="row-actions">
                   <button type="button" class="secondary" :disabled="busy" @click="ask({ kind: 'reactivate', person: p })">
                     Restore access<span class="sr-only"> for {{ p.displayName || p.email }}</span>
                   </button>
@@ -383,7 +389,7 @@ function activityText(a: ClientPage['activity'][number]) {
         </table>
       </div>
 
-      <form v-if="personEdit.open" id="portal-person-form" class="confirm" novalidate
+      <form v-if="personEdit.open && session.isOwner" id="portal-person-form" class="confirm" novalidate
         @submit.prevent="check.need('edit-person', !!personEdit.name.trim(), 'Type their name first.', 'pe-name') && savePortalPerson()">
         <h3>Edit {{ personEdit.name || personEdit.email }}</h3>
         <div class="two-col">
@@ -404,10 +410,11 @@ function activityText(a: ClientPage['activity'][number]) {
         <p v-if="check.missingFor('edit-person')" class="problem" role="alert">{{ check.missingFor('edit-person') }}</p>
       </form>
 
-      <AuthenticatorConfirm v-if="pending" :action="pendingLabel" :busy="busy" :problem="confirmProblem"
+      <AuthenticatorConfirm v-if="pending && session.isOwner" :action="pendingLabel" :busy="busy" :problem="confirmProblem"
         @confirm="confirm" @cancel="pending = null" />
 
-      <form class="contact" novalidate @submit.prevent="check.need('person', !!newPerson.displayName.trim(), 'Type their name.', 'new-name') && check.need('person', newPerson.email.trim().includes('@'), 'Type their email address.', 'new-email') && addPerson()">
+      <button v-if="session.isOwner && !addOpen" type="button" class="secondary" @click="addOpen = true">Add a person</button>
+      <form v-if="session.isOwner && addOpen" class="confirm" novalidate @submit.prevent="check.need('person', !!newPerson.displayName.trim(), 'Type their name.', 'new-name') && check.need('person', newPerson.email.trim().includes('@'), 'Type their email address.', 'new-email') && addPerson()">
         <h3>Add a person</h3>
         <p v-if="activePeople.length >= page.organization.peopleLimit" class="hint">
           The people limit is reached. Raise the limit below before adding someone.
@@ -423,11 +430,14 @@ function activityText(a: ClientPage['activity'][number]) {
           </div>
         </div>
         <label class="radio"><input v-model="newPerson.send" type="checkbox" /> Send the invitation now</label>
-        <button type="submit" :disabled="busy">Add person</button>
+        <div class="row-actions">
+          <button type="submit" :disabled="busy">Add person</button>
+          <button type="button" class="secondary" @click="(addOpen = false), check.clear('person')">Cancel</button>
+        </div>
         <p v-if="check.missingFor('person')" class="problem" role="alert">{{ check.missingFor('person') }}</p>
       </form>
 
-      <div class="two-col">
+      <div v-if="session.isOwner" class="two-col">
         <form v-if="project" novalidate @submit.prevent="check.need('approver', !!approverChoice, 'Choose who the new approver is.', 'approver') && ask({ kind: 'approver', personId: approverChoice })">
           <h3>Named approver</h3>
           <p>Now: <strong>{{ project.approverPersonId ? personName(project.approverPersonId) : 'nobody yet' }}</strong></p>
@@ -450,13 +460,13 @@ function activityText(a: ClientPage['activity'][number]) {
           <p v-if="check.missingFor('limit')" class="problem" role="alert">{{ check.missingFor('limit') }}</p>
         </form>
       </div>
-      <p class="hint">Removing access, changing the approver and changing the limit ask for your authenticator code again.</p>
+      <p v-if="session.isOwner" class="hint">Removing access, changing the approver and changing the limit ask for your authenticator code again.</p>
       </section>
 
       <section class="card" aria-labelledby="notes-heading">
       <h2 id="notes-heading">Private notes</h2>
-      <p class="hint">Only you see these. They are never shown to the client.</p>
-      <form novalidate @submit.prevent="check.need('note', !!noteDraft.trim(), 'Write the note first.', 'note') && addNote()">
+      <p class="hint">Only you and your assistant see these. They are never shown to the client.</p>
+      <form v-if="session.isOwner" novalidate @submit.prevent="check.need('note', !!noteDraft.trim(), 'Write the note first.', 'note') && addNote()">
         <label for="note">New note</label>
         <textarea id="note" v-model="noteDraft" rows="3" maxlength="10000" />
         <button type="submit" :disabled="busy">Save note</button>
@@ -464,7 +474,7 @@ function activityText(a: ClientPage['activity'][number]) {
       </form>
       <ul class="client-list">
         <li v-for="n in page.notes" :key="n.id">
-          <form v-if="editing?.id === n.id" novalidate @submit.prevent="check.need('edit-note', !!editing.body.trim(), 'The note is empty. Write something, or use Delete.', `note-${n.id}`) && saveNote()">
+          <form v-if="editing?.id === n.id && session.isOwner" novalidate @submit.prevent="check.need('edit-note', !!editing.body.trim(), 'The note is empty. Write something, or use Delete.', `note-${n.id}`) && saveNote()">
             <label :for="`note-${n.id}`">Edit note</label>
             <textarea :id="`note-${n.id}`" v-model="editing.body" rows="3" maxlength="10000" />
             <div class="row-actions">
@@ -474,11 +484,11 @@ function activityText(a: ClientPage['activity'][number]) {
             <p v-if="check.missingFor('edit-note')" class="problem" role="alert">{{ check.missingFor('edit-note') }}</p>
           </form>
           <template v-else>
-            <p style="white-space: pre-wrap; margin: 0">{{ n.body }}</p>
+            <p class="note-body">{{ n.body }}</p>
             <p class="hint">{{ formatDateTime(n.updatedAt) }}</p>
-            <div class="row-actions">
-              <button type="button" class="link" @click="editing = { id: n.id, body: n.body }">Edit</button>
-              <button type="button" class="link" :disabled="busy" @click="deleteNote(n.id)">Delete</button>
+            <div v-if="session.isOwner" class="row-actions">
+              <button type="button" class="secondary" @click="editing = { id: n.id, body: n.body }">Edit<span class="sr-only"> note from {{ formatDateTime(n.updatedAt) }}</span></button>
+              <button type="button" class="secondary" :disabled="busy" @click="deleteNote(n.id)">Delete<span class="sr-only"> note from {{ formatDateTime(n.updatedAt) }}</span></button>
             </div>
           </template>
         </li>
@@ -520,19 +530,18 @@ function activityText(a: ClientPage['activity'][number]) {
       <section class="card closing-card" aria-labelledby="closing-heading">
         <h2 id="closing-heading">Danger zone</h2>
         <p class="hint">Close the project when the work is finished. Archive ends portal access and keeps everything. Delete removes the client for good.</p>
-        <p v-if="archived" class="ok">Archived. Restore them from Contacts, Past clients, then invite them again to give access back.</p>
-        <div v-if="!archived" class="row-actions">
+        <div v-if="!archived && session.isOwner" class="row-actions">
           <button v-if="project && project.phase !== 'closed'" type="button" class="caution" @click="closing = 'project'">Close project</button>
           <button type="button" class="caution" @click="closing = 'archive'">Archive client</button>
         </div>
-        <div v-if="closing === 'project'" class="confirm" role="group" aria-label="Close this project">
+        <div v-if="closing === 'project' && session.isOwner" class="confirm" role="group" aria-label="Close this project">
           <p>Close “{{ project?.name }}”? The client keeps portal access. Their files for this project are removed 6 months after today.</p>
           <div class="row-actions">
             <button type="button" class="caution" :disabled="busy" @click="closeProject">Yes, close the project</button>
             <button type="button" class="secondary" @click="closing = ''">Cancel</button>
           </div>
         </div>
-        <div v-if="closing === 'archive'" class="confirm" role="group" aria-label="Archive this client">
+        <div v-if="closing === 'archive' && session.isOwner" class="confirm" role="group" aria-label="Archive this client">
           <p>Archive {{ page.organization.name }}? They become a past client and <strong>lose portal access right away</strong>, including anyone signed in now. Nothing is deleted. You can restore them from Contacts, Past clients; access does not come back with it, so you would invite them again.</p>
           <p v-if="project && project.phase !== 'closed'" class="hint">Their project is still open. Close it first if the work is finished.</p>
           <div class="row-actions">
@@ -546,3 +555,7 @@ function activityText(a: ClientPage['activity'][number]) {
     </template>
   </div>
 </template>
+
+<style scoped>
+.note-body { white-space: pre-wrap; margin: 0; }
+</style>
