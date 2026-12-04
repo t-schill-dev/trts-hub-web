@@ -117,11 +117,14 @@ describe('files panel', () => {
       file({ id: 'p', folder: 'from_owner', name: 'Proposal.pdf', purpose: 'proposal', uploadedByRole: 'owner' }),
       file({ id: 'g', folder: 'from_owner', name: 'Guide.pdf', uploadedByRole: 'owner' }),
       file({ id: 'a', folder: 'signed', name: 'Amendment.pdf', readOnly: true, uploadedByRole: 'owner' }),
+      file({ id: 'i', folder: 'from_owner', name: 'Invoice 1042.pdf', purpose: 'invoice', uploadedByRole: 'owner' }),
     ];
     for (const mode of ['client', 'owner'] as const) {
       const w = mount(FilesPanel, { props: { files: api({ list }), mode, ownerName: 'Saige' } });
       await flushPromises();
-      const [agreements, project] = w.findAll('section.file-folder').map((g) => g.text());
+      const [agreements, project, invoices] = w.findAll('section.file-folder').map((g) => g.text());
+      expect(project).not.toContain('Invoice 1042.pdf');
+      expect(invoices).toContain('Invoice 1042.pdf');
       expect(agreements).toContain('Proposal.pdf');
       expect(agreements).toContain('Amendment.pdf');
       expect(agreements).not.toContain('Guide.pdf');
@@ -131,6 +134,7 @@ describe('files panel', () => {
     await flushPromises();
     expect(owner.findAll('option').map((o) => o.text())).toEqual([
       'Project files: any file',
+      'Invoices: an invoice for the client',
       'Additional agreements: an amendment or other signed or legal document',
     ]);
   });

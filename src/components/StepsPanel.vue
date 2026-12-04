@@ -28,12 +28,12 @@ const busy = ref(false);
 const notice = ref<{ ok: boolean; text: string } | null>(null);
 const counter = ref<SigningCounter | null>(null);
 /** Actions already sent from a step, so its button can say so. */
-const sent = ref<Record<string, { status: 'open' | 'done' | 'cancelled' }>>({});
+const sent = ref<Record<string, { status: 'open' | 'done' | 'cancelled'; documentId: string | null; fileName: string | null }>>({});
 async function loadActions() {
   try {
     const list = (await adminApi.actions(props.organizationId)).actions;
-    const map: Record<string, { status: 'open' | 'done' | 'cancelled' }> = {};
-    for (const a of list) if (a.stepId && (!map[a.stepId] || a.status === 'open')) map[a.stepId] = { status: a.status };
+    const map: typeof sent.value = {};
+    for (const a of list) if (a.stepId && (!map[a.stepId] || a.status === 'open')) map[a.stepId] = { status: a.status, documentId: a.documentId ?? null, fileName: a.fileName ?? null };
     sent.value = map;
   } catch {
     sent.value = {};
@@ -56,13 +56,26 @@ async function invoiceFileChosen(s: Step, event: Event) {
   if (!file) return;
   invoiceUploading.value = s.id;
   const ok = await run(async () => {
-    await adminFiles(props.organizationId).upload(file, { folder: 'from_owner' }, () => {});
-    await adminApi.sendStepAction(s.id);
+    const documentId = await adminFiles(props.organizationId).upload(file, { purpose: 'invoice' }, () => {});
+    await adminApi.sendStepAction(s.id, documentId || undefined);
     await loadActions();
-  }, `"${file.name}" was added to Files and sent to the client as an action.`);
+  }, `"${file.name}" was added to Files (Invoices) and sent to the client as an action.`);
   if (ok) delete invoiceHow.value[s.id];
   invoiceUploading.value = '';
 }
+
+async function openInvoiceFile(documentId: string) {
+  try {
+    window.open(await adminFiles(props.organizationId).downloadUrl(documentId), '_blank', 'noopener');
+  } catch {
+    notice.value = { ok: false, text: 'The file could not be opened just now. Please try again.' };
+  }
+}
+const removeInvoiceFile = (s: Step, documentId: string) =>
+  run(async () => {
+    await adminFiles(props.organizationId).remove!(documentId);
+    await loadActions();
+  }, `The invoice file for "${s.title}" was removed from Files.`);
 
 async function loadCounter() {
   try {
@@ -200,6 +213,7 @@ const suggestionText = computed(() => {
         <template v-if="s.type === 'external_link'">
           <p>
             Link: <a v-if="s.link" :href="s.link" target="_blank" rel="noopener noreferrer">{{ s.link }}<span class="sr-only"> (opens in a new tab)</span></a>
+            <template v-else-if="s.linkSlot === 'deposit_invoice' && sent[s.id]?.fileName">none (the invoice is a file)</template>
             <template v-else>not added yet</template>
             <template v-if="s.signingProvider"> ({{ PROVIDER_LABEL[s.signingProvider] }}, sent {{ formatDateTime(s.linkSentAt) }})</template>
           </p>
@@ -252,6 +266,11 @@ const suggestionText = computed(() => {
           </template>
         </template>
 
+        <p v-if="s.linkSlot === 'deposit_invoice' && sent[s.id]?.fileName" class="row-actions">
+          <span>Invoice file: <strong>{{ sent[s.id]!.fileName }}</strong> (in Files, Invoices)</span>
+          <button type="button" class="secondary" @click="openInvoiceFile(sent[s.id]!.documentId!)">Download<span class="sr-only"> {{ sent[s.id]!.fileName }}</span></button>
+          <button type="button" class="link" :disabled="busy" @click="removeInvoiceFile(s, sent[s.id]!.documentId!)">Remove<span class="sr-only"> {{ sent[s.id]!.fileName }}</span></button>
+        </p>
         <fieldset v-if="needsInvoiceChoice(s)" class="invoice-how">
           <legend>How does the client get this invoice?</legend>
           <label class="radio"><input v-model="invoiceHow[s.id]" type="radio" :name="`invoice-how-${s.id}`" value="link" /> A link</label>
