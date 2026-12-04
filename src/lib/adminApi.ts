@@ -77,7 +77,8 @@ export const adminApi = {
   sendAction: (organizationId: string, body: z.input<typeof c.createActionRequest>) =>
     api(`/admin/clients/${organizationId}/actions`, json('POST', requestBody(c.createActionRequest, body)), c.actionRecord),
   /** Send an onboarding step to the client as an action (one open action per step). */
-  sendStepAction: (stepId: string) => api(`/admin/steps/${stepId}/action`, json('POST', {}), c.actionRecord),
+  sendStepAction: (stepId: string, documentId?: string) =>
+    api(`/admin/steps/${stepId}/action`, json('POST', requestBody(c.sendStepActionRequest, documentId ? { documentId } : {})), c.actionRecord),
   setActionStatus: (actionId: string, status: 'open' | 'done' | 'cancelled') =>
     api(`/admin/actions/${actionId}/status`, json('POST', requestBody(c.setActionStatusRequest, { status })), c.actionRecord),
   archiveClient: (id: string, archived: boolean) =>

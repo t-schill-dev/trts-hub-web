@@ -29,7 +29,7 @@ const problem = ref('');
 const note = ref('');
 const progress = ref<number | null>(null);
 const uploading = ref(false);
-const target = ref<'from_owner' | 'proposal' | 'signed' | 'signed_agreement'>(props.proposalOnly ? 'proposal' : 'from_owner');
+const target = ref<'from_owner' | 'proposal' | 'signed' | 'signed_agreement' | 'invoice'>(props.proposalOnly ? 'proposal' : 'from_owner');
 
 // Files of the project that is open now (or of a contact with no project yet) come first.
 // Files of earlier, closed projects are kept below, one group per project.
@@ -55,10 +55,14 @@ const isAgreement = (x: FileRecord) => x.purpose === 'proposal' || x.purpose ===
 const shownFiles = computed(() => (props.proposalOnly ? current.value.filter((x) => x.purpose === 'proposal' || (x.purpose === undefined && x.folder === 'from_owner')) : current.value));
 const groupsShown = computed(() => {
   const agreements = shownFiles.value.filter(isAgreement);
-  const project = shownFiles.value.filter((x) => !isAgreement(x));
+  const invoices = shownFiles.value.filter((x) => !isAgreement(x) && x.purpose === 'invoice');
+  const project = shownFiles.value.filter((x) => !isAgreement(x) && x.purpose !== 'invoice');
   const list = [
     { id: 'agreements', title: 'Agreements', hint: props.mode === 'client' ? `The proposal and signed documents. ${props.ownerName} adds these; they cannot be changed or removed by you.` : 'The proposal and signed or legal documents. The client can read these but not change or remove them.', files: agreements },
     { id: 'project', title: 'Project files', hint: props.mode === 'client' ? `Files you and ${props.ownerName} share for your project.` : 'Files you and the client share for the project.', files: project },
+    ...(invoices.length
+      ? [{ id: 'invoices', title: 'Invoices', hint: props.mode === 'client' ? `Invoices ${props.ownerName} has sent you.` : 'Invoices for this client. The client can read and download them.', files: invoices }]
+      : []),
   ];
   return props.proposalOnly ? list.slice(0, 1) : list;
 });
@@ -120,7 +124,7 @@ async function chosen(event: Event) {
       file,
       props.mode === 'client'
         ? {}
-        : target.value === 'proposal' || target.value === 'signed_agreement'
+        : target.value === 'proposal' || target.value === 'signed_agreement' || target.value === 'invoice'
           ? { purpose: target.value }
           : { folder: target.value },
       (p) => (progress.value = p),
@@ -169,6 +173,7 @@ defineExpose({ refresh });
         Add to
         <select v-model="target" :disabled="uploading">
           <option value="from_owner">Project files: any file</option>
+          <option value="invoice">Invoices: an invoice for the client</option>
           <option value="signed">Additional agreements: an amendment or other signed or legal document</option>
         </select>
       </label>
