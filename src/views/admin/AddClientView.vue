@@ -231,7 +231,7 @@ async function submit(send: boolean) {
 </script>
 
 <template>
-  <section class="card">
+  <div class="wizard">
     <p v-if="leadId"><router-link :to="{ name: 'admin-contact', params: { id: leadId } }">Back to the contact</router-link></p>
     <p v-else class="back"><router-link :to="{ name: 'admin' }">Back to all clients</router-link></p>
 
@@ -254,7 +254,7 @@ async function submit(send: boolean) {
         </ol>
       </nav>
 
-      <form novalidate @submit.prevent="current < sections.length - 1 ? go(current + 1) : undefined">
+      <form class="card" novalidate @submit.prevent="current < sections.length - 1 ? go(current + 1) : undefined">
         <h2 ref="heading" tabindex="-1">{{ current + 1 }}. {{ sections[current] }}</h2>
 
         <div v-if="current === 0">
@@ -360,5 +360,5 @@ async function submit(send: boolean) {
         </div>
       </form>
     </template>
-  </section>
+  </div>
 </template>
