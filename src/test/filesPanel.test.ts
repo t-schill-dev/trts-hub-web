@@ -130,3 +130,22 @@ describe('before the project is set up', () => {
     expect(w.text()).toContain('Handbook.pdf');
   });
 });
+
+describe('upload failure messages name the step', () => {
+  it.each([
+    ['upload_file_unreadable', 'could not read the file'],
+    ['upload_start_failed', 'could not start'],
+    ['upload_check_failed', 'last check did not finish'],
+  ])('%s', async (code, text) => {
+    const upload = vi.fn(async () => {
+      throw new ApiError(0, code);
+    });
+    const w = mount(FilesPanel, { props: { files: api({ upload }), mode: 'client', ownerName: 'Saige' } });
+    await flushPromises();
+    const input = w.find('input[type=file]');
+    Object.defineProperty(input.element, 'files', { value: [new File(['x'], 'a.mp4')] });
+    await input.trigger('change');
+    await flushPromises();
+    expect(w.find('[role=alert]').text()).toContain(text);
+  });
+});
