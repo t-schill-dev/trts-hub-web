@@ -32,8 +32,25 @@ export function putFile(url: string, file: File, contentType: string, onProgress
     xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new ApiError(xhr.status, 'upload_refused')));
     xhr.onerror = () => reject(new ApiError(0, 'upload_connection_lost'));
     xhr.onabort = () => reject(new ApiError(0, 'upload_connection_lost'));
-    xhr.send(file);
+    try {
+      xhr.send(file);
+    } catch (e) {
+      // The phone could not read the file at all (for example a video that is only in the cloud).
+      console.error('upload: the browser could not read the file', e);
+      reject(new ApiError(0, 'upload_file_unreadable'));
+    }
   });
+}
+
+/** Name the step that failed, unless the API already gave a specific reason. */
+async function step<T>(code: string, run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (e) {
+    if (e instanceof ApiError && e.code !== 'unknown_error' && e.code !== 'unexpected_response') throw e;
+    console.error(`upload: ${code}`, e);
+    throw new ApiError(e instanceof ApiError ? e.status : 0, code);
+  }
 }
 
 function make(base: { list: string; start: string; complete: (id: string) => string; download: (id: string) => string }): FilesApi {
@@ -42,13 +59,11 @@ function make(base: { list: string; start: string; complete: (id: string) => str
       return (await api(base.list, {}, c.filesResponse)).files;
     },
     async upload(file, options, onProgress) {
-      const started = await api(
-        base.start,
-        { method: 'POST', body: { name: file.name, size: file.size, ...options } },
-        c.startUploadResponse,
+      const started = await step('upload_start_failed', () =>
+        api(base.start, { method: 'POST', body: { name: file.name, size: file.size, ...options } }, c.startUploadResponse),
       );
       await putFile(started.uploadUrl, file, started.contentType, onProgress);
-      await api(base.complete(started.documentId), { method: 'POST', body: {} }, c.okResponse);
+      await step('upload_check_failed', () => api(base.complete(started.documentId), { method: 'POST', body: {} }, c.okResponse));
     },
     async downloadUrl(id) {
       return (await api(base.download(id), {}, c.downloadResponse)).url;
