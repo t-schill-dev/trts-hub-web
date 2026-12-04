@@ -71,12 +71,17 @@ function make(base: { list: string; start: string; complete: (id: string) => str
   };
 }
 
-export const clientFiles: FilesApi = make({
-  list: '/me/files',
-  start: '/me/files/upload',
-  complete: (id) => `/me/files/${id}/complete`,
-  download: (id) => `/me/files/${id}/download`,
-});
+export const clientFiles: FilesApi = {
+  ...make({
+    list: '/me/files',
+    start: '/me/files/upload',
+    complete: (id) => `/me/files/${id}/complete`,
+    download: (id) => `/me/files/${id}/download`,
+  }),
+  async remove(id) {
+    await api(`/me/files/${id}`, { method: 'DELETE' }, c.okResponse);
+  },
+};
 
 export function adminFiles(organizationId: string): FilesApi {
   return {
