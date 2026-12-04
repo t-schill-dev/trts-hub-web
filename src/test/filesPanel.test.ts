@@ -22,13 +22,18 @@ const api = (over: Partial<FilesApi> = {}): FilesApi => ({
 });
 
 describe('files panel', () => {
-  it('shows the three folders with accepted types and limit before choosing a file', async () => {
+  it('shows one list with who added each file, with accepted types and limit before choosing a file', async () => {
     const w = mount(FilesPanel, { props: { files: api(), mode: 'client', ownerName: 'Saige' } });
     await flushPromises();
     expect(w.text()).toContain('Accepted: PDF, Word');
     expect(w.text()).toContain('Up to 1.1 GB');
-    expect(w.findAll('h3').map((h) => h.text())).toEqual(['From you', 'From Saige', 'Signed documents']);
-    expect(w.text()).toContain('Handbook.pdf');
+    expect(w.findAll('h3')).toHaveLength(0);
+    const rows = w.findAll('tbody tr').map((r) => r.text());
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toContain('Handbook.pdf');
+    expect(rows[0]).toContain('You');
+    expect(rows[1]).toContain('Signed copy');
+    expect(rows[1]).toContain('Saige');
   });
 
   it('a client can remove only their own files, never signed documents; the owner removes any; the assistant cannot upload', async () => {
@@ -60,7 +65,7 @@ describe('files panel', () => {
     await flushPromises();
     expect(confirm).toHaveBeenCalled();
     expect(remove).toHaveBeenCalledWith('f1');
-    expect(w.find('.file-list').exists()).toBe(false);
+    expect(w.find('tbody').exists()).toBe(false);
     expect(w.text()).toContain('Handbook.pdf was removed.');
     confirm.mockRestore();
   });
@@ -85,7 +90,7 @@ describe('files panel', () => {
     ];
     const w = mount(FilesPanel, { props: { files: api({ list }), mode: 'client', ownerName: 'Saige' } });
     await flushPromises();
-    const folderText = w.findAll('section.file-folder')[0]!.text();
+    const folderText = w.get('section.file-folder').text();
     expect(folderText).toContain('New brief.pdf');
     expect(folderText).not.toContain('Old handbook.pdf');
     const earlier = w.find('details.earlier-projects');
@@ -98,13 +103,32 @@ describe('files panel', () => {
     const upload = vi.fn(async () => {});
     const w = mount(FilesPanel, { props: { files: api({ upload }), mode: 'owner', ownerName: 'Saige', proposalOnly: true } });
     await flushPromises();
-    expect(w.findAll('h3').map((h) => h.text())).toEqual(['From Saige']);
+    expect(w.findAll('h3')).toHaveLength(0);
     expect(w.find('select').exists()).toBe(false);
     const input = w.find('input[type=file]');
     Object.defineProperty(input.element, 'files', { value: [new File(['%PDF'], 'Proposal.pdf')] });
     await input.trigger('change');
     await flushPromises();
     expect(upload).toHaveBeenCalledWith(expect.anything(), { purpose: 'proposal' }, expect.any(Function));
+  });
+
+  it("a client removes only a file they added, and each file says who added it", async () => {
+    const list = async () => [
+      file({ id: 'm', name: 'Mine.pdf', mine: true, uploadedByRole: 'client', uploadedBy: 'Dana Reyes' }),
+      file({ id: 't', name: 'Teammate.pdf', mine: false, uploadedByRole: 'client', uploadedBy: 'Lee Park' }),
+      file({ id: 'o', folder: 'from_owner', name: 'Guide.pdf', uploadedByRole: 'owner' }),
+    ];
+    const client = mount(FilesPanel, { props: { files: api({ list, remove: vi.fn() }), mode: 'client', ownerName: 'Saige' } });
+    await flushPromises();
+    const text = client.text();
+    expect(text).toContain('Lee Park');
+    expect(text).toContain('Saige');
+    const removes = client.findAll('button').filter((b) => b.text().startsWith('Remove'));
+    expect(removes.map((b) => b.text())).toEqual(['RemoveMine.pdf']);
+    const owner = mount(FilesPanel, { props: { files: api({ list, remove: vi.fn() }), mode: 'owner', ownerName: 'Saige' } });
+    await flushPromises();
+    expect(owner.findAll('button').filter((b) => b.text().startsWith('Remove'))).toHaveLength(3);
+    expect(owner.text()).toContain('Dana Reyes');
   });
 
   it('lists a past project without its files once they have been removed', async () => {

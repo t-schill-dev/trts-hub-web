@@ -74,9 +74,9 @@ describe('Today ranking', () => {
       if (String(url) === '/api/admin/crm/contacts') {
         return json(200, { contacts: [
           { organizationId: ORG, name: 'Harbor Health', lifecycle: 'lead', tags: [], source: 'Contact form', origin: 'inbound', contactName: 'Casey M.',
-            stage: 'to_contact', followUpOn: null, lastActivityAt: null, portalStage: null, active: true, emails: [] },
+            stage: 'to_contact', followUpOn: null, lastActivityAt: null, portalStage: null, active: true, emails: [], people: [], possibleDuplicateOf: null },
           { organizationId: ORG, name: 'Old lead', lifecycle: 'lead', tags: [], source: null, origin: 'inbound', contactName: null,
-            stage: 'contacted', followUpOn: null, lastActivityAt: null, portalStage: null, active: true, emails: [] },
+            stage: 'contacted', followUpOn: null, lastActivityAt: null, portalStage: null, active: true, emails: [], people: [], possibleDuplicateOf: null },
         ] });
       }
       if (String(url) !== '/api/admin/crm/today') return json(404, { error: 'not_found' });

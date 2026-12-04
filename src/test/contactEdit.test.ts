@@ -10,7 +10,7 @@ const json = (status: number, body: unknown) =>
 const ORG = '11111111-1111-4111-8111-111111111111';
 const DEAL = '22222222-2222-4222-8222-222222222222';
 const record = {
-  organization: { id: ORG, name: 'Youth camp nonprofit', lifecycle: 'lead', source: 'Cal.com', origin: 'inbound', tags: [], createdAt: '2026-11-17T12:00:00Z', archivedAt: null },
+  organization: { id: ORG, name: 'Youth camp nonprofit', lifecycle: 'lead', source: 'Cal.com', origin: 'inbound', tags: [], createdAt: '2026-11-17T12:00:00Z', archivedAt: null, possibleDuplicateOf: null, possibleDuplicateName: null },
   contacts: [],
   deals: [{ id: DEAL, title: 'Youth camp', need: null, stage: 'contacted', nextStep: 'Call Jordan', followUpOn: '2026-12-10', valueEstimate: null, wonAt: null, lostReason: null, proposalSentAt: null, proposalUrl: null }],
   timeline: [], portal: null, portalActivity: [],
@@ -67,8 +67,8 @@ describe('editing a contact', () => {
 describe('people on the Sales tab', () => {
   it('lists people as rows and sets the main contact only with the tick', async () => {
     record.contacts = [
-      { id: 'c1', name: 'Jordan P.', email: 'jordan@camp.example', title: 'Director', phone: null, isMain: false },
-      { id: 'c2', name: 'Sam Lee', email: null, title: null, phone: '555-0100', isMain: true },
+      { id: 'c1', name: 'Jordan P.', email: 'jordan@camp.example', title: 'Director', phone: null, isMain: false, portalAccess: false },
+      { id: 'c2', name: 'Sam Lee', email: null, title: null, phone: '555-0100', isMain: true, portalAccess: false },
     ] as any;
     try {
       const w = mount(CrmContactView, { props: { id: ORG }, global: { stubs } });
