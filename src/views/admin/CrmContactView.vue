@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import DeleteClientPanel from '../../components/DeleteClientPanel.vue';
 import { ACTIVITY_LABEL, adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { CrmRecord, CrmStage } from '../../contract';
@@ -18,6 +20,7 @@ import '../../preview/preview.css';
 
 const props = defineProps<{ id: string }>();
 const session = useSession();
+const router = useRouter();
 const record = ref<CrmRecord | null>(null);
 const problem = ref('');
 const note = ref('');
@@ -67,6 +70,22 @@ const timeline = computed(() => {
   return [...sales, ...portal].sort((x, y) => y.at.localeCompare(x.at));
 });
 const PORTAL_STATUS: Record<string, string> = { draft: 'Draft, not invited yet', active: 'Active', paused: 'Paused' };
+// People on the record: add, change, remove. Owner only.
+const personForm = reactive({ id: '' as string, name: '', email: '', title: '', phone: '', open: false });
+function editPerson(c?: CrmRecord['contacts'][number]) {
+  Object.assign(personForm, { id: c?.id ?? '', name: c?.name ?? '', email: c?.email ?? '', title: c?.title ?? '', phone: c?.phone ?? '', open: true });
+}
+const savePerson = () =>
+  run(async () => {
+    const body = { name: personForm.name.trim(), email: personForm.email.trim(), title: personForm.title.trim(), phone: personForm.phone.trim() };
+    if (personForm.id) await adminApi.crmUpdatePerson(props.id, personForm.id, body);
+    else await adminApi.crmAddPerson(props.id, body);
+    personForm.open = false;
+  });
+const removePerson = (cid: string) => run(() => adminApi.crmRemovePerson(props.id, cid));
+const needsProject = computed(
+  () => !!record.value && !record.value.organization.archivedAt && record.value.organization.lifecycle !== 'lead' && !!record.value.portal && !record.value.portal.projectName,
+);
 const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note.value); note.value = ''; });
 </script>
 
@@ -147,15 +166,38 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         </form>
       </section>
 
-      <section v-if="record.contacts.length || !record.portal" class="card">
-        <h2>{{ record.portal ? 'Sales contacts' : 'People' }}</h2>
+      <p v-if="needsProject && session.isOwner" class="row-actions">
+        <router-link class="button-link" :to="{ name: 'admin-start-project', params: { id: record.organization.id } }">Start a project</router-link>
+      </p>
+
+      <section class="card" aria-labelledby="people-heading">
+        <h2 id="people-heading">{{ record.portal ? 'Sales contacts' : 'People' }}</h2>
+        <p v-if="!record.contacts.length" class="hint">No one on this record yet.</p>
         <div class="two-col">
           <div v-for="c in record.contacts" :key="c.id">
             <h3>{{ c.name }}</h3>
             <p class="row-sub">{{ [c.title, c.isMain ? 'main contact' : ''].filter(Boolean).join(' · ') }}</p>
             <p v-if="c.email" class="row-sub">{{ c.email }}</p>
+            <div v-if="session.isOwner" class="row-actions">
+              <button type="button" class="link" @click="editPerson(c)">Edit<span class="sr-only"> {{ c.name }}</span></button>
+              <button type="button" class="link" :disabled="busy" @click="removePerson(c.id)">Remove<span class="sr-only"> {{ c.name }}</span></button>
+            </div>
           </div>
         </div>
+        <button v-if="session.isOwner && !personForm.open" type="button" class="secondary" @click="editPerson()">Add a person</button>
+        <form v-if="personForm.open" class="confirm" novalidate @submit.prevent="savePerson">
+          <h3>{{ personForm.id ? 'Edit person' : 'Add a person' }}</h3>
+          <div class="two-col">
+            <div><label for="pf-name">Name</label><input id="pf-name" v-model="personForm.name" maxlength="120" /></div>
+            <div><label for="pf-email">Email (optional)</label><input id="pf-email" v-model="personForm.email" type="email" autocomplete="off" /></div>
+            <div><label for="pf-title">Role (optional)</label><input id="pf-title" v-model="personForm.title" maxlength="200" /></div>
+            <div><label for="pf-phone">Phone (optional)</label><input id="pf-phone" v-model="personForm.phone" maxlength="60" /></div>
+          </div>
+          <div class="row-actions">
+            <button type="submit" :disabled="busy || !personForm.name.trim()">Save person</button>
+            <button type="button" class="secondary" @click="personForm.open = false">Cancel</button>
+          </div>
+        </form>
         <p v-if="record.organization.lifecycle === 'lead'" class="hint">These people have no portal access until they are invited as a client.</p>
       </section>
 
@@ -173,6 +215,12 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         <h2 id="team-comments">Team comments</h2>
         <p class="hint">Only you and your assistant see these. They are not on the client's timeline.</p>
         <TeamThread :organization-id="record.organization.id" label="Team comments on this contact" />
+      </section>
+
+      <section v-if="session.isOwner" class="card" aria-labelledby="remove-heading">
+        <h2 id="remove-heading">Remove this contact</h2>
+        <p class="hint">Deleting removes the record and everything attached to it. Clients can be archived instead from the client page.</p>
+        <DeleteClientPanel :organization-id="record.organization.id" :name="record.organization.name" @deleted="router.push({ name: 'admin-contacts' })" />
       </section>
 
       <section class="card">

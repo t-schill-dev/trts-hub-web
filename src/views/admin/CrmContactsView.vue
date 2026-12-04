@@ -5,8 +5,16 @@ import { ApiError } from '../../lib/api';
 import type { CrmContactRow, CrmStage } from '../../contract';
 import { CATEGORY_LABEL, ORIGIN_SHORT, STAGE_LABEL, categoryOf, followUp, portalStageText, type Category } from '../../lib/crm';
 import { formatDate } from '../../lib/format';
+import AddLeadForm from '../../components/AddLeadForm.vue';
+import { useSession } from '../../stores/session';
 import '../../preview/preview.css';
 
+const session = useSession();
+const adding = ref(false);
+async function added() {
+  adding.value = false;
+  rows.value = await adminApi.crmContacts();
+}
 const rows = ref<CrmContactRow[]>([]);
 const loading = ref(true);
 const problem = ref('');
@@ -73,7 +81,11 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
       <h1>Contacts</h1>
       <p class="lead-line">Everyone in one list: leads, opportunities, clients and past clients.</p>
     </div>
+    <div v-if="session.isOwner" class="head-actions">
+      <button type="button" @click="adding = !adding">{{ adding ? 'Close' : 'Add contact' }}</button>
+    </div>
   </div>
+  <AddLeadForm v-if="adding" @saved="added" @cancel="adding = false" />
   <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
   <p v-if="restored" class="ok" role="status">{{ restored }}</p>
   <p v-if="loading" role="status">Loading contacts…</p>

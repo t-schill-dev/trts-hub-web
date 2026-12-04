@@ -1,0 +1,119 @@
+<script setup lang="ts">
+// Start a project for a client that has none open: a restored client, or one that
+// never came through the pipeline. Same steps and links as the Add client wizard.
+import { computed, onMounted, reactive, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import StepListEditor from '../../components/StepListEditor.vue';
+import { adminApi, explain, LINK_SLOT_LABEL, type ClientPage, type LinkSlot, type SigningProvider, type StepItem, PROVIDER_LABEL } from '../../lib/adminApi';
+import { ApiError } from '../../lib/api';
+
+const props = defineProps<{ id: string }>();
+const router = useRouter();
+const page = ref<ClientPage | null>(null);
+const steps = ref<StepItem[]>([]);
+const problem = ref('');
+const busy = ref(false);
+const form = reactive({
+  projectName: '',
+  approverPersonId: '',
+  links: { agreement: '', deposit_invoice: '', kickoff: '' } as Record<LinkSlot, string>,
+  signingProvider: 'pandadoc' as SigningProvider,
+});
+
+const people = computed(() => page.value?.people.filter((p) => p.active) ?? []);
+const slots = computed(() => {
+  const used = new Set(steps.value.map((s) => s.linkSlot).filter(Boolean) as LinkSlot[]);
+  return (Object.keys(LINK_SLOT_LABEL) as LinkSlot[]).filter((s) => used.has(s));
+});
+
+onMounted(async () => {
+  try {
+    page.value = await adminApi.getClient(props.id);
+    form.approverPersonId = page.value.people.find((p) => p.active)?.id ?? '';
+    steps.value = (await adminApi.getDefaultSteps()).items;
+    const counter = await adminApi.signingCounter().catch(() => null);
+    if (counter?.suggested) form.signingProvider = counter.suggested;
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code) : 'This page could not load. Please reload.';
+  }
+});
+
+function isHttps(v: string) {
+  if (!v.trim()) return true;
+  try {
+    return new URL(v.trim()).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+async function submit() {
+  problem.value = '';
+  if (!form.projectName.trim()) return void (problem.value = 'Please enter the project name.');
+  if (!form.approverPersonId) return void (problem.value = explain('approver_required'));
+  for (const s of slots.value) if (!isHttps(form.links[s])) return void (problem.value = `${LINK_SLOT_LABEL[s]} must start with https://`);
+  if (steps.value.length === 0) return void (problem.value = 'Keep at least one onboarding step.');
+  busy.value = true;
+  try {
+    const links: Partial<Record<LinkSlot, string>> = {};
+    for (const s of slots.value) if (form.links[s].trim()) links[s] = form.links[s].trim();
+    await adminApi.startProject(props.id, {
+      project: { name: form.projectName.trim() },
+      approverPersonId: form.approverPersonId,
+      links,
+      signingProvider: form.signingProvider,
+      steps: steps.value.map((s) => ({ ...s, title: s.title.trim(), link: s.link?.trim() || null })),
+    });
+    router.push({ name: 'admin-client', params: { id: props.id } });
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : explain('unknown');
+  } finally {
+    busy.value = false;
+  }
+}
+</script>
+
+<template>
+  <div class="record">
+    <p class="back"><router-link :to="{ name: 'admin-client', params: { id: props.id } }">Back to the client</router-link></p>
+    <h1>Start a project<template v-if="page"> for {{ page.organization.name }}</template></h1>
+    <p v-if="!page && !problem" role="status">Loading…</p>
+    <form v-if="page" class="card" novalidate @submit.prevent="submit">
+      <label for="sp-name">Project name</label>
+      <input id="sp-name" v-model="form.projectName" maxlength="200" />
+
+      <label for="sp-approver">Named approver</label>
+      <select id="sp-approver" v-model="form.approverPersonId">
+        <option value="" disabled>Choose a person</option>
+        <option v-for="p in people" :key="p.id" :value="p.id">{{ p.displayName || p.email }}</option>
+      </select>
+      <p v-if="!people.length" class="hint">No one has portal access. Add a person on the client page first.</p>
+
+      <template v-if="slots.length">
+        <h2>Links</h2>
+        <p class="hint">These fill the matching steps. You can leave one empty and add it later.</p>
+        <div v-for="s in slots" :key="s">
+          <label :for="`sp-link-${s}`">{{ LINK_SLOT_LABEL[s] }}</label>
+          <input :id="`sp-link-${s}`" v-model="form.links[s]" type="url" inputmode="url" placeholder="https://" />
+        </div>
+        <fieldset v-if="slots.includes('agreement')" class="choice-group">
+          <legend>Signing tool for the agreement</legend>
+          <label v-for="(label, key) in PROVIDER_LABEL" :key="key">
+            <input v-model="form.signingProvider" type="radio" name="sp-provider" :value="key" /> {{ label }}
+          </label>
+        </fieldset>
+      </template>
+
+      <h2>Onboarding steps</h2>
+      <p class="hint">This project starts with a copy of your default steps. Changes here apply to this project only.</p>
+      <StepListEditor v-model="steps" id-prefix="start-step" show-links />
+
+      <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+      <div class="row-actions">
+        <button type="submit" :disabled="busy">{{ busy ? 'Starting…' : 'Start project' }}</button>
+        <router-link class="button-link secondary" :to="{ name: 'admin-client', params: { id: props.id } }">Cancel</router-link>
+      </div>
+    </form>
+    <p v-else-if="problem" class="problem" role="alert">{{ problem }}</p>
+  </div>
+</template>
