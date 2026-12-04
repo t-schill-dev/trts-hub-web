@@ -156,18 +156,20 @@ const suggestionText = computed(() => {
     <p v-if="counter" class="hint">{{ counterText }}. <strong v-if="suggestionText">{{ suggestionText }}</strong></p>
     <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" role="status">{{ notice.text }}</p>
 
-    <p v-if="closedCount" class="hint">{{ closedCount }} of {{ project.steps.length }} steps are done or skipped. They are folded; open one to see its details and comments.</p>
+    <p v-if="closedCount" class="hint">{{ closedCount }} of {{ project.steps.length }} steps are done or skipped. They are folded: click a step's name to open it, see what you sent and change it.</p>
     <ol class="admin-steps timeline">
       <li v-for="s in project.steps" :key="s.id" class="admin-step" :class="{ 'is-done': s.status !== 'open', 'is-filled': filledIds.has(s.id), 'is-current': s.id === currentStepId }">
         <div class="page-head">
-          <h3>{{ s.title }}</h3>
+          <h3>
+            <button v-if="closedStep(s)" type="button" class="step-toggle" :aria-expanded="!!shown[s.id]" :aria-controls="`step-body-${s.id}`"
+              @click="shown[s.id] = !shown[s.id]">
+              <span aria-hidden="true" class="toggle-mark">{{ shown[s.id] ? '▾' : '▸' }}</span>{{ s.title }}
+            </button>
+            <template v-else>{{ s.title }}</template>
+          </h3>
           <span class="step-head-end">
             <span class="badge">{{ s.type === 'info' ? 'Shown to the client' : s.type === 'acknowledge' && s.state === 'not_started' ? 'Waiting on you' : s.type === 'upload_request' && s.state === 'waiting_on_owner' ? 'Waiting on the client' : ADMIN_STATE_LABEL[s.state] }}</span>
             <button v-if="closedStep(s)" type="button" class="secondary" :disabled="busy" @click="setStatus(s, 'open')">Reopen<span class="sr-only">: {{ s.title }}</span></button>
-            <button v-if="closedStep(s)" type="button" class="link" :aria-expanded="!!shown[s.id]" :aria-controls="`step-body-${s.id}`"
-              @click="shown[s.id] = !shown[s.id]">
-              {{ shown[s.id] ? 'Hide details' : 'Details and comments' }}<span class="sr-only">: {{ s.title }}</span>
-            </button>
           </span>
         </div>
         <div v-if="!closedStep(s) || shown[s.id]" :id="`step-body-${s.id}`" class="step-body">
