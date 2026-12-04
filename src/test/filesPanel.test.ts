@@ -84,4 +84,30 @@ describe('files panel', () => {
     await flushPromises();
     expect(upload).toHaveBeenCalledWith(expect.anything(), { purpose: 'proposal' }, expect.any(Function));
   });
+
+  it('lists a past project without its files once they have been removed', async () => {
+    const list = async () => [
+      file({ id: 'a', name: 'Old handbook.pdf', projectId: 'p1', projectName: 'First course', projectPhase: 'closed', expiredAt: '2027-06-10T10:00:00Z' }),
+    ];
+    const w = mount(FilesPanel, { props: { files: api({ list }), mode: 'client', ownerName: 'Saige' } });
+    await flushPromises();
+    const earlier = w.find('details.earlier-projects');
+    expect(earlier.text()).toContain('First course');
+    expect(earlier.text()).toContain('1 file was removed on');
+    expect(earlier.text()).not.toContain('Old handbook.pdf');
+    expect(earlier.text()).not.toContain('Download');
+  });
+
+  it('tells a local copy to upload on UAT', async () => {
+    const upload = vi.fn(async () => {
+      throw new ApiError(503, 'storage_local_only');
+    });
+    const w = mount(FilesPanel, { props: { files: api({ upload }), mode: 'client', ownerName: 'Saige' } });
+    await flushPromises();
+    const input = w.find('input[type=file]');
+    Object.defineProperty(input.element, 'files', { value: [new File(['%PDF'], 'A.pdf')] });
+    await input.trigger('change');
+    await flushPromises();
+    expect(w.find('[role=alert]').text()).toContain('UAT portal');
+  });
 });

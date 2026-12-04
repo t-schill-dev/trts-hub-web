@@ -42,11 +42,15 @@ const folders = computed<{ id: Folder; title: string; hint: string }[]>(() => {
 const isCurrent = (x: FileRecord) => !x.projectId || x.projectPhase !== 'closed';
 const current = computed(() => list.value.filter(isCurrent));
 const earlier = computed(() => {
-  const groups = new Map<string, { id: string; name: string; files: FileRecord[] }>();
+  const groups = new Map<string, { id: string; name: string; files: FileRecord[]; removed: number; removedOn: string | null }>();
   for (const x of list.value) {
     if (isCurrent(x)) continue;
-    const g = groups.get(x.projectId!) ?? { id: x.projectId!, name: x.projectName ?? 'Earlier project', files: [] };
-    g.files.push(x);
+    const g = groups.get(x.projectId!) ?? { id: x.projectId!, name: x.projectName ?? 'Earlier project', files: [], removed: 0, removedOn: null };
+    // A file past its expiry date is deleted from storage: the project stays listed, the file does not.
+    if (x.expiredAt) {
+      g.removed += 1;
+      if (!g.removedOn || x.expiredAt > g.removedOn) g.removedOn = x.expiredAt;
+    } else g.files.push(x);
     groups.set(x.projectId!, g);
   }
   return [...groups.values()];
@@ -62,6 +66,7 @@ const REASONS: Record<string, string> = {
   upload_missing: 'The file did not finish uploading. Please try again.',
   upload_failed: 'The upload did not finish. Check your connection and try again; nothing was saved.',
   storage_unavailable: 'File storage is not available just now. Please try again later.',
+  storage_local_only: 'File uploads do not work on a local copy of the portal. Please upload on the UAT portal instead.',
   invalid_input: `Choose a file up to ${LIMIT}.`,
 };
 
@@ -177,10 +182,13 @@ defineExpose({ refresh });
       <summary>Earlier projects ({{ earlier.length }})</summary>
       <section v-for="g in earlier" :key="g.id" class="file-folder" :aria-labelledby="`project-${g.id}`">
         <h3 :id="`project-${g.id}`">{{ g.name }}</h3>
-        <ul class="plain-list file-list">
+        <p v-if="g.removed" class="hint">
+          {{ g.removed === 1 ? '1 file was' : `${g.removed} files were` }} removed on {{ formatDate(g.removedOn!) }}, 6 months after the project closed.
+        </p>
+        <ul v-if="g.files.length" class="plain-list file-list">
           <li v-for="x in g.files" :key="x.id">
             <span class="file-name">{{ x.name }}</span>
-            <span class="file-meta hint">{{ size(x.size) }}<template v-if="x.addedAt"> · added {{ formatDate(x.addedAt) }}</template></span>
+            <span class="file-meta hint">{{ size(x.size) }}<template v-if="x.addedAt"> · added {{ formatDate(x.addedAt) }}</template><template v-if="x.expiresAt"> · available until {{ formatDate(x.expiresAt) }}</template></span>
             <span class="file-actions">
               <button type="button" class="secondary" @click="open(x)">Download<span class="sr-only"> {{ x.name }}</span></button>
               <button v-if="canRemove" type="button" class="link" @click="remove(x)">Remove<span class="sr-only"> {{ x.name }}</span></button>
