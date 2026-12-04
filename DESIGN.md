@@ -9,6 +9,9 @@ colors:
   on-navy-muted: "#b3c6c7"
   sea: "#85abab"
   sea-soft: "#dce8e8"
+  sand-bg: "#f8ecdc"
+  sand-hover: "#f1dcc0"
+  sand-edge: "#a9773f"
   linen: "#f6f3ee"
   ground: "#efeae1"
   white: "#ffffff"
@@ -139,13 +142,13 @@ components:
     backgroundColor: "{colors.navy-hover}"
     textColor: "{colors.white}"
   button-secondary:
-    backgroundColor: "{colors.white}"
+    backgroundColor: "{colors.sand-bg}"
     textColor: "{colors.navy}"
     typography: "{typography.label}"
     rounded: "{rounded.button}"
     height: "44px"
   button-secondary-hover:
-    backgroundColor: "{colors.sea-soft}"
+    backgroundColor: "{colors.sand-hover}"
     textColor: "{colors.navy}"
   card:
     backgroundColor: "{colors.white}"
@@ -243,7 +246,7 @@ A quiet, warm-neutral palette taken from the business website: deep navy structu
 
 ### Secondary
 - **Sea Glass** (`sea`): the logo tile and the 3px rule under the phone top bar and signed-out header.
-- **Sea Wash** (`sea-soft`): the "Your contact" card, the current phase tile, the secondary-button hover, info notes, inline code and neutral badges. It marks "where you are" and "who to talk to".
+- **Sea Wash** (`sea-soft`): the "Your contact" card, the current phase tile, info notes, inline code and neutral badges. It marks "where you are" and "who to talk to".
 
 ### Tertiary
 - **Dark Copper** (`accent`): the one accent. Eyebrow words such as "Your next step", link hover colour, and the default 3px focus ring on light grounds. It is never a fill and never body text. Its contrast on linen is about 5.3:1.
@@ -251,7 +254,7 @@ A quiet, warm-neutral palette taken from the business website: deep navy structu
 ### Neutral
 - **Linen** (`linen`): text on navy, and the fill of the current sidebar item and tab.
 - **Ground** (`ground`, also `--bg`): the page ground on every screen, and inset tiles inside white cards (phase tiles, pipeline cards, comments, fieldsets). One step deeper than linen, so a white card reads as its own section (1.2:1) instead of melting into the page (1.1:1). Copper (4.9:1), Slate Teal (5.1:1) and Pebble (3.2:1) all still pass on it.
-- **White** (`white`): cards, tables, inputs and secondary buttons.
+- **White** (`white`): cards, tables, inputs and unselected toggles.
 - **Slate Teal** (`muted`): hints, captions, table headers, counts and secondary lines. About 6:1 on white.
 - **Card Line** (`line`): 1px card, fieldset and stacked-row borders. About 1.9:1 on white and 1.6:1 on the ground, so every section edge stays visible on a phone in daylight.
 - **Row Line** (`row-line`): the lighter dividers between list rows and table rows inside a card (about 1.4:1 on white).
@@ -352,7 +355,7 @@ Plain and sure: solid fills, a clear verb, no effects.
 - **Shape:** gently rounded (10px), at least 44px tall, 18px side padding, text and an optional icon with an 8px gap.
 - **Primary:** navy fill, white bold text, 1px navy border. The default button everywhere, client and staff.
 - **Hover:** Navy Hover fill. **Focus:** 3px dark-copper outline, offset 2px. **Disabled:** 60% opacity with a not-allowed cursor.
-- **Secondary:** white fill, navy text, the same navy border. Hover tints to Sea Wash.
+- **Secondary:** Sand fill (`sand-bg`, #f8ecdc), navy text, a copper edge (`sand-edge`, #a9773f). Hover deepens to `sand-hover` (#f1dcc0). Sand is the palette's one warm family: next to the navy primary it reads as "also possible" without competing. Toggles (filter tabs, stage chips) stay white so their filled navy state reads.
 - **Link button:** no fill or border, underlined, inherits the text colour; hover turns dark copper.
 - **Copy:** a specific verb ("Open the agreement in PandaDoc", "Post comment"), never "Go" or "Submit".
 

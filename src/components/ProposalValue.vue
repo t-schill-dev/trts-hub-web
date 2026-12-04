@@ -38,15 +38,20 @@ async function save() {
 </script>
 
 <template>
-  <form class="proposal-value two-col" @submit.prevent="save">
-    <div>
-      <label :for="`pv-${dealId}`">Proposal value ($)</label>
+  <form class="proposal-value" @submit.prevent="save">
+    <label :for="`pv-${dealId}`">Proposal value ($)</label>
+    <div class="pv-row">
       <input :id="`pv-${dealId}`" v-model="amount" inputmode="decimal" autocomplete="off" />
-    </div>
-    <div>
       <button type="submit" class="secondary" :disabled="busy">Save proposal value</button>
       <span v-if="saved" class="row-sub" role="status">Saved.</span>
     </div>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
   </form>
 </template>
+
+<style scoped>
+/* The amount and its Save button sit on one line, the button level with the box. */
+.pv-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.pv-row input { width: 12rem; max-width: 100%; margin: 0; }
+.pv-row button { margin: 0; }
+</style>

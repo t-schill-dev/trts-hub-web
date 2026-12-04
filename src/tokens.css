@@ -35,6 +35,9 @@
   --problem-fg: #8a3b12; --problem-bg: #fbf3ec;
   --overdue-fg: #9b3b32; --overdue-bg: #f6deda; /* staff screens only */
   /* Danger zone buttons (staff only). Caution: can be undone (close, archive). Danger: cannot (delete). */
+  /* Secondary buttons: warm sand with a copper edge, the palette's one non-blue family.
+     Navy text 11:1 on the fill; the edge is 3.3:1 on the ground and 3.9:1 on white. */
+  --sand-bg: #f8ecdc; --sand-hover: #f1dcc0; --sand-edge: #a9773f;
   --caution-fg: #5c4700; --caution-bg: #fbf0c2; --caution-hover: #f7e6a6; --caution-edge: #a88a1c;
   --danger-fg: #9b3b32; --danger-bg: #f6deda; --danger-hover: #f1cdc7; --danger-edge: #b46f65;
 

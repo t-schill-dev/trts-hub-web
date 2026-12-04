@@ -53,8 +53,8 @@ button:disabled:not(.link):not(.nav-button):not(.tab-button) {
   background: var(--later-bg); color: var(--later-fg); border-color: var(--line); cursor: not-allowed;
 }
 button.link:disabled { opacity: .6; cursor: not-allowed; }
-button.secondary, .button-link.secondary { background: var(--white); color: var(--navy); }
-button.secondary:hover:not(:disabled), .button-link.secondary:hover { background: var(--sea-soft); color: var(--navy); }
+button.secondary, .button-link.secondary { background: var(--sand-bg); border-color: var(--sand-edge); color: var(--navy); }
+button.secondary:hover:not(:disabled), .button-link.secondary:hover { background: var(--sand-hover); color: var(--navy); }
 button.small-link { font-size: var(--text-caption); }
 button.link { background: none; border: none; color: inherit; text-decoration: underline; padding: .5rem 0; margin-top: .5rem; font-weight: 400; }
 button.link:hover:not(:disabled) { background: none; color: var(--accent); }
