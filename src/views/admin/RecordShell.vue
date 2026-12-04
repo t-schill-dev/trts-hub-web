@@ -14,8 +14,6 @@ const props = defineProps<{ id: string }>();
 const route = useRoute();
 const record = ref<CrmRecord | null>(null);
 const failed = ref(false);
-/** True when the organization has a client page, even if the sales record does not say so. */
-const clientPage = ref(false);
 
 async function load() {
   try {
@@ -24,12 +22,6 @@ async function load() {
   } catch {
     // The tab below still loads and explains its own problem.
     failed.value = true;
-  }
-  // The sales record can lag behind (for example a lead whose deal is Won and
-  // who was added to the portal). Ask the client page directly in that case,
-  // so the Client portal tab never disappears.
-  if (!record.value?.portal) {
-    clientPage.value = await adminApi.getClient(props.id).then(() => true, () => false);
   }
 }
 watch(() => props.id, load, { immediate: true });
@@ -41,9 +33,9 @@ const category = computed(() => (record.value ? categoryOf(record.value.organiza
 const deal = computed(() => record.value?.deals[0] ?? null);
 const onPortal = computed(() => route.name === 'admin-client');
 /** Leads have no portal yet; the tab appears once they are invited. */
-const hasPortal = computed(() => !!portal.value || clientPage.value || onPortal.value);
-/** The Sales tab hides "Invite to portal" when a portal already exists. */
-provide('recordHasPortal', hasPortal);
+// Every organization has a client page, leads included, so it is not a
+// signal. A portal exists once the record has one or the lead was invited.
+const hasPortal = computed(() => !!portal.value || (!!org.value && org.value.lifecycle !== 'lead') || onPortal.value);
 const back = computed(() =>
   hasPortal.value || org.value?.lifecycle === 'client'
     ? { to: { name: 'admin' }, text: 'Back to all clients' }

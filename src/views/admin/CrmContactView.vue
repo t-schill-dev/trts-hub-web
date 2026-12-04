@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { useFormCheck } from '../../lib/formCheck';
-import { computed, inject, onMounted, reactive, ref, type Ref } from 'vue';
+import { computed, inject, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import DeleteClientPanel from '../../components/DeleteClientPanel.vue';
 import { ACTIVITY_LABEL, adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { CrmRecord, CrmStage } from '../../contract';
-import { BOARD_GROUPS, STAGE_LABEL, followUp } from '../../lib/crm';
+import { BOARD_GROUPS, ORIGIN_LABEL, STAGE_LABEL, followUp } from '../../lib/crm';
+import type { Origin } from '../../contract';
 import { formatDate, formatDateTime, formatMoney } from '../../lib/format';
 import { useSession } from '../../stores/session';
 import TeamThread from '../../components/TeamThread.vue';
@@ -25,9 +26,8 @@ const check = useFormCheck();
  * added through the portal often has no sales contact, so without these the
  * Sales tab would say "No one on this record yet".
  */
-const shellHasPortal = inject<Ref<boolean> | null>('recordHasPortal', null);
-/** A portal exists for this organization, per this record or the record header. */
-const hasPortal = computed(() => !!record.value?.portal || !!shellHasPortal?.value);
+/** A portal exists once the record has one or the lead was invited. */
+const hasPortal = computed(() => !!record.value?.portal || (!!record.value && record.value.organization.lifecycle !== 'lead'));
 const portalOnly = computed(() => {
   const r = record.value;
   if (!r?.portal) return [];
@@ -62,12 +62,26 @@ async function run(fn: () => Promise<unknown>) {
   try {
     await fn();
     await load();
+    // Keep the shared record header (name, stage, source) in step.
+    void refreshRecord?.();
   } catch (e) {
     problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not save that. Please try again.';
   } finally {
     busy.value = false;
   }
 }
+const refreshRecord = inject<(() => Promise<void>) | null>('refreshRecord', null);
+/** Edit details: name, source and origin (owner only). */
+const details = reactive({ open: false, name: '', source: '', origin: '' as Origin | '' });
+function editDetails() {
+  const o = record.value!.organization;
+  Object.assign(details, { open: true, name: o.name, source: o.source ?? '', origin: o.origin ?? '' });
+}
+const saveDetails = () =>
+  run(async () => {
+    await adminApi.crmUpdateOrganization(props.id, { name: details.name.trim(), source: details.source.trim(), origin: details.origin || null });
+    details.open = false;
+  });
 const setStage = (dealId: string, stage: CrmStage, lostReason?: string) => run(() => adminApi.crmMoveStage(dealId, stage, lostReason));
 const saveFollow = (dealId: string) => run(() => adminApi.crmSetFollowUp(dealId, followOn.value || null, nextStep.value));
 /** Sales notes and portal events in one timeline, newest first. */
@@ -111,6 +125,31 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
       <p v-if="record.organization.lifecycle === 'lead' && !hasPortal && session.isOwner" class="row-actions">
         <router-link class="button-link" :to="{ name: 'admin-invite', params: { leadId: record.organization.id } }">Invite to portal</router-link>
       </p>
+      <div v-if="session.isOwner" class="details-edit">
+        <button v-if="!details.open" type="button" class="link" @click="editDetails">Edit name, source and origin</button>
+        <form v-else class="confirm" novalidate
+          @submit.prevent="check.need('details', !!details.name.trim(), 'Type the organization name.', 'd-name') && saveDetails()">
+          <h3>Edit details</h3>
+          <div class="two-col">
+            <div><label for="d-name">Organization name</label><input id="d-name" v-model="details.name" maxlength="200" /></div>
+            <div><label for="d-source">Source (optional)</label><input id="d-source" v-model="details.source" maxlength="60" placeholder="For example Cal.com, referral, event" /></div>
+            <div>
+              <label for="d-origin">Who reached out first</label>
+              <select id="d-origin" v-model="details.origin">
+                <option value="">{{ ORIGIN_LABEL.unknown }}</option>
+                <option value="inbound">{{ ORIGIN_LABEL.inbound }}</option>
+                <option value="outbound">{{ ORIGIN_LABEL.outbound }}</option>
+              </select>
+            </div>
+          </div>
+          <p class="hint">To change the category, move the stage below. Lead, client and past client change through Invite to portal, Archive and Restore.</p>
+          <div class="row-actions">
+            <button type="submit" :disabled="busy">Save details</button>
+            <button type="button" class="secondary" @click="(details.open = false), check.clear('details')">Cancel</button>
+          </div>
+          <p v-if="check.missingFor('details')" class="problem" role="alert">{{ check.missingFor('details') }}</p>
+        </form>
+      </div>
       <p v-if="!session.isOwner" class="readonly-band" role="note">
         <strong>Read-only access.</strong> You can see everything. Changes to records are made by the owner.
       </p>

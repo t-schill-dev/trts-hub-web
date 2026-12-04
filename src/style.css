@@ -226,3 +226,7 @@ button.caution { background: var(--caution-bg); color: var(--caution-fg); border
 button.caution:hover:not(:disabled) { background: var(--caution-hover); color: var(--caution-fg); }
 button.danger { background: var(--danger-bg); color: var(--danger-fg); border: 1px solid var(--danger-edge); }
 button.danger:hover:not(:disabled) { background: var(--danger-hover); color: var(--danger-fg); }
+
+/* Sales tab: the Edit details link sits under the record header. */
+.details-edit { margin: .75rem 0 0; }
+.details-edit > button.link { margin: 0; }

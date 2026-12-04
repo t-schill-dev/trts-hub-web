@@ -66,6 +66,8 @@ export const adminApi = {
     api(`/admin/crm/contacts/${organizationId}/people`, json('POST', requestBody(c.crmContactPersonRequest, body)), c.okResponse),
   crmUpdatePerson: (organizationId: string, personId: string, body: z.input<typeof c.crmContactPersonRequest>) =>
     api(`/admin/crm/contacts/${organizationId}/people/${personId}`, json('POST', requestBody(c.crmContactPersonRequest, body)), c.okResponse),
+  crmUpdateOrganization: (organizationId: string, body: z.input<typeof c.updateOrganizationRequest>) =>
+    api(`/admin/crm/contacts/${organizationId}/organization`, json('POST', requestBody(c.updateOrganizationRequest, body)), c.okResponse),
   crmRemovePerson: (organizationId: string, personId: string) =>
     api(`/admin/crm/contacts/${organizationId}/people/${personId}/remove`, json('POST', {}), c.okResponse),
   archiveClient: (id: string, archived: boolean) =>

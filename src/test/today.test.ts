@@ -27,25 +27,27 @@ const as = (role: 'owner' | 'assistant') => {
 };
 
 describe('Today', () => {
-  it('the owner sees overdue follow-ups, tasks and the add form', async () => {
+  it('is read only: follow-ups and calls with links, no tasks and no controls', async () => {
     as('owner');
     const w = mount(TodayView, { global: { stubs } });
     await flushPromises();
-    expect(w.text()).toContain('1 follow-up due, 1 open task.');
+    expect(w.text()).toContain('1 follow-up due.');
     expect(w.text()).toContain('Call Jordan');
     expect(w.text()).toContain('Overdue');
     expect(w.text()).toContain('Discovery call');
-    expect(w.find('#task-title').exists()).toBe(true);
-    expect(w.find('input[type=checkbox]').attributes('disabled')).toBeUndefined();
+    expect(w.text()).toContain('Open record');
+    // Tasks are not on Today, and nothing here can be changed.
+    expect(w.text()).not.toContain('Send the proposal');
+    expect(w.text()).not.toContain('Tasks');
+    expect(w.findAll('input, button, form, select, textarea')).toHaveLength(0);
   });
 
-  it('the assistant sees the same lists and cannot change them', async () => {
+  it('the assistant sees the same read-only page', async () => {
     as('assistant');
     const w = mount(TodayView, { global: { stubs } });
     await flushPromises();
-    expect(w.text()).toContain('Send the proposal');
-    expect(w.find('#task-title').exists()).toBe(false);
-    expect(w.find('input[type=checkbox]').attributes('disabled')).toBeDefined();
+    expect(w.text()).toContain('Call Jordan');
+    expect(w.findAll('input, button, form')).toHaveLength(0);
   });
 });
 
@@ -94,9 +96,7 @@ describe('Today ranking', () => {
     expect(order).toEqual(['Long overdue', 'Due today', 'Add the signing link']);
     expect(w.get('.ranked').text()).toContain('Open record');
     expect(w.text()).toContain('Good');
-    // The task with no date is not in Do next; it stays under Tasks.
-    expect(w.get('.ranked').text()).not.toContain('Plan the week');
-    expect(w.text()).toContain('Plan the week');
+    expect(w.text()).not.toContain('Plan the week');
     const web = w.get('section[aria-labelledby="web"]').text();
     expect(web).toContain('Harbor Health');
     expect(web).toContain('Casey M. · Contact form');
