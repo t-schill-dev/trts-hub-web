@@ -122,8 +122,10 @@ function back() {
         aria-describedby="sent"
         required
       />
-      <button type="submit" :disabled="busy || code.trim().length !== 6">Sign in</button>
-      <button type="button" class="link small-link" @click="back">Use a different email</button>
+      <div class="row-actions">
+        <button type="submit" :disabled="busy || code.trim().length !== 6">Sign in</button>
+        <button type="button" class="link small-link" @click="back">Use a different email</button>
+      </div>
     </form>
 
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>

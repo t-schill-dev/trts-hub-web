@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 8204ad0be067baa6421d70782d0673a0bef147a2eac157bc5c0b5e4df8ce71cb
+// Do not edit here: change the API's contract, then sync. sha256: d2eadb4854a0bf81dabdf831a7397a76af05284b1fad92c371bbf9645bd989e8
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -609,6 +609,10 @@ export const crmContactRow = z.object({
   followUpOn: z.string().nullable(),
   lastActivityAt: z.string().nullable(),
   portalStage: portalStage.nullable(),
+  /** False while the client is archived (no portal access). */
+  active: z.boolean(),
+  /** Every email on the client (portal people and CRM contacts), for searching. */
+  emails: z.array(z.string()),
 });
 export const crmContactsResponse = z.object({ contacts: z.array(crmContactRow) });
 

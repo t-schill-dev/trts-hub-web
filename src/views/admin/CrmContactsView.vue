@@ -41,12 +41,29 @@ const count = (k: (typeof tabs)[number]['key']) => rows.value.filter((r) => inTa
 const shown = computed(() =>
   rows.value.filter((r) =>
     inTab(r, tab.value) &&
-    (!q.value || `${r.name} ${r.contactName ?? ''}`.toLowerCase().includes(q.value.toLowerCase())) &&
+    (!q.value || `${r.name} ${r.contactName ?? ''} ${r.emails.join(' ')}`.toLowerCase().includes(q.value.toLowerCase())) &&
     (!stageFilter.value || r.stage === stageFilter.value) &&
     (!sourceFilter.value || (r.source ?? '') === sourceFilter.value) &&
     (!followFilter.value || tone(r) === followFilter.value),
   ),
 );
+const restoring = ref('');
+const restored = ref('');
+// Restore a past client: they become a client again and get portal access back.
+async function restore(r: CrmContactRow) {
+  restoring.value = r.organizationId;
+  problem.value = '';
+  restored.value = '';
+  try {
+    await adminApi.archiveClient(r.organizationId, false);
+    restored.value = `${r.name} is a client again and has portal access. Start a project for them next.`;
+    rows.value = await adminApi.crmContacts();
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That client was not restored. Please try again.';
+  } finally {
+    restoring.value = '';
+  }
+}
 const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; return t === 'none' ? 'soon' : t; };
 </script>
 
@@ -58,6 +75,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
     </div>
   </div>
   <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+  <p v-if="restored" class="ok" role="status">{{ restored }}</p>
   <p v-if="loading" role="status">Loading contacts…</p>
   <template v-else>
     <div class="seg" role="group" aria-label="Show">
@@ -65,7 +83,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
         @click="tab = t.key">{{ t.label }} ({{ count(t.key) }})</button>
     </div>
     <div class="filter-bar">
-      <div><label for="q">Search</label><input id="q" v-model="q" type="search" /></div>
+      <div><label for="q">Search</label><input id="q" v-model="q" type="search" aria-describedby="q-hint" /><span id="q-hint" class="hint">Name, company or email</span></div>
       <div><label for="source-filter">Source</label>
         <select id="source-filter" v-model="sourceFilter">
           <option value="">All sources</option>
@@ -91,7 +109,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
       <p class="hint" role="status">{{ shown.length }} contacts. Select a name to open the record.</p>
       <div class="table-wrap">
         <table class="stack-table">
-          <thead><tr><th>Organization</th><th>Main contact</th><th>Category</th><th>Stage</th><th>Source</th><th>Next follow-up</th><th>Last activity</th></tr></thead>
+          <thead><tr><th>Organization</th><th>Main contact</th><th>Category</th><th>Stage</th><th>Source</th><th>Next follow-up</th><th>Last activity</th><th v-if="tab === 'past_client'"><span class="sr-only">Restore</span></th></tr></thead>
           <tbody>
             <tr v-for="r in shown" :key="r.organizationId">
               <td data-label="Organization">
@@ -104,6 +122,9 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
               <td data-label="Source">{{ r.source ?? '' }}<div v-if="r.origin" class="row-sub">{{ ORIGIN_SHORT[r.origin] }}</div></td>
               <td data-label="Next follow-up"><span class="tag" :class="`tag-${tone(r)}`">{{ followUp(r.followUpOn).text }}</span></td>
               <td data-label="Last activity">{{ r.lastActivityAt ? formatDate(r.lastActivityAt) : '' }}</td>
+              <td v-if="tab === 'past_client'" data-label="Restore">
+                <button type="button" class="secondary" :disabled="restoring === r.organizationId" @click="restore(r)">Restore<span class="sr-only"> {{ r.name }}</span></button>
+              </td>
             </tr>
           </tbody>
         </table>
