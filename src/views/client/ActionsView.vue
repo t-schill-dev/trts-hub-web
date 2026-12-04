@@ -81,10 +81,11 @@ async function markDone(a: Action) {
               <td data-label="Actions" class="file-actions">
                 <a v-if="a.linkUrl" class="button-link" :href="a.linkUrl" target="_blank" rel="noopener noreferrer">{{ linkLabel(a) }}<span class="sr-only"> (opens in a new tab)</span></a>
                 <router-link v-if="a.kind === 'documents'" class="button-link secondary" :to="{ name: 'files' }">Go to Files</router-link>
+                <router-link v-else-if="a.kind === 'invoice' && !a.linkUrl" class="button-link" :to="{ name: 'files' }">Download the invoice</router-link>
                 <button v-if="clientCanClose(a)" type="button" class="secondary" :disabled="busy === a.id" @click="markDone(a)">
                   {{ a.kind === 'documents' ? 'I have sent everything' : 'Mark as done' }}<span class="sr-only">: {{ a.title }}</span>
                 </button>
-                <span v-else class="hint">{{ a.kind === 'invoice' ? `${site.ownerFirstName} marks this done once the payment arrives.` : 'Nothing to mark here. This closes by itself once it is signed.' }}</span>
+                
               </td>
             </tr>
           </tbody>

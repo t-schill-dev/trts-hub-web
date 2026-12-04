@@ -234,7 +234,7 @@ const suggestionText = computed(() => {
         <div v-if="s.type !== 'info'" class="row-actions">
           <template v-if="canAskClient(s)">
             <span v-if="sent[s.id]?.status === 'open'" class="badge">Sent to the client as an action</span>
-            <button v-else type="button" class="secondary" :disabled="busy || (s.type === 'external_link' && !s.link)" @click="sendToClient(s)">
+            <button v-else type="button" class="secondary" :disabled="busy || (s.type === 'external_link' && !s.link && s.linkSlot !== 'deposit_invoice')" @click="sendToClient(s)">
               Send to client as action<span class="sr-only">: {{ s.title }}</span>
             </button>
           </template>
