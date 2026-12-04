@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useFormCheck } from '../../lib/formCheck';
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, inject, onMounted, reactive, ref, type Ref } from 'vue';
 import { useRouter } from 'vue-router';
 import DeleteClientPanel from '../../components/DeleteClientPanel.vue';
 import { ACTIVITY_LABEL, adminApi, explain } from '../../lib/adminApi';
@@ -20,6 +20,20 @@ import '../../preview/preview.css';
 
 /** Validate on submit: buttons stay enabled and say what is missing. */
 const check = useFormCheck();
+/**
+ * Portal people who are not also sales contacts (matched by email). A client
+ * added through the portal often has no sales contact, so without these the
+ * Sales tab would say "No one on this record yet".
+ */
+const shellHasPortal = inject<Ref<boolean> | null>('recordHasPortal', null);
+/** A portal exists for this organization, per this record or the record header. */
+const hasPortal = computed(() => !!record.value?.portal || !!shellHasPortal?.value);
+const portalOnly = computed(() => {
+  const r = record.value;
+  if (!r?.portal) return [];
+  const known = new Set(r.contacts.map((c) => (c.email ?? '').toLowerCase()).filter(Boolean));
+  return r.portal.people.filter((p) => !known.has(p.email.toLowerCase()));
+});
 const props = defineProps<{ id: string }>();
 const session = useSession();
 const router = useRouter();
@@ -94,7 +108,7 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <p v-if="!record && !problem" role="status">Loading…</p>
     <template v-if="record">
-      <p v-if="record.organization.lifecycle === 'lead' && session.isOwner" class="row-actions">
+      <p v-if="record.organization.lifecycle === 'lead' && !hasPortal && session.isOwner" class="row-actions">
         <router-link class="button-link" :to="{ name: 'admin-invite', params: { leadId: record.organization.id } }">Invite to portal</router-link>
       </p>
       <p v-if="!session.isOwner" class="readonly-band" role="note">
@@ -141,8 +155,8 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
       </p>
 
       <section class="card" aria-labelledby="people-heading">
-        <h2 id="people-heading">{{ record.portal ? 'Sales contacts' : 'People' }}</h2>
-        <p v-if="!record.contacts.length" class="hint">No one on this record yet.</p>
+        <h2 id="people-heading">People</h2>
+        <p v-if="!record.contacts.length && !portalOnly.length" class="hint">No one on this record yet.</p>
         <div class="two-col">
           <div v-for="c in record.contacts" :key="c.id">
             <h3>{{ c.name }}</h3>
@@ -153,7 +167,18 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
               <button type="button" class="link" :disabled="busy" @click="removePerson(c.id)">Remove<span class="sr-only"> {{ c.name }}</span></button>
             </div>
           </div>
+          <!-- People who can sign in to the portal but are not sales contacts yet. Managed on the Client portal tab. -->
+          <div v-for="p in portalOnly" :key="p.email" class="portal-person">
+            <h3>{{ p.name ?? p.email }}</h3>
+            <p class="row-sub"><span class="tag tag-working">Portal access</span></p>
+            <p v-if="p.name" class="row-sub">{{ p.email }}</p>
+            <p class="row-sub">{{ p.lastSignInAt ? `Last signed in ${formatDateTime(p.lastSignInAt)}` : p.invitedAt ? 'Invited, not signed in yet' : 'Not invited yet' }}</p>
+          </div>
         </div>
+        <p v-if="portalOnly.length" class="hint">
+          People marked Portal access are managed on the
+          <router-link :to="{ name: 'admin-client', params: { id: record.organization.id } }">Client portal tab</router-link>.
+        </p>
         <button v-if="session.isOwner && !personForm.open" type="button" class="secondary" @click="editPerson()">Add a person</button>
         <form v-if="personForm.open" class="confirm" novalidate @submit.prevent="check.need('person', !!personForm.name.trim(), 'Type their name first.', 'pf-name') && savePerson()">
           <h3>{{ personForm.id ? 'Edit person' : 'Add a person' }}</h3>

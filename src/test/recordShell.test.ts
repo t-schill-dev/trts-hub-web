@@ -71,6 +71,15 @@ describe('one record, two tabs', () => {
     expect(w.get('.tab-body').text()).toBe('sales tab');
   });
 
+  it('keeps the Client portal tab when the sales record still says lead but a client page exists', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url) => String(url) === `/api/admin/clients/${ORG}`
+      ? json(200, { organization: { id: ORG, name: 'Test', status: 'active', peopleLimit: 3, createdAt: '2026-12-03T18:30:34Z' }, projects: [], people: [], notes: [], activity: [] })
+      : json(200, record('lead')));
+    const w = await open(`/admin/records/${ORG}`);
+    expect(w.findAll('.record-tabs a').map((t) => t.text())).toEqual(['Sales', 'Client portal']);
+    expect(w.text()).toContain('Back to all clients');
+  });
+
   it('old contact and client addresses land on the right tab', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(401, { error: 'not_signed_in' }));
     const land = async (path: string) => {
