@@ -27,13 +27,12 @@ describe('files panel', () => {
     await flushPromises();
     expect(w.text()).toContain('Accepted: PDF, Word');
     expect(w.text()).toContain('Up to 1.1 GB');
-    expect(w.findAll('h3')).toHaveLength(0);
-    const rows = w.findAll('tbody tr').map((r) => r.text());
-    expect(rows).toHaveLength(2);
-    expect(rows[0]).toContain('Handbook.pdf');
-    expect(rows[0]).toContain('You');
-    expect(rows[1]).toContain('Signed copy');
-    expect(rows[1]).toContain('Saige');
+    expect(w.findAll('h3').map((h) => h.text())).toEqual(['Agreements', 'Project files']);
+    const groups = w.findAll('section.file-folder');
+    expect(groups[0]!.text()).toContain('Signed.pdf');
+    expect(groups[0]!.text()).toContain('Saige');
+    expect(groups[1]!.text()).toContain('Handbook.pdf');
+    expect(groups[1]!.text()).toContain('You');
   });
 
   it('a client can remove only their own files, never signed documents; the owner removes any; the assistant cannot upload', async () => {
@@ -90,7 +89,7 @@ describe('files panel', () => {
     ];
     const w = mount(FilesPanel, { props: { files: api({ list }), mode: 'client', ownerName: 'Saige' } });
     await flushPromises();
-    const folderText = w.get('section.file-folder').text();
+    const folderText = w.findAll('section.file-folder')[1]!.text();
     expect(folderText).toContain('New brief.pdf');
     expect(folderText).not.toContain('Old handbook.pdf');
     const earlier = w.find('details.earlier-projects');
@@ -101,15 +100,41 @@ describe('files panel', () => {
 
   it('a contact who is not a client yet gets only the proposal upload', async () => {
     const upload = vi.fn(async () => {});
-    const w = mount(FilesPanel, { props: { files: api({ upload }), mode: 'owner', ownerName: 'Saige', proposalOnly: true } });
+    const list = async () => [file({ id: 'p', folder: 'from_owner', name: 'Proposal.pdf', purpose: 'proposal', uploadedByRole: 'owner' })];
+    const w = mount(FilesPanel, { props: { files: api({ upload, list }), mode: 'owner', ownerName: 'Saige', proposalOnly: true } });
     await flushPromises();
-    expect(w.findAll('h3')).toHaveLength(0);
+    expect(w.findAll('h3').map((h) => h.text())).toEqual(['Agreements']);
     expect(w.find('select').exists()).toBe(false);
     const input = w.find('input[type=file]');
     Object.defineProperty(input.element, 'files', { value: [new File(['%PDF'], 'Proposal.pdf')] });
     await input.trigger('change');
     await flushPromises();
     expect(upload).toHaveBeenCalledWith(expect.anything(), { purpose: 'proposal' }, expect.any(Function));
+  });
+
+  it('puts the proposal and legal documents under Agreements, the rest under Project files, and the admin picks the group', async () => {
+    const list = async () => [
+      file({ id: 'p', folder: 'from_owner', name: 'Proposal.pdf', purpose: 'proposal', uploadedByRole: 'owner' }),
+      file({ id: 'g', folder: 'from_owner', name: 'Guide.pdf', uploadedByRole: 'owner' }),
+      file({ id: 'a', folder: 'signed', name: 'Amendment.pdf', readOnly: true, uploadedByRole: 'owner' }),
+    ];
+    for (const mode of ['client', 'owner'] as const) {
+      const w = mount(FilesPanel, { props: { files: api({ list }), mode, ownerName: 'Saige' } });
+      await flushPromises();
+      const [agreements, project] = w.findAll('section.file-folder').map((g) => g.text());
+      expect(agreements).toContain('Proposal.pdf');
+      expect(agreements).toContain('Amendment.pdf');
+      expect(agreements).not.toContain('Guide.pdf');
+      expect(project).toContain('Guide.pdf');
+    }
+    const owner = mount(FilesPanel, { props: { files: api({ list }), mode: 'owner', ownerName: 'Saige' } });
+    await flushPromises();
+    expect(owner.findAll('option').map((o) => o.text())).toEqual([
+      'Project files: any file',
+      'Agreements: the proposal (marks the deal Proposal sent)',
+      'Agreements: the signed agreement (marks that step done)',
+      'Agreements: another signed or legal document, such as an amendment',
+    ]);
   });
 
   it("a client removes only a file they added, and each file says who added it", async () => {
