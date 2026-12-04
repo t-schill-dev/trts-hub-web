@@ -42,7 +42,10 @@ async function loadActions() {
 onMounted(loadActions);
 const canAskClient = (s: Step) => s.type !== 'info' && s.status === 'open' && s.forWhom !== 'owner' && s.type !== 'acknowledge';
 const sendToClient = (s: Step) =>
-  run(() => adminApi.sendStepAction(s.id).then(loadActions), `"${s.title}" sent to the client as an action.`);
+  // A file sent earlier (an invoice) goes with the new action, so cancelling and resending keeps it.
+  run(() => adminApi.sendStepAction(s.id, sent.value[s.id]?.documentId && sent.value[s.id]?.fileName ? sent.value[s.id]!.documentId! : undefined).then(loadActions), `"${s.title}" sent to the client as an action.`);
+const cancelAction = (s: Step) =>
+  run(() => adminApi.setActionStatus(sent.value[s.id]!.id, 'cancelled').then(loadActions), `The action for "${s.title}" was cancelled. The client no longer sees it. You can send it again.`);
 
 // ---- deposit invoice as a file: upload it to Files and send it as an action in one go
 const invoiceHow = ref<Record<string, 'link' | 'file'>>({});
@@ -285,11 +288,14 @@ const suggestionText = computed(() => {
               <input class="sr-only" type="file" :disabled="busy" @change="invoiceFileChosen(s, $event)" />
             </label>
           </p>
-          <p v-if="invoiceHow[s.id] === 'file'" class="hint">It is added to Files (Project files) for you and the client, and sent as an action that opens Files.</p>
+          <p v-if="invoiceHow[s.id] === 'file'" class="hint">It is added to Files (Invoices) for you and the client, and sent as an action that opens Files.</p>
         </fieldset>
         <div v-if="s.type !== 'info'" class="row-actions">
           <template v-if="canAskClient(s)">
-            <span v-if="sent[s.id]?.status === 'open'" class="badge">Sent to the client as an action</span>
+            <template v-if="sent[s.id]?.status === 'open'">
+              <span class="badge">Sent to the client as an action</span>
+              <button type="button" class="link" :disabled="busy" @click="cancelAction(s)">Cancel action<span class="sr-only">: {{ s.title }}</span></button>
+            </template>
             <button v-else-if="!needsInvoiceChoice(s)" type="button" class="secondary" :disabled="busy || (s.type === 'external_link' && !s.link)" @click="sendToClient(s)">
               Send to client as action<span class="sr-only">: {{ s.title }}</span>
             </button>
