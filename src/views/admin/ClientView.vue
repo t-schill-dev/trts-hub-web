@@ -38,11 +38,11 @@ const filesApi = computed(() => adminFiles(props.id));
 const downloads = ref<DownloadEntry[]>([]);
 // Count per file name over the log (the newest 200 downloads the server returns).
 const fileCounts = computed(() => {
-  const byName = new Map<string, { name: string; count: number; last: string }>();
+  const byName = new Map<string, { name: string; count: number; last: string; by: string | null }>();
   for (const d of downloads.value) {
-    const f = byName.get(d.name) ?? { name: d.name, count: 0, last: d.at };
+    const f = byName.get(d.name) ?? { name: d.name, count: 0, last: d.at, by: d.by };
     f.count += 1;
-    if (d.at > f.last) f.last = d.at;
+    if (d.at > f.last) { f.last = d.at; f.by = d.by; }
     byName.set(d.name, f);
   }
   return [...byName.values()].sort((a, b) => b.last.localeCompare(a.last));
@@ -493,22 +493,21 @@ function activityText(a: ClientPage['activity'][number]) {
       <section class="card" aria-labelledby="files-heading">
         <h2 id="files-heading">Files</h2>
         <FilesPanel :files="filesApi" :mode="session.isOwner ? 'owner' : 'assistant'" :owner-name="site.ownerFirstName" />
-        <p v-if="!fileCounts.length && !downloads.length" class="hint download-log">No downloads yet.</p>
-        <template v-else>
-        <h3 class="download-log">Download count per file</h3>
-        <ul v-if="fileCounts.length" class="plain-list file-counts">
-          <li v-for="f in fileCounts" :key="f.name">
-            <span class="file-name">{{ f.name }}</span>
-            <span class="file-meta hint">{{ f.count }} {{ f.count === 1 ? 'download' : 'downloads' }}, last {{ formatDateTime(f.last) }}</span>
-          </li>
-        </ul>
-        <p v-else class="hint">No downloads yet.</p>
-        <h3 class="download-log">Download log</h3>
-        <ul v-if="downloads.length" class="plain-list">
-          <li v-for="(d, i) in downloads" :key="i">{{ formatDateTime(d.at) }}: {{ d.by ?? 'Someone' }} downloaded {{ d.name }}</li>
-        </ul>
-        <p v-else class="hint">No downloads yet.</p>
-        </template>
+        <h3 class="download-log">Downloads</h3>
+        <p v-if="!fileCounts.length" class="hint">No downloads yet.</p>
+        <div v-else class="table-wrap">
+          <table class="stack-table">
+            <thead><tr><th>File</th><th>Downloads</th><th>Last downloaded</th><th>By</th></tr></thead>
+            <tbody>
+              <tr v-for="f in fileCounts" :key="f.name">
+                <td data-label="File"><span class="file-name">{{ f.name }}</span></td>
+                <td data-label="Downloads">{{ f.count }}</td>
+                <td data-label="Last downloaded">{{ formatDateTime(f.last) }}</td>
+                <td data-label="By">{{ f.by ?? 'Someone' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <section class="card" aria-labelledby="activity-heading">
