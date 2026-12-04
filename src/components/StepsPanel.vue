@@ -19,11 +19,13 @@ import {
 import { ApiError } from '../lib/api';
 import CommentThread from './CommentThread.vue';
 import { site } from '../config/site';
+import { useSession } from '../stores/session';
 import { adminFiles } from '../lib/filesApi';
 
 const props = defineProps<{ organizationId: string; project: ClientPage['projects'][number] }>();
 const emit = defineEmits<{ changed: [] }>();
 
+const session = useSession();
 const busy = ref(false);
 const notice = ref<{ ok: boolean; text: string } | null>(null);
 const counter = ref<SigningCounter | null>(null);
@@ -197,7 +199,7 @@ const suggestionText = computed(() => {
   <details class="steps-fold" :open="!allFinished">
     <summary><h2 id="steps-heading">Onboarding steps <span class="hint">{{ doneCount }} of {{ project.steps.length }} done</span></h2></summary>
     <p v-if="counter" class="hint">{{ counterText }}. <strong v-if="suggestionText">{{ suggestionText }}</strong></p>
-    <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" role="status">{{ notice.text }}</p>
+    <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" :role="notice.ok ? 'status' : 'alert'">{{ notice.text }}</p>
 
     <p v-if="closedCount" class="hint">{{ closedCount }} of {{ project.steps.length }} steps are done or skipped. They are folded: click a step's name to open it, see what you sent and change it.</p>
     <ol class="admin-steps timeline">
@@ -212,7 +214,7 @@ const suggestionText = computed(() => {
           </h3>
           <span class="step-head-end">
             <span class="badge">{{ s.type === 'info' ? 'Shown to the client' : s.type === 'acknowledge' && s.state === 'not_started' ? 'Waiting on you' : s.type === 'upload_request' && s.state === 'waiting_on_owner' ? 'Waiting on the client' : ADMIN_STATE_LABEL[s.state] }}</span>
-            <button v-if="closedStep(s)" type="button" class="secondary" :disabled="busy" @click="setStatus(s, 'open')">Reopen<span class="sr-only">: {{ s.title }}</span></button>
+            <button v-if="closedStep(s) && session.isOwner" type="button" class="secondary compact" :disabled="busy" @click="setStatus(s, 'open')">Reopen<span class="sr-only">: {{ s.title }}</span></button>
           </span>
         </div>
         <div v-if="!closedStep(s) || shown[s.id]" :id="`step-body-${s.id}`" class="step-body">
@@ -266,9 +268,9 @@ const suggestionText = computed(() => {
             <ul v-else class="client-list">
               <li v-for="it in s.items" :key="it.id" class="row-actions">
                 <span>{{ it.label }}: <strong>{{ it.status === 'received' ? 'Received' : 'Still needed' }}</strong></span>
-                <button v-if="it.status !== 'received'" type="button" class="secondary" :disabled="busy"
+                <button v-if="session.isOwner && it.status !== 'received'" type="button" class="secondary" :disabled="busy"
                   @click="markItem(it.id, true, it.label)">Mark received<span class="sr-only">: {{ it.label }}</span></button>
-                <button v-else type="button" class="link" :disabled="busy"
+                <button v-else-if="session.isOwner" type="button" class="link" :disabled="busy"
                   @click="markItem(it.id, false, it.label)">Undo<span class="sr-only">: {{ it.label }} back to still needed</span></button>
               </li>
             </ul>
@@ -278,13 +280,13 @@ const suggestionText = computed(() => {
         <p v-if="s.linkSlot === 'deposit_invoice' && sent[s.id]?.fileName" class="row-actions">
           <span>Invoice file: <strong>{{ sent[s.id]!.fileName }}</strong> (in Files, Invoices)</span>
           <button type="button" class="secondary" @click="openInvoiceFile(sent[s.id]!.documentId!)">Download<span class="sr-only"> {{ sent[s.id]!.fileName }}</span></button>
-          <button type="button" class="link" :disabled="busy" @click="removeInvoiceFile(s, sent[s.id]!.documentId!)">Remove<span class="sr-only"> {{ sent[s.id]!.fileName }}</span></button>
+          <button v-if="session.isOwner" type="button" class="link" :disabled="busy" @click="removeInvoiceFile(s, sent[s.id]!.documentId!)">Remove<span class="sr-only"> {{ sent[s.id]!.fileName }}</span></button>
         </p>
-        <fieldset v-if="needsInvoiceChoice(s)" class="invoice-how">
+        <fieldset v-if="needsInvoiceChoice(s) && session.isOwner" class="invoice-how">
           <legend>How does the client get this invoice?</legend>
           <label class="radio"><input v-model="invoiceHow[s.id]" type="radio" :name="`invoice-how-${s.id}`" value="link" /> A link</label>
           <label class="radio"><input v-model="invoiceHow[s.id]" type="radio" :name="`invoice-how-${s.id}`" value="file" /> A file (for example an ACH form to sign)</label>
-          <p v-if="invoiceHow[s.id] === 'link'" class="hint">Add the link below with Edit link, then send it as an action.</p>
+          <p v-if="invoiceHow[s.id] === 'link'" class="hint">Use Add link below, then send it as an action.</p>
           <p v-if="invoiceHow[s.id] === 'file'">
             <label class="button-link" :class="{ disabled: busy }">
               <span>{{ invoiceUploading === s.id ? 'Uploading…' : 'Choose the file to upload and send' }}</span>
@@ -293,7 +295,15 @@ const suggestionText = computed(() => {
           </p>
           <p v-if="invoiceHow[s.id] === 'file'" class="hint">It is added to Files (Invoices) for you and the client, and sent as an action that opens Files.</p>
         </fieldset>
-        <div v-if="s.type !== 'info'" class="row-actions">
+        <div v-if="s.type !== 'info' && session.isOwner" class="row-actions step-actions">
+          <template v-if="s.status === 'open'">
+            <button type="button" :disabled="busy" @click="setStatus(s, 'done')">{{ doneLabel(s) }}<span class="sr-only">: {{ s.title }}</span></button>
+            <button type="button" class="secondary" :disabled="busy" @click="setStatus(s, 'skipped')">Skip<span class="sr-only">: {{ s.title }}</span></button>
+          </template>
+          <button v-else type="button" class="secondary" :disabled="busy" @click="setStatus(s, 'open')">Reopen<span class="sr-only">: {{ s.title }}</span></button>
+          <button v-if="s.type === 'external_link' && editing?.id !== s.id" type="button" :class="s.link ? 'link push' : 'secondary'" @click="editLink(s)">
+            {{ s.link ? 'Edit link' : 'Add link' }}<span class="sr-only">: {{ s.title }}</span>
+          </button>
           <template v-if="canAskClient(s)">
             <template v-if="sent[s.id]?.status === 'open'">
               <span class="badge">Sent to the client as an action</span>
@@ -303,16 +313,8 @@ const suggestionText = computed(() => {
               Send to client as action<span class="sr-only">: {{ s.title }}</span>
             </button>
           </template>
-          <template v-if="s.status === 'open'">
-            <button type="button" :disabled="busy" @click="setStatus(s, 'done')">{{ doneLabel(s) }}<span class="sr-only">: {{ s.title }}</span></button>
-            <button type="button" class="secondary" :disabled="busy" @click="setStatus(s, 'skipped')">Skip<span class="sr-only">: {{ s.title }}</span></button>
-          </template>
-          <button v-else type="button" class="secondary" :disabled="busy" @click="setStatus(s, 'open')">Reopen<span class="sr-only">: {{ s.title }}</span></button>
-          <button v-if="s.type === 'external_link' && editing?.id !== s.id" type="button" class="link" @click="editLink(s)">
-            Edit link<span class="sr-only">: {{ s.title }}</span>
-          </button>
-          <button v-if="s.type === 'upload_request' && !itemDrafts[s.id]" type="button" class="link" @click="editItems(s)">
-            Edit documents<span class="sr-only">: {{ s.title }}</span>
+          <button v-if="s.type === 'upload_request' && !itemDrafts[s.id]" type="button" :class="s.items.length ? 'link push' : 'secondary'" @click="editItems(s)">
+            {{ s.items.length ? 'Edit documents' : 'Add documents' }}<span class="sr-only">: {{ s.title }}</span>
           </button>
         </div>
 
@@ -329,7 +331,7 @@ const suggestionText = computed(() => {
       </li>
     </ol>
 
-    <div v-if="project.phase === 'onboarding'" class="note">
+    <div v-if="project.phase === 'onboarding' && session.isOwner" class="note">
       <template v-if="allFinished">
         <p>Every step is done or skipped. Move the project on when you are ready; the client then sees the Project phase.</p>
         <button type="button" :disabled="busy" @click="moveToProject">Move to Project phase</button>

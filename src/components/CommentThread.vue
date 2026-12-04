@@ -123,13 +123,14 @@ onMounted(refresh);
       <button v-if="ownerMode" type="button" class="link fold" :aria-expanded="open" @click="open = !open">
         {{ open ? 'Hide' : thread.comments.length ? 'Show' : 'Open' }}<span class="sr-only"> comments on {{ stepTitle }}</span>
       </button>
-      <label v-if="ownerMode && setEnabled" class="switch">
+      <span v-if="ownerMode && !open && !thread.enabled" class="hint">Off for the client</span>
+      <label v-if="ownerMode && setEnabled && open" class="switch">
         <input type="checkbox" :checked="thread.enabled" :disabled="busy" @change="toggle" />
         Comments on this step
       </label>
     </div>
 
-    <p v-if="ownerMode && !thread.enabled" class="hint">
+    <p v-if="ownerMode && !thread.enabled && open" class="hint">
       Off: the client does not see this thread. Your comments are kept.
     </p>
     <template v-if="open">

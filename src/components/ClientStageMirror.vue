@@ -72,7 +72,7 @@ const ball = computed(() => {
         </div>
         <div><dt>Who has the ball</dt><dd>{{ ball }}</dd></div>
         <div v-if="project.phase === 'onboarding'"><dt>Onboarding</dt><dd>{{ ov.stepsDone }} of {{ ov.stepsTotal }} steps done</dd></div>
-        <div v-if="ownerTurn.length">
+        <div v-if="ownerTurn.length" class="wide">
           <dt>Waiting on you</dt>
           <dd>{{ ownerTurn.map((s) => s.title).join(', ') }}</dd>
         </div>

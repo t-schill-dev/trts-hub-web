@@ -4,7 +4,7 @@ import { inject } from 'vue';
 import ClientStageMirror from '../../components/ClientStageMirror.vue';
 // Client page: people, approver, people limit, sign-in counts, invitations,
 // private notes, onboarding steps and recent activity.
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import AuthenticatorConfirm from '../../components/AuthenticatorConfirm.vue';
 import DeleteClientPanel from '../../components/DeleteClientPanel.vue';
@@ -178,6 +178,14 @@ async function rename() {
 }
 
 // ---- add person
+const addOpen = ref(false);
+
+// Every section folds, like the onboarding steps. Quiet ones start closed;
+// starting an edit, or jumping from the index, opens the section it belongs to.
+const fold = reactive({ people: false, files: false, notes: false, activity: false });
+type FoldKey = keyof typeof fold;
+function onFold(key: FoldKey, e: Event) { fold[key] = (e.target as HTMLDetailsElement).open; }
+function jump(key: FoldKey) { fold[key] = true; }
 const newPerson = ref({ displayName: '', email: '', send: true });
 async function addPerson() {
   const ok = await run(async () => {
@@ -186,7 +194,10 @@ async function addPerson() {
     if (r.invitation && r.invitation.result !== 'sent') return 'Person added, but the invitation did not go out. Use "Send invitation" to try again.';
     return newPerson.value.send ? 'Person added and invited.' : 'Person added. They can sign in once you send their invitation.';
   });
-  if (ok) newPerson.value = { displayName: '', email: '', send: true };
+  if (ok) {
+    newPerson.value = { displayName: '', email: '', send: true };
+    addOpen.value = false;
+  }
 }
 
 // ---- sensitive actions: ask for the authenticator code again
@@ -271,6 +282,9 @@ function activityText(a: ClientPage['activity'][number]) {
   if (typeof a.details.label === 'string') return `${label}: ${a.details.label}`;
   return label;
 }
+
+watch(() => personEdit.open || addOpen.value, (v) => { if (v) fold.people = true; });
+watch(editing, (v) => { if (v) fold.notes = true; });
 </script>
 
 <template>
@@ -279,12 +293,16 @@ function activityText(a: ClientPage['activity'][number]) {
     <p v-else-if="!page" role="status">Loading…</p>
 
     <template v-else>
+      <p v-if="!session.isOwner" class="readonly-band" role="note">
+        <strong>Read-only access.</strong> You can see everything. Changes to the client portal are made by the owner.
+      </p>
+      <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" :role="notice.ok ? 'status' : 'alert'">{{ notice.text }}</p>
       <div class="portal-head">
         <p class="record-sub">
           Portal: <span class="badge" :class="{ draft: page.organization.status === 'draft' }">{{ STATUS_LABEL[page.organization.status] }}</span>
-          <template v-if="project"> · Project: <strong>{{ project.name }}</strong> ({{ PHASE_LABEL[project.phase] }})</template>
+          <template v-if="project"> · {{ PHASE_LABEL[project.phase] }}</template>
         </p>
-        <button v-if="!renaming" type="button" class="link" @click="(renaming = true), (newName = page.organization.name)">Rename client</button>
+        <button v-if="!renaming && session.isOwner" type="button" class="link" @click="(renaming = true), (newName = page.organization.name)">Rename client</button>
       </div>
       <form v-if="renaming" class="confirm" novalidate @submit.prevent="check.need('rename', !!newName.trim(), 'Type the client name.', 'rename') && rename()">
         <label for="rename">Client name</label>
@@ -299,11 +317,11 @@ function activityText(a: ClientPage['activity'][number]) {
 
       <!-- A long record: a jump list that stays at the top while scrolling. -->
       <nav class="record-index" aria-label="On this page">
-        <a href="#people-heading">People</a>
-        <a href="#notes-heading">Private notes</a>
         <a v-if="project" href="#steps-heading">Steps</a>
-        <a href="#files-heading">Files</a>
-        <a href="#activity-heading">Activity</a>
+        <a href="#people-heading" @click="jump('people')">People</a>
+        <a href="#files-heading" @click="jump('files')">Files</a>
+        <a href="#notes-heading" @click="jump('notes')">Private notes</a>
+        <a href="#activity-heading" @click="jump('activity')">Activity</a>
         <a href="#closing-heading">Danger zone</a>
       </nav>
 
@@ -315,14 +333,12 @@ function activityText(a: ClientPage['activity'][number]) {
 
       <p v-if="archived" class="hint">Archived. Their portal access has ended. Restore them from Contacts, Past clients; restoring does not turn access back on, so invite them again afterwards.</p>
 
-      <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" role="status">{{ notice.text }}</p>
-
       <p class="tab-pointer">
         Deals, sales contacts and sales notes are on the
         <router-link :to="{ name: 'admin-contact', params: { id: props.id } }">Sales tab</router-link>.
       </p>
 
-      <div v-if="notInvited.length > 0" class="note">
+      <div v-if="notInvited.length > 0 && session.isOwner" class="note">
         <p>
           {{ notInvited.length }} {{ notInvited.length === 1 ? 'person has' : 'people have' }} not been invited yet,
           so they cannot sign in.
@@ -330,17 +346,19 @@ function activityText(a: ClientPage['activity'][number]) {
         <button type="button" :disabled="busy" @click="sendInvitations">Send invitations</button>
       </div>
 
-      <section class="card" aria-labelledby="people-heading">
-      <h2 id="people-heading">People ({{ activePeople.length }} of {{ page.organization.peopleLimit }})</h2>
+      <section v-if="project" class="card">
+        <StepsPanel :organization-id="props.id" :project="project" @changed="stepsChanged" />
+      </section>
+
+      <details class="card fold" id="fold-people" :open="fold.people" @toggle="onFold('people', $event)">
+      <summary><h2 id="people-heading">People <span class="hint">{{ activePeople.length }} of {{ page.organization.peopleLimit }}<template v-if="notInvited.length"> · {{ notInvited.length }} not invited</template></span></h2></summary>
       <div class="table-wrap">
         <table class="stack-table" aria-labelledby="people-heading">
           <thead>
             <tr>
               <th scope="col">Person</th>
               <th scope="col">Access</th>
-              <th scope="col">Last sign-in</th>
-              <th scope="col">Sign-ins (this / last month)</th>
-              <th scope="col">Codes (this / last month)</th>
+              <th scope="col">This month / last month</th>
               <th scope="col"><span class="sr-only">Actions</span></th>
             </tr>
           </thead>
@@ -352,28 +370,30 @@ function activityText(a: ClientPage['activity'][number]) {
                 <strong v-if="project?.approverPersonId === p.id"><br />Named approver</strong>
                 <strong v-if="salesContact(p.email)?.isMain"><br />Main contact</strong>
               </td>
-              <td data-label="Access">
-                <template v-if="!p.active">Removed</template>
-                <template v-else-if="p.invitedAt">Invited {{ formatDate(p.lastInvitedAt) }}</template>
-                <template v-else>Not invited yet</template>
+              <td data-label="Access" class="usage-cell">
+                <span v-if="!p.active">Removed</span>
+                <span v-else-if="p.invitedAt">Invited {{ formatDate(p.lastInvitedAt) }}</span>
+                <span v-else>Not invited yet</span>
+                <span class="hint">Last sign-in {{ formatDateTime(p.lastSignInAt) }}</span>
               </td>
-              <td data-label="Last sign-in">{{ formatDateTime(p.lastSignInAt) }}</td>
-              <td data-label="Sign-ins (this / last month)">{{ p.signInsThisMonth }} / {{ p.signInsLastMonth }}</td>
-              <td data-label="Codes (this / last month)">{{ p.codesThisMonth }} / {{ p.codesLastMonth }}</td>
+              <td data-label="This month / last month" class="usage-cell">
+                <span>Sign-ins {{ p.signInsThisMonth }} / {{ p.signInsLastMonth }}</span>
+                <span>Codes {{ p.codesThisMonth }} / {{ p.codesLastMonth }}</span>
+              </td>
               <td class="actions-cell">
-                <div v-if="p.active" class="row-actions">
-                  <button type="button" class="secondary" :disabled="busy" @click="editPortalPerson(p)">
+                <div v-if="p.active && session.isOwner" class="row-actions">
+                  <button type="button" class="secondary compact" :disabled="busy" @click="editPortalPerson(p)">
                     Edit<span class="sr-only"> {{ p.displayName || p.email }}</span>
                   </button>
-                  <button type="button" class="secondary" :disabled="busy" @click="resend(p)">
+                  <button type="button" class="secondary compact" :disabled="busy" @click="resend(p)">
                     {{ p.invitedAt ? 'Send invitation again' : 'Send invitation' }}<span class="sr-only"> to {{ p.displayName || p.email }}</span>
                   </button>
-                  <button type="button" class="danger" :disabled="busy" @click="ask({ kind: 'remove', person: p })">
+                  <button type="button" class="danger compact" :disabled="busy" @click="ask({ kind: 'remove', person: p })">
                     Remove access<span class="sr-only"> for {{ p.displayName || p.email }}</span>
                   </button>
                 </div>
-                <div v-else class="row-actions">
-                  <button type="button" class="secondary" :disabled="busy" @click="ask({ kind: 'reactivate', person: p })">
+                <div v-else-if="session.isOwner" class="row-actions">
+                  <button type="button" class="secondary compact" :disabled="busy" @click="ask({ kind: 'reactivate', person: p })">
                     Restore access<span class="sr-only"> for {{ p.displayName || p.email }}</span>
                   </button>
                 </div>
@@ -383,7 +403,7 @@ function activityText(a: ClientPage['activity'][number]) {
         </table>
       </div>
 
-      <form v-if="personEdit.open" id="portal-person-form" class="confirm" novalidate
+      <form v-if="personEdit.open && session.isOwner" id="portal-person-form" class="confirm" novalidate
         @submit.prevent="check.need('edit-person', !!personEdit.name.trim(), 'Type their name first.', 'pe-name') && savePortalPerson()">
         <h3>Edit {{ personEdit.name || personEdit.email }}</h3>
         <div class="two-col">
@@ -404,10 +424,11 @@ function activityText(a: ClientPage['activity'][number]) {
         <p v-if="check.missingFor('edit-person')" class="problem" role="alert">{{ check.missingFor('edit-person') }}</p>
       </form>
 
-      <AuthenticatorConfirm v-if="pending" :action="pendingLabel" :busy="busy" :problem="confirmProblem"
+      <AuthenticatorConfirm v-if="pending && session.isOwner" :action="pendingLabel" :busy="busy" :problem="confirmProblem"
         @confirm="confirm" @cancel="pending = null" />
 
-      <form class="contact" novalidate @submit.prevent="check.need('person', !!newPerson.displayName.trim(), 'Type their name.', 'new-name') && check.need('person', newPerson.email.trim().includes('@'), 'Type their email address.', 'new-email') && addPerson()">
+      <button v-if="session.isOwner && !addOpen" type="button" class="secondary" @click="addOpen = true">Add a person</button>
+      <form v-if="session.isOwner && addOpen" class="confirm" novalidate @submit.prevent="check.need('person', !!newPerson.displayName.trim(), 'Type their name.', 'new-name') && check.need('person', newPerson.email.trim().includes('@'), 'Type their email address.', 'new-email') && addPerson()">
         <h3>Add a person</h3>
         <p v-if="activePeople.length >= page.organization.peopleLimit" class="hint">
           The people limit is reached. Raise the limit below before adding someone.
@@ -423,11 +444,14 @@ function activityText(a: ClientPage['activity'][number]) {
           </div>
         </div>
         <label class="radio"><input v-model="newPerson.send" type="checkbox" /> Send the invitation now</label>
-        <button type="submit" :disabled="busy">Add person</button>
+        <div class="row-actions">
+          <button type="submit" :disabled="busy">Add person</button>
+          <button type="button" class="secondary" @click="(addOpen = false), check.clear('person')">Cancel</button>
+        </div>
         <p v-if="check.missingFor('person')" class="problem" role="alert">{{ check.missingFor('person') }}</p>
       </form>
 
-      <div class="two-col">
+      <div v-if="session.isOwner" class="two-col field-pair">
         <form v-if="project" novalidate @submit.prevent="check.need('approver', !!approverChoice, 'Choose who the new approver is.', 'approver') && ask({ kind: 'approver', personId: approverChoice })">
           <h3>Named approver</h3>
           <p>Now: <strong>{{ project.approverPersonId ? personName(project.approverPersonId) : 'nobody yet' }}</strong></p>
@@ -450,47 +474,11 @@ function activityText(a: ClientPage['activity'][number]) {
           <p v-if="check.missingFor('limit')" class="problem" role="alert">{{ check.missingFor('limit') }}</p>
         </form>
       </div>
-      <p class="hint">Removing access, changing the approver and changing the limit ask for your authenticator code again.</p>
-      </section>
+      <p v-if="session.isOwner" class="hint">Removing access, changing the approver and changing the limit ask for your authenticator code again.</p>
+      </details>
 
-      <section class="card" aria-labelledby="notes-heading">
-      <h2 id="notes-heading">Private notes</h2>
-      <p class="hint">Only you see these. They are never shown to the client.</p>
-      <form novalidate @submit.prevent="check.need('note', !!noteDraft.trim(), 'Write the note first.', 'note') && addNote()">
-        <label for="note">New note</label>
-        <textarea id="note" v-model="noteDraft" rows="3" maxlength="10000" />
-        <button type="submit" :disabled="busy">Save note</button>
-        <p v-if="check.missingFor('note')" class="problem" role="alert">{{ check.missingFor('note') }}</p>
-      </form>
-      <ul class="client-list">
-        <li v-for="n in page.notes" :key="n.id">
-          <form v-if="editing?.id === n.id" novalidate @submit.prevent="check.need('edit-note', !!editing.body.trim(), 'The note is empty. Write something, or use Delete.', `note-${n.id}`) && saveNote()">
-            <label :for="`note-${n.id}`">Edit note</label>
-            <textarea :id="`note-${n.id}`" v-model="editing.body" rows="3" maxlength="10000" />
-            <div class="row-actions">
-              <button type="submit" :disabled="busy">Save</button>
-              <button type="button" class="secondary" @click="(editing = null), check.clear('edit-note')">Cancel</button>
-            </div>
-            <p v-if="check.missingFor('edit-note')" class="problem" role="alert">{{ check.missingFor('edit-note') }}</p>
-          </form>
-          <template v-else>
-            <p style="white-space: pre-wrap; margin: 0">{{ n.body }}</p>
-            <p class="hint">{{ formatDateTime(n.updatedAt) }}</p>
-            <div class="row-actions">
-              <button type="button" class="link" @click="editing = { id: n.id, body: n.body }">Edit</button>
-              <button type="button" class="link" :disabled="busy" @click="deleteNote(n.id)">Delete</button>
-            </div>
-          </template>
-        </li>
-      </ul>
-      </section>
-
-      <section v-if="project" class="card">
-        <StepsPanel :organization-id="props.id" :project="project" @changed="stepsChanged" />
-      </section>
-
-      <section class="card" aria-labelledby="files-heading">
-        <h2 id="files-heading">Files</h2>
+      <details class="card fold" id="fold-files" :open="fold.files" @toggle="onFold('files', $event)">
+        <summary><h2 id="files-heading">Files</h2></summary>
         <FilesPanel ref="filesPanel" :files="filesApi" :mode="session.isOwner ? 'owner' : 'assistant'" :owner-name="site.ownerFirstName" />
         <h3 class="download-log">Downloads</h3>
         <p v-if="!fileCounts.length" class="hint">No downloads yet.</p>
@@ -507,32 +495,63 @@ function activityText(a: ClientPage['activity'][number]) {
             </tbody>
           </table>
         </div>
-      </section>
+      </details>
 
-      <section class="card" aria-labelledby="activity-heading">
-      <h2 id="activity-heading">Recent activity</h2>
+      <details class="card fold" id="fold-notes" :open="fold.notes" @toggle="onFold('notes', $event)">
+      <summary><h2 id="notes-heading">Private notes <span class="hint">{{ page.notes.length }}</span></h2></summary>
+      <p class="hint">Only you and your assistant see these. They are never shown to the client.</p>
+      <form v-if="session.isOwner" novalidate @submit.prevent="check.need('note', !!noteDraft.trim(), 'Write the note first.', 'note') && addNote()">
+        <label for="note">New note</label>
+        <textarea id="note" v-model="noteDraft" rows="3" maxlength="10000" />
+        <button type="submit" :disabled="busy">Save note</button>
+        <p v-if="check.missingFor('note')" class="problem" role="alert">{{ check.missingFor('note') }}</p>
+      </form>
+      <ul class="client-list">
+        <li v-for="n in page.notes" :key="n.id">
+          <form v-if="editing?.id === n.id && session.isOwner" novalidate @submit.prevent="check.need('edit-note', !!editing.body.trim(), 'The note is empty. Write something, or use Delete.', `note-${n.id}`) && saveNote()">
+            <label :for="`note-${n.id}`">Edit note</label>
+            <textarea :id="`note-${n.id}`" v-model="editing.body" rows="3" maxlength="10000" />
+            <div class="row-actions">
+              <button type="submit" :disabled="busy">Save</button>
+              <button type="button" class="secondary" @click="(editing = null), check.clear('edit-note')">Cancel</button>
+            </div>
+            <p v-if="check.missingFor('edit-note')" class="problem" role="alert">{{ check.missingFor('edit-note') }}</p>
+          </form>
+          <template v-else>
+            <p class="note-body">{{ n.body }}</p>
+            <p class="hint">{{ formatDateTime(n.updatedAt) }}</p>
+            <div v-if="session.isOwner" class="row-actions">
+              <button type="button" class="secondary compact" @click="editing = { id: n.id, body: n.body }">Edit<span class="sr-only"> note from {{ formatDateTime(n.updatedAt) }}</span></button>
+              <button type="button" class="secondary compact" :disabled="busy" @click="deleteNote(n.id)">Delete<span class="sr-only"> note from {{ formatDateTime(n.updatedAt) }}</span></button>
+            </div>
+          </template>
+        </li>
+      </ul>
+      </details>
+
+      <details class="card fold" id="fold-activity" :open="fold.activity" @toggle="onFold('activity', $event)">
+      <summary><h2 id="activity-heading">Recent activity <span class="hint">{{ page.activity.length }}</span></h2></summary>
       <p v-if="page.activity.length === 0">Nothing yet.</p>
       <ul v-else>
         <li v-for="(a, i) in page.activity" :key="i">{{ formatDateTime(a.at) }}: {{ activityText(a) }}</li>
       </ul>
-      </section>
+      </details>
 
       <section class="card closing-card" aria-labelledby="closing-heading">
         <h2 id="closing-heading">Danger zone</h2>
         <p class="hint">Close the project when the work is finished. Archive ends portal access and keeps everything. Delete removes the client for good.</p>
-        <p v-if="archived" class="ok">Archived. Restore them from Contacts, Past clients, then invite them again to give access back.</p>
-        <div v-if="!archived" class="row-actions">
+        <div v-if="!archived && session.isOwner" class="row-actions">
           <button v-if="project && project.phase !== 'closed'" type="button" class="caution" @click="closing = 'project'">Close project</button>
           <button type="button" class="caution" @click="closing = 'archive'">Archive client</button>
         </div>
-        <div v-if="closing === 'project'" class="confirm" role="group" aria-label="Close this project">
+        <div v-if="closing === 'project' && session.isOwner" class="confirm" role="group" aria-label="Close this project">
           <p>Close “{{ project?.name }}”? The client keeps portal access. Their files for this project are removed 6 months after today.</p>
           <div class="row-actions">
             <button type="button" class="caution" :disabled="busy" @click="closeProject">Yes, close the project</button>
             <button type="button" class="secondary" @click="closing = ''">Cancel</button>
           </div>
         </div>
-        <div v-if="closing === 'archive'" class="confirm" role="group" aria-label="Archive this client">
+        <div v-if="closing === 'archive' && session.isOwner" class="confirm" role="group" aria-label="Archive this client">
           <p>Archive {{ page.organization.name }}? They become a past client and <strong>lose portal access right away</strong>, including anyone signed in now. Nothing is deleted. You can restore them from Contacts, Past clients; access does not come back with it, so you would invite them again.</p>
           <p v-if="project && project.phase !== 'closed'" class="hint">Their project is still open. Close it first if the work is finished.</p>
           <div class="row-actions">
@@ -543,6 +562,20 @@ function activityText(a: ClientPage['activity'][number]) {
         <DeleteClientPanel v-if="session.isOwner" :organization-id="props.id" :name="page.organization.name"
           @deleted="router.push({ name: 'admin-contacts' })" />
       </section>
+
+      
+
+      
+
+      
+
+      
+
+      
     </template>
   </div>
 </template>
+
+<style scoped>
+.note-body { white-space: pre-wrap; margin: 0; }
+</style>

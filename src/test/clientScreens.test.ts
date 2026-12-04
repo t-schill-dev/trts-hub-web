@@ -472,6 +472,16 @@ describe('admin steps panel', () => {
     });
     return mountWith(StepsPanel, { organizationId: 'org-1', project: project(steps) });
   };
+  beforeEach(() => {
+    useSession().me = { role: 'admin', email: 'o@trts.example', needsSecondStep: false, staffRole: 'owner' };
+  });
+
+  it('the assistant sees the steps with no change controls', async () => {
+    useSession().me = { role: 'admin', email: 'a@trts.example', needsSecondStep: false, staffRole: 'assistant' };
+    const w = await mountPanel();
+    const labels = w.findAll('button').map((b) => b.text());
+    for (const l of labels) expect(l).not.toMatch(/^(Mark|Skip|Reopen|Edit|Send to client|Move to Project)/);
+  });
 
   it('shows the signing counter, who confirmed, and that the client opened the invoice', async () => {
     const w = await mountPanel();
@@ -518,7 +528,7 @@ describe('admin steps panel', () => {
 
   it('lists the documents to ask for', async () => {
     const w = await mountPanel();
-    await w.findAll('button').find((b) => b.text().startsWith('Edit documents'))!.trigger('click');
+    await w.findAll('button').find((b) => b.text().startsWith('Add documents'))!.trigger('click');
     await w.get('#item-a5-0').setValue('Current slide deck');
     await w.findAll('button').find((b) => b.text() === 'Add a document')!.trigger('click');
     await w.get('#item-a5-1').setValue('Brand guide');

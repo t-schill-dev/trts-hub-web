@@ -264,5 +264,53 @@ button.danger:hover:not(:disabled) { background: var(--danger-hover); color: var
 .details-edit { margin: .75rem 0 0; }
 .details-edit > button.link { margin: 0; }
 
-.steps-fold > summary { cursor: pointer; list-style: revert; }
-.steps-fold > summary h2 { display: inline; }
+.steps-fold > summary, .fold > summary { cursor: pointer; list-style: revert; }
+.steps-fold > summary h2, .fold > summary h2 { display: inline; margin: 0; }
+.fold > summary { min-height: 44px; display: list-item; padding: .35rem 0; }
+.fold > summary .hint, .steps-fold > summary .hint { font-weight: 400; margin-left: .5rem; }
+.fold[open] > summary { margin-bottom: 1rem; }
+.record > .fold.card { padding-top: 12px; padding-bottom: 12px; }
+.record > .fold.card[open] { padding-bottom: 22px; }
+
+/* Client portal tab: buttons and spacing. */
+/* Compact buttons for repeated row actions (people, notes); phones keep the 44px touch target. */
+button.compact { min-height: 36px; padding: 0 .875rem; font-size: var(--text-ui); }
+@media (pointer: coarse) { button.compact { min-height: 44px; } }
+/* People table: one usage cell with two short lines; actions in one right-aligned row. */
+.usage-cell { white-space: nowrap; }
+.usage-cell span { display: block; }
+.actions-cell .row-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; width: auto; min-width: 0; margin-left: auto; }
+@media (max-width: 47.99rem) { .actions-cell .row-actions { justify-content: flex-start; } }
+/* Approver and people limit: equal-height columns, button on the same line in both. */
+.field-pair { align-items: stretch; row-gap: 1.75rem; }
+.field-pair > form { display: flex; flex-direction: column; align-items: flex-start; }
+.field-pair > form > :is(input, select) { align-self: stretch; }
+.field-pair > form > button[type='submit'] { margin-top: auto; }
+.field-pair > form > h3 + p { margin-bottom: .75rem; }
+/* Step actions: Mark done and Skip lead, the send action follows, edit links sit at the right edge. */
+.admin-step .step-actions { gap: .5rem .75rem; margin-top: .75rem; }
+.admin-step .step-actions button, .admin-step .step-actions .badge { margin-top: 0; }
+.admin-step .step-actions button.link { padding-block: .35rem; }
+.admin-step .step-actions .push { margin-left: auto; }
+.admin-step .row-actions button { margin-top: 0; }
+.admin-step .client-list .row-actions { justify-content: space-between; }
+/* Notes: the note, its date, then its actions with a clear gap between notes. */
+.record .client-list > li > .row-actions { margin-top: .5rem; }
+.record .client-list > li > .row-actions button { margin-top: 0; }
+
+/* People table: a wider name column so an email stays on one line, and the three row actions on one line. */
+.person-cell { min-width: 15rem; overflow-wrap: anywhere; }
+.usage-cell { white-space: normal; min-width: 11rem; }
+.usage-cell .hint { margin: 0; }
+.actions-cell .row-actions { flex-wrap: nowrap; }
+@media (max-width: 47.99rem) { .actions-cell .row-actions { flex-wrap: wrap; } }
+/* Approver and limit: a rule above separates them from the people list; label sits close to its "Now" line. */
+.field-pair { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--row-line); }
+.record .card > .field-pair { margin-top: 1.5rem; }
+.field-pair > form > h3 { margin: 0; }
+.field-pair > form > h3 + p { margin: .25rem 0 0; }
+.field-pair > form > label { margin-top: .75rem; }
+.field-pair > form > :is(input, select) { margin-bottom: 1rem; }
+/* "What the client sees now": three facts on one row from tablet width up. */
+@media (min-width: 48rem) { .client-mirror .facts-list.two-col { grid-template-columns: repeat(3, minmax(0, 1fr)); } .client-mirror .facts-list .wide { grid-column: 1 / -1; } }
+.record .table-wrap + button { margin-top: 1rem; }

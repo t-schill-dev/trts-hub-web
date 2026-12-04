@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import AddClientView from '../views/admin/AddClientView.vue';
+import { useSession } from '../stores/session';
 import ClientView from '../views/admin/ClientView.vue';
 import ClientList from '../components/ClientList.vue';
 import type { ClientPage, StepItem } from '../lib/adminApi';
@@ -49,7 +50,10 @@ function makeRouter() {
 const mountWith = (component: any, props: Record<string, unknown> = {}) =>
   mount(component, { props, global: { plugins: [makeRouter()] }, attachTo: document.body });
 
-beforeEach(() => setActivePinia(createPinia()));
+beforeEach(() => {
+  setActivePinia(createPinia());
+  useSession().me = { role: 'admin', email: 'o@trts.example', needsSecondStep: false, staffRole: 'owner' };
+});
 afterEach(() => {
   vi.restoreAllMocks();
   document.body.innerHTML = '';
@@ -255,12 +259,26 @@ describe('client page', () => {
     await flushPromises();
     // The name is in the shared record header (RecordShell); this tab links back to Sales.
     expect(w.text()).toContain('Sales tab');
-    expect(w.text()).toContain('People (2 of 3)');
+    expect(w.text()).toContain('People 2 of 3');
     expect(w.text()).toContain('Named approver');
     expect(w.text()).toContain('2 / 1');
     expect(w.text()).toContain('1 person has not been invited yet');
     expect(w.text()).toContain('Prefers Tuesday calls');
     expect(w.text()).toContain('Invitation sent: Dana');
+  });
+
+  it('the assistant sees the portal tab read-only, with no change controls', async () => {
+    useSession().me = { role: 'admin', email: 'a@trts.example', needsSecondStep: false, staffRole: 'assistant' };
+    mockApi({ 'GET /api/admin/clients/org-1': () => json(200, page) });
+    const w = mountWith(ClientView, { id: 'org-1' });
+    await flushPromises();
+    expect(w.text()).toContain('Read-only access');
+    expect(w.text()).toContain('Prefers Tuesday calls');
+    const labels = w.findAll('button').map((b) => b.text());
+    for (const gone of ['Rename client', 'Add a person', 'Save note', 'Send invitations', 'Archive client', 'Change approver', 'Change limit']) {
+      expect(labels).not.toContain(gone);
+    }
+    expect(labels.some((l) => l.startsWith('Remove access'))).toBe(false);
   });
 
   it('edits a person from the Client portal tab; the sign-in email is locked; Remove access is red', async () => {
