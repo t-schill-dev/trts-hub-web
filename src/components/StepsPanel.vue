@@ -214,7 +214,7 @@ const suggestionText = computed(() => {
           </h3>
           <span class="step-head-end">
             <span class="badge">{{ s.type === 'info' ? 'Shown to the client' : s.type === 'acknowledge' && s.state === 'not_started' ? 'Waiting on you' : s.type === 'upload_request' && s.state === 'waiting_on_owner' ? 'Waiting on the client' : ADMIN_STATE_LABEL[s.state] }}</span>
-            <button v-if="closedStep(s) && session.isOwner" type="button" class="secondary" :disabled="busy" @click="setStatus(s, 'open')">Reopen<span class="sr-only">: {{ s.title }}</span></button>
+            <button v-if="closedStep(s) && session.isOwner" type="button" class="secondary compact" :disabled="busy" @click="setStatus(s, 'open')">Reopen<span class="sr-only">: {{ s.title }}</span></button>
           </span>
         </div>
         <div v-if="!closedStep(s) || shown[s.id]" :id="`step-body-${s.id}`" class="step-body">
@@ -286,7 +286,7 @@ const suggestionText = computed(() => {
           <legend>How does the client get this invoice?</legend>
           <label class="radio"><input v-model="invoiceHow[s.id]" type="radio" :name="`invoice-how-${s.id}`" value="link" /> A link</label>
           <label class="radio"><input v-model="invoiceHow[s.id]" type="radio" :name="`invoice-how-${s.id}`" value="file" /> A file (for example an ACH form to sign)</label>
-          <p v-if="invoiceHow[s.id] === 'link'" class="hint">Add the link below with Edit link, then send it as an action.</p>
+          <p v-if="invoiceHow[s.id] === 'link'" class="hint">Use Add link below, then send it as an action.</p>
           <p v-if="invoiceHow[s.id] === 'file'">
             <label class="button-link" :class="{ disabled: busy }">
               <span>{{ invoiceUploading === s.id ? 'Uploading…' : 'Choose the file to upload and send' }}</span>
@@ -313,8 +313,8 @@ const suggestionText = computed(() => {
               Send to client as action<span class="sr-only">: {{ s.title }}</span>
             </button>
           </template>
-          <button v-if="s.type === 'upload_request' && !itemDrafts[s.id]" type="button" class="link push" @click="editItems(s)">
-            Edit documents<span class="sr-only">: {{ s.title }}</span>
+          <button v-if="s.type === 'upload_request' && !itemDrafts[s.id]" type="button" :class="s.items.length ? 'link push' : 'secondary'" @click="editItems(s)">
+            {{ s.items.length ? 'Edit documents' : 'Add documents' }}<span class="sr-only">: {{ s.title }}</span>
           </button>
         </div>
 

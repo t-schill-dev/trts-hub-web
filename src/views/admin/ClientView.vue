@@ -344,7 +344,6 @@ function activityText(a: ClientPage['activity'][number]) {
             <tr>
               <th scope="col">Person</th>
               <th scope="col">Access</th>
-              <th scope="col">Last sign-in</th>
               <th scope="col">This month / last month</th>
               <th scope="col"><span class="sr-only">Actions</span></th>
             </tr>
@@ -357,12 +356,12 @@ function activityText(a: ClientPage['activity'][number]) {
                 <strong v-if="project?.approverPersonId === p.id"><br />Named approver</strong>
                 <strong v-if="salesContact(p.email)?.isMain"><br />Main contact</strong>
               </td>
-              <td data-label="Access">
-                <template v-if="!p.active">Removed</template>
-                <template v-else-if="p.invitedAt">Invited {{ formatDate(p.lastInvitedAt) }}</template>
-                <template v-else>Not invited yet</template>
+              <td data-label="Access" class="usage-cell">
+                <span v-if="!p.active">Removed</span>
+                <span v-else-if="p.invitedAt">Invited {{ formatDate(p.lastInvitedAt) }}</span>
+                <span v-else>Not invited yet</span>
+                <span class="hint">Last sign-in {{ formatDateTime(p.lastSignInAt) }}</span>
               </td>
-              <td data-label="Last sign-in">{{ formatDateTime(p.lastSignInAt) }}</td>
               <td data-label="This month / last month" class="usage-cell">
                 <span>Sign-ins {{ p.signInsThisMonth }} / {{ p.signInsLastMonth }}</span>
                 <span>Codes {{ p.codesThisMonth }} / {{ p.codesLastMonth }}</span>

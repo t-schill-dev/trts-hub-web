@@ -292,3 +292,20 @@ button.compact { min-height: 36px; padding: 0 .875rem; font-size: var(--text-ui)
 /* Notes: the note, its date, then its actions with a clear gap between notes. */
 .record .client-list > li > .row-actions { margin-top: .5rem; }
 .record .client-list > li > .row-actions button { margin-top: 0; }
+
+/* People table: a wider name column so an email stays on one line, and the three row actions on one line. */
+.person-cell { min-width: 15rem; overflow-wrap: anywhere; }
+.usage-cell { white-space: normal; min-width: 11rem; }
+.usage-cell .hint { margin: 0; }
+.actions-cell .row-actions { flex-wrap: nowrap; }
+@media (max-width: 47.99rem) { .actions-cell .row-actions { flex-wrap: wrap; } }
+/* Approver and limit: a rule above separates them from the people list; label sits close to its "Now" line. */
+.field-pair { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--row-line); }
+.record .card > .field-pair { margin-top: 1.5rem; }
+.field-pair > form > h3 { margin: 0; }
+.field-pair > form > h3 + p { margin: .25rem 0 0; }
+.field-pair > form > label { margin-top: .75rem; }
+.field-pair > form > :is(input, select) { margin-bottom: 1rem; }
+/* "What the client sees now": three facts on one row from tablet width up. */
+@media (min-width: 48rem) { .client-mirror .facts-list.two-col { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.record .table-wrap + button { margin-top: 1rem; }
