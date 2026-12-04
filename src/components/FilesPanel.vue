@@ -18,6 +18,8 @@ const props = defineProps<{
   proposalOnly?: boolean;
   /** The staff preview of a client's Files page: the same list, nothing can be uploaded or downloaded. */
   previewOnly?: boolean;
+  /** A client whose project is not set up yet: they can open what we shared (the proposal), not upload. */
+  uploadsWaiting?: boolean;
 }>();
 
 const ACCEPTED = 'PDF, Word, Excel, PowerPoint, PNG, JPG, text, CSV, MP4 or MP3';
@@ -59,7 +61,7 @@ const earlier = computed(() => {
 });
 const inFolder = (f: Folder) => current.value.filter((x) => x.folder === f);
 const visibleFolders = computed(() => (props.proposalOnly ? folders.value.filter((f) => f.id === 'from_owner') : folders.value));
-const canAdd = computed(() => props.mode !== 'assistant' && !props.previewOnly);
+const canAdd = computed(() => props.mode !== 'assistant' && !props.previewOnly && !props.uploadsWaiting);
 const canRemove = computed(() => props.mode === 'owner');
 
 const REASONS: Record<string, string> = {
@@ -163,6 +165,7 @@ defineExpose({ refresh });
       </label>
       <progress v-if="progress !== null" :value="progress" max="1" aria-label="Upload progress">{{ Math.round(progress * 100) }}%</progress>
     </div>
+    <p v-if="uploadsWaiting" class="hint">Uploads open once your project is set up. Anything {{ ownerName }} shares with you, such as your proposal, is listed below.</p>
     <p v-if="note" role="status" class="status-note">{{ note }}</p>
     <p v-if="problem" role="alert" class="problem">{{ problem }}</p>
 

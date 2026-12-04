@@ -120,3 +120,13 @@ describe('files panel', () => {
     expect(download!.attributes('disabled')).toBeDefined();
   });
 });
+
+describe('before the project is set up', () => {
+  it('lists what was shared, but offers no upload', async () => {
+    const w = mount(FilesPanel, { props: { files: api(), mode: 'client', ownerName: 'Saige', uploadsWaiting: true } });
+    await flushPromises();
+    expect(w.find('input[type=file]').exists()).toBe(false);
+    expect(w.text()).toContain('Uploads open once your project is set up');
+    expect(w.text()).toContain('Handbook.pdf');
+  });
+});
