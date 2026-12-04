@@ -36,6 +36,8 @@ const ready = ref(false);
 // The form stays folded until someone asks for it, so a long step list stays short.
 // Folding it keeps the draft, so nothing typed is lost.
 const composing = ref(false);
+/** Staff see each step's thread folded to its heading; the client always sees theirs open. */
+const open = ref(!props.ownerMode);
 const field = ref<HTMLTextAreaElement | null>(null);
 const opener = ref<HTMLButtonElement | null>(null);
 const fieldId = `comment-${props.stepTitle.replace(/\W+/g, '-')}`;
@@ -118,6 +120,9 @@ onMounted(refresh);
   >
     <div class="comment-head">
       <h3>Comments<template v-if="thread.comments.length"> ({{ thread.comments.length }})</template></h3>
+      <button v-if="ownerMode" type="button" class="link fold" :aria-expanded="open" @click="open = !open">
+        {{ open ? 'Hide' : thread.comments.length ? 'Show' : 'Open' }}<span class="sr-only"> comments on {{ stepTitle }}</span>
+      </button>
       <label v-if="ownerMode && setEnabled" class="switch">
         <input type="checkbox" :checked="thread.enabled" :disabled="busy" @change="toggle" />
         Comments on this step
@@ -127,10 +132,11 @@ onMounted(refresh);
     <p v-if="ownerMode && !thread.enabled" class="hint">
       Off: the client does not see this thread. Your comments are kept.
     </p>
+    <template v-if="open">
 
     <ul v-if="thread.comments.length" class="comment-list">
       <li v-for="c in thread.comments" :key="c.id" class="comment">
-        <span class="who">{{ who(c) }}</span>
+        <span class="c-who">{{ who(c) }}</span>
         <span class="when">{{ formatDateTime(c.createdAt) }}</span>
         <p>{{ c.body }}</p>
       </li>
@@ -162,6 +168,7 @@ onMounted(refresh);
       </form>
     </template>
 
+    </template>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
   </section>
 </template>
@@ -170,11 +177,12 @@ onMounted(refresh);
 .comment-thread { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; min-width: 0; }
 .comment-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
 .comment-head h3 { font-size: var(--text-ui); margin: 0; }
+.comment-head .fold { margin: 0 auto 0 0; padding: .25rem 0; min-height: 0; font-size: var(--text-caption); }
 .switch { display: flex; align-items: center; gap: 8px; font-size: var(--text-caption); }
 .switch input { width: auto; min-height: auto; margin: 0; }
 .comment-list { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 8px; }
 .comment { padding: 10px 12px; border-radius: var(--radius-nav); background: var(--ground); }
-.comment .who { font-weight: 700; font-size: var(--text-caption); }
+.comment .c-who { font-weight: 700; font-size: var(--text-caption); }
 .comment .when { color: var(--muted); font-size: var(--text-caption); margin-left: 6px; }
 .comment p { margin: 4px 0 0; overflow-wrap: anywhere; }
 .compose { display: grid; gap: 8px; margin-top: 10px; }

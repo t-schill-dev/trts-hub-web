@@ -272,6 +272,17 @@ function activityText(a: ClientPage['activity'][number]) {
       </form>
       <p v-if="project" class="record-sub">Project: <strong>{{ project.name }}</strong> ({{ PHASE_LABEL[project.phase] }})</p>
 
+      <!-- A long record: a jump list that stays at the top while scrolling. -->
+      <nav class="record-index" aria-label="On this page">
+        <a v-if="sales" href="#sales-heading">Sales</a>
+        <a href="#people-heading">People</a>
+        <a href="#notes-heading">Private notes</a>
+        <a v-if="project" href="#steps-heading">Steps</a>
+        <a href="#files-heading">Files</a>
+        <a href="#activity-heading">Activity</a>
+        <a href="#closing-heading">Close or remove</a>
+      </nav>
+
       <section v-if="canStartProject" class="card" aria-labelledby="start-heading">
         <h2 id="start-heading">No open project</h2>
         <p>{{ page.organization.name }} has no project in progress. Start one to give them a checklist and open file uploads.</p>
@@ -448,6 +459,8 @@ function activityText(a: ClientPage['activity'][number]) {
       <section class="card" aria-labelledby="files-heading">
         <h2 id="files-heading">Files</h2>
         <FilesPanel :files="filesApi" :mode="session.isOwner ? 'owner' : 'assistant'" :owner-name="site.ownerFirstName" />
+        <p v-if="!fileCounts.length && !downloads.length" class="hint download-log">No downloads yet.</p>
+        <template v-else>
         <h3 class="download-log">Download count per file</h3>
         <ul v-if="fileCounts.length" class="plain-list file-counts">
           <li v-for="f in fileCounts" :key="f.name">
@@ -461,6 +474,7 @@ function activityText(a: ClientPage['activity'][number]) {
           <li v-for="(d, i) in downloads" :key="i">{{ formatDateTime(d.at) }}: {{ d.by ?? 'Someone' }} downloaded {{ d.name }}</li>
         </ul>
         <p v-else class="hint">No downloads yet.</p>
+        </template>
       </section>
 
       <section class="card" aria-labelledby="activity-heading">

@@ -62,6 +62,8 @@ const earlier = computed(() => {
 });
 const inFolder = (f: Folder) => current.value.filter((x) => x.folder === f);
 const visibleFolders = computed(() => (props.proposalOnly ? folders.value.filter((f) => f.id === 'from_owner') : folders.value));
+/** Staff pages: when every folder is empty, one line says so instead of three empty blocks. */
+const staffAllEmpty = computed(() => props.mode !== 'client' && ready.value && visibleFolders.value.length > 1 && visibleFolders.value.every((f) => inFolder(f.id).length === 0));
 const canAdd = computed(() => props.mode !== 'assistant' && !props.previewOnly && !props.uploadsWaiting);
 // The owner removes any file. A client removes only what they sent ("From you"); signed documents stay.
 const canRemove = (x: FileRecord) =>
@@ -176,6 +178,8 @@ defineExpose({ refresh });
     <p v-if="note" role="status" class="status-note">{{ note }}</p>
     <p v-if="problem" role="alert" class="problem">{{ problem }}</p>
 
+    <p v-if="staffAllEmpty" class="hint file-folder">No files yet in {{ visibleFolders.map((f) => f.title).join(', ') }}.</p>
+    <template v-else>
     <section v-for="f in visibleFolders" :key="f.id" class="file-folder" :aria-labelledby="`folder-${f.id}`">
       <h3 :id="`folder-${f.id}`">{{ f.title }}</h3>
       <p class="hint">{{ f.hint }}</p>
@@ -191,6 +195,7 @@ defineExpose({ refresh });
       </ul>
       <p v-else-if="ready" class="hint">Nothing here yet.</p>
     </section>
+    </template>
 
     <details v-if="earlier.length && !proposalOnly" class="earlier-projects">
       <summary>Earlier projects ({{ earlier.length }})</summary>

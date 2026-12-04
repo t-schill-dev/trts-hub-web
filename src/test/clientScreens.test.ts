@@ -467,6 +467,9 @@ describe('admin steps panel', () => {
   it('shows the signing counter, who confirmed, and that the client opened the invoice', async () => {
     const w = await mountPanel();
     expect(w.text()).toContain('PandaDoc: 2 of 5 used this month');
+    // Done steps are folded to one line; their details open on request.
+    expect(w.text()).not.toContain('Confirmed by Lee Park on');
+    await w.findAll('button').find((b) => b.text().startsWith('Details and comments'))!.trigger('click');
     expect(w.text()).toContain('Confirmed by Lee Park on');
     expect(w.text()).toContain('The client opened it on');
     expect(w.text()).toContain('Waiting on you');
