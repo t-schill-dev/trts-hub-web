@@ -50,7 +50,9 @@ describe('CRM screens by role', () => {
     const rec = mount(CrmContactView, { props: { id: ORG }, global: { stubs } });
     await flushPromises();
     expect(rec.find('#note').exists()).toBe(true);
-    expect(rec.find('select[id^="mv-"]').exists()).toBe(true);
+    // The stages are buttons on the record: no Move to menu there.
+    expect(rec.find('select[id^="mv-"]').exists()).toBe(false);
+    expect(rec.findAll('.stage-buttons button.chip').length).toBeGreaterThan(5);
   });
 
   it('Proposal card: SEND opens the draft, and only "Yes, sent" stores the date', async () => {
@@ -121,6 +123,7 @@ describe('CRM screens by role', () => {
     expect(rec.text()).toContain('Read-only access');
     expect(rec.find('#note').exists()).toBe(false);
     expect(rec.find('select[id^="mv-"]').exists()).toBe(false);
+    expect(rec.findAll('.stage-buttons button').length).toBe(0);
   });
 
   it('a client leaves the pipeline once added, and the contact record shows the stage the client sees in their portal', async () => {

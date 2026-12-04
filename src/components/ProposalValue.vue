@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// The proposal's value and a link to the file (Drive). The value stays on the deal when it is
-// Won, so it becomes the client's contract value and feeds revenue. Owner only.
+// The proposal's value. The value stays on the deal when it is Won, so it becomes the client's
+// contract value and feeds revenue. Owner only. The proposal itself is sent by email, so there
+// is no link field; a link saved earlier is passed back unchanged so it is never wiped.
 import { ref, watch } from 'vue';
 import { adminApi, explain } from '../lib/adminApi';
 import { ApiError } from '../lib/api';
@@ -8,13 +9,11 @@ import { ApiError } from '../lib/api';
 const props = defineProps<{ dealId: string; value: number | null; url: string | null }>();
 const emit = defineEmits<{ changed: [] }>();
 const amount = ref(props.value === null ? '' : String(props.value));
-const link = ref(props.url ?? '');
 const busy = ref(false);
 const problem = ref('');
 const saved = ref(false);
-watch(() => [props.value, props.url], () => {
+watch(() => props.value, () => {
   amount.value = props.value === null ? '' : String(props.value);
-  link.value = props.url ?? '';
 });
 
 async function save() {
@@ -27,7 +26,7 @@ async function save() {
       problem.value = 'Type the value as a number, for example 4200.';
       return;
     }
-    await adminApi.crmSetProposal(props.dealId, n, link.value.trim() || null);
+    await adminApi.crmSetProposal(props.dealId, n, props.url ?? null);
     saved.value = true;
     emit('changed');
   } catch (e) {
@@ -45,12 +44,7 @@ async function save() {
       <input :id="`pv-${dealId}`" v-model="amount" inputmode="decimal" autocomplete="off" />
     </div>
     <div>
-      <label :for="`pu-${dealId}`">Link to the proposal (optional)</label>
-      <input :id="`pu-${dealId}`" v-model="link" type="url" placeholder="https://drive.google.com/…" />
-    </div>
-    <div>
       <button type="submit" class="secondary" :disabled="busy">Save proposal value</button>
-      <a v-if="url" :href="url" target="_blank" rel="noopener">Open the proposal<span class="sr-only"> (opens in a new tab)</span></a>
       <span v-if="saved" class="row-sub" role="status">Saved.</span>
     </div>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>

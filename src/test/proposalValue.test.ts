@@ -38,10 +38,11 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('Proposal value, Closed column and revenue', () => {
-  it('saves the value as a number and the link', async () => {
-    const w = mount(ProposalValue, { props: { dealId: 'd1', value: null, url: null } });
+  it('saves the value as a number, with no link field, and keeps a link saved earlier', async () => {
+    const w = mount(ProposalValue, { props: { dealId: 'd1', value: null, url: 'https://drive.google.com/file/d/abc' } });
+    expect(w.find('input[type="url"]').exists()).toBe(false);
+    expect(w.text()).not.toContain('Open the proposal');
     await w.get('input[id="pv-d1"]').setValue('$4,200');
-    await w.get('input[id="pu-d1"]').setValue('https://drive.google.com/file/d/abc');
     await w.get('form').trigger('submit');
     await flushPromises();
     expect(posts).toEqual([{ url: '/api/admin/crm/deals/d1/proposal', body: { value: 4200, url: 'https://drive.google.com/file/d/abc' } }]);

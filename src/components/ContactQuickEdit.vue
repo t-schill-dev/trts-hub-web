@@ -9,7 +9,7 @@ import { ApiError } from '../lib/api';
 import type { CrmRecord, CrmStage } from '../contract';
 import { BOARD_GROUPS, CATEGORY_LABEL, STAGE_LABEL } from '../lib/crm';
 import { useFormCheck } from '../lib/formCheck';
-import MoveStage from './MoveStage.vue';
+import StageButtons from './StageButtons.vue';
 
 const props = defineProps<{ organizationId: string; name: string }>();
 const emit = defineEmits<{ changed: []; close: [] }>();
@@ -74,8 +74,8 @@ const groupOf = (s: CrmStage) => BOARD_GROUPS.find((g) => g.stages.includes(s));
                 (category {{ CATEGORY_LABEL[groupOf(deal()!.stage)!.category] }})
               </template>
             </p>
-            <MoveStage :id="deal()!.id" :stage="deal()!.stage" :name="name" :disabled="busy" show-label @move="move" />
-            <p class="hint">For a lead, the category follows the stage: New to Get to know call is Lead, Qualified and Proposal are Opportunity, Won is Client, Nurture is Later.</p>
+            <StageButtons :id="deal()!.id" :stage="deal()!.stage" :name="name" :disabled="busy" @move="move" />
+            <p class="hint">Click a stage to move there. For a lead, the category follows: the label before each group (Lead, Opportunity, Client, Later) is the category it gives.</p>
           </div>
           <form novalidate class="qe-follow" @submit.prevent="check.need('follow', !!followOn || !!nextStep.trim(), 'Choose a date or type the next step.', `${fid}-on`) && saveFollow()">
             <div><label :for="`${fid}-on`">Follow up on</label><input :id="`${fid}-on`" v-model="followOn" type="date" /></div>

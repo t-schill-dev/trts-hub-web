@@ -6,12 +6,12 @@ import DeleteClientPanel from '../../components/DeleteClientPanel.vue';
 import { ACTIVITY_LABEL, adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { CrmRecord, CrmStage } from '../../contract';
-import { BOARD_GROUPS, ORIGIN_LABEL, STAGE_LABEL, followUp } from '../../lib/crm';
+import { ORIGIN_LABEL, STAGE_LABEL, followUp } from '../../lib/crm';
 import type { Origin } from '../../contract';
 import { formatDate, formatDateTime, formatMoney } from '../../lib/format';
 import { useSession } from '../../stores/session';
 import TeamThread from '../../components/TeamThread.vue';
-import MoveStage from '../../components/MoveStage.vue';
+import StageButtons from '../../components/StageButtons.vue';
 import ProposalValue from '../../components/ProposalValue.vue';
 import ProposalSend from '../../components/ProposalSend.vue';
 import FilesPanel from '../../components/FilesPanel.vue';
@@ -161,22 +161,16 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
 
       <section v-for="d in record.deals" :key="d.id" class="card">
         <h2>Stage</h2>
-        <ol class="stage-steps">
-          <template v-for="g in BOARD_GROUPS" :key="g.category">
-            <li v-for="s in g.stages" :key="s" :aria-current="s === d.stage ? 'step' : undefined">
-              <span v-if="s === g.stages[0]" class="row-sub">{{ g.label }} ·</span> {{ STAGE_LABEL[s] }}
-            </li>
-          </template>
-        </ol>
-        <p v-if="d.stage === 'lost'" class="hint">This deal is marked Lost{{ d.lostReason ? `: ${d.lostReason}` : '' }}.</p>
-        <MoveStage v-if="session.isOwner" :id="d.id" :stage="d.stage" :name="record.organization.name" :disabled="busy" show-label
+        <p v-if="session.isOwner" class="hint">Click a stage to move this deal there. The category follows the stage.</p>
+        <StageButtons :id="d.id" :stage="d.stage" :name="record.organization.name" :disabled="busy" :read-only="!session.isOwner"
           @move="(s, r) => setStage(d.id, s, r)" />
+        <p v-if="d.stage === 'lost'" class="hint">This deal is marked Lost{{ d.lostReason ? `: ${d.lostReason}` : '' }}.</p>
         <ProposalSend v-if="session.isOwner && (d.stage === 'in_conversation' || d.stage === 'proposal_sent')" :deal-id="d.id"
           :organization-name="record.organization.name" :contact-name="record.contacts[0]?.name ?? null"
           :contact-email="record.contacts[0]?.email ?? null" :proposal-sent-at="d.proposalSentAt" :value="d.valueEstimate" :url="d.proposalUrl" @changed="load" />
         <p v-else-if="d.stage === 'proposal_sent'" class="row-sub">{{ d.proposalSentAt ? `Proposal sent ${formatDate(d.proposalSentAt)}` : 'Proposal not sent yet' }}</p>
         <ProposalValue v-if="session.isOwner && d.stage !== 'lost'" :deal-id="d.id" :value="d.valueEstimate" :url="d.proposalUrl" @changed="load" />
-        <p v-else-if="d.valueEstimate !== null" class="row-sub">Proposal value {{ formatMoney(d.valueEstimate) }}<template v-if="d.proposalUrl"> · <a :href="d.proposalUrl" target="_blank" rel="noopener">Open the proposal<span class="sr-only"> (opens in a new tab)</span></a></template></p>
+        <p v-else-if="d.valueEstimate !== null" class="row-sub">Proposal value {{ formatMoney(d.valueEstimate) }}</p>
         <dl class="facts-list two-col" style="margin-top:1rem">
           <div><dt>Need</dt><dd>{{ d.need ?? 'Not noted' }}</dd></div>
           <div><dt>Follow up</dt><dd>{{ followUp(d.followUpOn).text }}</dd></div>

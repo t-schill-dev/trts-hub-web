@@ -63,3 +63,44 @@ describe('editing a contact', () => {
     expect(posts).toEqual([{ path: `/api/admin/crm/contacts/${ORG}/organization`, body: { name: 'Youth Camp Inc.', source: 'Referral', origin: 'outbound' } }]);
   });
 });
+
+describe('category follows the stage', () => {
+  it('maps every stage of a lead to the category shown on the board and the Contacts tabs', async () => {
+    const { categoryOf, CATEGORY_LABEL, BOARD_GROUPS } = await import('../lib/crm');
+    const label = (stage: Parameters<typeof categoryOf>[1]) => CATEGORY_LABEL[categoryOf('lead', stage)];
+    expect(['to_contact', 'contacted', 'meeting_scheduled'].map((s) => label(s as never))).toEqual(['Lead', 'Lead', 'Lead']);
+    expect(label('in_conversation')).toBe('Opportunity');
+    expect(label('proposal_sent')).toBe('Opportunity');
+    expect(label('won')).toBe('Client');
+    expect(label('nurture')).toBe('Later');
+    expect(label('lost')).toBe('Lost');
+    // The board groups agree with the tag for every stage they show.
+    for (const g of BOARD_GROUPS) for (const s of g.stages) expect(categoryOf('lead', s)).toBe(g.category);
+    // Clients and past clients keep their category whatever the deal stage.
+    expect(categoryOf('client', 'nurture')).toBe('client');
+    expect(categoryOf('past_client', 'won')).toBe('past_client');
+  });
+});
+
+describe('stage buttons', () => {
+  it('clicking a stage moves the deal; Lost asks for a reason first', async () => {
+    const StageButtons = (await import('../components/StageButtons.vue')).default;
+    const w = mount(StageButtons, { props: { id: 'd1', stage: 'contacted', name: 'Camp' } });
+    const chip = (text: string) => w.findAll('button.chip').find((b) => b.text().includes(text))!;
+    expect(chip('Contacted').attributes('aria-pressed')).toBe('true');
+    await chip('Qualified').trigger('click');
+    expect(w.emitted('move')).toEqual([['in_conversation']]);
+    await chip('Lost').trigger('click');
+    expect(w.emitted('move')).toHaveLength(1);
+    expect(w.text()).toContain('Why is it lost?');
+    await w.get('form.lost-reason').trigger('submit');
+    expect(w.emitted('move')![1]).toEqual(['lost', 'Not a fit']);
+  });
+
+  it('read only shows the stages without buttons', async () => {
+    const StageButtons = (await import('../components/StageButtons.vue')).default;
+    const w = mount(StageButtons, { props: { id: 'd1', stage: 'won', name: 'Camp', readOnly: true } });
+    expect(w.findAll('button')).toHaveLength(0);
+    expect(w.get('[aria-current="step"]').text()).toContain('Won');
+  });
+});
