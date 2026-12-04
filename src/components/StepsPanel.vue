@@ -135,7 +135,7 @@ const suggestionText = computed(() => {
         <div class="page-head">
           <h3>{{ s.title }}</h3>
           <span class="step-head-end">
-            <span class="badge">{{ s.type === 'info' ? 'Shown to the client' : s.type === 'acknowledge' && s.state === 'not_started' ? 'Waiting on you' : ADMIN_STATE_LABEL[s.state] }}</span>
+            <span class="badge">{{ s.type === 'info' ? 'Shown to the client' : s.type === 'acknowledge' && s.state === 'not_started' ? 'Waiting on you' : s.type === 'upload_request' && s.state === 'waiting_on_owner' ? 'Waiting on the client' : ADMIN_STATE_LABEL[s.state] }}</span>
             <button v-if="closedStep(s)" type="button" class="link" :aria-expanded="!!shown[s.id]" :aria-controls="`step-body-${s.id}`"
               @click="shown[s.id] = !shown[s.id]">
               {{ shown[s.id] ? 'Hide details' : 'Details and comments' }}<span class="sr-only">: {{ s.title }}</span>

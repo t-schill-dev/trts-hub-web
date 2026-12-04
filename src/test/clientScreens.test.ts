@@ -145,7 +145,8 @@ describe('client Home', () => {
     expect(phases).toEqual(['OnboardingNow', 'ProjectLater', 'Wrap-upLater']);
     expect(w.text()).toContain('Waiting on you');
     expect(w.text()).toContain(`${site.ownerFirstName} is working on it`);
-    expect(w.text()).toContain('Marking your documents Received as they arrive');
+    // Uploading documents is the client's job, so it is listed under "Waiting on you"
+    expect(w.get('.two-col > div:first-child').text()).toContain('Upload your documents');
     expect(w.get('.contact-card').text()).toContain('Robin Vale');
     expect(w.get('.contact-card').text()).toContain(site.replyPromise);
   });
@@ -225,13 +226,14 @@ describe('client Home', () => {
     const w = await mountWith(HomeView);
     const owner = w.get('.two-col > div:last-child');
     expect(owner.text()).toContain('Confirming your deposit payment');
-    expect(owner.text()).toContain('Marking your documents Received as they arrive');
+    expect(owner.text()).not.toContain('Marking your documents Received');
     expect(owner.text()).not.toContain('Upload your documents');
+    expect(w.get('.two-col > div:first-child').text()).toContain('Upload your documents');
   });
 
   it('shows at most 4 items per list and points to Getting started for the rest', async () => {
     const many = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, title: `Step ${id}`, type: 'info' as const, linkSlot: null }));
-    mockApi({ 'GET /api/me/overview': () => json(200, overview({ waitingOnYou: many })) });
+    mockApi({ 'GET /api/me/overview': () => json(200, overview({ waitingOnYou: many, waitingOnOwner: [] })) });
     const w = await mountWith(HomeView);
     const mine = w.get('.two-col > div:first-child');
     expect(mine.findAll('li')).toHaveLength(4);
@@ -246,6 +248,7 @@ describe('client Home', () => {
         json(200, overview({
           project: { name: 'Staff course', phase: 'onboarding', organizationName: 'Harbor Health', isApprover: false },
           nextStep: null,
+          waitingOnOwner: [],
           approverStep: agreement,
           waitingOnApprover: [{ id: 's4', title: 'Pay the deposit invoice (25%)', type: 'external_link', linkSlot: 'deposit_invoice' }],
         })),
@@ -357,7 +360,9 @@ describe('Getting started', () => {
     const w = await mountWith(GettingStartedView);
     expect(w.get('#step-s3').text()).toContain(`${site.ownerFirstName} will add the link here.`);
     expect(w.get('#step-s3').find('a.main-button').exists()).toBe(false);
-    expect(w.get('#step-s5').text()).toContain(`${site.ownerFirstName} will list the documents needed here.`);
+    expect(w.get('#step-s5').text()).toContain('You can upload your documents at any time.');
+    expect(w.get('#step-s5').text()).not.toContain('Waiting on');
+    expect(w.get('#step-s5').find('input[type=file]').exists()).toBe(true);
   });
 
   it('shows the all set message when every step is finished', async () => {

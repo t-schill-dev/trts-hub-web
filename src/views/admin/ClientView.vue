@@ -81,7 +81,7 @@ async function archiveClient() {
   try {
     await adminApi.archiveClient(props.id, true);
     closing.value = '';
-    notice.value = { ok: true, text: 'The client is archived. Their portal access has ended. Restore them from Contacts, Past clients.' };
+    notice.value = { ok: true, text: 'The client is archived. Their portal access has ended. Restoring them later brings them back on the list but does not turn access back on: invite them again.' };
     await load();
   } catch (e) {
     notice.value = { ok: false, text: explain(e instanceof ApiError ? e.code : 'unknown') };
@@ -307,7 +307,7 @@ function activityText(a: ClientPage['activity'][number]) {
         <router-link class="button-link" :to="{ name: 'admin-start-project', params: { id: props.id } }">Start a project</router-link>
       </section>
 
-      <p v-if="archived" class="hint">Archived. Their portal access has ended. Restore them from Contacts, Past clients.</p>
+      <p v-if="archived" class="hint">Archived. Their portal access has ended. Restore them from Contacts, Past clients; restoring does not turn access back on, so invite them again afterwards.</p>
 
       <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" role="status">{{ notice.text }}</p>
 
@@ -515,7 +515,7 @@ function activityText(a: ClientPage['activity'][number]) {
       <section class="card closing-card" aria-labelledby="closing-heading">
         <h2 id="closing-heading">Danger zone</h2>
         <p class="hint">Close the project when the work is finished. Archive ends portal access and keeps everything. Delete removes the client for good.</p>
-        <p v-if="archived" class="ok">Archived. Restore them from Contacts, Past clients.</p>
+        <p v-if="archived" class="ok">Archived. Restore them from Contacts, Past clients, then invite them again to give access back.</p>
         <div v-if="!archived" class="row-actions">
           <button v-if="project && project.phase !== 'closed'" type="button" class="caution" @click="closing = 'project'">Close project</button>
           <button type="button" class="caution" @click="closing = 'archive'">Archive client</button>
@@ -528,7 +528,7 @@ function activityText(a: ClientPage['activity'][number]) {
           </div>
         </div>
         <div v-if="closing === 'archive'" class="confirm" role="group" aria-label="Archive this client">
-          <p>Archive {{ page.organization.name }}? They become a past client and <strong>lose portal access right away</strong>, including anyone signed in now. Nothing is deleted. You can restore them from Contacts, Past clients.</p>
+          <p>Archive {{ page.organization.name }}? They become a past client and <strong>lose portal access right away</strong>, including anyone signed in now. Nothing is deleted. You can restore them from Contacts, Past clients; access does not come back with it, so you would invite them again.</p>
           <p v-if="project && project.phase !== 'closed'" class="hint">Their project is still open. Close it first if the work is finished.</p>
           <div class="row-actions">
             <button type="button" class="caution" :disabled="busy" @click="archiveClient">Yes, archive and end access</button>
