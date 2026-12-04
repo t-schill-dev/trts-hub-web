@@ -192,6 +192,8 @@ ul.card.client-list { padding: .5rem 1.5rem; }
 .files-panel .file-meta { grid-column: 1; margin: 0; }
 .files-panel td.file-actions { grid-column: auto; grid-row: auto; margin: 0; display: table-cell; white-space: nowrap; }
 .files-panel td.file-actions > * + * { margin-left: .75rem; }
+.files-panel td.file-actions > * { vertical-align: middle; margin-block: 0; }
+@media (min-width: 48.01rem) { .files-panel .files-table td { vertical-align: middle; } }
 .files-panel .file-actions { grid-column: 2; grid-row: 1 / span 2; display: flex; align-items: center; gap: .75rem; }
 .files-panel .status-note { color: var(--done-fg); background: var(--done-bg); padding: .6rem 1rem; border-radius: var(--radius-panel); margin: 1rem 0 0; }
 .files-panel .problem { margin: 1rem 0 0; }
