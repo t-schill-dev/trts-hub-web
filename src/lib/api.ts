@@ -39,11 +39,14 @@ export async function api(
   init: { method?: string; body?: unknown } = {},
   response?: z.ZodType,
 ): Promise<unknown> {
+  const method = init.method ?? 'GET';
+  // The API refuses every write that is not JSON, even one with nothing to send (a DELETE).
+  const body = init.body === undefined && method !== 'GET' ? {} : init.body;
   const res = await fetch(`/api${path}`, {
-    method: init.method ?? 'GET',
+    method,
     credentials: 'same-origin',
-    headers: init.body === undefined ? undefined : { 'Content-Type': 'application/json' },
-    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
   });
   const data = (await res.json().catch(() => ({}))) as { error?: string; field?: string };
   if (!res.ok) throw new ApiError(res.status, data.error ?? 'unknown_error', data.field);
