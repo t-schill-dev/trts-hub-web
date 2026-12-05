@@ -182,6 +182,11 @@ export const adminApi = {
     api('/admin/crm/imports', json('POST', requestBody(c.importContactsRequest, body)), c.importContactsResponse),
   crmImports: () => api('/admin/crm/imports', {}, c.importBatchesResponse),
   crmUndoImport: (batchId: string) => api(`/admin/crm/imports/${batchId}/undo`, json('POST', {}), c.undoImportResponse),
+  // Marketing, Stage A: the list of social accounts (no platform calls)
+  marketingAccounts: () => api('/admin/marketing/accounts', {}, c.marketingAccountsResponse).then((r) => r.accounts),
+  marketingSaveAccount: (id: string | null, body: z.input<typeof c.saveMarketingAccountRequest>) =>
+    api(id ? `/admin/marketing/accounts/${id}` : '/admin/marketing/accounts', json(id ? 'PUT' : 'POST', requestBody(c.saveMarketingAccountRequest, body)), c.marketingAccount),
+  marketingRemoveAccount: (id: string) => api(`/admin/marketing/accounts/${id}`, json('DELETE', {}), c.okResponse),
   // Pipeline intake and limits: settings, add contacts to the board, quiet leads, batch stage move
   crmPipelineSettings: () => api('/admin/crm/pipeline-settings', {}, c.pipelineSettingsResponse),
   crmAddToPipeline: (body: z.input<typeof c.addToPipelineRequest>) =>
