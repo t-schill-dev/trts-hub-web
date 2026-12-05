@@ -2,7 +2,10 @@
 
 For the owner, before the first real client. Tick each box yourself. Items marked **auto** are checked by tests that run on every pull request; the rest need a person. Written 5 December 2026; no browser was used to write it.
 
+**Build status, checked 5 December 2026 with `gh pr list --state all`:** web #146 to #169 and service #93 to #101 are all merged into `uat` (Phases 6a to 7, R38, small fixes, Automations, Client inbox, rename of docs and package names, hardening scripts and guard tests). Nothing is merged into `main`. Migrations 0052 to 0056 are recorded as applied on UAT (the owner's statement); 0057 to 0060 are merged, migration status to confirm. The boxes below stay unticked until you have done them; nothing here has been checked in a browser.
+
 ## Safety and data
+- [ ] Migrations 0057 to 0060 are merged, migration status to confirm: list each project's applied versions (`select version from supabase_migrations.schema_migrations`) and compare with `scripts/migration-status.mjs` in the service repo.
 - [ ] Both Supabase projects are on the same migration number (`docs/phases/rename-and-second-project-steps.md`, "Check both projects are on the same number").
 - [ ] **auto** Every table added since migration 0043 has row security on and no policy; history tables refuse update and delete; no function is open to everyone (`test/tableGuards.test.ts`).
 - [ ] **auto** One client never sees another client's rows (two-client tests in each feature's test file).
