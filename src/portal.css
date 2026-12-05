@@ -177,7 +177,9 @@
 .group-count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: var(--text-caption); }
 .task-list { list-style: none; margin: 0; padding: 0 1.75rem 1rem; }
 .task { border-top: 1px solid var(--row-line); padding: 1rem 0; }
-.task:focus { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* A step row can take focus only so the page can scroll to it; it is not a control, so it gets no frame
+   (clicking it must not draw one). Buttons and links inside it keep their own focus rings. */
+.task:focus, .task:focus-visible { outline: none; }
 .task-head { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; justify-content: space-between; }
 .task p { margin: .25rem 0; max-width: 70ch; }
 .item-list { list-style: none; padding: 0; margin: .5rem 0; }

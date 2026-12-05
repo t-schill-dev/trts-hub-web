@@ -124,6 +124,10 @@ const approvals = computed(() =>
 const session = useSession();
 const myInitial = computed(() => (session.me && 'displayName' in session.me && session.me.displayName ? String(session.me.displayName)[0]!.toUpperCase() : '?'));
 const hasDiscussion = (d: Deliverable) => !!openRound(d) || d.rounds.some((r) => r.comments.length || r.decision);
+// Each part folds. Finished and not-yet-open parts start folded; the part in progress starts open.
+const folded = ref<Record<string, boolean>>({});
+const isOpen = (d: Deliverable) => !(folded.value[d.id] ?? (d.state === 'approved' || d.state === 'locked'));
+const toggle = (d: Deliverable) => (folded.value[d.id] = isOpen(d));
 const started = computed(() => project.value && project.value.phase !== 'onboarding');
 const doneCount = computed(() => (project.value?.deliverables ?? []).filter((d) => d.state === 'approved').length);
 </script>
@@ -143,14 +147,20 @@ const doneCount = computed(() => (project.value?.deliverables ?? []).filter((d) 
       <ol class="deliverable-list" aria-label="Parts of your project, in order">
         <li v-for="(d, i) in project.deliverables" :key="d.id" class="card deliverable" :class="{ 'is-locked': d.state === 'locked' }">
           <div class="deliverable-head">
-            <h2><span class="deliverable-no">{{ i + 1 }}.</span> {{ d.title }}</h2>
+            <h2>
+              <button type="button" class="fold-btn" :aria-expanded="isOpen(d)" :aria-controls="`dbody-${d.id}`" @click="toggle(d)">
+                <PortalIcon name="chevron" class="fold-chev" :class="{ 'is-open': isOpen(d) }" />
+                <span class="deliverable-no">{{ i + 1 }}.</span> {{ d.title }}
+              </button>
+            </h2>
             <span class="tag" :class="stateOf(d).tag">
               <PortalIcon v-if="d.state === 'approved'" name="check" /> {{ stateWords(d) }}
             </span>
           </div>
+          <div v-show="isOpen(d)" :id="`dbody-${d.id}`" class="deliverable-body">
           <p>{{ line(d) }}</p>
           <div v-if="openRound(d)" class="round-now">
-            <h3>{{ roundLabel(openRound(d)!, d.includedRounds) }}</h3>
+            <h3>{{ roundLabel(openRound(d)!) }}</h3>
             <p>Please review by <strong>{{ formatCalendarDate(openRound(d)!.dueOn) }}</strong>.</p>
             <p v-if="openRound(d)!.note" class="hint block-note">{{ openRound(d)!.note }}</p>
             <p>
@@ -163,7 +173,7 @@ const doneCount = computed(() => (project.value?.deliverables ?? []).filter((d) 
             <summary>Earlier rounds ({{ earlier(d).length }})</summary>
             <ul>
               <li v-for="r in earlier(d)" :key="r.id">
-                <strong>{{ roundLabel(r, d.includedRounds) }}</strong>, sent {{ formatDate(r.postedAt) }}.
+                <strong>{{ roundLabel(r) }}</strong>, sent {{ formatDate(r.postedAt) }}.
                 <a v-if="r.linkUrl" :href="r.linkUrl" target="_blank" rel="noopener noreferrer">Open the delivery<span class="sr-only"> (opens in a new tab)</span></a>
                 <button v-else-if="r.document?.available" type="button" class="link" @click="openFile(r)">Open {{ r.document.name }}</button>
               </li>
@@ -196,6 +206,7 @@ const doneCount = computed(() => (project.value?.deliverables ?? []).filter((d) 
             </div>
             <DiscussionThread :rounds="d.rounds" :owner-name="owner" :label="`Discussion on ${d.title}`" />
           </section>
+          </div>
         </li>
       </ol>
       <section v-if="approvals.length" class="panel" aria-labelledby="approved-h">

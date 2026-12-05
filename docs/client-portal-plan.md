@@ -287,6 +287,37 @@ Same email code sign-in, plus an authenticator app code (two-step sign-in), beca
 
 Rules: one email per event, from your domain via Resend. The email says what happened and links to the portal; comment text is never copied into emails. Each event has an ID so a retry never sends the same email twice. Internal status changes that clients don't need to know about send nothing.
 
+
+### Reminders: how they are invoked (added 5 December 2026)
+
+Reminders are the one email that no person triggers, so this is how they run. It uses the scheduler that already exists: the Worker has a Cloudflare cron every 5 minutes (`wrangler.jsonc` "triggers"), and its `scheduled()` handler in `src/index.ts` already runs the team-message alert and the file-expiry sweep. Reminders become a third job in that handler, `runReminders`. No new service, queue or tool.
+
+**Each run (every 5 minutes):**
+1. `runReminders` asks the database one question through a function, `due_reminders(now)`: which reminders are due right now?
+2. The database answers only inside the **send window: 9:00 to 17:00 US Eastern, Monday to Friday** (R32 business days). Outside it the answer is empty, so nobody is emailed at night or on a weekend.
+3. For each due reminder the database writes a row into a `reminders_sent` table in the same step, with a unique key on kind, target, person and due date. That row is the guarantee that a reminder goes out **once**, even if two runs overlap or a retry happens. The row id is also the Resend idempotency key.
+4. The Worker sends the email through Resend. If the send fails, the row is marked failed and the next run tries again (up to 3 tries), then it stops and shows on the owner's list instead of repeating.
+5. Every reminder is written to the activity log.
+
+**Who is skipped:** a person with `reminders_on` off (the setting on Your account), an inactive person, an archived or closed project, and anything already done or decided.
+
+**What a reminder says:** what is waiting, since when, and one button to the portal. No comment text and no countdown wording ("no pressure" rule). One reminder per item, never a series.
+
+**Which steps and items get one (you choose per step):** a step or deliverable only sends a reminder if it is switched on for that step. Reminders are off by default for a new step and on for the list below, so nothing is sent that you did not choose. The switch is a field on the step template and on each step (days before due, empty means no reminder), set when you add or edit the step.
+
+| Item | Who is reminded | When | Default |
+| --- | --- | --- | --- |
+| Onboarding step with a due date (agreement, deposit, documents, kickoff booking) | The person the step is for | 2 days before due | On |
+| Round waiting for review (5 business days) | The named approver only | 2 days before the review date | On |
+| A client action with a due date (Requests, Phase 6) | The person it is assigned to | 2 days before due | On |
+| Optional survey step | The person the step is for | None | Off |
+| Invoice follow-up date (Phase 6) | You, on Today, not by email to the client | On the date | On |
+| 3 business days overdue | Nobody by email. The item moves to the top of your admin list | | Always |
+
+**Testing a reminder without waiting:** the function takes the time as a parameter (the same clock override the rest of the system uses), so tests run "two days before due" instantly. A staff-only "Send me a test reminder" is not planned.
+
+**Build rule (owner, 5 December 2026):** the reminders are built in **Phase 7** on this design, and the Phase 7 exit test fails if any row marked On above does not send. Each earlier phase that adds a due date (5 rounds, 6 actions and invoices) must store its due date in a form `due_reminders` can read, so nothing needs reworking later. Claude is responsible for building them and for listing any row not yet wired in the phase hand-over, so none is forgotten.
+
 ---
 
 ## 9. Login control and security (plain version)
@@ -638,7 +669,7 @@ Each phase ends with a demo on UAT and your go or stop. Inside each phase the or
 | 4c. Optional intake forms (added 4 December 2026) | Optional form step in onboarding; the answers fill the client or contact record and a context note. See the addendum below | A test client fills a form and the note and fields appear on the record | 8 to 12 |
 | 5. Project and approvals | Modules and sign-off gates, deliverables, rounds, comments, Approve or Request changes, frozen rounds, extra round, project conversation | A full review cycle with changes requested and a second round | 20 to 28 |
 | 6. Requirements, invoices, weekly note | Requirements tab, change requests CR-n with approver approval, invoice list, "This week" note | A change request and a module invoice shown end to end | 8 to 12 |
-| 7. Notifications and polish | Bell, one email per event, reminder 2 days before, overdue sorting, phone layout, accessibility review, wording review | Notification tests and accessibility review passed | 10 to 15 |
+| 7. Notifications and polish | Bell, one email per event, reminders (invoked by the 5-minute cron, see "Reminders: how they are invoked"; every row marked On there must send), overdue sorting, phone layout, accessibility review, wording review | Notification tests and accessibility review passed | 10 to 15 |
 | 8. Hardening and launch | Backup restore drill, full security test list, placeholder search, noindex, production settings, D1 and D2 decided, pilot with a test client start to finish | You approve going live with the first real client | 10 to 15 |
 | 9. Later | "View as client" read-only preview | Separate approval | 4 to 6 |
 | CRM 1 to 7 (after launch, decision C1) | Contacts and pipeline, Today and follow-ups, inbound website form and Cal.com, sources and funnel, newsletter, staff roles and assistant, team messages, Macro import and switch-over, hardening | See `docs/phases/crm-phases-2026-11-24.md` | 90 to 140 in total |

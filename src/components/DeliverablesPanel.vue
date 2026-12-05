@@ -9,6 +9,7 @@ import { adminApi, explain } from '../lib/adminApi';
 import DiscussionThread from './DiscussionThread.vue';
 import { adminFiles } from '../lib/filesApi';
 import { roundLabel } from '../copy/client';
+import PortalIcon from './PortalIcon.vue';
 import { formatCalendarDate, formatDate, formatDateTime } from '../lib/format';
 import { ApiError } from '../lib/api';
 import { useSession } from '../stores/session';
@@ -103,6 +104,13 @@ async function saveEdit(d: Item) {
     : { title: edit.value.title.trim(), reviewDays: edit.value.reviewDays, isFinal: edit.value.isFinal };
   if (await run(() => adminApi.updateDeliverable(d.id, body), 'Saved.')) editing.value = null;
 }
+
+// Each deliverable folds. Finished and not-yet-open ones start folded; the one in progress starts open.
+const folded = ref<Record<string, boolean>>({});
+const isOpen = (d: Item) => !(folded.value[d.id] ?? (d.state === 'approved' || d.state === 'locked'));
+const toggle = (d: Item) => (folded.value[d.id] = isOpen(d));
+/** Owner view of a round: counted only, with a quiet note when it is past the usual number. */
+const roundLabelOwner = (r: Round, d: Item) => (r.extra ? `${roundLabel(r)} (usual: ${d.includedRounds})` : roundLabel(r));
 
 // ---- post a round
 type Round = Item['rounds'][number];
@@ -208,15 +216,21 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
     <ol class="deliverable-list" aria-label="Deliverables, in order">
       <li v-for="(d, i) in items" :key="d.id" class="deliverable panel">
         <div class="deliverable-head">
-          <h3><span class="deliverable-no">{{ i + 1 }}.</span> {{ d.title }}</h3>
+          <h3>
+            <button type="button" class="fold-btn" :aria-expanded="isOpen(d)" :aria-controls="`dbody-${d.id}`" @click="toggle(d)">
+              <PortalIcon name="chevron" class="fold-chev" :class="{ 'is-open': isOpen(d) }" />
+              <span class="deliverable-no">{{ i + 1 }}.</span> {{ d.title }}
+            </button>
+          </h3>
           <span class="tag" :class="TAG[d.state]">{{ STATE[d.state] }}</span>
         </div>
+        <div v-show="isOpen(d)" :id="`dbody-${d.id}`" class="deliverable-body">
         <p class="hint">
           {{ d.reviewDays }} business days to review<template v-if="d.isFinal"> · Final delivery</template><template v-if="d.kind === 'design_document'"> · Design document</template>
         </p>
         <ul v-if="d.rounds.length" class="round-history" :aria-label="`Rounds of ${d.title}`">
           <li v-for="r in d.rounds" :key="r.id">
-            <strong>{{ roundLabel(r, d.includedRounds) }}</strong>
+            <strong>{{ roundLabelOwner(r, d) }}</strong>
             · posted {{ formatDate(r.postedAt) }} · due {{ formatCalendarDate(r.dueOn) }}
             · {{ r.firstViewedAt ? `first looked at ${formatDateTime(r.firstViewedAt)}` : r.frozen ? 'closed' : 'not opened yet' }}
             <a v-if="r.linkUrl" :href="r.linkUrl" target="_blank" rel="noopener noreferrer">Open the link<span class="sr-only"> (opens in a new tab)</span></a>
@@ -257,7 +271,7 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
           <button v-if="canRemove(d) && removing !== d.id" type="button" class="secondary compact" :disabled="busy" @click="removing = d.id">Remove<span class="sr-only">: {{ d.title }}</span></button>
         </div>
         <form v-if="posting === d.id" class="confirm" novalidate @submit.prevent="postRound(d)">
-          <p><strong>Post round {{ d.rounds.length + 1 }}</strong>: the client has {{ d.reviewDays }} business days to review it<template v-if="d.rounds.length >= d.includedRounds">. This is an extra round</template>.</p>
+          <p><strong>Post round {{ d.rounds.length + 1 }}</strong>: the client has {{ d.reviewDays }} business days to review it<template v-if="d.rounds.length >= d.includedRounds"> (more than the usual {{ d.includedRounds }}, in case you charge for it)</template>.</p>
           <fieldset v-if="d.isFinal">
             <legend>What are you posting?</legend>
             <label class="check"><input v-model="how" type="radio" value="file" /> A file</label>
@@ -287,6 +301,7 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
             <button type="button" class="caution" :disabled="busy" @click="remove(d)">Yes, remove it</button>
             <button type="button" class="secondary" @click="removing = null">Keep it</button>
           </div>
+        </div>
         </div>
       </li>
     </ol>
