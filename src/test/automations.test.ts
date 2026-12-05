@@ -53,11 +53,23 @@ afterEach(() => {
 
 describe('rules as sentences', () => {
   it('reads a rule as one sentence, with conditions, the wait and the action', () => {
-    expect(ruleSentence(rule(1) as never)).toBe('When a proposal is sent, and the contact is not marked do not contact. Then wait 5 days, and send the email "Check-in email".');
+    expect(ruleSentence(rule(1) as never)).toBe('When a proposal is sent. Then wait 5 days, and send the email "Check-in email".');
     expect(ruleSentence(rule(2, { trigger: 'call_booked', waitDays: 1 }) as never)).toContain('Then wait 1 day after the call');
     expect(ruleSentence(rule(3, { trigger: 'lead_stage', triggerStage: 'won', condLifecycle: 'lead', condTag: 'Health', condSource: 'referral', waitDays: 0, action: 'create_task', taskTitle: 'Call them' }) as never))
       .toBe('When a lead moves to a stage: Won, and the contact is a lead and the source is "referral" and the tag is "Health". Then right away, and create the task "Call them" on Today.');
+    // A condition that repeats the trigger is dropped; an empty task title says so.
+    expect(ruleSentence(rule(5, { trigger: 'lead_stage', triggerStage: 'to_contact', condLifecycle: 'lead', condStage: 'to_contact', action: 'create_task', taskTitle: null, waitDays: 0 }) as never))
+      .toBe('When a lead moves to a stage: New. Then right away, and create the task (no task text) on Today.');
     expect(ruleSentence(rule(4, { action: 'notify_owner', waitDays: 0 }) as never)).toBe('When a proposal is sent. Then right away, and tell me (bell and email).');
+  });
+  it('keeps Emails and the Run log closed, and hides Remove for an email that is in use', async () => {
+    mockApi({});
+    const w = await mountView();
+    const folds = w.findAll('details.fold');
+    expect(folds.map((d) => d.get('summary').text())).toEqual(['Emails (1)', 'Run log']);
+    expect(folds.every((d) => d.attributes('open') === undefined)).toBe(true);
+    expect(w.text()).toContain('Used by 1 rule');
+    expect(w.findAll('button').some((b) => b.text().startsWith('Remove') && b.text().includes('Check-in email'))).toBe(false);
   });
   it('writes the run log result in words, with the reason for a skip', () => {
     expect(resultLine({ result: 'sent', reason: null })).toBe('Email sent');
@@ -177,8 +189,6 @@ describe('the Automations screen (owner)', () => {
       'DELETE /api/admin/automations/rules/00000000-0000-4000-8000-000000000001': () => json(200, screen({ rules: [] })),
     });
     const w = await mountView();
-    const removeEmail = w.findAll('button').find((b) => b.text().startsWith('Remove') && b.text().includes('Check-in email'))!;
-    expect(removeEmail.attributes('disabled')).toBeDefined();
     await w.findAll('button').find((b) => b.text().startsWith('Edit') && b.text().includes('Check-in email'))!.trigger('click');
     await w.get('#auto-tpl-subject').setValue('A softer subject');
     await w.get('form.auto-form').trigger('submit');

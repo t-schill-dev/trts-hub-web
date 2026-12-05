@@ -18,7 +18,7 @@ describe('Security tab', () => {
     await flushPromises();
     expect(w.text()).toContain('Phone app');
     expect(w.text()).toContain('cannot be removed');
-    expect(w.findAll('button').find((b) => b.text() === 'Remove')!.attributes('disabled')).toBeDefined();
+    expect(w.findAll('button').find((b) => b.text().startsWith('Remove '))!.attributes('disabled')).toBeDefined();
   });
 
   it('adds one: name, QR code, then a correct code', async () => {
@@ -54,7 +54,7 @@ describe('Security tab', () => {
     });
     const w = mount(SecurityView);
     await flushPromises();
-    await w.findAll('button').find((b) => b.text() === 'Remove')!.trigger('click');
+    await w.findAll('button').find((b) => b.text().startsWith('Remove '))!.trigger('click');
     expect(calls.some((c) => c.startsWith('DELETE'))).toBe(false);
     await w.findAll('button').find((b) => b.text() === 'Yes, remove it')!.trigger('click');
     await flushPromises();

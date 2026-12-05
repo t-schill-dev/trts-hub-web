@@ -52,6 +52,6 @@ describe('Team and roles', () => {
     await flushPromises();
     expect(w.text()).toContain('helper@trts.example');
     expect(w.find('#assistant-email').exists()).toBe(false);
-    expect(w.text()).not.toContain('Remove access');
+    expect(w.text()).not.toContain('Remove assistant access');
   });
 });

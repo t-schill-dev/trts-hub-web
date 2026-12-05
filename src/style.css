@@ -69,6 +69,7 @@ code { background: var(--sea-soft); padding: .1rem .35rem; border-radius: var(--
 fieldset { border: 1px solid var(--line); border-radius: var(--radius-panel); padding: .75rem 1rem 1rem; margin: 0 0 1rem; background: var(--ground); }
 legend { font-weight: 700; padding: 0 .5rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-nav); }
 .hint { font-size: var(--text-caption); color: var(--muted); margin: .25rem 0 0; }
+.hint.hint-key, .row-sub.hint-key { font-size: var(--text-ui); }
 .row-actions { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
 .row-actions button { margin-top: .75rem; }
 .two-col { display: grid; grid-template-columns: 1fr; gap: 0 1rem; }

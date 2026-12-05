@@ -28,21 +28,24 @@ export const STAGE_WORDS: Record<string, string> = {
   proposal_sent: 'Proposal sent', won: 'Won', nurture: 'Nurture', lost: 'Lost',
 };
 export const STAGES = Object.keys(STAGE_WORDS);
+const LEAD_STAGES = ['to_contact', 'contacted', 'meeting_scheduled'];
 const day = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
 /** "When a proposal is sent, wait 5 days, then send the email "Name"." One sentence per rule. */
 export function ruleSentence(r: Pick<AutomationRule, 'trigger' | 'triggerStage' | 'waitDays' | 'condLifecycle' | 'condStage' | 'condSource' | 'condTag' | 'action' | 'templateName' | 'taskTitle'>): string {
   const when = `When ${TRIGGER_LABEL[r.trigger]}${r.trigger === 'lead_stage' && r.triggerStage ? `: ${STAGE_WORDS[r.triggerStage] ?? r.triggerStage}` : ''}`;
   const conditions: string[] = [];
-  if (r.condLifecycle) conditions.push(`the contact is a ${r.condLifecycle}`);
-  if (r.condStage) conditions.push(`their stage is ${STAGE_WORDS[r.condStage] ?? r.condStage}`);
+  // A condition that only repeats the trigger adds nothing, so it is left out of the sentence.
+  const stageTrigger = r.trigger === 'lead_stage' ? r.triggerStage : null;
+  const repeatsLifecycle = r.condLifecycle === 'lead' && !!stageTrigger && LEAD_STAGES.includes(stageTrigger);
+  if (r.condLifecycle && !repeatsLifecycle) conditions.push(`the contact is a ${r.condLifecycle}`);
+  if (r.condStage && r.condStage !== stageTrigger) conditions.push(`their stage is ${STAGE_WORDS[r.condStage] ?? r.condStage}`);
   if (r.condSource) conditions.push(`the source is "${r.condSource}"`);
   if (r.condTag) conditions.push(`the tag is "${r.condTag}"`);
-  if (r.action === 'send_email') conditions.push('the contact is not marked do not contact');
   const wait = r.waitDays > 0 ? `wait ${day(r.waitDays)}${r.trigger === 'call_booked' ? ' after the call' : ''}` : 'right away';
   const then =
     r.action === 'send_email' ? `send the email "${r.templateName ?? 'no email chosen'}"`
-    : r.action === 'create_task' ? `create the task "${r.taskTitle ?? ''}" on Today`
+    : r.action === 'create_task' ? `create the task ${r.taskTitle ? `"${r.taskTitle}"` : '(no task text)'} on Today`
     : 'tell me (bell and email)';
   return `${when}${conditions.length ? `, and ${conditions.join(' and ')}` : ''}. Then ${wait}, and ${then}.`;
 }

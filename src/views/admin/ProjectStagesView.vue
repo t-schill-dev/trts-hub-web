@@ -34,7 +34,8 @@ const groups = computed(() => {
     { key: 'none', label: 'No open project', rows: all.filter((c) => c.status !== 'draft' && !c.phase) },
   ].filter((g) => g.rows.length || PHASES.some((p) => p.key === g.key));
 });
-const ballTone = (c: ClientSummary) => (!c.phase ? 'later' : c.overdueSteps ? 'overdue' : c.waitingOn === 'owner' ? 'working' : c.waitingOn === 'client' ? 'waiting' : 'done');
+// One hue for "waiting on you" (the accent) and a neutral for "waiting on the client". The words always say which.
+const ballTone = (c: ClientSummary) => (!c.phase ? 'later' : c.overdueSteps ? 'overdue' : c.waitingOn === 'owner' ? 'you' : c.waitingOn === 'client' ? 'later' : 'done');
 </script>
 
 <template>
@@ -59,11 +60,11 @@ const ballTone = (c: ClientSummary) => (!c.phase ? 'later' : c.overdueSteps ? 'o
             <span class="row-main">
               <router-link :to="{ name: 'admin-client', params: { id: c.id } }"><strong>{{ c.name }}</strong></router-link>
               <span class="row-sub">{{ c.projectName ?? 'No open project' }}{{ c.lastClientSignIn ? ` · last signed in ${formatDate(c.lastClientSignIn)}` : '' }}</span>
-              <span><span class="tag" :class="`tag-${ballTone(c)}`">{{ portalStageText(c) }}</span></span>
+              <span v-if="g.key !== 'draft'"><span class="tag" :class="`tag-${ballTone(c)}`">{{ portalStageText(c) }}</span></span>
             </span>
             <span class="row-actions">
-              <router-link class="button-link secondary" :to="{ name: 'admin-client', params: { id: c.id } }">Steps</router-link>
-              <button type="button" class="secondary" :aria-expanded="!!opened[c.id]" @click="opened[c.id] = !opened[c.id]">
+              <router-link class="button-link" :to="{ name: 'admin-client', params: { id: c.id } }">Steps<span class="sr-only"> for {{ c.name }}</span></router-link>
+              <button type="button" class="link" :aria-expanded="!!opened[c.id]" @click="opened[c.id] = !opened[c.id]">
                 {{ opened[c.id] ? 'Hide' : 'What they see' }}<span class="sr-only"> for {{ c.name }}</span>
               </button>
             </span>
@@ -80,4 +81,7 @@ const ballTone = (c: ClientSummary) => (!c.phase ? 'later' : c.overdueSteps ? 'o
 .project-row .row-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .project-row .tag { white-space: normal; }
 .project-mirror { flex-basis: 100%; }
+.tag-you { color: var(--accent); background: var(--sand-bg); }
+.project-row .row-actions { align-items: center; }
+.project-row .row-actions .button-link, .project-row .row-actions button.link { min-height: 44px; margin-top: 0; }
 </style>

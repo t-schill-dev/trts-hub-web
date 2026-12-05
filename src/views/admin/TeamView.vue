@@ -96,13 +96,13 @@ const status = (s: StaffMember) =>
         <li v-for="s in staff" :key="s.id">
           <span class="row-main">
             <strong>{{ s.email }}<template v-if="s.you"> (you)</template></strong>
-            <span class="row-sub">{{ ROLE_LABEL[s.role] }} · {{ status(s) }}</span>
+            <span class="row-sub hint-key">{{ ROLE_LABEL[s.role] }} · {{ status(s) }}</span>
           </span>
           <button v-if="session.isOwner && s.role === 'assistant' && s.active" type="button" class="secondary"
-            :disabled="busy" @click="askRemove(s)">Remove access</button>
+            :disabled="busy" @click="askRemove(s)">Remove assistant access<span class="sr-only"> for {{ s.email }}</span></button>
         </li>
       </ul>
-      <p class="hint">Everyone on the team signs in with an email code and an authenticator app.</p>
+      <p class="hint hint-key">Everyone on the team signs in with an email code and an authenticator app.</p>
     </section>
 
     <AuthenticatorConfirm v-if="pending" :action="pending.label" :busy="busy" :problem="confirmProblem"
@@ -110,7 +110,7 @@ const status = (s: StaffMember) =>
 
     <section v-if="session.isOwner && !loading" class="panel" aria-labelledby="add-heading">
       <h2 id="add-heading">Add your assistant</h2>
-      <p class="hint">They can see everything you see, except your private notes, and change nothing except team messages. Get a confidentiality agreement signed before you add them.</p>
+      <p class="hint hint-key">They can see everything you see, except your private notes, and change nothing except team messages. Get a confidentiality agreement signed before you add them.</p>
       <form novalidate @submit.prevent="check.need('assistant', newEmail.trim().includes('@'), 'Type their email address.', 'assistant-email') && askAdd()">
         <label for="assistant-email">Their email</label>
         <input id="assistant-email" v-model="newEmail" type="email" autocomplete="off" maxlength="254" />
