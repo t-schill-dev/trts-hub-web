@@ -19,7 +19,8 @@ const busy = ref(false);
 const lateBy = ref<Record<string, number>>({});
 const lateOf = (c: ClientSummary) => lateBy.value[c.id] ?? 0;
 const onlyLate = ref(false);
-const sortBy = ref<'name' | 'late'>('name');
+/** Late first by default (the plan: overdue items move to the top of your list). */
+const sortBy = ref<'name' | 'late'>('late');
 const visible = computed(() => {
   const rows = (clients.value ?? []).filter((c) => (showArchived.value || c.archivedAt === null) && (!onlyLate.value || lateOf(c) > 0));
   // Stable: ties keep the order the list came in.
@@ -80,8 +81,8 @@ onMounted(async () => {
     <label class="archive-toggle"><input v-model="onlyLate" type="checkbox" /> Only clients with late items ({{ lateClients }})</label>
     <label for="client-sort">Sort by</label>
     <select id="client-sort" v-model="sortBy">
-      <option value="name">Order of the list</option>
       <option value="late">Most late items first</option>
+      <option value="name">Order of the list</option>
     </select>
   </div>
   <section v-if="pending.length" class="card pending-clients" aria-labelledby="pending-heading">
