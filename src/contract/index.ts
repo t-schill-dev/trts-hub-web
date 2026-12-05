@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: ef965252d7d779394e216df00e699bdc333bda93c4125c94fa5e22a4d266181e
+// Do not edit here: change the API's contract, then sync. sha256: d5c4b3dcf10abf637db6459ce43319a6d91effc501cc710ed8a40addbca4496a
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -1517,6 +1517,60 @@ export const approvalExportRow = z.object({
   note: z.string().nullable(),
 });
 export const approvalExportResponse = z.object({ organizationName: z.string(), rows: z.array(approvalExportRow) });
+
+// ------------------------------------------------------------------- marketing accounts (Stage A: a list, no platform calls)
+export const MARKETING_PLATFORMS = ['instagram', 'facebook', 'linkedin_profile', 'linkedin_company', 'other'] as const;
+export type MarketingPlatform = (typeof MARKETING_PLATFORMS)[number];
+export const marketingAccount = z.object({
+  id: z.string(),
+  platform: z.enum(MARKETING_PLATFORMS),
+  name: z.string().nullable(),
+  handle: z.string().nullable(),
+  url: z.string().nullable(),
+  manager: z.string().nullable(),
+  note: z.string().nullable(),
+  /** Always 'not_connected' in Stage A. Real connections come later, after the platform proof. */
+  status: z.enum(['not_connected']),
+  updatedAt: z.string(),
+});
+export type MarketingAccount = z.output<typeof marketingAccount>;
+export const marketingAccountsResponse = z.object({ accounts: z.array(marketingAccount) });
+/** POST /admin/marketing/accounts (add) and PUT /admin/marketing/accounts/:id (change). */
+export const saveMarketingAccountRequest = z.object({
+  platform: z.enum(MARKETING_PLATFORMS),
+  name: optionalText(80),
+  handle: optionalText(100),
+  url: httpsLink,
+  manager: optionalText(100),
+  note: optionalText(1000),
+}).refine((b) => b.platform !== 'other' || !!b.name, { message: 'Other needs a name', path: ['name'] });
+
+// ------------------------------------------------------------------- Today's few (suggestions only, never automatic)
+export const todaysFewItem = z.object({
+  organizationId: z.string(), name: z.string(), contactName: z.string().nullable(), source: z.string().nullable(),
+  fit: z.string().nullable(), tags: z.array(z.string()), importedAt: z.string().nullable(),
+});
+export type TodaysFewItem = z.output<typeof todaysFewItem>;
+export const todaysFewResponse = z.object({ limit: z.number(), addedToday: z.number(), items: z.array(todaysFewItem) });
+/** POST /admin/crm/todays-few/add : one click adds one person to New. force = past a column limit, after asking. */
+export const addTodaysFewRequest = z.object({ organizationId: z.string().uuid(), force: z.boolean().optional() });
+
+// ------------------------------------------------------------------- reports (owner only, CSV)
+export const REPORT_NAMES = [
+  'clients', 'pipeline', 'closed_deals', 'projects', 'invoices', 'contacts',
+  'revenue_by_month', 'source_performance', 'quiet_leads', 'overdue_late',
+] as const;
+export type ReportName = (typeof REPORT_NAMES)[number];
+/** GET /admin/reports/:name.csv?from=&to=&days= : dates are YYYY-MM-DD (US Eastern); days only for quiet_leads. */
+export const reportQuery = z.object({
+  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  days: z.coerce.number().int().min(1).max(3650).optional(),
+});
+export const reportResult = z.object({
+  columns: z.array(z.string()),
+  rows: z.array(z.array(z.union([z.string(), z.number(), z.null()]))),
+});
 
 // ------------------------------------------------------------------- files (Phase 4)
 export const fileFolder = z.enum(['from_client', 'from_owner', 'signed']);

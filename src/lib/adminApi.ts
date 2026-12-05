@@ -182,6 +182,10 @@ export const adminApi = {
     api('/admin/crm/imports', json('POST', requestBody(c.importContactsRequest, body)), c.importContactsResponse),
   crmImports: () => api('/admin/crm/imports', {}, c.importBatchesResponse),
   crmUndoImport: (batchId: string) => api(`/admin/crm/imports/${batchId}/undo`, json('POST', {}), c.undoImportResponse),
+  // Today's few: suggestions only; one click adds one person to New
+  crmTodaysFew: () => api('/admin/crm/todays-few', {}, c.todaysFewResponse),
+  crmAddTodaysFew: (organizationId: string, force = false) =>
+    api('/admin/crm/todays-few/add', json('POST', requestBody(c.addTodaysFewRequest, { organizationId, force })), c.addToPipelineResponse),
   // Pipeline intake and limits: settings, add contacts to the board, quiet leads, batch stage move
   crmPipelineSettings: () => api('/admin/crm/pipeline-settings', {}, c.pipelineSettingsResponse),
   crmAddToPipeline: (body: z.input<typeof c.addToPipelineRequest>) =>

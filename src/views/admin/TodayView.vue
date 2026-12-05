@@ -8,7 +8,7 @@ import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { z } from 'zod';
 import { formatCalendarDate } from '../../lib/format';
-import type { overdueItem, CalendarEvent, CrmCall, CrmClientStep, CrmContactRow, CrmFollowUp } from '../../contract';
+import type { TodaysFewItem, overdueItem, CalendarEvent, CrmCall, CrmClientStep, CrmContactRow, CrmFollowUp } from '../../contract';
 import type { RouteLocationRaw } from 'vue-router';
 import { greeting } from '../../copy/client';
 import { site } from '../../config/site';
@@ -64,6 +64,37 @@ async function load() {
   }
 }
 onMounted(load);
+
+// ---- Today's few: up to 5 suggested contacts a day. Never added by itself; one click adds one person to New. ----
+const few = ref<TodaysFewItem[]>([]);
+const fewLeft = ref(0);
+const fewNote = ref('');
+const fewConfirm = ref<{ id: string; name: string; current: number; limit: number } | null>(null);
+const fewBusy = ref('');
+async function loadFew() {
+  try {
+    const r = await adminApi.crmTodaysFew();
+    few.value = r.items;
+    fewLeft.value = r.limit - r.addedToday;
+  } catch {
+    few.value = [];
+  }
+}
+onMounted(loadFew);
+async function addFew(i: TodaysFewItem, force = false) {
+  fewBusy.value = i.organizationId; fewNote.value = ''; problem.value = '';
+  try {
+    const r = await adminApi.crmAddTodaysFew(i.organizationId, force);
+    if (r.needsConfirm) { fewConfirm.value = { id: i.organizationId, name: i.name, current: r.needsConfirm.current, limit: r.needsConfirm.limit }; return; }
+    fewConfirm.value = null;
+    fewNote.value = `${i.name} is on the pipeline in New.`;
+    await loadFew();
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not add them. Please try again.';
+  } finally {
+    fewBusy.value = '';
+  }
+}
 
 
 /** What the owner has to do on a client's step, so the row never reads as the client's own task. */
@@ -178,6 +209,29 @@ const comingUp = computed(() => {
           </span>
         </li>
       </ul>
+    </section>
+
+    <section v-if="few.length || fewNote" class="panel" aria-labelledby="few-h">
+      <h2 id="few-h">Today's few</h2>
+      <p class="hint">Up to 5 people from Contacts who are not on the pipeline, best fit first, then the oldest import. Nobody is added unless you choose. Anyone marked do not contact is left out.</p>
+      <p v-if="fewNote" class="ok" role="status">{{ fewNote }}</p>
+      <ul class="row-list">
+        <li v-for="i in few" :key="i.organizationId">
+          <span class="row-main">
+            <span class="kind-line"><span v-if="i.fit" class="tag tag-soon">{{ i.fit }}</span></span>
+            <router-link class="row-title" :to="{ name: 'admin-contact', params: { id: i.organizationId } }"><strong>{{ i.name }}</strong></router-link>
+            <span class="row-sub">{{ [i.contactName, i.source].filter(Boolean).join(' · ') }}</span>
+          </span>
+          <span v-if="session.isOwner" class="row-end">
+            <button type="button" class="secondary" :disabled="fewBusy === i.organizationId" @click="addFew(i)">Add to New<span class="sr-only">: {{ i.name }}</span></button>
+          </span>
+        </li>
+      </ul>
+      <div v-if="fewConfirm" class="confirm-limit" role="alertdialog" aria-labelledby="few-limit" @keydown.esc="fewConfirm = null">
+        <p id="few-limit"><strong>New already holds {{ fewConfirm.current }} and the limit is {{ fewConfirm.limit }}.</strong> Add {{ fewConfirm.name }} anyway?</p>
+        <button type="button" @click="addFew(few.find((x) => x.organizationId === fewConfirm!.id)!, true)">Add anyway</button>
+        <button type="button" class="secondary" @click="fewConfirm = null">Cancel</button>
+      </div>
     </section>
 
     <section class="panel do-next" aria-labelledby="next">
