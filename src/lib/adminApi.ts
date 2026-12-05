@@ -202,6 +202,9 @@ export const adminApi = {
     api('/admin/crm/tasks', json('POST', requestBody(c.addTaskRequest, body)), c.addTaskResponse),
   crmSetTaskDone: (id: string, done: boolean) =>
     api(`/admin/crm/tasks/${id}/done`, json('POST', requestBody(c.setTaskDoneRequest, { done })), c.okResponse),
+  clientInbox: () => api('/admin/client-inbox', {}, c.clientInboxResponse),
+  clientInboxThread: (organizationId: string) => api(`/admin/client-inbox/${organizationId}`, {}, c.clientInboxThreadResponse),
+  clientInboxSeen: (organizationId: string) => api(`/admin/client-inbox/${organizationId}/seen`, json('POST', {}), c.okResponse),
   teamSummary: () => api('/admin/team/summary', {}, c.teamSummaryResponse),
   /** A contact's comments (organizationId), a channel (channelId) or, with neither, General. */
   teamMessages: (organizationId?: string, channelId?: string) => {

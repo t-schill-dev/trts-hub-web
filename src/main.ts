@@ -9,6 +9,7 @@ import '@fontsource/source-serif-4/600.css';
 import './tokens.css';
 import './style.css';
 import './portal.css';
+import './preview/preview.css'; // row lists, tags and Today grid used by live screens too
 
 // Recover a tab left open across a deploy (see lib/staleTab.ts).
 window.addEventListener('vite:preloadError', (event) => {
