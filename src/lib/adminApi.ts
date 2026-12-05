@@ -182,6 +182,13 @@ export const adminApi = {
     api('/admin/crm/imports', json('POST', requestBody(c.importContactsRequest, body)), c.importContactsResponse),
   crmImports: () => api('/admin/crm/imports', {}, c.importBatchesResponse),
   crmUndoImport: (batchId: string) => api(`/admin/crm/imports/${batchId}/undo`, json('POST', {}), c.undoImportResponse),
+  // Pipeline intake and limits: settings, add contacts to the board, quiet leads, batch stage move
+  crmPipelineSettings: () => api('/admin/crm/pipeline-settings', {}, c.pipelineSettingsResponse),
+  crmAddToPipeline: (body: z.input<typeof c.addToPipelineRequest>) =>
+    api('/admin/crm/pipeline/add', json('POST', requestBody(c.addToPipelineRequest, body)), c.addToPipelineResponse),
+  crmQuietLeads: () => api('/admin/crm/quiet-leads', {}, c.quietLeadsResponse).then((r) => r.leads),
+  crmMoveStages: (body: z.input<typeof c.moveStagesRequest>) =>
+    api('/admin/crm/pipeline/move', json('POST', requestBody(c.moveStagesRequest, body)), c.moveStagesResponse),
   crmInviteLead: (organizationId: string, body: NewClient) =>
     api(`/admin/crm/contacts/${organizationId}/invite`, json('POST', requestBody(c.inviteLeadRequest, body)), c.createClientResponse),
   crmMoveStage: (dealId: string, stage: c.CrmStage, lostReason?: string) =>

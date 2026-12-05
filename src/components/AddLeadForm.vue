@@ -4,7 +4,7 @@ import { adminApi, explain } from '../lib/adminApi';
 import { ApiError } from '../lib/api';
 
 const emit = defineEmits<{ saved: []; cancel: [] }>();
-const f = reactive({ organizationName: '', contactName: '', email: '', title: '', source: '', origin: '' as '' | 'inbound' | 'outbound', need: '', followUpOn: '', nextStep: '' });
+const f = reactive({ organizationName: '', contactName: '', email: '', title: '', source: '', origin: '' as '' | 'inbound' | 'outbound', need: '', followUpOn: '', nextStep: '', onBoard: false });
 const busy = ref(false);
 const problem = ref('');
 
@@ -19,13 +19,14 @@ async function save() {
       title: f.title,
       source: f.source,
       origin: f.origin || null,
-      need: f.need,
-      nextStep: f.nextStep,
-      followUpOn: f.followUpOn || null,
+      need: f.onBoard ? f.need : '',
+      nextStep: f.onBoard ? f.nextStep : '',
+      followUpOn: f.onBoard ? f.followUpOn || null : null,
+      addToPipeline: f.onBoard,
     });
     emit('saved');
   } catch (e) {
-    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not save the lead. Please try again.';
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not save the contact. Please try again.';
   } finally {
     busy.value = false;
   }
@@ -34,11 +35,11 @@ async function save() {
 
 <template>
   <form class="card" style="margin-bottom:24px" @submit.prevent="save">
-    <h2 style="margin-top:0">Add lead</h2>
+    <h2 style="margin-top:0">Add contact</h2>
     <div class="two-col">
       <div><label for="al-org">Organization</label><input id="al-org" v-model="f.organizationName" required maxlength="200" /></div>
       <div><label for="al-contact">Main contact</label><input id="al-contact" v-model="f.contactName" required maxlength="200" /></div>
-      <div><label for="al-email">Email</label><input id="al-email" v-model="f.email" type="email" autocomplete="off" required /></div>
+      <div><label for="al-email">Email (optional)</label><input id="al-email" v-model="f.email" type="email" autocomplete="off" /></div>
       <div><label for="al-title">Their role (optional)</label><input id="al-title" v-model="f.title" maxlength="200" /></div>
       <div>
         <label for="al-source">Source</label>
@@ -53,15 +54,19 @@ async function save() {
         <label><input v-model="f.origin" type="radio" name="al-origin" value="inbound" required /> They did (inbound)</label>
         <label><input v-model="f.origin" type="radio" name="al-origin" value="outbound" /> I did (outbound)</label>
       </fieldset>
-      <div><label for="al-follow">Follow up on (optional)</label><input id="al-follow" v-model="f.followUpOn" type="date" /></div>
     </div>
-    <label for="al-need">What they need (optional)</label>
-    <input id="al-need" v-model="f.need" maxlength="1000" />
-    <label for="al-next">Next step (optional)</label>
-    <input id="al-next" v-model="f.nextStep" maxlength="300" />
+    <label class="check"><input v-model="f.onBoard" type="checkbox" /> Also put them on the pipeline (New)</label>
+    <p class="hint">Left off, the person stays in Contacts only. You can add them to the pipeline later, together with others.</p>
+    <template v-if="f.onBoard">
+      <div><label for="al-follow">Follow up on (optional)</label><input id="al-follow" v-model="f.followUpOn" type="date" /></div>
+      <label for="al-need">What they need (optional)</label>
+      <input id="al-need" v-model="f.need" maxlength="1000" />
+      <label for="al-next">Next step (optional)</label>
+      <input id="al-next" v-model="f.nextStep" maxlength="300" />
+    </template>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <div class="row-actions">
-      <button type="submit" :disabled="busy">{{ busy ? 'Saving…' : 'Save lead' }}</button>
+      <button type="submit" :disabled="busy">{{ busy ? 'Saving…' : 'Save contact' }}</button>
       <button type="button" class="secondary" @click="emit('cancel')">Cancel</button>
     </div>
   </form>
