@@ -40,16 +40,26 @@ const SORT_BUTTONS = [
   { key: 'activity', label: 'Last activity', first: 'desc' },
   { key: 'stage', label: 'Stage', first: 'asc' },
 ] as const;
-type SortKey = (typeof SORT_BUTTONS)[number]['key'];
+/** The column headers can sort too (same state as the buttons); two more columns sort only from the header. */
+type SortKey = (typeof SORT_BUTTONS)[number]['key'] | 'contact' | 'source';
 const sortKey = ref<'' | SortKey>('');
 const sortDir = ref<'asc' | 'desc'>('asc');
-function sortClick(b: (typeof SORT_BUTTONS)[number]) {
+function sortClick(b: { key: SortKey; first: 'asc' | 'desc' }) {
   if (sortKey.value !== b.key) { sortKey.value = b.key; sortDir.value = b.first; return; }
   if (sortDir.value === b.first) { sortDir.value = b.first === 'asc' ? 'desc' : 'asc'; return; }
   sortKey.value = ''; sortDir.value = 'asc';
 }
-const sortWords = (b: (typeof SORT_BUTTONS)[number]) =>
+const sortWords = (b: { key: SortKey }) =>
   sortKey.value !== b.key ? '' : sortDir.value === 'asc' ? ', ascending' : ', descending';
+const ariaSort = (key: SortKey) => (sortKey.value !== key ? 'none' : sortDir.value === 'asc' ? 'ascending' : 'descending');
+const HEADS: Record<'name' | 'contact' | 'stage' | 'source' | 'follow' | 'activity', { key: SortKey; first: 'asc' | 'desc'; label: string }> = {
+  name: { key: 'name', first: 'asc', label: 'Organization' },
+  contact: { key: 'contact', first: 'asc', label: 'Main contact' },
+  stage: { key: 'stage', first: 'asc', label: 'Stage' },
+  source: { key: 'source', first: 'asc', label: 'Source' },
+  follow: { key: 'follow', first: 'asc', label: 'Next follow-up' },
+  activity: { key: 'activity', first: 'desc', label: 'Last activity' },
+};
 const STAGE_ORDER = Object.keys(STAGE_LABEL);
 const tags = computed(() => [...new Set(rows.value.flatMap((r) => r.tags))].sort());
 const followFilter = ref<'' | 'overdue' | 'today' | 'soon'>('');
@@ -96,6 +106,8 @@ const sorted = computed(() => {
   const byDate = (a: string | null, b: string | null) => (!a && !b ? 0 : !a ? 1 : !b ? -1 : dir * (a < b ? -1 : a > b ? 1 : 0));
   switch (sortKey.value) {
     case 'name': return list.sort((a, b) => dir * byText(a.name, b.name));
+    case 'contact': return list.sort((a, b) => (!a.contactName && !b.contactName ? 0 : !a.contactName ? 1 : !b.contactName ? -1 : dir * byText(a.contactName, b.contactName)) || byText(a.name, b.name));
+    case 'source': return list.sort((a, b) => (!a.source && !b.source ? 0 : !a.source ? 1 : !b.source ? -1 : dir * byText(a.source, b.source)) || byText(a.name, b.name));
     case 'follow': return list.sort((a, b) => byDate(a.followUpOn, b.followUpOn) || byText(a.name, b.name));
     case 'activity': return list.sort((a, b) => byDate(a.lastActivityAt, b.lastActivityAt) || byText(a.name, b.name));
     case 'stage': return list.sort((a, b) => {
@@ -280,7 +292,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
       </div>
       <div class="table-wrap">
         <table class="stack-table">
-          <thead><tr><th v-if="session.isOwner" class="pick-col"><input id="pick-page" type="checkbox" :checked="pageAllPicked" :disabled="!pageEligible.length" :aria-describedby="allEligible.length ? undefined : 'why-no-select'" :title="pageEligible.length ? undefined : 'Only leads that are not on the pipeline yet can be selected'" @change="togglePage(($event.target as HTMLInputElement).checked)" /><label for="pick-page" class="sr-only">Select everyone on this page who can be added</label></th><th>Organization</th><th class="hide-phone">Main contact</th><th class="hide-phone">Category</th><th>Stage</th><th class="hide-phone">Source</th><th>Next follow-up</th><th class="hide-phone">Last activity</th><th v-if="tab === 'past_client'"><span class="sr-only">Restore</span></th><th v-else-if="session.isOwner" class="hide-phone"><span class="sr-only">Edit</span></th></tr></thead>
+          <thead><tr><th v-if="session.isOwner" class="pick-col"><input id="pick-page" type="checkbox" :checked="pageAllPicked" :disabled="!pageEligible.length" :aria-describedby="allEligible.length ? undefined : 'why-no-select'" :title="pageEligible.length ? undefined : 'Only leads that are not on the pipeline yet can be selected'" @change="togglePage(($event.target as HTMLInputElement).checked)" /><label for="pick-page" class="sr-only">Select everyone on this page who can be added</label></th><th :aria-sort="ariaSort('name')"><button type="button" class="th-sort" @click="sortClick(HEADS.name)">{{ HEADS.name.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'name' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></button></th><th class="hide-phone" :aria-sort="ariaSort('contact')"><button type="button" class="th-sort" @click="sortClick(HEADS.contact)">{{ HEADS.contact.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'contact' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></button></th><th class="hide-phone">Category</th><th :aria-sort="ariaSort('stage')"><button type="button" class="th-sort" @click="sortClick(HEADS.stage)">{{ HEADS.stage.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'stage' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></button></th><th class="hide-phone" :aria-sort="ariaSort('source')"><button type="button" class="th-sort" @click="sortClick(HEADS.source)">{{ HEADS.source.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'source' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></button></th><th :aria-sort="ariaSort('follow')"><button type="button" class="th-sort" @click="sortClick(HEADS.follow)">{{ HEADS.follow.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'follow' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></button></th><th class="hide-phone" :aria-sort="ariaSort('activity')"><button type="button" class="th-sort" @click="sortClick(HEADS.activity)">{{ HEADS.activity.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'activity' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></button></th><th v-if="tab === 'past_client'"><span class="sr-only">Restore</span></th><th v-else-if="session.isOwner" class="hide-phone"><span class="sr-only">Edit</span></th></tr></thead>
           <tbody>
             <template v-for="r in pageRows" :key="r.organizationId">
             <tr :class="{ editing: editing === r.organizationId }">
@@ -330,13 +342,21 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
 </template>
 
 <style scoped>
-.sort-toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0 0 1rem; }
+/* Column headers that sort: they look like the header text, with a small arrow. */
+.th-sort { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 0.375rem; font: inherit; font-weight: 700; color: inherit; min-height: 44px; }
+.th-sort:hover { text-decoration: underline; }
+.th-sort:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+th[aria-sort='ascending'] .th-sort, th[aria-sort='descending'] .th-sort { color: var(--navy); }
+th[aria-sort='none'] .sort-arrows { opacity: 0.55; }
+.sort-toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; margin: 0 0 1rem; }
 .sort-label { font-size: var(--text-caption); font-weight: 600; margin-right: 0.25rem; }
 .sort-btn { margin: 0; display: inline-flex; align-items: center; gap: 0.375rem; }
 /* A fixed box, so the button does not change width when the arrow flips. */
 .sort-arrows { font-size: 1.1em; line-height: 1; display: inline-block; width: 1.25em; text-align: center; }
 /* Space around the buttons: the header pair, the Clear filters button, the selection bar and the pager. */
-.head-actions { gap: 0.75rem; margin-top: 0.5rem; }
+.page-head .head-actions { gap: 1rem; margin-top: 0.5rem; }
+.seg { gap: 0.75rem 1rem; margin-bottom: 1.25rem; }
+
 .filter-clear { display: flex; align-items: flex-end; }
 .filter-clear button { margin: 0; }
 .select-bar button { margin: 0.25rem 0; }
