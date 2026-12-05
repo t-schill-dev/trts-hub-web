@@ -361,6 +361,12 @@ watch(editing, (v) => { if (v) fold.notes = true; });
         <DeliverablesPanel :key="project.id + project.phase" :organization-id="props.id" :project-id="project.id" />
       </section>
 
+      <section v-if="project && session.isOwner" class="card" aria-labelledby="approvals-heading">
+        <h2 id="approvals-heading">Approval record</h2>
+        <p class="hint">One file with this client's approvals (who, what, when, round, the exact link or file shown, their note), the change requests with the impact note they saw, and the activity log. Each download is itself logged.</p>
+        <p><a class="button-link secondary" :href="`/api/admin/clients/${props.id}/approvals.csv`" download>Download approval record (CSV)</a></p>
+      </section>
+
       <section v-if="project" class="card" aria-labelledby="reminders-heading">
         <h2 id="reminders-heading">Reminders</h2>
         <p class="hint">Each item with a due date can send the person one gentle email before it is due (9:00 to 17:00 Eastern, weekdays). Choose Off for an item that needs none. Nothing is emailed to the client when something is late: it moves to your list on Today.</p>

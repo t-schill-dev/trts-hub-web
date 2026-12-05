@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 26cd7e8c252be8be8f7f7803d007a9ee7835537fd4b756721b252f860a8c01f9
+// Do not edit here: change the API's contract, then sync. sha256: 09dd6184dbe01f6e2928489a09ab5a0e5018ba9ba2bcc9502c0dfefa1a3339e3
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -1358,6 +1358,21 @@ export const setReminderDaysRequest = z.object({
   targetId: z.string().uuid(),
   days: z.number().int().min(1).max(14).nullable(),
 });
+
+// ------------------------------------------------------------------- approval export (R38)
+/** One line of the owner's approval record: an approval, a change request, or an activity log entry. */
+export const approvalExportRow = z.object({
+  section: z.enum(['Approval', 'Change request', 'Activity']),
+  when: z.string(),
+  who: z.string().nullable(),
+  what: z.string().nullable(),
+  round: z.number().int().nullable(),
+  result: z.string().nullable(),
+  /** The exact link or file name the approver was shown. */
+  shown: z.string().nullable(),
+  note: z.string().nullable(),
+});
+export const approvalExportResponse = z.object({ organizationName: z.string(), rows: z.array(approvalExportRow) });
 
 // ------------------------------------------------------------------- files (Phase 4)
 export const fileFolder = z.enum(['from_client', 'from_owner', 'signed']);
