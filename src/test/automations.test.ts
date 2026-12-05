@@ -222,7 +222,7 @@ describe('the Automations screen (assistant)', () => {
     expect(w.text()).toContain('Only the owner can change it');
     expect(w.text()).toContain('A proposal is sent');
     expect(w.find('input[role="switch"]').exists()).toBe(false);
-    expect(w.findAll('.auto-rule-head .tag').map((t) => t.text())).toEqual(['On']);
+    expect(w.findAll('.auto-actions .tag').map((t) => t.text())).toEqual(['On']);
     const labels = w.findAll('button').map((b) => b.text());
     for (const gone of ['New rule', 'New email', 'Pause all automations', 'Resume automations']) expect(labels).not.toContain(gone);
     expect(labels.some((l) => l.startsWith('Edit') || l.startsWith('Remove'))).toBe(false);
