@@ -134,7 +134,6 @@ async function openFile(id: string) {
   }
 }
 const ownerName = site.ownerFirstName;
-const initial = computed(() => ownerName[0]!.toUpperCase());
 </script>
 
 <template>
@@ -188,7 +187,7 @@ const initial = computed(() => ownerName[0]!.toUpperCase());
           <p class="req-body">{{ r.impactNote }}</p>
           <p v-if="r.approvedAt" class="row-sub">Approved by {{ r.approvedByName ?? 'the approver' }} on {{ formatDate(r.approvedAt) }}. The work is authorized.</p>
           <template v-else-if="r.awaitingApprover">
-            <p class="row-sub"><strong>Waiting for your approver</strong><template v-if="staff"> (the client's named approver)</template></p>
+            <p class="row-sub"><strong v-if="staff">Waiting for the client's named approver</strong><strong v-else>Waiting for your approver</strong></p>
             <button v-if="!staff && isApprover" type="button" :disabled="busy" @click="approve(r)">Approve {{ r.crLabel }}</button>
             <p v-else-if="!staff" class="row-sub">Only the person named to approve changes can approve this. You can still add your thoughts below.</p>
           </template>
@@ -209,7 +208,7 @@ const initial = computed(() => ownerName[0]!.toUpperCase());
 
         <details class="req-talk">
           <summary>Discussion ({{ r.comments.length }})</summary>
-          <form v-if="canWriteNow && !closed" class="composer" novalidate @submit.prevent="comment(r)">
+          <form v-if="canWriteNow && !closed" class="req-composer" novalidate @submit.prevent="comment(r)">
             <label class="sr-only" :for="`c-${r.id}`">Write a message</label>
             <textarea :id="`c-${r.id}`" v-model="drafts[r.id]" rows="2" maxlength="4000" placeholder="Write a message…" :disabled="busy"></textarea>
             <div class="button-row"><button type="submit" class="secondary" :disabled="busy">Send message</button></div>
@@ -236,8 +235,8 @@ const initial = computed(() => ownerName[0]!.toUpperCase());
 .triage { display: grid; gap: .5rem; max-width: 36rem; }
 .triage textarea, .triage select { width: 100%; }
 .req-talk summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
-.composer { display: grid; gap: .5rem; margin-top: .5rem; }
-.composer textarea { width: 100%; }
+.req-composer { display: grid; gap: .5rem; margin-top: .5rem; }
+.req-composer textarea { width: 100%; }
 .link-button { background: none; border: 0; padding: 0; color: var(--link, inherit); text-decoration: underline; font: inherit; cursor: pointer; min-height: 44px; text-align: left; }
 .link-button:hover:not(:disabled) { background: none; color: inherit; }
 </style>

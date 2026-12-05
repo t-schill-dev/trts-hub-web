@@ -131,7 +131,7 @@ describe('staff requirements', () => {
     await flushPromises();
     expect(calls.find((c) => c.method === 'POST')!.body).toEqual({ status: 'change_request', impactNote: '6 extra hours, USD 900' });
     expect(w.text()).toContain('CR-1');
-    expect(w.text()).toContain('Waiting for your approver');
+    expect(w.text()).toContain("Waiting for the client's named approver");
     await noAxeViolations(w.element);
   });
 
