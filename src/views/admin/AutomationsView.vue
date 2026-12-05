@@ -208,7 +208,7 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
 .auto-rule-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
 .auto-sentence { margin: .4rem 0; }
 .auto-switch { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; min-width: 44px; font-weight: 700; }
-.auto-switch input { width: 1.5rem; height: 1.5rem; }
+.auto-switch input { width: 1.5rem; height: 1.5rem; accent-color: var(--navy); }
 .auto-body { white-space: pre-wrap; font: inherit; background: var(--sand-bg); padding: .75rem 1rem; border-radius: 6px; margin: .5rem 0; }
 .auto-form { margin: 1rem 0; }
 .auto-form textarea, .auto-form input { width: 100%; }

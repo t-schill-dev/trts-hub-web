@@ -199,7 +199,7 @@ defineExpose({ refresh });
               <tr v-for="x in g.files" :key="x.id">
                 <td data-label="Name"><strong class="file-name">{{ x.name }}</strong></td>
                 <td data-label="Added by">{{ addedBy(x) }}</td>
-                <td data-label="Added">{{ x.addedAt ? formatDate(x.addedAt) : '' }}</td>
+                <td data-label="Added">{{ x.addedAt ? formatDate(x.addedAt) : 'Date not recorded' }}</td>
                 <td data-label="Size">{{ size(x.size) }}</td>
                 <td data-label="Actions" class="file-actions">
                   <button type="button" class="secondary" :disabled="previewOnly" @click="open(x)">Download<span class="sr-only"> {{ x.name }}</span></button>
