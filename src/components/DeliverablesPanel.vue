@@ -5,6 +5,7 @@
 // delivery), sees when the client first looked at it, and reads the approver's decision and the comments.
 import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../lib/adminApi';
+import RoundConversation from './RoundConversation.vue';
 import { adminFiles } from '../lib/filesApi';
 import { roundLabel } from '../copy/client';
 import { formatCalendarDate, formatDate, formatDateTime } from '../lib/format';
@@ -177,7 +178,6 @@ async function sendReply(r: Round) {
     busy.value = false;
   }
 }
-const outcomeWords = (r: Round) => (r.decision ? (r.decision.outcome === 'approved' ? 'approved' : 'changes asked for') : '');
 
 // ---- move and remove
 const move = (d: Item, direction: 'up' | 'down') => run(() => adminApi.moveDeliverable(d.id, direction), `"${d.title}" moved ${direction}.`);
@@ -217,11 +217,8 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
             <a v-if="r.linkUrl" :href="r.linkUrl" target="_blank" rel="noopener noreferrer">Open the link<span class="sr-only"> (opens in a new tab)</span></a>
             <button v-else-if="r.document?.available" type="button" class="link" @click="openRoundFile(r)">{{ r.document.name }}</button>
             <span v-else-if="r.document" class="hint">file no longer available</span>
-            <span v-if="r.decision" class="hint block-note">Decision: {{ outcomeWords(r) }} on {{ formatDate(r.decision.decidedAt) }}.</span>
             <span v-if="r.note" class="hint block-note">{{ r.note }}</span>
-            <ul v-if="r.comments.length" class="round-comments" :aria-label="`Comments on round ${r.roundNo}`">
-              <li v-for="c in r.comments" :key="c.id"><strong>{{ c.authorKind === 'owner' ? 'You' : c.authorName || 'Client' }}:</strong> {{ c.body }}</li>
-            </ul>
+            <RoundConversation :comments="r.comments" :decision="r.decision" :label="`Comments on round ${r.roundNo}`" owner-name="You" />
             <form v-if="canReply(d, r)" class="confirm" novalidate @submit.prevent="sendReply(r)">
               <label :for="`rc-${r.id}`">Comment on round {{ r.roundNo }}</label>
               <textarea :id="`rc-${r.id}`" v-model="reply[r.id]" rows="2" maxlength="4000"></textarea>

@@ -416,7 +416,10 @@ describe('client: decisions', () => {
     expect(calls.find((c) => c.path.endsWith('/decision'))!.body).toEqual({ outcome: 'changes_requested', comment: 'Add the nurse managers.' });
     expect(w.text()).toContain('Changes were asked for on round 1.');
     expect(w.text()).toContain('Saige is working on it');
-    expect(w.text()).toContain('Changes asked for on Dec 8, 2026.');
+    expect(w.text()).toContain('Changes asked for · round closed Dec 8, 2026');
+    const bubble = w.find('.bubble-row.from-client');
+    expect(bubble.text()).toContain('Add the nurse managers.');
+    expect(bubble.find('.bubble-tag').text()).toBe('Changes asked for');
     expect(w.text()).toContain('Add the nurse managers.');
     expect(w.find('.round-now').exists()).toBe(false);
   });
@@ -435,7 +438,8 @@ describe('client: decisions', () => {
     await button(w, 'Send comment')!.trigger('click');
     await flushPromises();
     expect(calls.find((c) => c.path.endsWith('/comments'))!.body).toEqual({ body: 'Is the survey data in here?' });
-    expect(w.find('.round-comments').text()).toContain('Lee Park: Is the survey data in here?');
+    expect(w.find('.bubble-row.from-client').text()).toContain('Lee Park');
+    expect(w.find('.bubble-row.from-client .bubble').text()).toBe('Is the survey data in here?');
     await noAxeViolations(w.element);
   });
 
@@ -467,14 +471,40 @@ describe('staff: decisions and comments', () => {
     });
     const w = await mountWith(DeliverablesPanel, { organizationId: 'o1', projectId: 'p1' });
     const rows = w.findAll('ul.round-history > li');
-    expect(rows[0]!.text()).toContain('Decision: changes asked for on Dec 8, 2026.');
-    expect(rows[0]!.text()).toContain('Dana Reyes: Add the nurse managers.');
+    expect(rows[0]!.text()).toContain('Changes asked for · round closed Dec 8, 2026');
+    expect(rows[0]!.find('.from-client').text()).toContain('Dana Reyes');
+    expect(rows[0]!.find('.from-client .bubble').text()).toContain('Add the nurse managers.');
     expect(rows[0]!.find('textarea').exists()).toBe(false);
     await rows[1]!.find('textarea').setValue('Done, see page 4.');
     await rows[1]!.find('form').trigger('submit');
     await flushPromises();
     expect(calls.find((c) => c.path === '/api/admin/rounds/r2/comments')!.body).toEqual({ body: 'Done, see page 4.' });
-    expect(w.findAll('ul.round-history > li')[1]!.text()).toContain('You: Done, see page 4.');
+    const mineBubble = w.findAll('ul.round-history > li')[1]!.find('.bubble-row.from-owner');
+    expect(mineBubble.text()).toContain('You');
+    expect(mineBubble.find('.bubble').text()).toBe('Done, see page 4.');
     await noAxeViolations(w.element);
+  });
+});
+
+describe('the conversation', () => {
+  it('puts the client on the left, the practice on the right, and groups a run by one person under one name', async () => {
+    const { default: RoundConversation } = await import('../components/RoundConversation.vue');
+    const { mount } = await import('@vue/test-utils');
+    const c = (id: string, kind: 'owner' | 'client', name: string | null, body: string) => ({ id, authorKind: kind, authorName: name, body, createdAt: '2026-12-08T15:00:00Z' });
+    const w = mount(RoundConversation, {
+      attachTo: document.body,
+      props: {
+        label: 'Comments on round 1', ownerName: 'Saige',
+        comments: [c('1', 'client', 'Lee Park', 'First'), c('2', 'client', 'Lee Park', 'Second'), c('3', 'owner', null, 'Reply'), c('4', 'client', 'Dana Reyes', 'Changes please')],
+        decision: { outcome: 'changes_requested', decidedAt: '2026-12-08T15:00:00Z' },
+      },
+    });
+    const rows = w.findAll('.bubble-row');
+    expect(rows.map((r) => r.classes().filter((x) => x.startsWith('from-'))[0])).toEqual(['from-client', 'from-client', 'from-owner', 'from-client']);
+    expect(w.findAll('.bubble-who').map((x) => x.find('strong').text())).toEqual(['Lee Park', 'Saige', 'Dana Reyes']);
+    expect(w.findAll('.bubble-tag')).toHaveLength(1);
+    expect(rows[3]!.find('.bubble-tag').exists()).toBe(true);
+    await noAxeViolations(w.element as HTMLElement);
+    w.unmount();
   });
 });
