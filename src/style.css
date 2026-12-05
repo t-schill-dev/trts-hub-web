@@ -92,6 +92,9 @@ legend { font-weight: 700; padding: 0 .5rem; background: var(--white); border: 1
 .badge.stage-onboarding { background: var(--working-bg); color: var(--working-fg); }
 .badge.stage-project { background: var(--stage-project-bg); color: var(--stage-project-fg); }
 .badge.stage-projectclosed { background: var(--done-bg); color: var(--done-fg); }
+.badge.tag-waiting { background: var(--waiting-bg); color: var(--waiting-fg); }
+.badge.tag-working { background: var(--working-bg); color: var(--working-fg); }
+.signing-note { font-size: var(--text-caption); margin: .5rem 0; }
 .badge.stage-closed { background: var(--stage-closed-bg); color: var(--stage-closed-fg); }
 .table-wrap { overflow-x: auto; }
 /* Wide number tables (Funnel) keep their columns on a phone and scroll sideways instead of stacking. */
@@ -196,6 +199,9 @@ ul.card.client-list { padding: .5rem 1.5rem; }
 /* Files panel (client Files page, staff client and contact pages) */
 .files-panel .upload-box { display: grid; gap: .6rem; justify-items: start; padding-bottom: 1.25rem; margin-bottom: .5rem; border-bottom: 1px solid var(--row-line); }
 .files-panel .upload-box .hint { margin: 0; max-width: 60ch; }
+.files-panel .upload-row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: flex-end; }
+.files-panel .upload-row .field { margin: 0; }
+.files-panel .upload-row .button-link { margin: 0; }
 .files-panel .upload-box progress { width: min(100%, 24rem); }
 .files-panel .button-link.disabled { opacity: .6; pointer-events: none; }
 .files-panel .file-folder { margin-top: 1.5rem; }
@@ -278,8 +284,8 @@ button.danger:hover:not(:disabled) { background: var(--danger-hover); color: var
 
 /* Client portal tab: buttons and spacing. */
 /* Compact buttons for repeated row actions (people, notes); phones keep the 44px touch target. */
-button.compact { min-height: 36px; padding: 0 .875rem; font-size: var(--text-ui); }
-@media (pointer: coarse), (max-width: 47.99rem) { button.compact { min-height: 44px; } }
+button.compact, .button-link.compact { min-height: 36px; padding: 0 .875rem; font-size: var(--text-ui); }
+@media (pointer: coarse), (max-width: 47.99rem) { button.compact, .button-link.compact { min-height: 44px; } }
 /* People table: one usage cell with two short lines; actions in one right-aligned row. */
 .usage-cell { white-space: nowrap; }
 .usage-cell span { display: block; }
@@ -336,6 +342,9 @@ button.compact { min-height: 36px; padding: 0 .875rem; font-size: var(--text-ui)
 /* Discussion on a deliverable: composer on top, then the thread (DiscussionThread.vue). */
 .discussion { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--row-line); }
 .discussion h3, .discussion h4 { margin: 0 0 .5rem; font-size: var(--text-subtitle); }
+.discussion > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; }
+.past-round > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.past-round .round-line { margin: 0; }
 .composer { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: start; }
 .composer .avatar.me {
   width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center; font-weight: 700;

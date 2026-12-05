@@ -253,14 +253,14 @@ async function submit(send: boolean) {
       <nav aria-label="Wizard sections">
         <ol class="wizard-progress">
           <li v-for="(s, i) in sections" :key="s" :aria-current="i === current ? 'step' : undefined">
-            <span v-if="i === current">{{ i + 1 }}. {{ s }}</span>
+            <span v-if="i >= current">{{ i + 1 }}. {{ s }}</span>
             <button v-else type="button" class="link" @click="go(i)">{{ i + 1 }}. {{ s }}</button>
           </li>
         </ol>
       </nav>
 
-      <form class="card" novalidate @submit.prevent="current < sections.length - 1 ? go(current + 1) : undefined">
-        <h2 ref="heading" tabindex="-1">{{ current + 1 }}. {{ sections[current] }}</h2>
+      <form class="card" :class="{ 'short-form': current < 2 }" novalidate @submit.prevent="current < sections.length - 1 ? go(current + 1) : undefined">
+        <h2 ref="heading" tabindex="-1">Step {{ current + 1 }} of {{ sections.length }}: {{ sections[current] }}</h2>
 
         <div v-if="current === 0">
           <label for="client-name">Client name (organization)</label>
@@ -368,3 +368,10 @@ async function submit(send: boolean) {
     </template>
   </div>
 </template>
+
+<style scoped>
+.short-form { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: flex-end; }
+.short-form > h2, .short-form > .problem { flex: 0 0 100%; margin: 0; }
+.short-form > div:not(.row-actions) { flex: 1 1 20rem; }
+.short-form > .row-actions { flex: none; margin: 0 0 .25rem; }
+</style>

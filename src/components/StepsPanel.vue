@@ -4,12 +4,12 @@
 // and its monthly counter, document request items, and Move to Project phase.
 import { computed, onMounted, ref } from 'vue';
 import {
-  ADMIN_STATE_LABEL,
   adminApi,
   explain,
   formatDateTime,
   FOR_WHOM_LABEL,
   PROVIDER_LABEL,
+  stepBadge,
   STEP_TYPE_LABEL,
   type ClientPage,
   type SigningCounter,
@@ -179,7 +179,6 @@ const filledIds = computed(() => {
   return ids;
 });
 const doneCount = computed(() => props.project.steps.filter((s) => s.status !== 'open').length);
-const closedCount = computed(() => props.project.steps.filter(closedStep).length);
 const shown = ref<Record<string, boolean>>({});
 const allFinished = computed(() => props.project.steps.every((s) => s.status !== 'open'));
 const moveToProject = () => run(() => adminApi.moveToProjectPhase(props.project.id), 'Moved to the Project phase.');
@@ -198,10 +197,10 @@ const suggestionText = computed(() => {
 <template>
   <details class="steps-fold" :open="!allFinished">
     <summary><h2 id="steps-heading">Onboarding steps <span class="hint">{{ doneCount }} of {{ project.steps.length }} done</span></h2></summary>
-    <p v-if="counter" class="hint">{{ counterText }}. <strong v-if="suggestionText">{{ suggestionText }}</strong></p>
+    <p v-if="counter" class="note signing-note" role="note">E-signature allowance. {{ counterText }}. <strong v-if="suggestionText">{{ suggestionText }}</strong></p>
     <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" :role="notice.ok ? 'status' : 'alert'">{{ notice.text }}</p>
 
-    <p v-if="closedCount" class="hint">{{ closedCount }} of {{ project.steps.length }} steps are done or skipped. They are folded: click a step's name to open it, see what you sent and change it.</p>
+    <p class="hint">Open a step to see or change it.</p>
     <ol class="admin-steps timeline">
       <li v-for="s in project.steps" :key="s.id" class="admin-step" :class="{ 'is-done': s.status !== 'open', 'is-filled': filledIds.has(s.id), 'is-current': s.id === currentStepId }">
         <div class="page-head">
@@ -213,7 +212,7 @@ const suggestionText = computed(() => {
             <template v-else>{{ s.title }}</template>
           </h3>
           <span class="step-head-end">
-            <span class="badge">{{ s.type === 'info' ? 'Shown to the client' : s.type === 'acknowledge' && s.state === 'not_started' ? 'Waiting on you' : s.type === 'upload_request' && s.state === 'waiting_on_owner' ? 'Waiting on the client' : ADMIN_STATE_LABEL[s.state] }}</span>
+            <span class="badge" :class="stepBadge(s).tone === 'plain' ? '' : `tag-${stepBadge(s).tone}`">{{ stepBadge(s).word }}</span>
             <button v-if="closedStep(s) && session.isOwner" type="button" class="secondary compact" :disabled="busy" @click="setStatus(s, 'open')">Reopen<span class="sr-only">: {{ s.title }}</span></button>
           </span>
         </div>

@@ -2,6 +2,7 @@
 // Edits a list of onboarding steps: used by the Add client wizard (this
 // client's copy) and by the default step list. Plain form controls, every
 // field labelled, move up/down with buttons (no drag and drop needed).
+import { reactive } from 'vue';
 import { FOR_WHOM_LABEL, STEP_TYPE_LABEL, type ForWhom, type StepItem, type StepType } from '../lib/adminApi';
 
 const props = defineProps<{ modelValue: StepItem[]; idPrefix: string; showLinks?: boolean; template?: boolean }>();
@@ -25,11 +26,34 @@ function move(i: number, by: -1 | 1) {
   const [item] = next.splice(i, 1);
   next.splice(i + by, 0, item!);
   update(next);
+  shifted(i, i + by);
 }
 function remove(i: number) {
   update(props.modelValue.filter((_, j) => j !== i));
+  shifted(i, null);
+}
+/** Each step shows as one title row; Edit opens its fields. A step with no title stays open so it gets filled in. */
+const open = reactive(new Set<number>());
+const isOpen = (i: number) => open.has(i) || !props.modelValue[i]?.title.trim();
+function toggle(i: number) {
+  if (open.has(i)) open.delete(i);
+  else open.add(i);
+}
+/** Keep the open rows on the right steps after a move (to = new index) or a remove (to = null). */
+function shifted(from: number, to: number | null) {
+  const was = [...open];
+  open.clear();
+  for (const n of was) {
+    if (to === null) {
+      if (n < from) open.add(n);
+      else if (n > from) open.add(n - 1);
+    } else if (n === from) open.add(to);
+    else if (n === to) open.add(from);
+    else open.add(n);
+  }
 }
 function add() {
+  open.add(props.modelValue.length);
   update([
     ...props.modelValue,
     { type: 'info', forWhom: 'client_team', title: '', body: '', link: null, linkSlot: null, reminderDaysBefore: 2 },
@@ -38,10 +62,18 @@ function add() {
 </script>
 
 <template>
+  <p class="hint">Reminder emails go out before a step's due date, and only when the step has one. Choose Off on a step that needs none.</p>
   <ol class="step-list">
     <li v-for="(step, i) in modelValue" :key="i" class="step-item">
-      <fieldset>
-        <legend>Step {{ i + 1 }}<span v-if="step.title">: {{ step.title }}</span></legend>
+      <div class="step-row">
+        <span class="step-row-title"><strong>Step {{ i + 1 }}<span v-if="step.title">: {{ step.title }}</span></strong>
+          <span class="hint">{{ STEP_TYPE_LABEL[step.type] }}, {{ FOR_WHOM_LABEL[step.forWhom] }}</span></span>
+        <button type="button" class="secondary compact" :aria-expanded="isOpen(i)" :aria-controls="`${idPrefix}-body-${i}`" @click="toggle(i)">
+          {{ isOpen(i) ? 'Close' : 'Edit' }}<span class="sr-only"> step {{ i + 1 }}</span>
+        </button>
+      </div>
+      <fieldset v-show="isOpen(i)" :id="`${idPrefix}-body-${i}`">
+        <legend class="sr-only">Step {{ i + 1 }}<span v-if="step.title">: {{ step.title }}</span></legend>
         <label :for="`${idPrefix}-title-${i}`">Title</label>
         <input :id="`${idPrefix}-title-${i}`" :value="step.title" maxlength="200" required
           @input="set(i, { title: ($event.target as HTMLInputElement).value })" />
@@ -83,7 +115,6 @@ function add() {
           <option value="off">Off</option>
           <option v-for="d in choices(step)" :key="d" :value="String(d)">{{ d }} {{ d === 1 ? 'day' : 'days' }} before</option>
         </select>
-        <p class="hint">Only used when this step has a due date. Off means no reminder email for it.</p>
 
         <template v-if="template">
           <label class="check-row" :for="`${idPrefix}-off-${i}`">
@@ -94,13 +125,13 @@ function add() {
         </template>
 
         <div class="row-actions">
-          <button type="button" class="secondary" :disabled="i === 0" @click="move(i, -1)">
+          <button type="button" class="secondary compact" :disabled="i === 0" @click="move(i, -1)">
             Move up<span class="sr-only"> step {{ i + 1 }}</span>
           </button>
-          <button type="button" class="secondary" :disabled="i === modelValue.length - 1" @click="move(i, 1)">
+          <button type="button" class="secondary compact" :disabled="i === modelValue.length - 1" @click="move(i, 1)">
             Move down<span class="sr-only"> step {{ i + 1 }}</span>
           </button>
-          <button type="button" class="secondary" :disabled="modelValue.length === 1" @click="remove(i)">
+          <button type="button" class="danger compact" :disabled="modelValue.length === 1" @click="remove(i)">
             Remove<span class="sr-only"> step {{ i + 1 }}</span>
           </button>
         </div>
@@ -111,6 +142,9 @@ function add() {
 </template>
 
 <style scoped>
+.step-row { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; }
+.step-row-title { display: flex; flex-direction: column; min-width: 0; }
+.step-row-title .hint { margin: 0; }
 .check-row { display: flex; align-items: center; gap: .5rem; min-height: 44px; margin-top: .5rem; font-weight: 400; }
 .check-row input { flex: none; width: 1.25rem; height: 1.25rem; }
 </style>

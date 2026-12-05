@@ -45,15 +45,16 @@ const ball = computed(() => {
 
 <template>
   <section class="client-mirror" aria-labelledby="mirror-heading">
-    <h3 id="mirror-heading">What the client sees now</h3>
-    <template v-if="failed">
-      <p v-if="stepsTotal" class="hint">Onboarding: {{ stepsDone }} of {{ stepsTotal }} steps done.</p>
-      <p class="hint">We could not load the client's view. Open the preview to try again.</p>
-    </template>
-    <p v-else-if="!preview" class="hint" role="status">Loading…</p>
-    <p v-else-if="!preview.personId" class="hint">No one at this client has portal access yet, so they see nothing yet.</p>
-    <p v-else-if="!project" class="hint">Their project is still being set up. Their Home says something will show up here as one clear step.</p>
-    <template v-else-if="ov">
+    <p id="mirror-heading" class="hint">
+      <strong>What the client sees now:</strong>
+      <template v-if="failed"> We could not load the client's view. Open the preview to try again.<template v-if="stepsTotal"> Onboarding: {{ stepsDone }} of {{ stepsTotal }} steps done.</template></template>
+      <template v-else-if="!preview"> Loading…</template>
+      <template v-else-if="!preview.personId"> Not invited yet. Invite someone under People and settings.</template>
+      <template v-else-if="!project"> Their project is still being set up. Their Home says something will show up here as one clear step.</template>
+      <template v-else> {{ ball }}<template v-if="shown">. Next step: {{ shown.title }}</template>.</template>
+    </p>
+    <details v-if="ov && project && preview?.personId" class="mirror-steps">
+      <summary>Show the client's view in detail</summary>
       <ol class="stage-steps" aria-label="Project phases, as the client sees them">
         <li v-for="(p, i) in PHASES" :key="p.key" :aria-current="i === phaseIndex && project.phase !== 'closed' ? 'step' : undefined">
           {{ p.label }} <span class="row-sub">{{ phaseWord(i) }}</span>
@@ -77,17 +78,17 @@ const ball = computed(() => {
           <dd>{{ ownerTurn.map((s) => s.title).join(', ') }}</dd>
         </div>
       </dl>
-      <details v-if="steps.length" class="mirror-steps">
-        <summary>All {{ steps.length }} steps, in the client's words</summary>
+      <template v-if="steps.length">
+        <h4>All {{ steps.length }} steps, in the client's words</h4>
         <ul class="row-list">
           <li v-for="s in steps" :key="s.id">
             <span class="row-main"><strong>{{ s.title }}</strong></span>
             <span class="tag" :class="`tag-${stateTone(s.state)}`">{{ stateWord(s) }}</span>
           </li>
         </ul>
-      </details>
+      </template>
       <p class="hint">Seen as {{ viewer?.name ?? viewer?.email }}. Status words are the ones the client reads ("Waiting on {{ site.ownerFirstName }}" means you).</p>
-    </template>
+    </details>
   </section>
 </template>
 

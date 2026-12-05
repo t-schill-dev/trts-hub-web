@@ -22,6 +22,16 @@ const api = (over: Partial<FilesApi> = {}): FilesApi => ({
 });
 
 describe('files panel', () => {
+  it('says "Date not recorded" instead of leaving the Added column empty, and puts Add to beside the upload button', async () => {
+    const w = mount(FilesPanel, { props: { files: api({ list: async () => [file({ id: 'f9', folder: 'signed', name: 'Old.pdf', addedAt: undefined })], remove: async () => {} }), mode: 'owner', ownerName: 'Saige' } });
+    await flushPromises();
+    expect(w.get('section.file-folder td[data-label="Added"]').text()).toBe('Date not recorded');
+    expect(w.get('.upload-row').find('select').exists()).toBe(true);
+    expect(w.get('.upload-row').find('input[type=file]').exists()).toBe(true);
+    const remove = w.findAll('button').find((b) => b.text().startsWith('Remove'))!;
+    expect(remove.classes()).toEqual(expect.arrayContaining(['danger', 'compact']));
+  });
+
   it('shows one list with who added each file, with accepted types and limit before choosing a file', async () => {
     const w = mount(FilesPanel, { props: { files: api(), mode: 'client', ownerName: 'Saige' } });
     await flushPromises();

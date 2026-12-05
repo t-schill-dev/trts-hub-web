@@ -33,6 +33,7 @@ function makeRouter() {
       { path: '/admin/clients/new', name: 'admin-new-client', component: Empty },
       { path: '/admin/clients/:id', name: 'admin-client', component: Empty },
       { path: '/admin/records/:id', name: 'admin-contact', component: Empty },
+      { path: '/admin/preview-client', name: 'admin-preview-client', component: Empty },
       { path: '/admin/steps', name: 'admin-steps', component: Empty },
     ],
   });
@@ -142,6 +143,17 @@ describe('reminder switch and the optional intake form step', () => {
     expect(w.emitted('update:modelValue')!.at(-1)![0]).toMatchObject([{ reminderDaysBefore: null }]);
     const w2 = mount(StepListEditor, { props: { modelValue: [{ ...base, reminderDaysBefore: null }], idPrefix: 's', template: true } });
     expect((w2.get('#s-reminder-0').element as HTMLSelectElement).value).toBe('off');
+  });
+  it('each step is one title row with an Edit button, and the reminder hint is said once', async () => {
+    const w = mount(StepListEditor, { props: { modelValue: [base, { ...base, title: 'Second' }], idPrefix: 's' }, attachTo: document.body });
+    expect(w.findAll('.hint').filter((h) => h.text().startsWith('Reminder emails')).length).toBe(1);
+    expect(w.text().match(/Only used when this step has a due date/g)).toBeNull();
+    const edit = w.findAll('button').find((b) => b.text().startsWith('Edit'))!;
+    expect(edit.classes()).toEqual(expect.arrayContaining(['secondary', 'compact']));
+    expect(w.get('#s-body-0').isVisible()).toBe(false);
+    await edit.trigger('click');
+    expect(w.get('#s-body-0').isVisible()).toBe(true);
+    expect(w.get('#s-body-1').isVisible()).toBe(false);
   });
   it('the default list can mark a step off by default; the wizard list does not offer that box', async () => {
     const w = mount(StepListEditor, { props: { modelValue: [base], idPrefix: 's', template: true } });

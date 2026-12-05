@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { useFormCheck } from '../../lib/formCheck';
-import { inject } from 'vue';
 import ClientStageMirror from '../../components/ClientStageMirror.vue';
 // Client page: people, approver, people limit, sign-in counts, invitations,
 // private notes, onboarding steps and recent activity.
-import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, type Ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AuthenticatorConfirm from '../../components/AuthenticatorConfirm.vue';
 import DeleteClientPanel from '../../components/DeleteClientPanel.vue';
@@ -26,6 +25,7 @@ import {
   formatDate,
   formatDateTime,
   clientProgress,
+  stepBadge,
   type ClientPage,
   type Person,
 } from '../../lib/adminApi';
@@ -36,6 +36,8 @@ import type { CrmRecord } from '../../contract';
 const check = useFormCheck();
 /** Set by RecordShell so the shared header picks up a new name. */
 const refreshRecord = inject<(() => Promise<void>) | null>('refreshRecord', null);
+/** Set by RecordShell: the status shows in its subtitle line. */
+const portalStatus = inject<Ref<{ label: string; tone: string } | null> | null>('portalStatus', null);
 const props = defineProps<{ id: string }>();
 const session = useSession();
 const router = useRouter();
@@ -112,11 +114,6 @@ const TABS = [
 ] as const;
 type TabKey = (typeof TABS)[number]['key'];
 const visibleTabs = computed(() => TABS.filter((t) => !t.needsProject || !!project.value));
-const tabNav = ref<HTMLElement | null>(null);
-/** On a phone the tab strip scrolls sideways; keep the open tab in view so it is never hidden off the edge. */
-function showActiveTab() {
-  void nextTick(() => tabNav.value?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ inline: 'center', block: 'nearest' }));
-}
 const tab = computed<TabKey>(() => {
   const asked = String(route.query.tab ?? (route.hash === '#steps-heading' ? 'start' : 'overview'));
   return visibleTabs.value.find((t) => t.key === asked)?.key ?? 'overview';
@@ -130,6 +127,19 @@ const tabCount = (key: TabKey): { n: number; words: string } | null => {
   if (key === 'requirements') return waitingRequirements.value > 0 ? { n: waitingRequirements.value, words: 'waiting for the approver' } : null;
   return null;
 };
+const tabStrip = ref<HTMLElement | null>(null);
+/** True while more tabs wait off the right edge, so the strip fades there. */
+const moreTabs = ref(false);
+function checkTabs() {
+  const el = tabStrip.value;
+  moreTabs.value = !!el && el.scrollWidth - el.scrollLeft - el.clientWidth > 4;
+}
+/** Keep the open tab in view on a phone, and refresh the fade. */
+watch([tab, visibleTabs, page], async () => {
+  await nextTick();
+  tabStrip.value?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
+  checkTabs();
+}, { flush: 'post' });
 const tabTo = (key: TabKey) => ({ name: 'admin-client', params: { id: props.id }, query: key === 'overview' ? {} : { tab: key } });
 
 const noOpenProject = computed(() => !project.value || project.value.phase === 'closed');
@@ -139,6 +149,13 @@ const progress = computed(() => clientProgress({
   signedIn: page.value!.people.some((p) => !!p.lastSignInAt),
   phase: project.value?.phase ?? null,
 }));
+watch(() => (page.value ? progress.value : null), (p) => { if (portalStatus && p) portalStatus.value = { label: p.label, tone: p.tone }; }, { immediate: true });
+onBeforeUnmount(() => { if (portalStatus) portalStatus.value = null; });
+/** The client's next open step and what it waits on, from the steps the page already holds. */
+const nextStep = computed(() => {
+  const st = project.value?.steps.find((x) => x.status === 'open' && x.type !== 'info');
+  return st ? { title: st.title, waits: stepBadge(st).word } : null;
+});
 const activePeople = computed(() => page.value?.people.filter((p) => p.active) ?? []);
 const notInvited = computed(() => activePeople.value.filter((p) => !p.invitedAt));
 const personName = (id: string | null) => page.value?.people.find((p) => p.id === id)?.displayName || 'someone';
@@ -159,7 +176,6 @@ async function load() {
   }
 }
 onMounted(load);
-watch(() => [tab.value, page.value], showActiveTab, { flush: 'post' });
 
 function fail(e: unknown) {
   notice.value = { ok: false, text: e instanceof ApiError ? explain(e.code, e.field) : explain('unknown') };
@@ -341,11 +357,9 @@ watch(editing, (v) => { if (v) fold.notes = true; });
         <strong>Read-only access.</strong> You can see everything. Changes to the client portal are made by the owner.
       </p>
       <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" :role="notice.ok ? 'status' : 'alert'">{{ notice.text }}</p>
-      <div class="portal-head">
-        <p class="record-sub">
-          Status: <span class="badge" :class="`stage-${progress.tone}`">{{ progress.label }}</span>
-        </p>
-        <button v-if="!renaming && session.isOwner" type="button" class="link" @click="(renaming = true), (newName = page.organization.name)">Rename client</button>
+      <div class="client-tools">
+        <router-link class="button-link secondary compact" :to="{ name: 'admin-preview-client', query: { client: props.id } }">Preview as this client</router-link>
+        <button v-if="!renaming && session.isOwner" type="button" class="secondary compact" @click="(renaming = true), (newName = page.organization.name)">Rename client</button>
       </div>
       <form v-if="renaming" class="confirm" novalidate @submit.prevent="check.need('rename', !!newName.trim(), 'Type the client name.', 'rename') && rename()">
         <label for="rename">Client name</label>
@@ -358,21 +372,23 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       </form>
       <ClientStageMirror v-if="project" :organization-id="props.id" :steps-done="project.steps.filter((s) => s.status !== 'open').length" :steps-total="project.steps.length" />
 
-      <nav ref="tabNav" class="client-tabs" aria-label="Client sections">
+      <nav ref="tabStrip" class="client-tabs" :class="{ 'has-more': moreTabs }" aria-label="Client sections" @scroll.passive="checkTabs">
         <router-link v-for="t in visibleTabs" :key="t.key" :to="tabTo(t.key)" class="client-tab" :aria-current="tab === t.key ? 'page' : undefined">{{ t.label }}<span v-if="tabCount(t.key)" class="tab-count"><span aria-hidden="true">{{ tabCount(t.key)!.n }}</span><span class="sr-only">{{ tabCount(t.key)!.n }} {{ tabCount(t.key)!.words }}</span></span></router-link>
       </nav>
 
       <template v-if="tab === 'overview'">
+      <section v-if="project" class="card next-step" aria-labelledby="next-step-heading">
+        <h2 id="next-step-heading">Next step</h2>
+        <p v-if="nextStep"><strong>{{ nextStep.title }}</strong>. {{ nextStep.waits }}.</p>
+        <p v-else>Nothing is waiting.</p>
+        <p><router-link :to="tabTo('start')">Open Getting started</router-link></p>
+      </section>
       <section v-if="canStartProject" class="card" aria-labelledby="start-heading">
         <h2 id="start-heading">No open project</h2>
         <p>{{ page.organization.name }} has no project in progress. Start one to give them a checklist and open file uploads.</p>
         <router-link class="button-link" :to="{ name: 'admin-start-project', params: { id: props.id } }">Start a project</router-link>
       </section>
       <p v-if="archived" class="hint">Archived. Their portal access has ended. Restore them from Contacts, Past clients; restoring does not turn access back on, so invite them again afterwards.</p>
-      <p class="tab-pointer">
-        Deals, sales contacts and sales notes are on the
-        <router-link :to="{ name: 'admin-contact', params: { id: props.id } }">Sales tab</router-link>.
-      </p>
       <div v-if="notInvited.length > 0 && session.isOwner" class="note">
         <p>
           {{ notInvited.length }} {{ notInvited.length === 1 ? 'person has' : 'people have' }} not been invited yet,
@@ -418,6 +434,10 @@ watch(editing, (v) => { if (v) fold.notes = true; });
         <li v-for="(a, i) in page.activity" :key="i">{{ formatDateTime(a.at) }}: {{ activityText(a) }}</li>
       </ul>
       </details>
+      <p class="hint tab-pointer">
+        Deals, sales contacts and sales notes are on the
+        <router-link :to="{ name: 'admin-contact', params: { id: props.id } }">Sales tab</router-link>.
+      </p>
       </template>
       <template v-if="tab === 'start'">
       <section v-if="project" class="card">
@@ -442,7 +462,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       <template v-if="tab === 'requirements'">
       <section v-if="project" class="card" aria-labelledby="requirements-heading">
         <h2 id="requirements-heading">Requirements</h2>
-        <p class="hint">What the client asked for. Set a status; a change request needs your impact note (extra time and price) and then waits for the client's named approver.</p>
+        <p class="hint">What the client asked for. Set a status for each one. More than 2 hours of work, or anything that changes price or timeline, is a change request: it gets a number (CR-1, CR-2) the first time you set it, needs your impact note (extra time and price), and then waits for the client's named approver.</p>
         <RequirementsPanel :key="project.id" mode="staff" :organization-id="props.id" :can-write="session.isOwner" />
       </section>
       <section v-if="project && project.phase !== 'closed'" class="card" aria-labelledby="conversation-heading">
@@ -463,21 +483,23 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       <section class="card" aria-labelledby="files-heading">
         <h2 id="files-heading">Files</h2>
         <FilesPanel ref="filesPanel" :files="filesApi" :mode="session.isOwner ? 'owner' : 'assistant'" :owner-name="site.ownerFirstName" />
-        <h3 class="download-log">Downloads</h3>
-        <p v-if="!fileCounts.length" class="hint">No downloads yet.</p>
-        <div v-else class="table-wrap">
-          <table class="stack-table">
-            <thead><tr><th>File</th><th>Downloads</th><th>Last downloaded</th><th>By</th></tr></thead>
-            <tbody>
-              <tr v-for="f in fileCounts" :key="f.name">
-                <td data-label="File"><span class="file-name">{{ f.name }}</span></td>
-                <td data-label="Downloads">{{ f.count }}</td>
-                <td data-label="Last downloaded">{{ formatDateTime(f.last) }}</td>
-                <td data-label="By">{{ f.by ?? 'Someone' }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <details class="download-log">
+          <summary>Downloads log</summary>
+          <p v-if="!fileCounts.length" class="hint">No downloads yet.</p>
+          <div v-else class="table-wrap">
+            <table class="stack-table">
+              <thead><tr><th>File</th><th>Downloads</th><th>Last downloaded</th><th>By</th></tr></thead>
+              <tbody>
+                <tr v-for="f in fileCounts" :key="f.name">
+                  <td data-label="File"><span class="file-name">{{ f.name }}</span></td>
+                  <td data-label="Downloads">{{ f.count }}</td>
+                  <td data-label="Last downloaded">{{ formatDateTime(f.last) }}</td>
+                  <td data-label="By">{{ f.by ?? 'Someone' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
       </section>
       <section v-if="project" class="card" aria-labelledby="invoices-heading">
         <h2 id="invoices-heading">Invoices</h2>
@@ -658,6 +680,9 @@ watch(editing, (v) => { if (v) fold.notes = true; });
 </template>
 
 <style scoped>
+.client-tools { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0 0; }
+.client-tools .button-link { margin: 0; }
+.client-tabs.has-more { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); }
 .note-body { white-space: pre-wrap; margin: 0; }
 .client-tabs { display: flex; gap: 1.25rem; border-bottom: 1px solid var(--row-line); margin: 1rem 0; overflow-x: auto; white-space: nowrap; }
 .client-tab { padding: .6rem 0; min-height: 44px; display: inline-flex; align-items: center; color: inherit; text-decoration: none; border-bottom: 3px solid transparent; }

@@ -121,6 +121,21 @@ describe('client requirements', () => {
 });
 
 describe('staff requirements', () => {
+  it('the impact note shows only for a change request, and Save waits for a change', async () => {
+    mockApi({ 'GET /api/admin/requirements?organizationId=o1': () => json(200, { requirements: [req({ organizationName: 'Harbor Co' })] }) });
+    const w = mount(RequirementsPanel, { props: { mode: 'staff', organizationId: 'o1', canWrite: true }, attachTo: document.body });
+    await flushPromises();
+    const save = () => w.findAll('.triage button').find((b) => b.text() === 'Save')!;
+    expect(w.find('.triage textarea').exists()).toBe(false);
+    expect(w.text()).not.toContain('named approver reads this');
+    expect(save().attributes('disabled')).toBeDefined();
+    await w.find('.triage select').setValue('change_request');
+    expect(w.find('.triage textarea').exists()).toBe(true);
+    expect(w.text()).toContain('named approver reads this');
+    expect(save().attributes('disabled')).toBeUndefined();
+    await w.find('.triage select').setValue('new');
+    expect(save().attributes('disabled')).toBeDefined();
+  });
   it('the owner marks a requirement a change request with an impact note; the note is sent with the status', async () => {
     mockApi({
       'GET /api/admin/requirements?organizationId=o1': () => json(200, { requirements: [req({ organizationName: 'Harbor Co' })] }),

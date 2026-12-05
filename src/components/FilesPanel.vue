@@ -169,18 +169,20 @@ defineExpose({ refresh });
   <div class="files-panel">
     <div v-if="canAdd" class="upload-box">
       <p class="hint">Accepted: {{ ACCEPTED }}. Up to {{ LIMIT }} each. Large files can take a while on a phone; keep this page open until it says the file was added.</p>
-      <label v-if="mode !== 'client' && !proposalOnly" class="field">
-        Add to
-        <select v-model="target" :disabled="uploading">
-          <option value="from_owner">Project files: any file</option>
-          <option value="invoice">Invoices: an invoice for the client</option>
-          <option value="signed">Additional agreements: an amendment or other signed or legal document</option>
-        </select>
-      </label>
-      <label class="button-link" :class="{ disabled: uploading }">
-        <span>{{ uploading ? 'Uploading…' : 'Choose a file to upload' }}</span>
-        <input class="sr-only" type="file" :disabled="uploading" @change="chosen" />
-      </label>
+      <div class="upload-row">
+        <label v-if="mode !== 'client' && !proposalOnly" class="field">
+          Add to
+          <select v-model="target" :disabled="uploading">
+            <option value="from_owner">Project files: any file</option>
+            <option value="invoice">Invoices: an invoice for the client</option>
+            <option value="signed">Additional agreements: an amendment or other signed or legal document</option>
+          </select>
+        </label>
+        <label class="button-link" :class="{ disabled: uploading }">
+          <span>{{ uploading ? 'Uploading…' : 'Choose a file to upload' }}</span>
+          <input class="sr-only" type="file" :disabled="uploading" @change="chosen" />
+        </label>
+      </div>
       <progress v-if="progress !== null" :value="progress" max="1" aria-label="Upload progress">{{ Math.round(progress * 100) }}%</progress>
     </div>
     <p v-if="uploadsWaiting" class="hint">Uploads open once your project is set up. Anything {{ ownerName }} shares with you, such as your proposal, is listed below.</p>

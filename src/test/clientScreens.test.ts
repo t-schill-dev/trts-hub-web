@@ -491,7 +491,8 @@ describe('admin steps panel', () => {
     await w.findAll('button').find((b) => b.classes().includes('step-toggle'))!.trigger('click');
     expect(w.text()).toContain('Confirmed by Lee Park on');
     expect(w.text()).toContain('The client opened it on');
-    expect(w.text()).toContain('Waiting on you');
+    expect(w.text()).toContain('Your turn');
+    expect(w.text()).toContain('E-signature allowance');
   });
 
   it('sends a step to the client as an action, with the agreement link', async () => {
