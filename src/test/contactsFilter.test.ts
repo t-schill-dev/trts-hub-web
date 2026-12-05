@@ -137,6 +137,9 @@ describe('sortable column headers', () => {
     expect(names()).toEqual(['Harbor Schools', 'Pine Clinic', 'Oak Library']);
     await head('Source').trigger('click');
     expect(names()).toEqual(['Oak Library', 'Pine Clinic', 'Harbor Schools']);
+    await head('Category').trigger('click');
+    expect(head('Category').element.closest('th')!.getAttribute('aria-sort')).toBe('ascending');
+    expect(w.findAll('th .th-sort')).toHaveLength(7);
     // the buttons above the table follow the same state
     expect(w.findAll('.sort-btn').every((b) => b.attributes('aria-pressed') === 'false')).toBe(true);
     await w.findAll('.sort-btn').find((b) => b.text().includes('Name'))!.trigger('click');
