@@ -20,8 +20,16 @@ const ownerName = required('VITE_OWNER_NAME', env.VITE_OWNER_NAME);
 const projectCallUrl = required('VITE_PROJECT_CALL_URL', env.VITE_PROJECT_CALL_URL).replace(/\/+$/, '');
 if (new URL(projectCallUrl).protocol !== 'https:') throw new Error('VITE_PROJECT_CALL_URL must start with https://');
 
+const brandName = required('VITE_BRAND_NAME', env.VITE_BRAND_NAME);
+// The short form shown beside the owner's name in conversations ("Robin, ABC"). Optional:
+// without VITE_BRAND_SHORT_NAME it is the initials of the brand name.
+const brandShortName =
+  (env.VITE_BRAND_SHORT_NAME ?? '').trim() ||
+  brandName.split(/\s+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join('');
+
 export const site = {
-  brandName: required('VITE_BRAND_NAME', env.VITE_BRAND_NAME),
+  brandName,
+  brandShortName,
   ownerName,
   ownerFirstName: ownerName.split(/\s+/)[0] ?? ownerName,
   replyBusinessDays: days,

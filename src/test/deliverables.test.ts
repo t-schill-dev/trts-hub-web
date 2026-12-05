@@ -482,7 +482,7 @@ describe('staff: decisions and comments', () => {
     await flushPromises();
     expect(calls.find((c) => c.path === '/api/admin/rounds/r2/comments')!.body).toEqual({ body: 'Done, see page 4.' });
     const mine = w.find('.discussion .entry.from-owner');
-    expect(mine.find('.author').text()).toContain('Practice');
+    expect(mine.find('.author').text()).toContain('TRTS');
     expect(mine.find('.text').text()).toBe('Done, see page 4.');
     await noAxeViolations(w.element);
   });
@@ -509,7 +509,7 @@ describe('the discussion', () => {
     const first = w.findAll('.entry')[0]!;
     expect(first.classes()).toContain('from-owner');
     expect(first.find('.avatar').text()).toBe('S');
-    expect(first.find('.author').text()).toBe('Saige, Practice');
+    expect(first.find('.author').text()).toBe('Saige, TRTS');
     expect(w.findAll('.entry')[1]!.find('.author').text()).toBe('Dana Reyes, Client team');
     expect(w.findAll('.entry')[1]!.find('.avatar').text()).toBe('DR');
     // the "Changes asked for" tag sits on the decision comment only
@@ -550,7 +550,7 @@ describe('the project conversation', () => {
     const w = await mountWith(MessagesView);
     expect(w.find('h1').text()).toBe('Messages');
     expect(w.findAll('.entry .text').map((x) => x.text())).toEqual(['Tuesday at 10.', 'When is the kickoff?']);
-    expect(w.findAll('.entry .author').map((x) => x.text())).toEqual(['Saige, Practice', 'Lee Park, Client team']);
+    expect(w.findAll('.entry .author').map((x) => x.text())).toEqual(['Saige, TRTS', 'Lee Park, Client team']);
     await w.find('textarea').setValue('Thanks, see you then.');
     await w.find('form').trigger('submit');
     await flushPromises();
@@ -674,5 +674,12 @@ describe('findings from the browser validation', () => {
     const w = mount(DiscussionThread, { props: { label: 'x', ownerName: 'Saige', rounds: [{ id: 'r', roundNo: 1, frozen: false, decision: null, comments: [{ id: '1', authorKind: 'client', authorName: 'Lee Park', body: 'Hi', createdAt: '2026-12-08T14:00:00Z' }] }] } });
     expect(w.find('.entry .who').exists()).toBe(false);
     expect(w.find('.entry .author').exists()).toBe(true);
+  });
+});
+
+describe('the practice label', () => {
+  it('is the short brand name derived from the brand name (TRTS), not a generic word', async () => {
+    const { site } = await import('../config/site');
+    expect(site.brandShortName).toBe('TRTS');
   });
 });

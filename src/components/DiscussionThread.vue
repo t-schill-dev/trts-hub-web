@@ -5,6 +5,7 @@
 // comments from the newer ones, and says how it ended. Who spoke shows in words (name and role) as well
 // as in the circle colour.
 import { computed } from 'vue';
+import { site } from '../config/site';
 import { formatDate, formatDateTime } from '../lib/format';
 
 interface Comment {
@@ -46,7 +47,7 @@ const groups = computed(() =>
         return {
           ...c,
           who,
-          role: c.authorKind === 'owner' ? 'Practice' : 'Client team',
+          role: c.authorKind === 'owner' ? site.brandShortName : 'Client team',
           initials: initials(who),
           asked: r.decision?.outcome === 'changes_requested' && c.id === lastId,
         };
