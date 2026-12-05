@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: dbeacabd620089810281013d17792564ecafa40db91dd3100f6071d932be46be
+// Do not edit here: change the API's contract, then sync. sha256: eb1dfb84363a6e5615d4611ce3a28975b4873170125a0de35861b2f90ec04199
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -1247,6 +1247,55 @@ export const addInvoiceRequest = z.object(invoiceFields);
 export const updateInvoiceRequest = z.object(invoiceFields);
 /** POST /admin/invoices/:id/status (owner only). */
 export const setInvoiceStatusRequest = z.object({ status: z.enum(['sent', 'paid']) });
+
+// ------------------------------------------------------------------- requirements (Phase 6b)
+export const requirementStatus = z.enum(['new', 'small', 'in_scope', 'change_request', 'done']);
+/** What the client and the owner read. The client's copy leaves out the organization and project ids. */
+export const requirementRecord = z.object({
+  id: z.string(),
+  organizationId: z.string().optional(),
+  organizationName: z.string().optional(),
+  projectId: z.string().optional(),
+  projectName: z.string().optional(),
+  deliverableId: z.string().nullable(),
+  deliverableTitle: z.string().nullable(),
+  body: z.string(),
+  status: requirementStatus,
+  /** 1, 2, 3 ... per project; set when the owner first marks it a change request. */
+  crNumber: z.number().int().nullable(),
+  /** "CR-1". */
+  crLabel: z.string().nullable(),
+  /** The owner's note on extra time and price; only on a change request. */
+  impactNote: z.string().nullable(),
+  /** A change request that the named approver has not approved yet. */
+  awaitingApprover: z.boolean(),
+  approvedAt: z.string().nullable(),
+  approvedByName: z.string().nullable(),
+  submittedByName: z.string().nullable(),
+  createdAt: z.string(),
+  attachments: z.array(z.object({ id: z.string(), link: z.string().nullable(), document: z.object({ id: z.string(), name: z.string() }).nullable() })),
+  comments: z.array(roundComment),
+});
+export const adminRequirementsResponse = z.object({ requirements: z.array(requirementRecord) });
+export const clientRequirementsResponse = z.object({
+  projectName: z.string().nullable(),
+  phase: z.string().nullable(),
+  /** True for the one person who approves change requests. */
+  isApprover: z.boolean(),
+  requirements: z.array(requirementRecord),
+});
+/** POST /me/requirements: text, optional https links, optional files already in Files, optional deliverable. */
+export const addRequirementRequest = z.object({
+  body: requiredText(4000),
+  deliverableId: z.string().uuid().nullish(),
+  links: z.array(z.string().trim().url().max(2000).startsWith('https://')).max(5).default([]),
+  documentIds: z.array(z.string().uuid()).max(5).default([]),
+});
+/** POST /admin/requirements/:id/status (owner only). A change request needs an impact note (kept from before if already set). */
+export const triageRequirementRequest = z.object({
+  status: requirementStatus,
+  impactNote: z.string().trim().max(4000).optional(),
+});
 
 // ------------------------------------------------------------------- files (Phase 4)
 export const fileFolder = z.enum(['from_client', 'from_owner', 'signed']);

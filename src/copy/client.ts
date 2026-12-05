@@ -130,3 +130,12 @@ export const DELIVERABLE_STATE = {
   waiting_owner: { label: 'is working on it', tag: 'tag-working', named: true },
   in_review: { label: 'Waiting on you', tag: 'tag-waiting' },
 } as const;
+
+/** Requirement statuses in words (never colour alone). Wording stays calm: nothing is "rejected". */
+export const REQUIREMENT_STATUS: Record<'new' | 'small' | 'in_scope' | 'change_request' | 'done', { word: string; tone: 'done' | 'waiting' | 'working' | 'later'; help: string }> = {
+  new: { word: 'New', tone: 'later', help: `${site.ownerFirstName} has not looked at this yet.` },
+  small: { word: 'Small', tone: 'working', help: 'A small change that is part of the work.' },
+  in_scope: { word: 'In scope', tone: 'working', help: 'Already part of what was agreed.' },
+  change_request: { word: 'Change request', tone: 'waiting', help: 'Needs your approver to approve it before the work starts.' },
+  done: { word: 'Done', tone: 'done', help: 'Finished.' },
+};

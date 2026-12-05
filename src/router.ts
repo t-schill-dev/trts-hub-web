@@ -36,6 +36,7 @@ export const router = createRouter({
     { path: '/actions', name: 'actions', component: () => import('./views/client/ActionsView.vue'), meta: { client: true } },
     { path: '/messages', name: 'messages', component: () => import('./views/client/MessagesView.vue'), meta: { client: true } },
     { path: '/files', name: 'files', component: () => import('./views/client/FilesView.vue'), meta: { client: true } },
+    { path: '/requirements', name: 'requirements', component: () => import('./views/client/RequirementsView.vue'), meta: { client: true } },
     later('invoices'),
     later('updates'),
     { path: '/help', name: 'help', component: () => import('./views/client/HelpView.vue'), meta: { client: true } },

@@ -12,6 +12,7 @@ import StepsPanel from '../../components/StepsPanel.vue';
 import FilesPanel from '../../components/FilesPanel.vue';
 import ConversationPanel from '../../components/ConversationPanel.vue';
 import DeliverablesPanel from '../../components/DeliverablesPanel.vue';
+import RequirementsPanel from '../../components/RequirementsPanel.vue';
 import InvoicesPanel from '../../components/InvoicesPanel.vue';
 import { adminDownloadLog, adminFiles, type DownloadEntry } from '../../lib/filesApi';
 import { useSession } from '../../stores/session';
@@ -356,6 +357,12 @@ watch(editing, (v) => { if (v) fold.notes = true; });
 
       <section v-if="project && project.phase !== 'closed'" class="card" aria-labelledby="deliverables-heading">
         <DeliverablesPanel :key="project.id + project.phase" :organization-id="props.id" :project-id="project.id" />
+      </section>
+
+      <section v-if="project" class="card" aria-labelledby="requirements-heading">
+        <h2 id="requirements-heading">Requirements</h2>
+        <p class="hint">What the client asked for. Set a status; a change request needs your impact note (extra time and price) and then waits for the client's named approver.</p>
+        <RequirementsPanel :key="project.id" mode="staff" :organization-id="props.id" :can-write="session.isOwner" />
       </section>
 
       <section v-if="project" class="card" aria-labelledby="invoices-heading">
