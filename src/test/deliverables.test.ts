@@ -165,7 +165,7 @@ describe('staff: Deliverables panel', () => {
     const rows = w.findAll('li.deliverable');
     const button = (row: number, text: string) => rows[row]!.findAll('button').find((b) => b.text().startsWith(text))!;
     // the design document can be edited and posted, but never moved or removed
-    expect(rows[0]!.findAll('button').map((b) => b.text().split(':')[0])).toEqual(['Edit', 'Move up', 'Move down', 'Post round 1']); // never Remove
+    expect(rows[0]!.findAll('button:not(.fold-btn)').map((b) => b.text().split(':')[0])).toEqual(['Edit', 'Move up', 'Move down', 'Post round 1']); // never Remove
     expect(button(0, 'Move up').attributes('disabled')).toBeDefined();
     expect(button(0, 'Move down').attributes('disabled')).toBeDefined();
     expect(button(1, 'Move up').attributes('disabled')).toBeDefined(); // would pass the design document
@@ -200,14 +200,14 @@ describe('staff: Deliverables panel', () => {
     mockApi({ 'GET /api/admin/projects/p1/deliverables': () => json(200, listing([d(1), d(2)])) });
     const w = await mountWith(DeliverablesPanel, { organizationId: 'o1', projectId: 'p1' });
     expect(w.findAll('li.deliverable')).toHaveLength(2);
-    expect(w.findAll('button')).toEqual([]);
+    expect(w.findAll('button:not(.fold-btn)')).toEqual([]);
   });
 
   it('in onboarding it explains when the design document appears and offers no add button', async () => {
     mockApi({ 'GET /api/admin/projects/p1/deliverables': () => json(200, listing([], 'onboarding')) });
     const w = await mountWith(DeliverablesPanel, { organizationId: 'o1', projectId: 'p1' });
     expect(w.text()).toContain('appears here when you move the project to the Project phase');
-    expect(w.findAll('button')).toEqual([]);
+    expect(w.findAll('button:not(.fold-btn)')).toEqual([]);
   });
 });
 
@@ -235,7 +235,7 @@ describe('client: rounds', () => {
     const w = await mountWith(ProjectView);
     const card = w.find('li.deliverable');
     expect(card.text()).toContain('Waiting on you');
-    expect(card.find('.round-now h3').text()).toBe('Round 1 of 2 included');
+    expect(card.find('.round-now h3').text()).toBe('Round 1');
     expect(card.text()).toContain('Please review by Dec 14, 2026.');
     expect(card.text()).toContain('Start with the audience section.');
     expect(calls.filter((c) => c.path === '/api/me/rounds/r1/viewed')).toHaveLength(1);
@@ -248,17 +248,18 @@ describe('client: rounds', () => {
     await noAxeViolations(w.element);
   });
 
-  it('labels a third round as an extra round and lists the earlier rounds', async () => {
+  it('only counts the rounds (Round 3 is just Round 3) and lists the earlier rounds', async () => {
     mockApi({
       'GET /api/me/deliverables': () => project([d(1, { state: 'in_review', rounds: [rnd(1, { frozen: true }), rnd(2, { frozen: true }), rnd(3)] })]),
       'POST /api/me/rounds/r3/viewed': () => json(200, { ok: true }),
     });
     const w = await mountWith(ProjectView);
-    expect(w.find('.round-now h3').text()).toBe('Round 3 · Extra round');
+    expect(w.find('.round-now h3').text()).toBe('Round 3');
+    expect(w.text()).not.toMatch(/extra round|included/i);
     const earlier = w.find('details.earlier-rounds');
     expect(earlier.find('summary').text()).toBe('Earlier rounds (2)');
-    expect(earlier.text()).toContain('Round 1 of 2 included');
-    expect(earlier.text()).toContain('Round 2 of 2 included');
+    expect(earlier.text()).toContain('Round 1,');
+    expect(earlier.text()).toContain('Round 2,');
     expect(calls.filter((c) => c.path.endsWith('/viewed')).map((c) => c.path)).toEqual(['/api/me/rounds/r3/viewed']);
     await noAxeViolations(w.element);
   });
@@ -301,7 +302,7 @@ describe('staff: posting a round', () => {
     expect(files.upload).toHaveBeenCalledWith(file, { folder: 'from_owner' }, expect.any(Function));
     expect(calls.find((c) => c.path.endsWith('/rounds'))!.body).toEqual({ documentId: '11111111-1111-4111-8111-111111111111', note: 'Please start here.' });
     const li = w.find('ul.round-history li');
-    expect(li.text()).toContain('Round 1 of 2 included');
+    expect(li.text()).toContain('Round 1 · posted');
     expect(li.text()).toContain('due Dec 14, 2026');
     expect(li.text()).toContain('not opened yet');
     expect(li.text()).toContain('v1.pdf');
@@ -367,7 +368,7 @@ describe('staff: posting a round', () => {
     mockApi({ 'GET /api/admin/projects/p1/deliverables': () => listing([d(1, { state: 'in_review', rounds: [rnd(1, { firstViewedAt: '2026-12-08T15:00:00Z' })] })]) });
     const w = await mountWith(DeliverablesPanel, { organizationId: 'o1', projectId: 'p1' });
     expect(w.find('ul.round-history li').text()).toContain('first looked at Dec 8, 10:00 AM EST');
-    expect(w.findAll('button').filter((b) => !b.classes().includes('link'))).toEqual([]);
+    expect(w.findAll('button').filter((b) => !b.classes().includes('link') && !b.classes().includes('fold-btn'))).toEqual([]);
   });
 });
 
@@ -530,5 +531,45 @@ describe('the discussion', () => {
       },
     });
     expect(w.findAll('.round-divider').map((x) => x.text())).toEqual(['Round 1 · approved on Dec 8, 2026']);
+  });
+});
+
+describe('folding deliverables', () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it('client: the finished and the not-yet-open start folded, the one in progress starts open, and each can be toggled', async () => {
+    useSession().me = { role: 'client', email: 'dana@harbor.example', displayName: 'Dana Reyes', isApprover: false };
+    mockApi({
+      'GET /api/me/deliverables': () => json(200, { phase: 'project', projectName: 'Staff course', isApprover: false, deliverables: [d(1, { state: 'approved', rounds: [rnd(1, { frozen: true })] }), d(2, { state: 'in_review', rounds: [rnd(1, { id: 'r9' })] }), d(3)] }),
+      'POST /api/me/rounds/r9/viewed': () => json(200, { ok: true }),
+    });
+    const w = await mountWith(ProjectView);
+    const cards = w.findAll('li.deliverable');
+    const open = (i: number) => cards[i]!.find('.fold-btn').attributes('aria-expanded');
+    expect([open(0), open(1), open(2)]).toEqual(['false', 'true', 'false']);
+    expect(cards[0]!.find('.deliverable-body').attributes('style')).toContain('display: none');
+    expect(cards[1]!.find('.deliverable-body').attributes('style') ?? '').not.toContain('display: none');
+    // the status tag stays visible when folded
+    expect(cards[0]!.find('.tag').text()).toContain('Done');
+    await cards[0]!.find('.fold-btn').trigger('click');
+    expect(cards[0]!.find('.fold-btn').attributes('aria-expanded')).toBe('true');
+    await cards[1]!.find('.fold-btn').trigger('click');
+    expect(cards[1]!.find('.fold-btn').attributes('aria-expanded')).toBe('false');
+    expect(cards[1]!.find('.fold-btn').attributes('aria-controls')).toBe(cards[1]!.find('.deliverable-body').attributes('id'));
+    await noAxeViolations(w.element);
+  });
+
+  it('staff: the same folding, and the owner is told when a round is past the usual number without it being a warning to the client', async () => {
+    useSession().me = { role: 'admin', email: 'o@trts.example', needsSecondStep: false, staffRole: 'owner' };
+    const r3 = rnd(3, { frozen: false });
+    mockApi({
+      'GET /api/admin/projects/p1/deliverables': () => json(200, { phase: 'project', deliverables: [d(1, { state: 'approved' }), d(2, { state: 'in_review', rounds: [rnd(1, { frozen: true }), rnd(2, { frozen: true }), r3] })] }),
+    });
+    const w = await mountWith(DeliverablesPanel, { organizationId: 'o1', projectId: 'p1' });
+    const rows = w.findAll('li.deliverable');
+    expect([rows[0]!.find('.fold-btn').attributes('aria-expanded'), rows[1]!.find('.fold-btn').attributes('aria-expanded')]).toEqual(['false', 'true']);
+    expect(rows[1]!.text()).toContain('Round 3 (usual: 2)');
+    await rows[0]!.find('.fold-btn').trigger('click');
+    expect(rows[0]!.find('.fold-btn').attributes('aria-expanded')).toBe('true');
   });
 });
