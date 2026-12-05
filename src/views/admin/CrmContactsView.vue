@@ -330,7 +330,8 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
 .sort-toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0 0 1rem; }
 .sort-label { font-size: var(--text-caption); font-weight: 600; margin-right: 0.25rem; }
 .sort-btn { margin: 0; display: inline-flex; align-items: center; gap: 0.375rem; }
-.sort-arrows { font-size: 1.1em; line-height: 1; }
+/* A fixed box, so the button does not change width when the arrow flips. */
+.sort-arrows { font-size: 1.1em; line-height: 1; display: inline-block; width: 1.25em; text-align: center; }
 /* Space around the buttons: the header pair, the Clear filters button, the selection bar and the pager. */
 .head-actions { gap: 0.75rem; margin-top: 0.5rem; }
 .filter-clear { display: flex; align-items: flex-end; }
