@@ -101,6 +101,21 @@ export const adminApi = {
     api(`/admin/requirements/${id}/status`, json('POST', requestBody(c.triageRequirementRequest, body)), c.requirementRecord),
   commentRequirement: (id: string, body: string) =>
     api(`/admin/requirements/${id}/comments`, json('POST', requestBody(c.addRoundCommentRequest, { body })), c.requirementRecord),
+  // Automations: everyone on staff reads, only the owner changes.
+  automations: () => api('/admin/automations', {}, c.automationsResponse),
+  setAutomationsPaused: (paused: boolean) =>
+    api('/admin/automations/paused', json('POST', requestBody(c.setAutomationsPausedRequest, { paused })), c.automationsResponse),
+  saveAutomationRule: (body: z.input<typeof c.saveAutomationRuleRequest>, id?: string) =>
+    api(id ? `/admin/automations/rules/${id}` : '/admin/automations/rules', json(id ? 'PUT' : 'POST', requestBody(c.saveAutomationRuleRequest, body)), c.automationsResponse),
+  setAutomationEnabled: (id: string, enabled: boolean) =>
+    api(`/admin/automations/rules/${id}/enabled`, json('POST', requestBody(c.setAutomationEnabledRequest, { enabled })), c.automationsResponse),
+  removeAutomationRule: (id: string) => api(`/admin/automations/rules/${id}`, json('DELETE', {}), c.automationsResponse),
+  saveAutomationTemplate: (body: z.input<typeof c.saveAutomationTemplateRequest>, id?: string) =>
+    api(id ? `/admin/automations/templates/${id}` : '/admin/automations/templates', json(id ? 'PUT' : 'POST', requestBody(c.saveAutomationTemplateRequest, body)), c.automationsResponse),
+  removeAutomationTemplate: (id: string) => api(`/admin/automations/templates/${id}`, json('DELETE', {}), c.automationsResponse),
+  doNotContact: (organizationId: string) => api(`/admin/clients/${organizationId}/do-not-contact`, {}, c.doNotContactResponse),
+  setDoNotContact: (organizationId: string, value: boolean) =>
+    api(`/admin/clients/${organizationId}/do-not-contact`, json('POST', requestBody(c.setDoNotContactRequest, { value })), c.doNotContactResponse),
   /** Items 3 or more business days overdue, most overdue first. */
   overdue: () => api('/admin/overdue', {}, c.overdueResponse),
   reminderSettings: (organizationId: string) => api(`/admin/reminders?organizationId=${encodeURIComponent(organizationId)}`, {}, c.reminderSettingsResponse),
@@ -299,6 +314,8 @@ export function explain(code: string, field?: string): string {
       return 'Choose a person with portal access as the approver.';
     case 'already_closed':
       return 'This project is already closed.';
+    case 'template_in_use':
+      return 'A rule still uses this email. Change or remove that rule first.';
     case 'not_owner':
     case 'forbidden':
       return 'Only the owner can change this. You can read everything and comment.';

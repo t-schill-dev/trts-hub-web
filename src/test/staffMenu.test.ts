@@ -62,7 +62,8 @@ describe('settings', () => {
     expect(w.text()).toContain('Client settings');
     expect(w.text()).toContain('Default onboarding steps');
     expect(w.text()).not.toContain('Planned');
-    expect(w.find('#settings-later').text()).toBe('Automations');
+    expect(w.find('#settings-auto').text()).toBe('Automations');
+    expect(w.find('#settings-later').text()).toBe('Coming later');
     expect(w.text()).toContain('Not built yet');
     const steps = (await import('../views/admin/DefaultStepsView.vue?raw')).default;
     expect(steps).toContain("name: 'admin-settings' }\">Back to settings");

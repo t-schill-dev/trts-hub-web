@@ -1,0 +1,149 @@
+<script setup lang="ts">
+// "New rule" / "Edit rule": the sentence is built from dropdowns, so there is nothing to type except a name,
+// a source or tag to match, and the title of a task. The sentence under the form updates as you choose.
+import { computed, reactive, ref } from 'vue';
+import { ACTION_LABEL, ruleSentence, STAGES, STAGE_WORDS, TRIGGER_LABEL, type Action, type AutomationRule, type Trigger } from '../lib/automationWords';
+import type { z } from 'zod';
+import type { saveAutomationRuleRequest } from '../contract';
+
+type Body = z.input<typeof saveAutomationRuleRequest>;
+const props = defineProps<{ rule?: AutomationRule | null; templates: { id: string; name: string }[]; busy: boolean }>();
+const emit = defineEmits<{ save: [Body]; cancel: [] }>();
+
+const f = reactive({
+  name: props.rule?.name ?? '',
+  trigger: (props.rule?.trigger ?? 'call_booked') as Trigger,
+  triggerStage: props.rule?.triggerStage ?? 'contacted',
+  waitDays: props.rule?.waitDays ?? 0,
+  condLifecycle: props.rule?.condLifecycle ?? '',
+  condStage: props.rule?.condStage ?? '',
+  condSource: props.rule?.condSource ?? '',
+  condTag: props.rule?.condTag ?? '',
+  action: (props.rule?.action ?? 'send_email') as Action,
+  templateId: props.rule?.templateId ?? props.templates[0]?.id ?? '',
+  taskTitle: props.rule?.taskTitle ?? '',
+});
+const problem = ref('');
+const triggers = Object.keys(TRIGGER_LABEL) as Trigger[];
+const actions = Object.keys(ACTION_LABEL) as Action[];
+
+const preview = computed(() =>
+  ruleSentence({
+    trigger: f.trigger,
+    triggerStage: f.trigger === 'lead_stage' ? f.triggerStage : null,
+    waitDays: Number(f.waitDays) || 0,
+    condLifecycle: (f.condLifecycle || null) as 'lead' | 'client' | null,
+    condStage: f.condStage || null,
+    condSource: f.condSource.trim() || null,
+    condTag: f.condTag.trim() || null,
+    action: f.action,
+    templateName: props.templates.find((t) => t.id === f.templateId)?.name ?? null,
+    taskTitle: f.taskTitle.trim() || null,
+  } as never),
+);
+
+function submit() {
+  problem.value = '';
+  if (!f.name.trim()) return void (problem.value = 'Give the rule a name, so you can find it in the list.');
+  const days = Number(f.waitDays);
+  if (!Number.isInteger(days) || days < 0 || days > 60) return void (problem.value = 'Waiting days must be a whole number from 0 to 60.');
+  if (f.action === 'send_email' && !f.templateId) return void (problem.value = 'Choose which email to send. Add one under Emails first if the list is empty.');
+  if (f.action === 'create_task' && !f.taskTitle.trim()) return void (problem.value = 'Say what the task is, for example "Call them about the proposal".');
+  emit('save', {
+    name: f.name.trim(),
+    trigger: f.trigger,
+    triggerStage: f.trigger === 'lead_stage' ? (f.triggerStage as never) : null,
+    waitDays: days,
+    condLifecycle: (f.condLifecycle || null) as never,
+    condStage: (f.condStage || null) as never,
+    condSource: f.condSource.trim() || null,
+    condTag: f.condTag.trim() || null,
+    action: f.action,
+    templateId: f.action === 'send_email' ? f.templateId : null,
+    taskTitle: f.action === 'create_task' ? f.taskTitle.trim() : null,
+  });
+}
+</script>
+
+<template>
+  <form class="auto-form" novalidate @submit.prevent="submit">
+    <h3>{{ rule ? 'Edit rule' : 'New rule' }}</h3>
+    <label for="auto-name">Name of the rule</label>
+    <input id="auto-name" v-model="f.name" maxlength="120" autocomplete="off" />
+
+    <fieldset>
+      <legend>When</legend>
+      <label for="auto-trigger">This happens</label>
+      <select id="auto-trigger" v-model="f.trigger">
+        <option v-for="t in triggers" :key="t" :value="t">{{ TRIGGER_LABEL[t] }}</option>
+      </select>
+      <template v-if="f.trigger === 'lead_stage'">
+        <label for="auto-trigger-stage">The stage it moves to</label>
+        <select id="auto-trigger-stage" v-model="f.triggerStage">
+          <option v-for="s in STAGES" :key="s" :value="s">{{ STAGE_WORDS[s] }}</option>
+        </select>
+      </template>
+    </fieldset>
+
+    <fieldset>
+      <legend>And, only if (all optional)</legend>
+      <label for="auto-life">The contact is a</label>
+      <select id="auto-life" v-model="f.condLifecycle">
+        <option value="">Lead or client</option>
+        <option value="lead">Lead</option>
+        <option value="client">Client</option>
+      </select>
+      <label for="auto-stage">Their stage is</label>
+      <select id="auto-stage" v-model="f.condStage">
+        <option value="">Any stage</option>
+        <option v-for="s in STAGES" :key="s" :value="s">{{ STAGE_WORDS[s] }}</option>
+      </select>
+      <label for="auto-source">The source is</label>
+      <input id="auto-source" v-model="f.condSource" maxlength="60" autocomplete="off" placeholder="Any source" />
+      <label for="auto-tag">The tag is</label>
+      <input id="auto-tag" v-model="f.condTag" maxlength="60" autocomplete="off" placeholder="Any tag" />
+      <p class="hint">An email is never sent to a contact you marked do not contact. That check is always on.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Wait</legend>
+      <label for="auto-wait">Days to wait</label>
+      <input id="auto-wait" v-model.number="f.waitDays" type="number" min="0" max="60" inputmode="numeric" />
+      <p class="hint">0 means right away. For a booked call the days count from the call itself, so 1 means the day after the call.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Then</legend>
+      <label for="auto-action">Do this</label>
+      <select id="auto-action" v-model="f.action">
+        <option v-for="a in actions" :key="a" :value="a">{{ ACTION_LABEL[a] }}</option>
+      </select>
+      <template v-if="f.action === 'send_email'">
+        <label for="auto-template">Which email</label>
+        <select id="auto-template" v-model="f.templateId">
+          <option v-if="templates.length === 0" value="">No emails yet</option>
+          <option v-for="t in templates" :key="t.id" :value="t.id">{{ t.name }}</option>
+        </select>
+      </template>
+      <template v-if="f.action === 'create_task'">
+        <label for="auto-task">The task</label>
+        <input id="auto-task" v-model="f.taskTitle" maxlength="200" autocomplete="off" />
+        <p class="hint">It appears on Today, due that day. You can use {organization} for the contact's name.</p>
+      </template>
+    </fieldset>
+
+    <p class="auto-preview" aria-live="polite"><strong>This rule says:</strong> {{ preview }}</p>
+    <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+    <div class="row-actions">
+      <button type="submit" :disabled="busy">{{ rule ? 'Save changes' : 'Save rule' }}</button>
+      <button type="button" class="secondary" @click="emit('cancel')">Cancel</button>
+    </div>
+    <p v-if="!rule" class="hint">A new rule starts Off. Switch it on from the list when you are ready.</p>
+  </form>
+</template>
+
+<style scoped>
+.auto-form fieldset { margin: 1rem 0; }
+.auto-form select, .auto-form input { min-height: 44px; }
+.auto-preview { margin: 1rem 0; padding: .75rem 1rem; border-left: 4px solid var(--navy); background: var(--sand-bg); }
+</style>

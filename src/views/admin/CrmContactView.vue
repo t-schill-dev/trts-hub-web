@@ -13,6 +13,7 @@ import { useSession } from '../../stores/session';
 import TeamThread from '../../components/TeamThread.vue';
 import StageButtons from '../../components/StageButtons.vue';
 import ProposalValue from '../../components/ProposalValue.vue';
+import DoNotContact from '../../components/DoNotContact.vue';
 import ProposalSend from '../../components/ProposalSend.vue';
 import FilesPanel from '../../components/FilesPanel.vue';
 import { adminFiles } from '../../lib/filesApi';
@@ -276,6 +277,8 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         <h2 id="contact-files">Files</h2>
         <p>Files belong to the client's project, on the <router-link :to="{ name: 'admin-client', params: { id: record.organization.id } }">Client portal tab</router-link>.</p>
       </section>
+
+      <DoNotContact :organization-id="id" />
 
       <section class="card" aria-labelledby="team-comments">
         <h2 id="team-comments">Team comments</h2>

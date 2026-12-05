@@ -1,0 +1,71 @@
+// Words for the Automations screen: a rule reads like a sentence, built from the same small fixed lists the
+// API accepts. No free text goes into a sentence except the names the owner typed (a source, a tag, a task).
+import type { z } from 'zod';
+import type { automationLogRow, automationRule } from '../contract';
+
+export type AutomationRule = z.output<typeof automationRule>;
+export type AutomationLogRow = z.output<typeof automationLogRow>;
+export type Trigger = AutomationRule['trigger'];
+export type Action = AutomationRule['action'];
+
+export const TRIGGER_LABEL: Record<Trigger, string> = {
+  lead_stage: 'a lead moves to a stage',
+  call_booked: 'a discovery call is booked',
+  proposal_sent: 'a proposal is sent',
+  step_done: 'a portal step is completed',
+  deliverable_approved: 'a deliverable is approved',
+  project_closed: 'a project is closed',
+  invoice_sent: 'an invoice is marked sent',
+  invoice_paid: 'an invoice is marked paid',
+};
+export const ACTION_LABEL: Record<Action, string> = {
+  send_email: 'send an email',
+  create_task: 'create a task on Today',
+  notify_owner: 'notify me (bell and email)',
+};
+export const STAGE_WORDS: Record<string, string> = {
+  to_contact: 'New', contacted: 'Contacted', meeting_scheduled: 'Call booked', in_conversation: 'Qualified',
+  proposal_sent: 'Proposal sent', won: 'Won', nurture: 'Nurture', lost: 'Lost',
+};
+export const STAGES = Object.keys(STAGE_WORDS);
+const day = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
+
+/** "When a proposal is sent, wait 5 days, then send the email "Name"." One sentence per rule. */
+export function ruleSentence(r: Pick<AutomationRule, 'trigger' | 'triggerStage' | 'waitDays' | 'condLifecycle' | 'condStage' | 'condSource' | 'condTag' | 'action' | 'templateName' | 'taskTitle'>): string {
+  const when = `When ${TRIGGER_LABEL[r.trigger]}${r.trigger === 'lead_stage' && r.triggerStage ? `: ${STAGE_WORDS[r.triggerStage] ?? r.triggerStage}` : ''}`;
+  const conditions: string[] = [];
+  if (r.condLifecycle) conditions.push(`the contact is a ${r.condLifecycle}`);
+  if (r.condStage) conditions.push(`their stage is ${STAGE_WORDS[r.condStage] ?? r.condStage}`);
+  if (r.condSource) conditions.push(`the source is "${r.condSource}"`);
+  if (r.condTag) conditions.push(`the tag is "${r.condTag}"`);
+  if (r.action === 'send_email') conditions.push('the contact is not marked do not contact');
+  const wait = r.waitDays > 0 ? `wait ${day(r.waitDays)}${r.trigger === 'call_booked' ? ' after the call' : ''}` : 'right away';
+  const then =
+    r.action === 'send_email' ? `send the email "${r.templateName ?? 'no email chosen'}"`
+    : r.action === 'create_task' ? `create the task "${r.taskTitle ?? ''}" on Today`
+    : 'tell me (bell and email)';
+  return `${when}${conditions.length ? `, and ${conditions.join(' and ')}` : ''}. Then ${wait}, and ${then}.`;
+}
+
+export const RESULT_WORDS: Record<AutomationLogRow['result'], string> = {
+  sent: 'Email sent',
+  task_created: 'Task created',
+  owner_notified: 'You were notified',
+  skipped: 'Skipped',
+  failed: 'Failed',
+};
+export const REASON_WORDS: Record<string, string> = {
+  do_not_contact: 'the contact is marked do not contact',
+  not_opted_in: 'this lead has not reached out or booked a call',
+  no_email: 'there is no email address on file',
+  no_contact: 'the contact was not found',
+  rule_off: 'the rule was switched off',
+  call_cancelled: 'the call was cancelled',
+  already_done: 'this rule already ran for this contact',
+  gave_up_after_3_tries: 'the email could not be sent after 3 tries',
+};
+export const reasonWords = (reason: string | null) => (reason ? (REASON_WORDS[reason] ?? 'a safety rule') : '');
+
+/** What the owner sees for the run log: the result in words, with the reason after it for a skip or a failure. */
+export const resultLine = (row: Pick<AutomationLogRow, 'result' | 'reason'>) =>
+  row.reason ? `${RESULT_WORDS[row.result]}: ${reasonWords(row.reason)}` : RESULT_WORDS[row.result];

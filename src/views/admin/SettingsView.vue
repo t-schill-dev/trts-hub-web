@@ -39,8 +39,17 @@ const session = useSession();
         </li>
       </ul>
     </section>
+    <section class="panel" aria-labelledby="settings-auto">
+      <h2 id="settings-auto">Automations</h2>
+      <ul class="settings-list">
+        <li>
+          <router-link :to="{ name: 'admin-automations' }"><strong>Automations</strong></router-link>
+          <p class="hint">Simple rules: when something happens, wait if you like, then send an email, add a task or tell you. A run log shows what happened.{{ session.isOwner ? '' : ' Read only for you.' }}</p>
+        </li>
+      </ul>
+    </section>
     <section class="panel" aria-labelledby="settings-later">
-      <h2 id="settings-later">Automations</h2>
+      <h2 id="settings-later">Coming later</h2>
       <ul class="settings-list">
         <li v-for="s in SETTINGS_SOON" :key="s.title">
           <strong>{{ s.title }}</strong> <span class="badge draft">Not built yet</span>

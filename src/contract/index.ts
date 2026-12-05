@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: eef2877fc8e39655b3609173ed8c2a2f1c97007a2484e8c1d96a82abb2bf8e0e
+// Do not edit here: change the API's contract, then sync. sha256: 51bd05e695d1eda3a3f9f03b86ce264170571b65af6a3ecbb2453e37b02f7e3f
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -1434,3 +1434,75 @@ export const downloadResponse = z.object({ url: z.string(), expiresInSeconds: z.
 export const downloadLogResponse = z.object({
   downloads: z.array(z.object({ at: z.string(), name: z.string(), folder: fileFolder, by: z.string().nullable() })),
 });
+
+// ---------------------------------------------------------------- Automations (simple WHEN / THEN rules)
+
+export const AUTOMATION_TRIGGERS = ['lead_stage', 'call_booked', 'proposal_sent', 'step_done', 'deliverable_approved', 'project_closed', 'invoice_sent', 'invoice_paid'] as const;
+export const AUTOMATION_ACTIONS = ['send_email', 'create_task', 'notify_owner'] as const;
+export const AUTOMATION_STAGES = ['to_contact', 'contacted', 'meeting_scheduled', 'in_conversation', 'proposal_sent', 'won', 'nurture', 'lost'] as const;
+
+export const automationRule = z.object({
+  id,
+  name: z.string(),
+  enabled: z.boolean(),
+  trigger: z.enum(AUTOMATION_TRIGGERS),
+  triggerStage: z.enum(AUTOMATION_STAGES).nullable(),
+  waitDays: z.number().int(),
+  condLifecycle: z.enum(['lead', 'client']).nullable(),
+  condStage: z.enum(AUTOMATION_STAGES).nullable(),
+  condSource: z.string().nullable(),
+  condTag: z.string().nullable(),
+  action: z.enum(AUTOMATION_ACTIONS),
+  templateId: id.nullable(),
+  templateName: z.string().nullable(),
+  taskTitle: z.string().nullable(),
+  lastRunAt: timestamp.nullable(),
+});
+export const automationTemplate = z.object({ id, name: z.string(), subject: z.string(), body: z.string(), usedBy: z.number().int() });
+export const automationLogRow = z.object({
+  id: z.number().int(),
+  ruleName: z.string(),
+  organizationId: id,
+  contact: z.string(),
+  trigger: z.string(),
+  action: z.string(),
+  result: z.enum(['sent', 'task_created', 'owner_notified', 'skipped', 'failed']),
+  reason: z.string().nullable(),
+  at: timestamp,
+});
+/** GET /admin/automations: the whole screen in one answer (rules, templates, the last 100 log rows). */
+export const automationsResponse = z.object({
+  paused: z.boolean(),
+  rules: z.array(automationRule),
+  templates: z.array(automationTemplate),
+  log: z.array(automationLogRow),
+});
+const optionalChoice = <T extends readonly [string, ...string[]]>(values: T) => z.enum(values).nullish().transform((v) => v ?? null);
+const optionalWord = (max: number) => z.string().trim().max(max).nullish().transform((v) => (v ? v : null));
+/** POST /admin/automations/rules and PUT /admin/automations/rules/:id (owner). A new rule starts Off. */
+export const saveAutomationRuleRequest = z
+  .object({
+    name: requiredText(120),
+    trigger: z.enum(AUTOMATION_TRIGGERS),
+    triggerStage: optionalChoice(AUTOMATION_STAGES),
+    waitDays: z.number().int().min(0).max(60).default(0),
+    condLifecycle: optionalChoice(['lead', 'client']),
+    condStage: optionalChoice(AUTOMATION_STAGES),
+    condSource: optionalWord(60),
+    condTag: optionalWord(60),
+    action: z.enum(AUTOMATION_ACTIONS),
+    templateId: id.nullish().transform((v) => v ?? null),
+    taskTitle: optionalWord(200),
+  })
+  .superRefine((b, ctx) => {
+    if ((b.trigger === 'lead_stage') !== (b.triggerStage !== null)) ctx.addIssue({ code: 'custom', path: ['triggerStage'], message: 'a stage goes with "a lead moves to a stage" only' });
+    if (b.action === 'send_email' && !b.templateId) ctx.addIssue({ code: 'custom', path: ['templateId'], message: 'pick an email' });
+    if (b.action === 'create_task' && !b.taskTitle) ctx.addIssue({ code: 'custom', path: ['taskTitle'], message: 'say what the task is' });
+  });
+export const setAutomationEnabledRequest = z.object({ enabled: z.boolean() });
+export const setAutomationsPausedRequest = z.object({ paused: z.boolean() });
+/** POST /admin/automations/templates and PUT /admin/automations/templates/:id (owner). */
+export const saveAutomationTemplateRequest = z.object({ name: requiredText(120), subject: requiredText(200), body: requiredText(4000) });
+/** POST /admin/clients/:id/do-not-contact (owner). */
+export const setDoNotContactRequest = z.object({ value: z.boolean() });
+export const doNotContactResponse = z.object({ doNotContact: z.boolean() });
