@@ -182,10 +182,10 @@ const comingUp = computed(() => {
 
     <section class="panel do-next" aria-labelledby="next">
       <h2 id="next">Do next</h2>
-      <p v-if="!ranked.length" class="note">Nothing is overdue or due today. What is coming up is below.</p>
+      <p v-if="!ranked.length" class="note all-clear m-fade-in">All clear. Nothing is overdue or due today. What is coming up is below.</p>
       <template v-else>
         <p class="hint">Most urgent first: overdue, then today's calls by time, then what is due today.</p>
-        <ol class="row-list ranked">
+        <TransitionGroup tag="ol" name="m" class="row-list ranked">
           <li v-for="(r, i) in ranked" :key="r.key">
             <span class="rank" aria-hidden="true">{{ i + 1 }}</span>
             <span class="row-main">
@@ -198,7 +198,7 @@ const comingUp = computed(() => {
               <router-link v-else class="quiet-link" :to="r.to">Open record<span class="sr-only">: {{ r.title }}</span></router-link>
             </span>
           </li>
-        </ol>
+        </TransitionGroup>
       </template>
     </section>
 

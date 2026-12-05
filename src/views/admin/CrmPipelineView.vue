@@ -279,12 +279,12 @@ async function moveQuiet() {
       </ul>
     </nav>
     <div class="board" role="group" aria-label="Pipeline stages">
-      <section v-for="col in columns" :key="col.stage" class="board-col" :class="{ 'drop-hot': hoverStage === col.stage, 'phone-off': phoneStage !== col.stage }"
+      <section v-for="col in columns" :key="col.stage" class="board-col m-column" :class="{ 'drop-hot': hoverStage === col.stage, 'phone-off': phoneStage !== col.stage }"
         @dragover="overColumn($event, col.stage)" @dragleave="hoverStage = null" @drop.prevent="dropOn(col.stage)">
         <p class="board-group" aria-hidden="true">{{ col.first ? col.group : '\u00a0' }}</p>
         <h2><span><span class="sr-only">{{ col.group }}: </span>{{ STAGE_LABEL[col.stage] }}</span><span>{{ col.cards.length }}<span v-if="LIMIT[col.stage]" :class="{ 'over-limit': overLimit(col.stage, col.cards.length) }"> / {{ LIMIT[col.stage] }}</span></span></h2>
         <p v-if="overLimit(col.stage, col.cards.length)" class="hint over-note">Over the limit of {{ LIMIT[col.stage] }}. Move some on, or to Nurture.</p>
-        <article v-for="d in visibleCards(col.stage, col.cards)" :key="d.dealId" class="deal"
+        <article v-for="d in visibleCards(col.stage, col.cards)" :key="d.dealId" class="deal m-card m-settle-in"
           :class="{ dragging: dragging?.dealId === d.dealId }" :draggable="session.isOwner"
           @dragstart="startDrag(d, $event)" @dragend="endDrag">
           <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
