@@ -12,9 +12,9 @@ const json = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
 
 const defaultSteps: StepItem[] = [
-  { type: 'info', forWhom: 'client_team', title: 'Welcome', body: 'Hi', link: null, linkSlot: null },
-  { type: 'external_link', forWhom: 'client_team', title: 'Sign the agreement', body: '', link: null, linkSlot: 'agreement' },
-  { type: 'external_link', forWhom: 'client_team', title: 'Book your kickoff', body: '', link: null, linkSlot: 'kickoff' },
+  { type: 'info', forWhom: 'client_team', title: 'Welcome', body: 'Hi', link: null, linkSlot: null, reminderDaysBefore: 2, startsOff: false },
+  { type: 'external_link', forWhom: 'client_team', title: 'Sign the agreement', body: '', link: null, linkSlot: 'agreement', reminderDaysBefore: 2, startsOff: false },
+  { type: 'external_link', forWhom: 'client_team', title: 'Book your kickoff', body: '', link: null, linkSlot: 'kickoff', reminderDaysBefore: 2, startsOff: false },
 ];
 const template = { id: 't1', name: 'Default onboarding', stage: 'onboarding', items: defaultSteps, updatedAt: '2026-11-12T15:00:00Z' };
 

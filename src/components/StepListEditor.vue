@@ -4,11 +4,15 @@
 // field labelled, move up/down with buttons (no drag and drop needed).
 import { FOR_WHOM_LABEL, STEP_TYPE_LABEL, type ForWhom, type StepItem, type StepType } from '../lib/adminApi';
 
-const props = defineProps<{ modelValue: StepItem[]; idPrefix: string; showLinks?: boolean }>();
+const props = defineProps<{ modelValue: StepItem[]; idPrefix: string; showLinks?: boolean; template?: boolean }>();
 const emit = defineEmits<{ 'update:modelValue': [StepItem[]] }>();
 
 const types = Object.keys(STEP_TYPE_LABEL) as StepType[];
 const whom = Object.keys(FOR_WHOM_LABEL) as ForWhom[];
+/** The reminder switch: Off, or days before the due date. A step with no value yet uses the portal default of 2. */
+const REMINDER_CHOICES = [1, 2, 3, 5, 7, 14];
+const reminderValue = (s: StepItem) => (s.reminderDaysBefore === undefined ? '2' : s.reminderDaysBefore === null ? 'off' : String(s.reminderDaysBefore));
+const choices = (s: StepItem) => (s.reminderDaysBefore && !REMINDER_CHOICES.includes(s.reminderDaysBefore) ? [...REMINDER_CHOICES, s.reminderDaysBefore].sort((a, b) => a - b) : REMINDER_CHOICES);
 
 function update(next: StepItem[]) {
   emit('update:modelValue', next);
@@ -28,7 +32,7 @@ function remove(i: number) {
 function add() {
   update([
     ...props.modelValue,
-    { type: 'info', forWhom: 'client_team', title: '', body: '', link: null, linkSlot: null },
+    { type: 'info', forWhom: 'client_team', title: '', body: '', link: null, linkSlot: null, reminderDaysBefore: 2 },
   ]);
 }
 </script>
@@ -73,6 +77,22 @@ function add() {
           </p>
         </template>
 
+        <label :for="`${idPrefix}-reminder-${i}`">Reminder email before the due date</label>
+        <select :id="`${idPrefix}-reminder-${i}`" :value="reminderValue(step)"
+          @change="set(i, { reminderDaysBefore: ($event.target as HTMLSelectElement).value === 'off' ? null : Number(($event.target as HTMLSelectElement).value) })">
+          <option value="off">Off</option>
+          <option v-for="d in choices(step)" :key="d" :value="String(d)">{{ d }} {{ d === 1 ? 'day' : 'days' }} before</option>
+        </select>
+        <p class="hint">Only used when this step has a due date. Off means no reminder email for it.</p>
+
+        <template v-if="template">
+          <label class="check-row" :for="`${idPrefix}-off-${i}`">
+            <input :id="`${idPrefix}-off-${i}`" type="checkbox" :checked="!!step.startsOff"
+              @change="set(i, { startsOff: ($event.target as HTMLInputElement).checked })" />
+            Off by default: leave this step out unless I tick it for a client
+          </label>
+        </template>
+
         <div class="row-actions">
           <button type="button" class="secondary" :disabled="i === 0" @click="move(i, -1)">
             Move up<span class="sr-only"> step {{ i + 1 }}</span>
@@ -89,3 +109,8 @@ function add() {
   </ol>
   <button type="button" class="secondary" @click="add">Add a step</button>
 </template>
+
+<style scoped>
+.check-row { display: flex; align-items: center; gap: .5rem; min-height: 44px; margin-top: .5rem; font-weight: 400; }
+.check-row input { flex: none; width: 1.25rem; height: 1.25rem; }
+</style>

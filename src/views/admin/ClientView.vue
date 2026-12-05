@@ -116,6 +116,15 @@ const tab = computed<TabKey>(() => {
   const asked = String(route.query.tab ?? (route.hash === '#steps-heading' ? 'start' : 'overview'));
   return visibleTabs.value.find((t) => t.key === asked)?.key ?? 'overview';
 });
+/** "What needs you" beside a tab label, only above zero, from data the page already holds. */
+const tabCount = (key: TabKey): { n: number; words: string } | null => {
+  if (key === 'start') {
+    const n = project.value?.steps.filter((s) => s.status === 'open' && s.state === 'waiting_on_owner').length ?? 0;
+    return n > 0 ? { n, words: 'steps waiting on you' } : null;
+  }
+  if (key === 'requirements') return waitingRequirements.value > 0 ? { n: waitingRequirements.value, words: 'waiting for the approver' } : null;
+  return null;
+};
 const tabTo = (key: TabKey) => ({ name: 'admin-client', params: { id: props.id }, query: key === 'overview' ? {} : { tab: key } });
 
 const noOpenProject = computed(() => !project.value || project.value.phase === 'closed');
@@ -132,8 +141,11 @@ const personName = (id: string | null) => page.value?.people.find((p) => p.id ==
 /** The sales side of the same organization (CRM record). Optional: the page works without it. */
 const sales = ref<CrmRecord | null>(null);
 
+/** Change requests the named approver has not approved yet (an extra read; the tab works without it). */
+const waitingRequirements = ref(0);
 async function load() {
   adminApi.crmRecord(props.id).then((r) => (sales.value = r)).catch(() => (sales.value = null));
+  adminApi.requirements(props.id).then((r) => (waitingRequirements.value = r.requirements.filter((x) => x.awaitingApprover).length)).catch(() => (waitingRequirements.value = 0));
   try {
     page.value = await adminApi.getClient(props.id);
     limitChoice.value = page.value.organization.peopleLimit;
@@ -341,7 +353,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       <ClientStageMirror v-if="project" :organization-id="props.id" :steps-done="project.steps.filter((s) => s.status !== 'open').length" :steps-total="project.steps.length" />
 
       <nav class="client-tabs" aria-label="Client sections">
-        <router-link v-for="t in visibleTabs" :key="t.key" :to="tabTo(t.key)" class="client-tab" :aria-current="tab === t.key ? 'page' : undefined">{{ t.label }}</router-link>
+        <router-link v-for="t in visibleTabs" :key="t.key" :to="tabTo(t.key)" class="client-tab" :aria-current="tab === t.key ? 'page' : undefined">{{ t.label }}<span v-if="tabCount(t.key)" class="tab-count"><span aria-hidden="true">{{ tabCount(t.key)!.n }}</span><span class="sr-only">{{ tabCount(t.key)!.n }} {{ tabCount(t.key)!.words }}</span></span></router-link>
       </nav>
 
       <template v-if="tab === 'overview'">
@@ -645,4 +657,5 @@ watch(editing, (v) => { if (v) fold.notes = true; });
 .client-tab { padding: .6rem 0; min-height: 44px; display: inline-flex; align-items: center; color: inherit; text-decoration: none; border-bottom: 3px solid transparent; }
 .client-tab[aria-current='page'] { font-weight: 700; border-bottom-color: currentColor; }
 .client-tab:hover { text-decoration: underline; }
+.tab-count { margin-left: .4rem; min-width: 1.4rem; padding: 0 .4rem; border-radius: 999px; border: 1px solid currentColor; font-size: var(--text-caption); font-weight: 700; text-align: center; }
 </style>

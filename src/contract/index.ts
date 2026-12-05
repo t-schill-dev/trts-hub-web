@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 66b6762b46034298334c7ffc4eed9374bb195fdb6a446ea34685071b838a67d9
+// Do not edit here: change the API's contract, then sync. sha256: eef2877fc8e39655b3609173ed8c2a2f1c97007a2484e8c1d96a82abb2bf8e0e
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -169,6 +169,10 @@ export const stepItem = z.object({
   body: optionalText(4000),
   link: httpsLink,
   linkSlot: z.enum(LINK_SLOTS).nullish().transform((s) => s ?? null),
+  /** Days before the due date to remind; null = Off; left out = 2 (the portal default). */
+  reminderDaysBefore: z.number().int().min(1).max(14).nullable().optional(),
+  /** Template only: the Add client wizard leaves this step out unless the owner ticks it. */
+  startsOff: z.boolean().optional(),
 });
 
 export const stepList = z.array(stepItem).min(1).max(MAX_STEPS);
@@ -460,6 +464,9 @@ export const defaultStepsResponse = z.object({
       body: z.string(),
       link: z.string().nullable(),
       linkSlot: z.enum(LINK_SLOTS).nullable(),
+      // Tolerant of a database that has not had 0058 applied yet (then: 2 days, not off).
+      reminderDaysBefore: z.number().int().nullable().default(2),
+      startsOff: z.boolean().default(false),
     }),
   ),
 });

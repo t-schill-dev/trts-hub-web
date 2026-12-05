@@ -15,9 +15,17 @@ const showArchived = ref(false);
 const notice = ref('');
 const busy = ref(false);
 
-const visible = computed(() =>
-  (clients.value ?? []).filter((c) => showArchived.value || c.archivedAt === null),
-);
+/** Late items (3 or more business days overdue) per client, from the owner's overdue list. */
+const lateBy = ref<Record<string, number>>({});
+const lateOf = (c: ClientSummary) => lateBy.value[c.id] ?? 0;
+const onlyLate = ref(false);
+const sortBy = ref<'name' | 'late'>('name');
+const visible = computed(() => {
+  const rows = (clients.value ?? []).filter((c) => (showArchived.value || c.archivedAt === null) && (!onlyLate.value || lateOf(c) > 0));
+  // Stable: ties keep the order the list came in.
+  return sortBy.value === 'late' ? rows.map((c, i) => ({ c, i })).sort((a, b) => lateOf(b.c) - lateOf(a.c) || a.i - b.i).map((x) => x.c) : rows;
+});
+const lateClients = computed(() => (clients.value ?? []).filter((c) => c.archivedAt === null && lateOf(c) > 0).length);
 const archivedCount = computed(() => (clients.value ?? []).filter((c) => c.archivedAt !== null).length);
 
 const progress = (c: ClientSummary) => clientProgress({ status: c.status, signedIn: c.lastClientSignIn !== null, phase: c.phase });
@@ -39,6 +47,14 @@ onMounted(async () => {
   adminApi.crmBoard()
     .then((cards) => (pending.value = cards.filter((c) => c.stage === 'won' && c.lifecycle === 'lead')))
     .catch(() => (pending.value = []));
+  // The late counts are an extra: the list works without them.
+  adminApi.overdue()
+    .then((r) => {
+      const by: Record<string, number> = {};
+      for (const i of r.items) by[i.organizationId] = (by[i.organizationId] ?? 0) + 1;
+      lateBy.value = by;
+    })
+    .catch(() => (lateBy.value = {}));
   try {
     clients.value = await adminApi.listClients();
   } catch (e) {
@@ -60,6 +76,14 @@ onMounted(async () => {
   <p v-if="clients !== null && archivedCount > 0" class="hint">
     <label class="archive-toggle"><input v-model="showArchived" type="checkbox" /> Show archived clients ({{ archivedCount }})</label>
   </p>
+  <div v-if="clients !== null && clients.length > 0" class="late-controls" role="group" aria-label="Late items">
+    <label class="archive-toggle"><input v-model="onlyLate" type="checkbox" /> Only clients with late items ({{ lateClients }})</label>
+    <label for="client-sort">Sort by</label>
+    <select id="client-sort" v-model="sortBy">
+      <option value="name">Order of the list</option>
+      <option value="late">Most late items first</option>
+    </select>
+  </div>
   <section v-if="pending.length" class="card pending-clients" aria-labelledby="pending-heading">
     <h2 id="pending-heading">Won, waiting to be added as a client <span class="row-sub">{{ pending.length }}</span></h2>
     <p class="hint">These contacts are in Won on the Pipeline. Once you add them as a client they leave the Pipeline and show in the list below.</p>
@@ -78,6 +102,7 @@ onMounted(async () => {
   </section>
   <p v-if="clients === null && !problem" role="status">Loading clients…</p>
   <p v-else-if="clients !== null && clients.length === 0">No clients yet. Use <strong>Add client</strong> to set up the first one.</p>
+  <p v-else-if="clients !== null && visible.length === 0 && onlyLate">No client has late items right now.</p>
   <p v-else-if="clients !== null && visible.length === 0">No active clients. Tick “Show archived clients” to see the archived ones.</p>
   <ul v-else-if="clients !== null" class="card client-list" aria-labelledby="clients-heading">
     <li v-for="c in visible" :key="c.id" class="client-row">
@@ -96,6 +121,7 @@ onMounted(async () => {
       </div>
       <ul class="facts">
         <li v-if="c.waitingOn"><span class="tag" :class="c.waitingOn === 'owner' ? 'tag-waiting' : 'tag-later'">{{ c.waitingOn === 'owner' ? 'Waiting on you' : 'Waiting on the client' }}</span></li>
+        <li v-if="lateOf(c) > 0"><span class="tag tag-overdue">Late items: {{ lateOf(c) }}</span></li>
         <li v-if="c.overdueSteps > 0"><span class="tag tag-overdue">Overdue steps: {{ c.overdueSteps }}</span></li>
         <li v-if="c.projectName">Project: {{ c.projectName }}</li>
         <li>People: {{ c.peopleActive }} of {{ c.peopleLimit }}</li>
@@ -107,3 +133,9 @@ onMounted(async () => {
     </li>
   </ul>
 </template>
+
+<style scoped>
+.late-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: .5rem 0 1rem; }
+.late-controls select { min-height: 44px; }
+.late-controls .archive-toggle { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; }
+</style>

@@ -52,7 +52,7 @@ async function save() {
   <section class="card">
     <p v-if="items === null && !notice" role="status">Loading…</p>
     <form v-if="items" novalidate @submit.prevent="save">
-      <StepListEditor v-model="items" id-prefix="default-step" />
+      <StepListEditor v-model="items" id-prefix="default-step" template />
       <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" role="status">{{ notice.text }}</p>
       <button type="submit" :disabled="busy">Save the default steps</button>
     </form>

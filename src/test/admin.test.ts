@@ -71,7 +71,7 @@ describe('admin second step', () => {
     await flushPromises();
     expect(w.text()).toContain('All clients');
     expect(w.text()).toContain('No clients yet');
-    expect(spy.mock.calls.map((c) => String(c[0])).sort()).toEqual(['/api/admin/clients', '/api/admin/crm/board']);
+    expect(spy.mock.calls.map((c) => String(c[0])).sort()).toEqual(['/api/admin/clients', '/api/admin/crm/board', '/api/admin/overdue']);
   });
 });
 
