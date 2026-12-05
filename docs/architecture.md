@@ -10,6 +10,7 @@
 |---|---|
 | **Repositories** | [trts-client-portal-service](https://github.com/t-schill-dev/trts-client-portal-service) (API)  ·  [trts-client-portal-web](https://github.com/t-schill-dev/trts-client-portal-web) (web app) |
 | **Portal address** | portal.traumaresponsive-trainingsolutions.com (planned route; previews use workers.dev) |
+| **Decided 5 December 2026, not built** | Name TRTS Hub. Staff on `hub.` and clients on `portal.` (see `docs/phases/naming-and-hostnames-2026-12-05.md`) |
 | **Database** | [Supabase project evgtmsofjqlvulljppcl](https://supabase.com/dashboard/project/evgtmsofjqlvulljppcl) (free plan) |
 | **Hub plan** | [`docs/business-hub-plan.md`](business-hub-plan.md): the whole business hub (email, Books link to Ledgerline, Claude, lead sources), 25 November 2026 |
 | **Build plan** | [`docs/client-portal-plan.md`](client-portal-plan.md) (screen design: [`DESIGN.md`](../DESIGN.md)) |
