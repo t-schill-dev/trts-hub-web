@@ -94,7 +94,7 @@ export const router = createRouter({
       ],
     },
     staffLater('email', 'email'),
-    staffLater('marketing', 'marketing'),
+    { path: '/admin/marketing', name: 'admin-marketing', component: () => import('./views/admin/MarketingView.vue') },
     { path: '/admin/reports', name: 'admin-reports', component: () => import('./views/admin/ReportsView.vue') },
     { path: '/admin/preview-client', name: 'admin-preview-client', component: () => import('./views/admin/PreviewClientView.vue') },
     { path: '/admin/settings', name: 'admin-settings', component: () => import('./views/admin/SettingsView.vue') },

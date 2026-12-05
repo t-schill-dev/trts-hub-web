@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: d7ae2b5765c0f04970180c222f3a0e0ac0b20283b6d002a374dbca7465f17365
+// Do not edit here: change the API's contract, then sync. sha256: d154fca9654d01917a8992920441fb1dcede82279a8e96689c593298b7fcde32
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -1517,6 +1517,33 @@ export const approvalExportRow = z.object({
   note: z.string().nullable(),
 });
 export const approvalExportResponse = z.object({ organizationName: z.string(), rows: z.array(approvalExportRow) });
+
+// ------------------------------------------------------------------- marketing accounts (Stage A: a list, no platform calls)
+export const MARKETING_PLATFORMS = ['instagram', 'facebook', 'linkedin_profile', 'linkedin_company', 'other'] as const;
+export type MarketingPlatform = (typeof MARKETING_PLATFORMS)[number];
+export const marketingAccount = z.object({
+  id: z.string(),
+  platform: z.enum(MARKETING_PLATFORMS),
+  name: z.string().nullable(),
+  handle: z.string().nullable(),
+  url: z.string().nullable(),
+  manager: z.string().nullable(),
+  note: z.string().nullable(),
+  /** Always 'not_connected' in Stage A. Real connections come later, after the platform proof. */
+  status: z.enum(['not_connected']),
+  updatedAt: z.string(),
+});
+export type MarketingAccount = z.output<typeof marketingAccount>;
+export const marketingAccountsResponse = z.object({ accounts: z.array(marketingAccount) });
+/** POST /admin/marketing/accounts (add) and PUT /admin/marketing/accounts/:id (change). */
+export const saveMarketingAccountRequest = z.object({
+  platform: z.enum(MARKETING_PLATFORMS),
+  name: optionalText(80),
+  handle: optionalText(100),
+  url: httpsLink,
+  manager: optionalText(100),
+  note: optionalText(1000),
+}).refine((b) => b.platform !== 'other' || !!b.name, { message: 'Other needs a name', path: ['name'] });
 
 // ------------------------------------------------------------------- reports (owner only, CSV)
 export const REPORT_NAMES = [
