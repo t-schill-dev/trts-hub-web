@@ -33,16 +33,23 @@ const sourceFilter = ref('');
 const tagFilter = ref('');
 const boardFilter = ref<'' | 'off' | 'on'>('');
 const emailFilter = ref<'' | 'has' | 'none'>('');
-const SORTS = [
-  { key: '', label: 'Default order' },
-  { key: 'name', label: 'Name A to Z' },
-  { key: 'name_desc', label: 'Name Z to A' },
-  { key: 'follow', label: 'Next follow-up, soonest first' },
-  { key: 'activity', label: 'Last activity, newest first' },
-  { key: 'activity_old', label: 'Last activity, oldest first' },
-  { key: 'stage', label: 'Stage, New to Closed' },
+/** Sort buttons: click one to sort by it, click it again to reverse, a third click puts the list back in its default order. */
+const SORT_BUTTONS = [
+  { key: 'name', label: 'Name', first: 'asc' },
+  { key: 'follow', label: 'Next follow-up', first: 'asc' },
+  { key: 'activity', label: 'Last activity', first: 'desc' },
+  { key: 'stage', label: 'Stage', first: 'asc' },
 ] as const;
-const sortBy = ref<(typeof SORTS)[number]['key']>('');
+type SortKey = (typeof SORT_BUTTONS)[number]['key'];
+const sortKey = ref<'' | SortKey>('');
+const sortDir = ref<'asc' | 'desc'>('asc');
+function sortClick(b: (typeof SORT_BUTTONS)[number]) {
+  if (sortKey.value !== b.key) { sortKey.value = b.key; sortDir.value = b.first; return; }
+  if (sortDir.value === b.first) { sortDir.value = b.first === 'asc' ? 'desc' : 'asc'; return; }
+  sortKey.value = ''; sortDir.value = 'asc';
+}
+const sortWords = (b: (typeof SORT_BUTTONS)[number]) =>
+  sortKey.value !== b.key ? '' : sortDir.value === 'asc' ? ', ascending' : ', descending';
 const STAGE_ORDER = Object.keys(STAGE_LABEL);
 const tags = computed(() => [...new Set(rows.value.flatMap((r) => r.tags))].sort());
 const followFilter = ref<'' | 'overdue' | 'today' | 'soon'>('');
@@ -84,16 +91,17 @@ const shown = computed(() =>
 /** Sorting happens after filtering. Empty dates always go last, whichever way the list is sorted. */
 const sorted = computed(() => {
   const list = [...shown.value];
+  const dir = sortDir.value === 'asc' ? 1 : -1;
   const byText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' });
-  const byDate = (a: string | null, b: string | null, dir: 1 | -1) =>
-    !a && !b ? 0 : !a ? 1 : !b ? -1 : dir * (a < b ? -1 : a > b ? 1 : 0);
-  switch (sortBy.value) {
-    case 'name': return list.sort((a, b) => byText(a.name, b.name));
-    case 'name_desc': return list.sort((a, b) => byText(b.name, a.name));
-    case 'follow': return list.sort((a, b) => byDate(a.followUpOn, b.followUpOn, 1) || byText(a.name, b.name));
-    case 'activity': return list.sort((a, b) => byDate(a.lastActivityAt, b.lastActivityAt, -1) || byText(a.name, b.name));
-    case 'activity_old': return list.sort((a, b) => byDate(a.lastActivityAt, b.lastActivityAt, 1) || byText(a.name, b.name));
-    case 'stage': return list.sort((a, b) => (a.stage ? STAGE_ORDER.indexOf(a.stage) : 99) - (b.stage ? STAGE_ORDER.indexOf(b.stage) : 99) || byText(a.name, b.name));
+  const byDate = (a: string | null, b: string | null) => (!a && !b ? 0 : !a ? 1 : !b ? -1 : dir * (a < b ? -1 : a > b ? 1 : 0));
+  switch (sortKey.value) {
+    case 'name': return list.sort((a, b) => dir * byText(a.name, b.name));
+    case 'follow': return list.sort((a, b) => byDate(a.followUpOn, b.followUpOn) || byText(a.name, b.name));
+    case 'activity': return list.sort((a, b) => byDate(a.lastActivityAt, b.lastActivityAt) || byText(a.name, b.name));
+    case 'stage': return list.sort((a, b) => {
+      const ia = a.stage ? STAGE_ORDER.indexOf(a.stage) : -1, ib = b.stage ? STAGE_ORDER.indexOf(b.stage) : -1;
+      return (ia < 0 && ib < 0 ? 0 : ia < 0 ? 1 : ib < 0 ? -1 : dir * (ia - ib)) || byText(a.name, b.name);
+    });
     default: return list;
   }
 });
@@ -102,7 +110,7 @@ const PAGE = 50;
 const page = ref(1);
 const pages = computed(() => Math.max(1, Math.ceil(shown.value.length / PAGE)));
 const pageRows = computed(() => sorted.value.slice((page.value - 1) * PAGE, page.value * PAGE));
-watch([tab, q, stageFilter, sourceFilter, followFilter, tagFilter, boardFilter, emailFilter, sortBy], () => { page.value = 1; });
+watch([tab, q, stageFilter, sourceFilter, followFilter, tagFilter, boardFilter, emailFilter, sortKey, sortDir], () => { page.value = 1; });
 const filtering = computed(() => !!(q.value || stageFilter.value || sourceFilter.value || followFilter.value || tagFilter.value || boardFilter.value || emailFilter.value));
 function clearFilters() { q.value = ''; stageFilter.value = ''; sourceFilter.value = ''; followFilter.value = ''; tagFilter.value = ''; boardFilter.value = ''; emailFilter.value = ''; }
 watch(pages, (n) => { if (page.value > n) page.value = n; });
@@ -194,6 +202,12 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
       <button v-for="t in tabs" :key="t.key" type="button" class="chip" :aria-pressed="tab === t.key"
         @click="tab = t.key">{{ t.label }} <span class="count">{{ count(t.key) }}</span></button>
     </div>
+    <div class="sort-toggle" role="group" aria-label="Sort by">
+      <span class="sort-label" aria-hidden="true">Sort by</span>
+      <button v-for="b in SORT_BUTTONS" :key="b.key" type="button" class="chip sort-btn" :aria-pressed="sortKey === b.key" @click="sortClick(b)">
+        <span class="sort-arrows" aria-hidden="true">{{ sortKey === b.key ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span>{{ b.label }}<span class="sr-only">{{ sortWords(b) }}</span>
+      </button>
+    </div>
     <div class="filter-bar">
       <div><label for="q">Search</label><input id="q" v-model="q" type="search" aria-describedby="q-hint" /><span id="q-hint" class="hint">Name, company or email</span></div>
       <div><label for="source-filter">Source</label>
@@ -234,11 +248,6 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
         <select id="stage-filter" v-model="stageFilter">
           <option value="">All stages</option>
           <option v-for="[key, label] in stageOptions" :key="key" :value="key">{{ label }}</option>
-        </select>
-      </div>
-      <div><label for="sort-by">Sort by</label>
-        <select id="sort-by" v-model="sortBy">
-          <option v-for="o in SORTS" :key="o.key" :value="o.key">{{ o.label }}</option>
         </select>
       </div>
       <div v-if="filtering" class="filter-clear"><button type="button" class="secondary compact" @click="clearFilters">Clear filters</button></div>
@@ -318,6 +327,10 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
 </template>
 
 <style scoped>
+.sort-toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0 0 1rem; }
+.sort-label { font-size: var(--text-caption); font-weight: 600; margin-right: 0.25rem; }
+.sort-btn { margin: 0; display: inline-flex; align-items: center; gap: 0.375rem; }
+.sort-arrows { font-size: 1.1em; line-height: 1; }
 /* Space around the buttons: the header pair, the Clear filters button, the selection bar and the pager. */
 .head-actions { gap: 0.75rem; margin-top: 0.5rem; }
 .filter-clear { display: flex; align-items: flex-end; }
