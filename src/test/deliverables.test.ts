@@ -103,7 +103,7 @@ describe('client: Your project', () => {
     const w = await mountWith(ProjectView);
     const items = w.findAll('li.deliverable');
     expect(items[0]!.text()).toContain('Done');
-    expect(items[0]!.text()).toContain('You approved this.');
+    expect(items[0]!.text()).toContain('This is approved.');
     expect(items[1]!.text()).toContain(`${site.ownerFirstName} is working on it`);
     expect(items[1]!.text()).toContain('is preparing this');
     expect(w.text()).toContain('1 of 2 done');
