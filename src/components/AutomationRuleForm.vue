@@ -24,6 +24,7 @@ const f = reactive({
   taskTitle: props.rule?.taskTitle ?? '',
 });
 const problem = ref('');
+const hasConditions = !!(f.condLifecycle || f.condStage || f.condSource || f.condTag);
 const triggers = Object.keys(TRIGGER_LABEL) as Trigger[];
 const actions = Object.keys(ACTION_LABEL) as Action[];
 
@@ -67,12 +68,13 @@ function submit() {
 
 <template>
   <form class="auto-form" novalidate @submit.prevent="submit">
-    <h3 id="auto-rule-form-h" tabindex="-1">{{ rule ? 'Edit rule' : 'New rule' }}</h3>
+    <h3 id="auto-rule-form-h" tabindex="-1">{{ rule ? 'Change this rule' : 'Set up a new rule' }}</h3>
+    <p class="auto-preview" aria-live="polite"><strong>This rule says:</strong> {{ preview }}</p>
     <label for="auto-name">Name of the rule</label>
     <input id="auto-name" v-model="f.name" maxlength="120" autocomplete="off" />
 
     <fieldset>
-      <legend>When</legend>
+      <legend><h3>When</h3></legend>
       <label for="auto-trigger">This happens</label>
       <select id="auto-trigger" v-model="f.trigger">
         <option v-for="t in triggers" :key="t" :value="t">{{ TRIGGER_LABEL[t] }}</option>
@@ -85,8 +87,10 @@ function submit() {
       </template>
     </fieldset>
 
-    <fieldset>
-      <legend>And, only if (all optional)</legend>
+    <details class="auto-conds" :open="hasConditions">
+      <summary>Add conditions (optional)</summary>
+      <fieldset>
+      <legend><h3>Only if</h3></legend>
       <label for="auto-life">The contact is a</label>
       <select id="auto-life" v-model="f.condLifecycle">
         <option value="">Lead or client</option>
@@ -103,17 +107,18 @@ function submit() {
       <label for="auto-tag">The tag is</label>
       <input id="auto-tag" v-model="f.condTag" maxlength="60" autocomplete="off" placeholder="Any tag" />
       <p class="hint">An email is never sent to a contact you marked do not contact. That check is always on.</p>
-    </fieldset>
+      </fieldset>
+    </details>
 
     <fieldset>
-      <legend>Wait</legend>
+      <legend><h3>Wait</h3></legend>
       <label for="auto-wait">Days to wait</label>
       <input id="auto-wait" v-model.number="f.waitDays" type="number" min="0" max="60" inputmode="numeric" />
       <p class="hint">0 means right away. For a booked call the days count from the call itself, so 1 means the day after the call.</p>
     </fieldset>
 
     <fieldset>
-      <legend>Then</legend>
+      <legend><h3>Then</h3></legend>
       <label for="auto-action">Do this</label>
       <select id="auto-action" v-model="f.action">
         <option v-for="a in actions" :key="a" :value="a">{{ ACTION_LABEL[a] }}</option>
@@ -132,7 +137,6 @@ function submit() {
       </template>
     </fieldset>
 
-    <p class="auto-preview" aria-live="polite"><strong>This rule says:</strong> {{ preview }}</p>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <div class="row-actions">
       <button type="submit" :disabled="busy">{{ rule ? 'Save changes' : 'Save rule' }}</button>
@@ -143,7 +147,10 @@ function submit() {
 </template>
 
 <style scoped>
-.auto-form fieldset { margin: 1rem 0; }
+.auto-form fieldset { margin: 1rem 0; border: 0; padding: 0; background: none; }
+.auto-form legend { padding: 0; border: 0; background: none; }
+.auto-form legend h3 { margin: 0 0 .5rem; }
+.auto-conds > summary { cursor: pointer; min-height: 44px; display: list-item; padding: .6rem 0; font-weight: 700; }
 .auto-form select, .auto-form input { min-height: 44px; }
-.auto-preview { margin: 1rem 0; padding: .75rem 1rem; border: 1px solid var(--sand-edge); border-radius: var(--radius-panel); background: var(--sand-bg); }
+.auto-preview { position: sticky; top: 0; z-index: 1; margin: 1rem 0; padding: .75rem 1rem; border: 1px solid var(--sand-edge); border-radius: var(--radius-panel); background: var(--sand-bg); }
 </style>

@@ -22,6 +22,8 @@ const formFor = ref<'none' | 'new' | string>('none'); // a rule id when editing
 const editingRule = computed<AutomationRule | null>(() => data.value?.rules.find((r) => r.id === formFor.value) ?? null);
 const tpl = ref<{ id: string | null; name: string; subject: string; body: string } | null>(null);
 const tplProblem = ref('');
+const emailsOpen = ref(false);
+const logOpen = ref(false);
 
 async function load() {
   try {
@@ -77,6 +79,7 @@ const removeRule = (r: AutomationRule) => {
 
 function editTemplate(t: Screen['templates'][number] | null) {
   tplProblem.value = '';
+  emailsOpen.value = true;
   tpl.value = t ? { id: t.id, name: t.name, subject: t.subject, body: t.body } : { id: null, name: '', subject: '', body: '' };
   void focusForm('auto-tpl-form-h');
 }
@@ -150,12 +153,10 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
         </div>
       </section>
 
-      <section class="card" aria-labelledby="auto-emails-h">
-        <div class="page-head">
-          <h2 id="auto-emails-h">Emails</h2>
-          <button v-if="canEdit && !tpl" type="button" class="secondary" @click="editTemplate(null)">New email</button>
-        </div>
-        <p class="hint">Write in your own words. {firstName}, {organization} and {ownerName} are filled in for each person. Every email ends with a line that lets the person ask you to stop; you cannot remove it.</p>
+      <details class="card fold" :open="emailsOpen" @toggle="emailsOpen = ($event.target as HTMLDetailsElement).open">
+        <summary><h2 id="auto-emails-h">Emails ({{ data.templates.length }})</h2></summary>
+        <div v-if="canEdit && !tpl" class="row-actions"><button type="button" class="secondary" @click="editTemplate(null)">New email</button></div>
+        <p class="hint hint-key">Write in your own words. {firstName}, {organization} and {ownerName} are filled in for each person. Every email ends with a line that lets the person ask you to stop; you cannot remove it.</p>
         <form v-if="tpl" class="auto-form" novalidate @submit.prevent="saveTemplate">
           <h3 id="auto-tpl-form-h" tabindex="-1">{{ tpl.id ? 'Edit email' : 'New email' }}</h3>
           <label for="auto-tpl-name">Name (only you see this)</label>
@@ -176,7 +177,10 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
             <thead><tr><th scope="col">Email</th><th scope="col">Subject</th><th scope="col">Used by</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
             <tbody>
               <tr v-for="t in data.templates" :key="t.id">
-                <th scope="row" data-label="Email" class="auto-name">{{ t.name }}</th>
+                <th scope="row" data-label="Email" class="auto-name">
+                  {{ t.name }}
+                  <pre class="auto-body">{{ t.body }}</pre>
+                </th>
                 <td data-label="Subject">{{ t.subject }}</td>
                 <td data-label="Used by">{{ t.usedBy === 0 ? 'No rule' : `${t.usedBy} ${t.usedBy === 1 ? 'rule' : 'rules'}` }}</td>
                 <td data-label="Actions" class="auto-actions">
@@ -189,10 +193,10 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
             </tbody>
           </table>
         </div>
-      </section>
+      </details>
 
-      <section class="card" aria-labelledby="auto-log-h">
-        <h2 id="auto-log-h">Run log</h2>
+      <details class="card fold" :open="logOpen" @toggle="logOpen = ($event.target as HTMLDetailsElement).open">
+        <summary><h2 id="auto-log-h">Run log</h2></summary>
         <p v-if="data.log.length === 0">Nothing has run yet.</p>
         <div v-else class="table-wrap">
           <table class="stack-table">
@@ -208,7 +212,7 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
           </table>
         </div>
         <p class="hint">The newest 100 runs. The log keeps what happened, never the text of an email.</p>
-      </section>
+      </details>
     </template>
   </div>
 </template>

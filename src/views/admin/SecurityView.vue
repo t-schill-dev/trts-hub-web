@@ -164,15 +164,13 @@ async function remove(id: string) {
 
     <section class="panel" aria-labelledby="sec-list">
       <h2 id="sec-list">Your authenticators</h2>
-      <p class="hint">
-        Admin sign-in needs a 6-digit code from an authenticator. Any one of these works. Keep at least two,
-        so losing a phone never locks you out.
-      </p>
+      <p class="hint hint-key">Admin sign-in needs a 6-digit code from an authenticator. Any one of these works.</p>
+      <p><strong>Keep at least two, so losing a phone never locks you out.</strong></p>
       <p v-if="loading" role="status">Loading…</p>
       <ul v-else class="settings-list">
         <li v-for="a in items" :key="a.id">
           <strong>{{ a.name }}</strong>
-          <p class="hint">
+          <p class="hint hint-key">
             Added {{ a.createdAt ? formatDate(a.createdAt) : '' }}<template v-if="a.lastUsedAt">, last used {{ formatDate(a.lastUsedAt) }}</template>
           </p>
           <div v-if="confirmRemove === a.id" class="row-actions">
@@ -182,11 +180,11 @@ async function remove(id: string) {
           </div>
           <button v-else type="button" class="secondary" :disabled="busy || items.length < 2"
             :aria-describedby="items.length < 2 ? 'sec-last' : undefined" @click="confirmRemove = a.id">
-            Remove
+            Remove {{ a.name }}
           </button>
         </li>
       </ul>
-      <p v-if="!loading && items.length === 1" id="sec-last" class="hint">
+      <p v-if="!loading && items.length === 1" id="sec-last" class="hint hint-key">
         This is your only authenticator, so it cannot be removed. Add another one first.
       </p>
       <p v-if="notice" role="status">{{ notice }}</p>
@@ -195,7 +193,7 @@ async function remove(id: string) {
     <section class="panel" aria-labelledby="sec-add">
       <h2 id="sec-add">Add an authenticator</h2>
       <div v-if="stage === 'list'">
-        <p class="hint">
+        <p class="hint hint-key">
           Use this to move to a passwords app (such as Apple Passwords, 1Password or Bitwarden) or to add a
           spare phone. The picture is shown once, so scan it right away.
         </p>
@@ -228,7 +226,7 @@ async function remove(id: string) {
 
     <section class="panel" aria-labelledby="sec-recovery">
       <h2 id="sec-recovery">Recovery codes</h2>
-      <p class="hint">
+      <p class="hint hint-key">
         Use one only if every authenticator is lost. After your emailed code, a recovery code removes your old
         authenticators so you can set up a new one. Each code works once. Keep them offline (printed, or in a
         password manager), not in the email account that gets your sign-in code.

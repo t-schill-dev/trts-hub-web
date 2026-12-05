@@ -5,11 +5,11 @@ import { site } from '../../config/site';
 </script>
 
 <template>
-  <section class="card" aria-labelledby="books-h">
-    <h2 id="books-h">Books</h2>
+  <section class="card" aria-label="Books">
     <p>Your bookkeeping lives in Ledgerline: income, expenses and what the accountant needs. It has its own sign-in, so nothing from it is copied into this hub.</p>
     <p v-if="site.ledgerlineUrl">
-      <a class="button-link" :href="site.ledgerlineUrl" target="_blank" rel="noopener noreferrer">Open Ledgerline (opens in a new tab)</a>
+      <a class="button-link" :href="site.ledgerlineUrl" target="_blank" rel="noopener noreferrer">Open Ledgerline</a>
+      <span class="hint hint-key">Opens in a new tab</span>
     </p>
     <p v-else class="note">The address of Ledgerline is not set yet. Add it as <code>VITE_LEDGERLINE_URL</code> in the web app's settings (it must start with https://) and this button appears.</p>
     <h3>Where invoices fit</h3>

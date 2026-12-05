@@ -12,39 +12,23 @@ const session = useSession();
     <header class="page-head">
       <h1>Settings</h1>
     </header>
-    <section class="panel" aria-labelledby="settings-now">
-      <h2 id="settings-now">Client settings</h2>
+    <section class="panel" aria-label="Settings pages">
       <ul class="settings-list">
         <li>
-          <router-link :to="{ name: 'admin-steps' }"><strong>Default onboarding steps</strong></router-link>
-          <p class="hint">The steps every new client starts with.{{ session.isOwner ? '' : ' Read only for you.' }}</p>
+          <router-link :to="{ name: 'admin-steps' }">Default onboarding steps</router-link>
+          <p class="hint hint-key">The steps every new client starts with.{{ session.isOwner ? '' : ' Read only for you.' }}</p>
         </li>
-      </ul>
-    </section>
-    <section class="panel" aria-labelledby="settings-team">
-      <h2 id="settings-team">Team</h2>
-      <ul class="settings-list">
         <li>
-          <router-link :to="{ name: 'admin-team' }"><strong>Team and roles</strong></router-link>
-          <p class="hint">Who has owner or read-only access.{{ session.isOwner ? ' Add or remove your assistant.' : '' }}</p>
+          <router-link :to="{ name: 'admin-team' }">Team and roles</router-link>
+          <p class="hint hint-key">Who has owner or read-only access.{{ session.isOwner ? ' Add or remove your assistant.' : '' }}</p>
         </li>
-      </ul>
-    </section>
-    <section class="panel" aria-labelledby="settings-security">
-      <h2 id="settings-security">Security</h2>
-      <ul class="settings-list">
         <li>
-          <router-link :to="{ name: 'admin-security' }"><strong>Sign-in security</strong></router-link>
-          <p class="hint">Your authenticators. Add a new one, such as a passwords app, or remove an old one.</p>
+          <router-link :to="{ name: 'admin-security' }">Sign-in security</router-link>
+          <p class="hint hint-key">Your authenticators. Add a new one, such as a passwords app, or remove an old one.</p>
         </li>
-      </ul>
-    </section>
-    <section class="panel" aria-labelledby="settings-auto">
-      <h2 id="settings-auto">Automations</h2>
-      <ul class="settings-list">
         <li>
-          <router-link :to="{ name: 'admin-automations' }"><strong>Automations</strong></router-link>
-          <p class="hint">Simple rules: when something happens, wait if you like, then send an email, add a task or tell you. A run log shows what happened.{{ session.isOwner ? '' : ' Read only for you.' }}</p>
+          <router-link :to="{ name: 'admin-automations' }">Automations</router-link>
+          <p class="hint hint-key">Simple rules: when something happens, wait if you like, then send an email, add a task or tell you. A run log shows what happened.{{ session.isOwner ? '' : ' Read only for you.' }}</p>
         </li>
       </ul>
     </section>
@@ -59,3 +43,7 @@ const session = useSession();
     </section>
   </div>
 </template>
+
+<style scoped>
+.settings-list a { font-weight: 700; display: inline-flex; align-items: center; min-height: 44px; }
+</style>
