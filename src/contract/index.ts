@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: d534efdc794382e2b0d3925d71544751caa266dc673dc294b5407d612b0df36a
+// Do not edit here: change the API's contract, then sync. sha256: 672f225855e882796e05d9bd3768070be199afb01b820db6b02d301451d59685
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -1113,6 +1113,21 @@ export const sendStepActionRequest = z.object({ documentId: z.string().uuid().op
 export const setActionStatusRequest = z.object({ status: z.enum(['open', 'done', 'cancelled']) });
 
 // ------------------------------------------------------------ deliverables (Phase 5a)
+/** One version of a deliverable posted for review: a file in Files, or (final delivery only) a link. */
+export const roundRecord = z.object({
+  id: z.string(),
+  roundNo: z.number(),
+  /** True when the round is beyond the project's included rounds. */
+  extra: z.boolean(),
+  dueOn: z.string(),
+  postedAt: z.string(),
+  note: z.string(),
+  linkUrl: z.string().nullable(),
+  /** Closed by a decision; never changes again. */
+  frozen: z.boolean(),
+  document: z.object({ id: z.string(), name: z.string(), size: z.number(), available: z.boolean() }).nullable(),
+  firstViewedAt: z.string().nullable(),
+});
 /** state is derived: locked = an earlier deliverable is not approved yet. */
 export const deliverableRecord = z.object({
   id: z.string(),
@@ -1123,6 +1138,9 @@ export const deliverableRecord = z.object({
   reviewDays: z.number(),
   approvedAt: z.string().nullable(),
   state: z.enum(['locked', 'waiting_owner', 'in_review', 'approved']),
+  /** How many rounds the project includes (the rest are extra rounds). */
+  includedRounds: z.number(),
+  rounds: z.array(roundRecord),
 });
 /** GET /admin/projects/:id/deliverables (staff). */
 export const adminDeliverablesResponse = z.object({
@@ -1151,6 +1169,14 @@ export const updateDeliverableRequest = z
     reviewDays: z.number().int().min(1).max(30).optional(),
   })
   .refine((b) => Object.keys(b).length > 0, 'nothing to change');
+/** POST /admin/deliverables/:id/rounds (owner only): a file already in Files (the owner's folder), or a link on the final delivery. */
+export const postRoundRequest = z
+  .object({
+    documentId: z.string().uuid().optional(),
+    linkUrl: z.string().trim().url().max(500).startsWith('https://').optional(),
+    note: z.string().trim().max(2000).default(''),
+  })
+  .refine((b) => (b.documentId ? 1 : 0) + (b.linkUrl ? 1 : 0) === 1, 'send a file or a link, not both');
 /** POST /admin/deliverables/:id/move (owner only). */
 export const moveDeliverableRequest = z.object({ direction: z.enum(['up', 'down']) });
 

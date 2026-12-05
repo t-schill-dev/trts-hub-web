@@ -18,6 +18,8 @@ export const clientApi = {
   completeAction: (id: string) => api(`/me/actions/${id}/done`, post(), c.okResponse),
   /** The deliverables of this client's current project, in order. Empty during onboarding. */
   deliverables: () => api('/me/deliverables', {}, c.clientDeliverablesResponse),
+  /** Note that this person opened a round (recorded once per person). */
+  roundViewed: (roundId: string) => api(`/me/rounds/${roundId}/viewed`, post(), c.okResponse),
   /** The comment thread on a step. enabled is false while the owner has it off. */
   comments: (stepId: string) => api(`/me/steps/${stepId}/comments`, {}, c.commentsResponse),
   addComment: (stepId: string, body: string) =>

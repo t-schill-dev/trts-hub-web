@@ -353,7 +353,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       </section>
 
       <section v-if="project && project.phase !== 'closed'" class="card" aria-labelledby="deliverables-heading">
-        <DeliverablesPanel :key="project.id + project.phase" :project-id="project.id" />
+        <DeliverablesPanel :key="project.id + project.phase" :organization-id="props.id" :project-id="project.id" />
       </section>
 
       <details class="card fold" id="fold-people" :open="fold.people" @toggle="onFold('people', $event)">
