@@ -126,6 +126,8 @@ function togglePage(on: boolean) {
   picked.value = next;
 }
 function pickAllMatching() { picked.value = new Set(allEligible.value.slice(0, MAX_ADD).map((r) => r.organizationId)); }
+// With nothing selected the bar is gone, so a pending limit question goes with it.
+watch(pickedCount, (n) => { if (!n) confirmAdd.value = null; });
 const addStage = ref<(typeof PIPELINE_ENTRY_STAGES)[number]>('to_contact');
 const adding2 = ref(false);
 const addNote = ref('');
@@ -244,7 +246,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
     <section class="card wide-card">
       <p class="hint" role="status">{{ shown.length }} contacts. Select a name to open the record.</p>
       <p v-if="addNote" class="ok" role="status">{{ addNote }}</p>
-      <div v-if="session.isOwner && (pickedCount || allEligible.length)" class="select-bar" role="region" aria-label="Add to the pipeline">
+      <div v-if="session.isOwner && pickedCount" class="select-bar" role="region" aria-label="Add to the pipeline">
         <template v-if="pickedCount">
           <strong>{{ pickedCount }} selected</strong>
           <label for="add-stage" class="sr-only">Add them as</label>

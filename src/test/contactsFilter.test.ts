@@ -63,3 +63,25 @@ describe('contacts sort', () => {
     expect(order(w)).toEqual(['Pine Clinic', 'Harbor Schools', 'Oak Library']);
   });
 });
+
+describe('selection bar', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole: 'owner' };
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ contacts: [
+      row('1', 'Has Mail Co', ['a@x.org']), row('2', 'Form Only Co', []),
+    ] }), { status: 200, headers: { 'Content-Type': 'application/json' } })));
+  });
+  afterEach(() => vi.restoreAllMocks());
+  it('shows the add-to-pipeline bar only while someone is ticked, and hides it when unticked', async () => {
+    const w = mount(CrmContactsView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
+    await flushPromises();
+    expect(w.find('.select-bar').exists()).toBe(false);
+    const box = w.find('input[id="pick-1"]');
+    await box.setValue(true);
+    expect(w.find('.select-bar').exists()).toBe(true);
+    expect(w.text()).toContain('1 selected');
+    await box.setValue(false);
+    expect(w.find('.select-bar').exists()).toBe(false);
+  });
+});
