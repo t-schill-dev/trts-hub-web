@@ -6,7 +6,7 @@ import DeleteClientPanel from '../../components/DeleteClientPanel.vue';
 import { ACTIVITY_LABEL, adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { CrmRecord, CrmStage } from '../../contract';
-import { ORIGIN_LABEL, STAGE_LABEL, followUp } from '../../lib/crm';
+import { ORIGIN_LABEL, stageTitle } from '../../lib/crm';
 import type { Origin } from '../../contract';
 import { formatDate, formatDateTime, formatMoney } from '../../lib/format';
 import { useSession } from '../../stores/session';
@@ -98,7 +98,7 @@ const saveFollow = (dealId: string) => run(() => adminApi.crmSetFollowUp(dealId,
 const timeline = computed(() => {
   const r = record.value;
   if (!r) return [];
-  const sales = r.timeline.map((t) => ({ key: `t${t.id}`, title: t.title, body: t.body, at: t.createdAt, portal: false }));
+  const sales = r.timeline.map((t) => ({ key: `t${t.id}`, title: stageTitle(t.title), body: t.body, at: t.createdAt, portal: false }));
   const portal = r.portalActivity.map((a, i) => ({
     key: `p${i}`,
     title: [ACTIVITY_LABEL[a.event] ?? a.event.replace(/_/g, ' '), a.stepTitle ?? a.who].filter(Boolean).join(': '),
@@ -135,7 +135,7 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
     <p v-if="!record && !problem" role="status">Loading…</p>
     <template v-if="record">
       <p v-if="record.organization.lifecycle === 'lead' && !hasPortal && session.isOwner" class="row-actions">
-        <router-link class="button-link" :to="{ name: 'admin-invite', params: { leadId: record.organization.id } }">Invite to portal</router-link>
+        <router-link class="button-link" :class="{ secondary: record.deals[0]?.stage !== 'won' }" :to="{ name: 'admin-invite', params: { leadId: record.organization.id } }">Invite to portal</router-link>
       </p>
       <div v-if="session.isOwner" class="details-edit">
         <button v-if="!details.open" type="button" class="link" @click="editDetails">Edit name, source and origin</button>
@@ -183,11 +183,6 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         <p v-else-if="d.stage === 'proposal_sent'" class="row-sub">{{ d.proposalSentAt ? `Proposal sent ${formatDate(d.proposalSentAt)}` : 'Proposal not sent yet' }}</p>
         <ProposalValue v-if="session.isOwner && d.stage !== 'lost'" :deal-id="d.id" :value="d.valueEstimate" :url="d.proposalUrl" @changed="load" />
         <p v-else-if="d.valueEstimate !== null" class="row-sub">Proposal value {{ formatMoney(d.valueEstimate) }}</p>
-        <dl class="facts-list two-col" style="margin-top:1rem">
-          <div><dt>Need</dt><dd>{{ d.need ?? 'Not noted' }}</dd></div>
-          <div><dt>Follow up</dt><dd>{{ followUp(d.followUpOn).text }}</dd></div>
-          <div><dt>Next step</dt><dd>{{ d.nextStep ?? 'Not set' }}</dd></div>
-        </dl>
         <form v-if="session.isOwner" class="two-col" @submit.prevent="saveFollow(d.id)">
           <div><label for="fo">Follow up on</label><input id="fo" v-model="followOn" type="date" /></div>
           <div><label for="ns">Next step</label><input id="ns" v-model="nextStep" maxlength="300" /></div>
@@ -220,8 +215,8 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
                 <td data-label="Portal">{{ portalStatus(c.email) }}</td>
                 <td class="actions-cell">
                   <div v-if="session.isOwner" class="row-actions">
-                    <button type="button" class="secondary" :disabled="busy" @click="editPerson(c)">Edit<span class="sr-only"> {{ c.name }}</span></button>
-                    <button type="button" class="secondary" :disabled="busy" @click="removePerson(c.id)">Remove<span class="sr-only"> {{ c.name }}</span></button>
+                    <button type="button" class="secondary compact" :disabled="busy" @click="editPerson(c)">Edit<span class="sr-only"> {{ c.name }}</span></button>
+                    <button type="button" class="danger compact" :disabled="busy" @click="removePerson(c.id)">Remove<span class="sr-only"> {{ c.name }}</span></button>
                   </div>
                 </td>
               </tr>
@@ -268,11 +263,11 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         <p v-if="record.organization.lifecycle === 'lead'" class="hint">These people have no portal access until they are invited as a client.</p>
       </section>
 
-      <section v-if="record.organization.lifecycle === 'lead'" class="card" aria-labelledby="contact-files">
-        <h2 id="contact-files">Proposal</h2>
+      <details v-if="record.organization.lifecycle === 'lead'" class="card fold">
+        <summary><h2 id="contact-files">Proposal</h2></summary>
         <p class="hint">Add the proposal here. It stays with this contact. When they become a client and you create their project, it moves onto that project and shows in their portal.</p>
         <FilesPanel :files="adminFiles(record.organization.id)" :mode="session.isOwner ? 'owner' : 'assistant'" :owner-name="site.ownerFirstName" proposal-only />
-      </section>
+      </details>
       <section v-else-if="!record.portal" class="card" aria-labelledby="contact-files">
         <h2 id="contact-files">Files</h2>
         <p>Files belong to the client's project, on the <router-link :to="{ name: 'admin-client', params: { id: record.organization.id } }">Client portal tab</router-link>.</p>

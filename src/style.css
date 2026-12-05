@@ -94,6 +94,9 @@ legend { font-weight: 700; padding: 0 .5rem; background: var(--white); border: 1
 .badge.stage-projectclosed { background: var(--done-bg); color: var(--done-fg); }
 .badge.stage-closed { background: var(--stage-closed-bg); color: var(--stage-closed-fg); }
 .table-wrap { overflow-x: auto; }
+/* Wide number tables (Funnel) keep their columns on a phone and scroll sideways instead of stacking. */
+.scroll-table { min-width: 30rem; }
+.scroll-table th, .scroll-table td { white-space: nowrap; }
 table { border-collapse: collapse; width: 100%; font-size: var(--text-ui); font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: .5rem; border-bottom: 1px solid var(--row-line); vertical-align: top; }
 th { font-weight: 700; font-size: var(--text-caption); color: var(--muted); }
@@ -124,6 +127,8 @@ th { font-weight: 700; font-size: var(--text-caption); color: var(--muted); }
   .stack-table td { border: none; padding: .25rem 0; }
   /* An empty cell would show a bare "Role:" on a phone; .blank marks one to leave out. */
   .stack-table td.blank { display: none; }
+  /* Columns a phone list leaves out (the record has them). */
+  .stack-table .hide-phone { display: none; }
   .stack-table td[data-label]::before { content: attr(data-label) ": "; font-weight: 700; }
   .stack-table td[data-label='Edit']::before, .stack-table td[data-label='Restore']::before, .stack-table td[data-label='Open']::before, .stack-table td[data-label='Actions']::before { content: none; }
   .stack-table td[data-label='Edit'], .stack-table td[data-label='Restore'], .stack-table td[data-label='Open'], .stack-table td[data-label='Actions'] { padding-top: .5rem; }

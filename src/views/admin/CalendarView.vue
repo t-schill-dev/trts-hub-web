@@ -112,7 +112,7 @@ const removeLink = (c: CalendarLink) =>
         {{ loading ? 'Loading…' : hasCalendars ? 'Your calendars and booked calls, next 30 days.' : 'No calendar linked yet.' }}
       </p>
     </div>
-    <button v-if="hasCalendars" type="button" :disabled="busy" @click="setupOpen = !setupOpen">
+    <button v-if="hasCalendars" type="button" class="add-top" :disabled="busy" @click="setupOpen = !setupOpen">
       {{ setupOpen ? 'Close' : 'Add another calendar' }}
     </button>
   </div>
@@ -164,20 +164,27 @@ const removeLink = (c: CalendarLink) =>
           <li v-for="c in calendars" :key="c.id">
             <label class="task-row">
               <input type="checkbox" :checked="c.shown" :disabled="busy" @change="setShown(c, !c.shown)" />
-              <span class="row-main"><strong>{{ c.name }}</strong></span>
+              <span class="row-main">
+                <strong>{{ c.name }}</strong>
+                <span class="row-sub"><span class="tag" :class="c.shown ? 'tag-client' : 'tag-closed'">{{ c.shown ? 'Shown' : 'Hidden' }}</span>
+                  {{ c.shown ? 'Its events appear in Coming up.' : 'Its events are left out of Coming up.' }}</span>
+              </span>
             </label>
             <span v-if="confirmRemoveId !== c.id" class="row-actions">
-              <button type="button" class="link" :disabled="busy" @click="confirmRemoveId = c.id">Remove</button>
+              <button type="button" class="danger compact" :disabled="busy" @click="confirmRemoveId = c.id">Remove<span class="sr-only"> {{ c.name }}</span></button>
             </span>
             <span v-else class="row-actions">
-              <button type="button" :disabled="busy" @click="removeLink(c)">Yes, remove {{ c.name }}</button>
-              <button type="button" class="link" :disabled="busy" @click="confirmRemoveId = null">Keep it</button>
+              <button type="button" class="danger compact" :disabled="busy" @click="removeLink(c)">Yes, remove {{ c.name }}</button>
+              <button type="button" class="secondary compact" :disabled="busy" @click="confirmRemoveId = null">Keep it</button>
             </span>
           </li>
         </ul>
         <p v-if="unreadable.length" class="problem" role="alert">
-          Could not read: {{ unreadable.join(', ') }}. Remove it and link it again with a fresh link.
+          We could not read these calendars: {{ unreadable.join(', ') }}. Remove one and link it again with a fresh link.
         </p>
+        <button type="button" class="add-bottom" :disabled="busy" @click="setupOpen = !setupOpen">
+          {{ setupOpen ? 'Close' : 'Add another calendar' }}
+        </button>
       </section>
 
       <!-- Events, grouped by day. -->
@@ -202,6 +209,12 @@ const removeLink = (c: CalendarLink) =>
 </template>
 
 <style scoped>
+/* On a phone "Add another calendar" sits under My calendars; from tablet width up it stays in the page head. */
+.add-bottom { display: none; margin-top: 1rem; }
+@media (max-width: 47.99rem) {
+  .add-top { display: none; }
+  .add-bottom { display: inline-flex; }
+}
 /* The field and its button share one row; the button sits level with the field, not the label. */
 .link-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 1rem; }
 .link-field { flex: 1 1 18rem; }

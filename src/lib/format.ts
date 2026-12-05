@@ -32,6 +32,22 @@ const calendarFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: '
 export const formatCalendarDate = (ymd: string | null) => (ymd ? calendarFmt.format(new Date(`${ymd.slice(0, 10)}T00:00:00Z`)) : 'No date');
 export const formatDateTime = (iso: string | null) => (iso ? dateTimeFmt.format(new Date(iso)) : 'Never');
 
+// Short forms for lists: the year is left out when it is the current year ("Dec 10"), kept otherwise.
+const sameYear = (text: string) => text.endsWith(String(new Date().getFullYear()));
+const dropYear = (text: string) => text.replace(/,? \d{4}$/, '');
+/** Like formatDate, without the year when it is this year. Empty text when there is no date. */
+export const formatDateShort = (iso: string | null) => {
+  if (!iso) return '';
+  const t = dateFmt.format(new Date(iso));
+  return sameYear(t) ? dropYear(t) : t;
+};
+/** Like formatCalendarDate, without the year when it is this year. */
+export const formatCalendarShort = (ymd: string | null) => {
+  if (!ymd) return '';
+  const t = formatCalendarDate(ymd);
+  return sameYear(t) ? dropYear(t) : t;
+};
+
 const moneyFmt = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 /** Whole dollars, for proposal values and revenue. */
 export const formatMoney = (n: number) => moneyFmt.format(n);

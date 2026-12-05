@@ -48,6 +48,23 @@ const DROP_OPTIONS: Partial<Record<CrmStage, CrmStage[]>> = {
 export function dropTargets(from: CrmStage): CrmStage[] {
   return DROP_OPTIONS[from] ?? [...BOARD_STAGES, ...OTHER_STAGES].filter((s) => s !== from);
 }
+/**
+ * A stage-change title from the timeline ("Stage: Call booked to Proposal sent") with the same
+ * names the stage pills use. Older titles were written with earlier names; they map across.
+ */
+const OLD_STAGE_NAME: Record<string, string> = {
+  'Call booked': STAGE_LABEL.meeting_scheduled,
+  'Proposal sent': STAGE_LABEL.proposal_sent,
+  'Partner / referral': STAGE_LABEL.nurture,
+  'To contact': STAGE_LABEL.to_contact,
+  'In conversation': STAGE_LABEL.in_conversation,
+};
+export function stageTitle(title: string): string {
+  const m = /^Stage: (.+?) to (.+?)(\s\(.*\))?$/.exec(title);
+  if (!m) return title;
+  const name = (x: string) => OLD_STAGE_NAME[x] ?? x;
+  return `Stage: ${name(m[1]!)} to ${name(m[2]!)}${m[3] ?? ''}`;
+}
 export const LIFECYCLE_LABEL = { lead: 'Lead', client: 'Client', past_client: 'Past client' } as const;
 export const ORIGIN_LABEL: Record<Origin | 'unknown', string> = {
   inbound: 'Inbound (they reached out)', outbound: 'Outbound (you reached out)', unknown: 'Not set',

@@ -109,7 +109,8 @@ const widest = computed(() => Math.max(1, ...steps.value.map((s) => s.n)));
         <template v-if="revenue.openWithoutValue"> · {{ revenue.openWithoutValue }} without a value yet</template></p>
       <p v-if="!revenue.months.length" class="note">No Won or Lost deals yet.</p>
       <div v-else class="table-wrap">
-        <table class="stack-table">
+        <table class="scroll-table">
+          <caption class="sr-only">Revenue by month</caption>
           <thead><tr><th>Month</th><th>Won</th><th>Won value</th><th>Lost</th><th>Lost value</th></tr></thead>
           <tbody>
             <tr v-for="m in revenue.months" :key="m.month">
@@ -125,15 +126,17 @@ const widest = computed(() => Math.max(1, ...steps.value.map((s) => s.n)));
 
     <section v-if="rows.length" class="card wide-card">
       <h2>By source</h2>
+      <p class="hint">Source is where the contact first came from, such as a tracked link, Cal.com or a referral.</p>
       <div class="table-wrap">
-        <table class="stack-table">
-          <thead><tr><th>Source</th><th>Lead</th><th>Opportunity</th><th>Client</th><th>Later</th><th>Lost</th><th>Clients of all</th><th>Client value</th></tr></thead>
+        <table class="scroll-table">
+          <caption class="sr-only">Contacts by source, where they first came from</caption>
+          <thead><tr><th>Source</th><th>Lead</th><th>Opportunity</th><th>Client</th><th>Later</th><th>Lost</th><th>Share who became clients</th><th>Client value</th></tr></thead>
           <tbody>
             <tr v-for="r in rows" :key="r.source">
               <td data-label="Source"><strong>{{ r.source }}</strong></td>
               <td data-label="Lead">{{ r.lead }}</td><td data-label="Opportunity">{{ r.opportunity }}</td>
               <td data-label="Client">{{ r.client }}</td><td data-label="Later">{{ r.later }}</td><td data-label="Lost">{{ r.closed }}</td>
-              <td data-label="Clients of all">{{ rate(r) }}</td>
+              <td data-label="Share who became clients">{{ rate(r) }}</td>
               <td data-label="Client value">{{ formatMoney(r.clientValue) }}</td>
             </tr>
           </tbody>
@@ -145,14 +148,15 @@ const widest = computed(() => Math.max(1, ...steps.value.map((s) => s.n)));
     <section v-if="origins.length" class="card wide-card">
       <h2>Inbound and outbound</h2>
       <div class="table-wrap">
-        <table class="stack-table">
-          <thead><tr><th>Who reached out first</th><th>Lead</th><th>Opportunity</th><th>Client</th><th>Later</th><th>Lost</th><th>Clients of all</th><th>Client value</th></tr></thead>
+        <table class="scroll-table">
+          <caption class="sr-only">Contacts by who reached out first, inbound or outbound</caption>
+          <thead><tr><th>Who reached out first</th><th>Lead</th><th>Opportunity</th><th>Client</th><th>Later</th><th>Lost</th><th>Share who became clients</th><th>Client value</th></tr></thead>
           <tbody>
             <tr v-for="r in origins" :key="r.origin">
               <td data-label="Who reached out first"><strong>{{ ORIGIN_LABEL[r.origin] }}</strong></td>
               <td data-label="Lead">{{ r.lead }}</td><td data-label="Opportunity">{{ r.opportunity }}</td>
               <td data-label="Client">{{ r.client }}</td><td data-label="Later">{{ r.later }}</td><td data-label="Lost">{{ r.closed }}</td>
-              <td data-label="Clients of all">{{ rate(r) }}</td>
+              <td data-label="Share who became clients">{{ rate(r) }}</td>
               <td data-label="Client value">{{ formatMoney(r.clientValue) }}</td>
             </tr>
           </tbody>

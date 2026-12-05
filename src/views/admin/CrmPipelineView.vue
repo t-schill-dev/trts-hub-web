@@ -7,7 +7,7 @@ import type { CrmBoardCard, CrmStage } from '../../contract';
 import { BOARD_GROUPS, LOST_REASONS, STAGE_LABEL, dropTargets, followUp, portalStageText } from '../../lib/crm';
 import { site } from '../../config/site';
 import { useSession } from '../../stores/session';
-import { formatMoney, formatDate, formatDateTime } from '../../lib/format';
+import { formatMoney, formatDate, formatDateTime, formatCalendarShort } from '../../lib/format';
 import AddLeadForm from '../../components/AddLeadForm.vue';
 import MoveStage from '../../components/MoveStage.vue';
 import ProposalSend from '../../components/ProposalSend.vue';
@@ -241,17 +241,20 @@ async function added() {
           @dragstart="startDrag(d, $event)" @dragend="endDrag">
           <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
           <span class="row-sub">{{ [d.contactName && d.contactName !== d.organizationName ? d.contactName : d.contactName ? '' : 'No contact', d.source].filter(Boolean).join(' · ') }}</span>
-          <span v-if="d.valueEstimate !== null" class="row-sub">Proposal value {{ formatMoney(d.valueEstimate) }}</span>
-          <span v-if="nextCall[d.organizationId]" class="row-sub booked-call">Call booked: {{ formatDateTime(nextCall[d.organizationId] ?? null) }}</span>
-          <span v-if="d.followUpOn"><span class="tag" :class="`tag-${followUp(d.followUpOn).tone}`">{{ followUp(d.followUpOn).text }}</span></span>
-          <div v-if="session.isOwner && d.stage === 'in_conversation'" class="project-call">
-            <a :href="site.projectCallUrl" target="_blank" rel="noopener" draggable="false">Project details call<span class="sr-only"> (opens in a new tab)</span></a>
-            <button type="button" class="secondary" @click="copyProjectCall(d.dealId)">{{ copied === d.dealId ? 'Link copied' : 'Copy link' }}</button>
-          </div>
-          <ProposalSend v-if="session.isOwner && d.stage === 'proposal_sent'" :deal-id="d.dealId" :organization-name="d.organizationName"
-            :contact-name="d.contactName" :contact-email="d.contactEmail" :proposal-sent-at="d.proposalSentAt" :value="d.valueEstimate" @changed="load" />
-          <span v-else-if="d.stage === 'proposal_sent'" class="row-sub">{{ d.proposalSentAt ? `Proposal sent ${formatDate(d.proposalSentAt)}` : 'Proposal not sent yet' }}</span>
+          <span v-if="d.valueEstimate !== null || d.followUpOn" class="row-sub deal-meta">{{ [d.valueEstimate !== null ? formatMoney(d.valueEstimate) : '', d.followUpOn ? formatCalendarShort(d.followUpOn) : ''].filter(Boolean).join(' · ') }}</span>
+          <span v-if="nextCall[d.organizationId] && !d.followUpOn" class="row-sub booked-call">Call booked: {{ formatDateTime(nextCall[d.organizationId] ?? null) }}</span>
+          <span v-if="d.followUpOn && followUp(d.followUpOn).tone !== 'soon'"><span class="tag" :class="`tag-${followUp(d.followUpOn).tone}`">{{ followUp(d.followUpOn).text }}</span></span>
+          <span v-if="d.stage === 'proposal_sent'" class="row-sub">{{ d.proposalSentAt ? `Proposal sent ${formatDate(d.proposalSentAt)}` : 'Proposal not sent yet' }}</span>
           <MoveStage v-if="session.isOwner" :id="d.dealId" :stage="d.stage" :name="d.organizationName" @move="(s, r) => move(d, s, r)" />
+          <details v-if="session.isOwner && (d.stage === 'in_conversation' || d.stage === 'proposal_sent')" class="card-more">
+            <summary>More<span class="sr-only"> for {{ d.organizationName }}</span></summary>
+            <div v-if="d.stage === 'in_conversation'" class="project-call">
+              <a :href="site.projectCallUrl" target="_blank" rel="noopener" draggable="false">Project details call<span class="sr-only"> (opens in a new tab)</span></a>
+              <button type="button" class="secondary" @click="copyProjectCall(d.dealId)">{{ copied === d.dealId ? 'Link copied' : 'Copy link' }}</button>
+            </div>
+            <ProposalSend v-else :deal-id="d.dealId" :organization-name="d.organizationName" hide-state
+              :contact-name="d.contactName" :contact-email="d.contactEmail" :proposal-sent-at="d.proposalSentAt" :value="d.valueEstimate" @changed="load" />
+          </details>
         </article>
         <p v-if="!col.cards.length" class="empty-note">Nothing here.</p>
       </section>
