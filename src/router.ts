@@ -44,6 +44,7 @@ export const router = createRouter({
     { path: '/more', name: 'more', component: () => import('./views/client/MoreView.vue'), meta: { client: true } },
     { path: '/sign-in', name: 'sign-in', component: () => import('./views/SignInView.vue') },
     { path: '/admin', name: 'admin', component: () => import('./views/AdminView.vue') },
+    { path: '/admin/clients', redirect: { name: 'admin' } },
     {
       path: '/admin/clients/new',
       name: 'admin-new-client',
