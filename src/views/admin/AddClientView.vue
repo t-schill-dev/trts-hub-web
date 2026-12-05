@@ -6,6 +6,7 @@
 // client: the name and the people come from the lead's record.
 import { computed, nextTick, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import OptionalSteps from '../../components/OptionalSteps.vue';
 import StepListEditor from '../../components/StepListEditor.vue';
 import {
   adminApi,
@@ -41,6 +42,8 @@ const form = reactive({
 });
 const counter = ref<SigningCounter | null>(null);
 const steps = ref<StepItem[]>([]);
+/** Steps the default list marks off by default (such as the intake form): added only when ticked. */
+const optionalSteps = ref<StepItem[]>([]);
 const stepsProblem = ref('');
 const problem = ref('');
 const busy = ref(false);
@@ -65,7 +68,9 @@ onMounted(async () => {
     }
   }
   try {
-    steps.value = (await adminApi.getDefaultSteps()).items;
+    const all = (await adminApi.getDefaultSteps()).items;
+    optionalSteps.value = all.filter((i) => i.startsOff);
+    steps.value = all.filter((i) => !i.startsOff);
   } catch {
     stepsProblem.value = 'The default onboarding steps could not be loaded. Reload the page to try again.';
   }
@@ -318,7 +323,8 @@ async function submit(send: boolean) {
         <div v-else-if="current === 4">
           <p v-if="stepsProblem" class="problem" role="alert">{{ stepsProblem }}</p>
           <p>This client starts with a copy of your default steps. Changes here apply to this client only.</p>
-          <StepListEditor v-model="steps" id-prefix="wizard-step" show-links />
+          <OptionalSteps v-model="steps" :optional="optionalSteps" id-prefix="wizard-step" />
+      <StepListEditor v-model="steps" id-prefix="wizard-step" show-links />
         </div>
 
         <div v-else>

@@ -3,6 +3,7 @@
 // never came through the pipeline. Same steps and links as the Add client wizard.
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import OptionalSteps from '../../components/OptionalSteps.vue';
 import StepListEditor from '../../components/StepListEditor.vue';
 import { adminApi, explain, LINK_SLOT_LABEL, type ClientPage, type LinkSlot, type SigningProvider, type StepItem, PROVIDER_LABEL } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
@@ -11,6 +12,8 @@ const props = defineProps<{ id: string }>();
 const router = useRouter();
 const page = ref<ClientPage | null>(null);
 const steps = ref<StepItem[]>([]);
+/** Steps the default list marks off by default (such as the intake form): added only when ticked. */
+const optionalSteps = ref<StepItem[]>([]);
 const problem = ref('');
 const busy = ref(false);
 const form = reactive({
@@ -30,7 +33,9 @@ onMounted(async () => {
   try {
     page.value = await adminApi.getClient(props.id);
     form.approverPersonId = page.value.people.find((p) => p.active)?.id ?? '';
-    steps.value = (await adminApi.getDefaultSteps()).items;
+    const all = (await adminApi.getDefaultSteps()).items;
+    optionalSteps.value = all.filter((i) => i.startsOff);
+    steps.value = all.filter((i) => !i.startsOff);
     const counter = await adminApi.signingCounter().catch(() => null);
     if (counter?.suggested) form.signingProvider = counter.suggested;
   } catch (e) {
@@ -106,6 +111,7 @@ async function submit() {
 
       <h2>Onboarding steps</h2>
       <p class="hint">This project starts with a copy of your default steps. Changes here apply to this project only.</p>
+      <OptionalSteps v-model="steps" :optional="optionalSteps" id-prefix="start-step" />
       <StepListEditor v-model="steps" id-prefix="start-step" show-links />
 
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>

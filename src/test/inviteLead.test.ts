@@ -19,7 +19,7 @@ const record = (lifecycle: string) => ({
   },
   portalActivity: [],
 });
-const steps = { id: 'a', name: 'Default', stage: 'onboarding', updatedAt: '2026-11-17T12:00:00Z', items: [{ type: 'info', forWhom: 'client_team', title: 'Read the welcome', body: '', link: null, linkSlot: null }] };
+const steps = { id: 'a', name: 'Default', stage: 'onboarding', updatedAt: '2026-11-17T12:00:00Z', items: [{ type: 'info', forWhom: 'client_team', title: 'Read the welcome', body: '', link: null, linkSlot: null, reminderDaysBefore: 2, startsOff: false }] };
 
 let calls: { url: string; init?: RequestInit }[] = [];
 beforeEach(() => {
