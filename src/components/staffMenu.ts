@@ -22,14 +22,14 @@ export const STAFF_MAIN: StaffItem[] = [
   { name: 'admin-pipeline', label: 'Pipeline', icon: 'board', current: ['admin-pipeline'], group: 'Sales' },
   { name: 'admin-funnel', label: 'Funnel', icon: 'funnel', current: ['admin-funnel'], group: 'Sales' },
   { name: 'admin-contacts', label: 'Contacts', icon: 'users', current: ['admin-contacts', 'admin-contact', 'admin-invite'], group: 'Sales' },
+  { name: 'admin-marketing', label: 'Marketing', icon: 'flag', current: ['admin-marketing'], group: 'Sales' },
   { name: 'admin', label: 'Clients', icon: 'list', current: ['admin', 'admin-client', 'admin-new-client', 'admin-start-project'], group: 'Clients' },
   { name: 'admin-projects', label: 'Project stages', icon: 'folder', current: ['admin-projects'], group: 'Clients' },
   { name: 'admin-accounting-invoices', label: 'Invoices', icon: 'receipt', current: ['admin-accounting', 'admin-accounting-invoices'], group: 'Finance' },
   { name: 'admin-accounting-books', label: 'Books', icon: 'folder', current: ['admin-accounting-books'], group: 'Finance' },
+  { name: 'admin-reports', label: 'Reports', icon: 'chart', current: ['admin-reports'], group: 'Finance' },
   { name: 'admin-messages', label: 'Messages', icon: 'message', current: ['admin-messages'], group: 'Team' },
   { name: 'admin-email', label: 'Email', icon: 'mail', current: ['admin-email'], group: 'Planned', planned: true },
-  { name: 'admin-marketing', label: 'Marketing', icon: 'flag', current: ['admin-marketing'], group: 'Planned', planned: true },
-  { name: 'admin-reports', label: 'Reports', icon: 'chart', current: ['admin-reports'], group: 'Planned', planned: true },
 ];
 
 export const STAFF_BOTTOM: StaffItem[] = [

@@ -165,7 +165,7 @@ describe('accounting', () => {
     expect(a.attributes('rel')).toContain('noopener');
   });
 
-  it('the shells for Email, Marketing and Reports list their planned sections as Soon', async () => {
+  it('the shell for Email lists their planned sections as Soon', async () => {
     const Soon = (await import('../views/admin/StaffComingSoonView.vue')).default;
     const w = mount(Soon, { props: { area: 'email' }, global: { stubs: { 'router-link': true } } });
     expect(w.findAll('.shell-tab').map((t) => t.text())).toEqual(['Inbox Soon', 'Sent Soon', 'Templates Soon']);
