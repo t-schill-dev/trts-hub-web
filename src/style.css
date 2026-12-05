@@ -314,3 +314,13 @@ button.compact { min-height: 36px; padding: 0 .875rem; font-size: var(--text-ui)
 /* "What the client sees now": three facts on one row from tablet width up. */
 @media (min-width: 48rem) { .client-mirror .facts-list.two-col { grid-template-columns: repeat(3, minmax(0, 1fr)); } .client-mirror .facts-list .wide { grid-column: 1 / -1; } }
 .record .table-wrap + button { margin-top: 1rem; }
+
+/* Deliverables: an ordered list of cards (client "Your project", staff panel). No numbers from list markers. */
+.deliverable-list { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 1rem; }
+.deliverable { margin: 0; }
+.deliverable.is-locked { background: var(--linen); }
+.deliverable-head { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: baseline; justify-content: space-between; }
+.deliverable-head h2 { margin: 0; }
+.deliverable-no { color: var(--muted); font-variant-numeric: tabular-nums; }
+.deliverable p { margin: .5rem 0 0; }
+.deliverable .row-actions { margin-top: .75rem; }

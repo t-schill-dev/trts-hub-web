@@ -10,6 +10,7 @@ import AuthenticatorConfirm from '../../components/AuthenticatorConfirm.vue';
 import DeleteClientPanel from '../../components/DeleteClientPanel.vue';
 import StepsPanel from '../../components/StepsPanel.vue';
 import FilesPanel from '../../components/FilesPanel.vue';
+import DeliverablesPanel from '../../components/DeliverablesPanel.vue';
 import { adminDownloadLog, adminFiles, type DownloadEntry } from '../../lib/filesApi';
 import { useSession } from '../../stores/session';
 import { site } from '../../config/site';
@@ -318,6 +319,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       <!-- A long record: a jump list that stays at the top while scrolling. -->
       <nav class="record-index" aria-label="On this page">
         <a v-if="project" href="#steps-heading">Steps</a>
+        <a v-if="project && project.phase !== 'closed'" href="#deliverables-heading">Deliverables</a>
         <a href="#people-heading" @click="jump('people')">People</a>
         <a href="#files-heading" @click="jump('files')">Files</a>
         <a href="#notes-heading" @click="jump('notes')">Private notes</a>
@@ -348,6 +350,10 @@ watch(editing, (v) => { if (v) fold.notes = true; });
 
       <section v-if="project" class="card">
         <StepsPanel :organization-id="props.id" :project="project" @changed="stepsChanged" />
+      </section>
+
+      <section v-if="project && project.phase !== 'closed'" class="card" aria-labelledby="deliverables-heading">
+        <DeliverablesPanel :key="project.id + project.phase" :project-id="project.id" />
       </section>
 
       <details class="card fold" id="fold-people" :open="fold.people" @toggle="onFold('people', $event)">

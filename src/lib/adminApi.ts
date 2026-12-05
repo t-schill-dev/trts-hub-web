@@ -81,6 +81,14 @@ export const adminApi = {
     api(`/admin/steps/${stepId}/action`, json('POST', requestBody(c.sendStepActionRequest, documentId ? { documentId } : {})), c.actionRecord),
   setActionStatus: (actionId: string, status: 'open' | 'done' | 'cancelled') =>
     api(`/admin/actions/${actionId}/status`, json('POST', requestBody(c.setActionStatusRequest, { status })), c.actionRecord),
+  deliverables: (projectId: string) => api(`/admin/projects/${projectId}/deliverables`, {}, c.adminDeliverablesResponse),
+  addDeliverable: (projectId: string, body: z.input<typeof c.addDeliverableRequest>) =>
+    api(`/admin/projects/${projectId}/deliverables`, json('POST', requestBody(c.addDeliverableRequest, body)), c.deliverablesResponse),
+  updateDeliverable: (id: string, body: z.input<typeof c.updateDeliverableRequest>) =>
+    api(`/admin/deliverables/${id}`, json('PATCH', requestBody(c.updateDeliverableRequest, body)), c.deliverablesResponse),
+  moveDeliverable: (id: string, direction: 'up' | 'down') =>
+    api(`/admin/deliverables/${id}/move`, json('POST', requestBody(c.moveDeliverableRequest, { direction })), c.deliverablesResponse),
+  removeDeliverable: (id: string) => api(`/admin/deliverables/${id}`, json('DELETE', {}), c.deliverablesResponse),
   archiveClient: (id: string, archived: boolean) =>
     api(`/admin/clients/${id}/archive`, json('POST', requestBody(c.archiveClientRequest, { archived })), c.okResponse),
   setApprover: (projectId: string, personId: string, totpCode: string) =>
@@ -183,6 +191,10 @@ export const adminApi = {
 /** Plain-language messages for the API's error codes. Never alarming, always a way forward. */
 export function explain(code: string, field?: string): string {
   switch (code) {
+    case 'final_exists':
+      return 'This project already has a final delivery. Change that one first.';
+    case 'already_approved':
+      return 'An approved deliverable cannot be changed.';
     case 'email_in_use':
       return 'That email address already belongs to someone in the portal. Each person can belong to one client only.';
     case 'channel_exists':

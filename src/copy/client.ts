@@ -119,3 +119,11 @@ export const COMING_SOON: Record<string, { title: string; text: string }> = {
   invoices: { title: 'Invoices', text: 'This is where each invoice and its status will be listed.' },
   updates: { title: 'Updates', text: 'This is where you will see what changed since your last visit.' },
 };
+
+/** "Your project": what each deliverable state says, in words (status is never colour alone). */
+export const DELIVERABLE_STATE = {
+  approved: { label: 'Done', tag: 'tag-done' },
+  locked: { label: 'Starts after approval', tag: 'tag-later' },
+  waiting_owner: { label: 'is working on it', tag: 'tag-working', named: true },
+  in_review: { label: 'Waiting on you', tag: 'tag-waiting' },
+} as const;
