@@ -1,7 +1,8 @@
 // Typed calls to the client endpoints (trts-client-portal-service, README
 // "Steps and onboarding"). The API decides who the person is from the session
 // cookie; nothing here sends an organization or project id.
-import { api } from './api';
+import type { z } from 'zod';
+import { api, requestBody } from './api';
 import * as c from '../contract';
 
 export type { ClientStep, ClientSteps, Overview, StepState, UploadItem } from '../contract';
@@ -26,6 +27,13 @@ export const clientApi = {
     api(`/me/rounds/${roundId}/comments`, post({ body }), c.clientDeliverablesResponse),
   /** Sent and paid invoices of this client's organization, read only. */
   invoices: () => api('/me/invoices', {}, c.clientInvoicesResponse),
+  /** Requirements of this client's current project, and whether this person approves change requests. */
+  requirements: () => api('/me/requirements', {}, c.clientRequirementsResponse),
+  addRequirement: (body: z.input<typeof c.addRequirementRequest>) =>
+    api('/me/requirements', post(requestBody(c.addRequirementRequest, body)), c.clientRequirementsResponse),
+  commentRequirement: (id: string, body: string) => api(`/me/requirements/${id}/comments`, post({ body }), c.clientRequirementsResponse),
+  /** Only the named approver. */
+  approveRequirement: (id: string) => api(`/me/requirements/${id}/approve`, post(), c.clientRequirementsResponse),
   /** The project conversation: questions that belong to no deliverable. */
   projectComments: () => api('/me/project-comments', {}, c.projectCommentsResponse),
   addProjectComment: (body: string) => api('/me/project-comments', post({ body }), c.projectCommentsResponse),

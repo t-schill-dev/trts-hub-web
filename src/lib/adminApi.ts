@@ -95,6 +95,12 @@ export const adminApi = {
   setInvoiceStatus: (id: string, status: 'sent' | 'paid') =>
     api(`/admin/invoices/${id}/status`, json('POST', requestBody(c.setInvoiceStatusRequest, { status })), c.invoiceRecord),
   removeInvoice: (id: string) => api(`/admin/invoices/${id}`, json('DELETE', {}), c.okResponse),
+  requirements: (organizationId?: string) =>
+    api(`/admin/requirements${organizationId ? `?organizationId=${encodeURIComponent(organizationId)}` : ''}`, {}, c.adminRequirementsResponse),
+  triageRequirement: (id: string, body: z.input<typeof c.triageRequirementRequest>) =>
+    api(`/admin/requirements/${id}/status`, json('POST', requestBody(c.triageRequirementRequest, body)), c.requirementRecord),
+  commentRequirement: (id: string, body: string) =>
+    api(`/admin/requirements/${id}/comments`, json('POST', requestBody(c.addRoundCommentRequest, { body })), c.requirementRecord),
   projectComments: (projectId: string) => api(`/admin/projects/${projectId}/comments`, {}, c.projectCommentsResponse),
   addProjectComment: (projectId: string, body: string) =>
     api(`/admin/projects/${projectId}/comments`, json('POST', requestBody(c.addRoundCommentRequest, { body })), c.projectCommentsResponse),
@@ -211,6 +217,12 @@ export function explain(code: string, field?: string): string {
       return 'That round is already closed.';
     case 'invoice_locked':
       return 'A sent or paid invoice keeps its amount and currency, and only a draft can be removed. For a different amount, add a new invoice.';
+    case 'impact_note_required':
+      return 'Write the impact note first: the extra time and the price, so the approver knows what they are approving.';
+    case 'cr_approved':
+      return 'This change request is approved, so its note and number are fixed. The only change left is marking it Done.';
+    case 'cr_not_approved':
+      return 'This change request is waiting for the approver. It can be marked Done after it is approved.';
     case 'invoice_needs_link':
       return 'Add a payment link or an invoice file first, so the client has something to open.';
     case 'not_your_turn':

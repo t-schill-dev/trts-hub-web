@@ -27,6 +27,7 @@ const main: Item[] = [
   { name: 'actions', label: 'Actions', icon: 'bulb' },
   { name: 'messages', label: 'Messages', icon: 'message' },
   { name: 'files', label: 'Files', icon: 'folder' },
+  { name: 'requirements', label: 'Requirements', icon: 'list' },
   { name: 'invoices', label: 'Invoices', icon: 'receipt' },
 ];
 const bottom: Item[] = [

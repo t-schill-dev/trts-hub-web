@@ -33,7 +33,7 @@ function mockApi(routes: Record<string, (body: any) => Promise<Response>>) {
   });
 }
 
-const NAMES = ['home', 'getting-started', 'project', 'actions', 'messages', 'files', 'invoices', 'updates', 'help', 'account', 'more', 'sign-in'];
+const NAMES = ['home', 'getting-started', 'project', 'actions', 'messages', 'files', 'requirements', 'invoices', 'updates', 'help', 'account', 'more', 'sign-in'];
 function makeRouter() {
   const Empty = { template: '<div />' };
   return createRouter({
@@ -389,7 +389,7 @@ describe('portal frame', () => {
     const sidebar = w.get('nav.sidebar');
     expect(sidebar.attributes('aria-label')).toBe('Portal');
     expect(sidebar.findAll('.nav-item').map((a) => a.text())).toEqual([
-      'Home', 'Getting started', 'Your project', 'Actions', 'Messages', 'Files', 'Invoices',
+      'Home', 'Getting started', 'Your project', 'Actions', 'Messages', 'Files', 'Requirements', 'Invoices',
       'Updates', 'Help and contact', 'Your account',
     ]);
     expect(sidebar.get('[aria-current="page"]').text()).toBe('Getting started');
