@@ -34,6 +34,8 @@ export const clientApi = {
   commentRequirement: (id: string, body: string) => api(`/me/requirements/${id}/comments`, post({ body }), c.clientRequirementsResponse),
   /** Only the named approver. */
   approveRequirement: (id: string) => api(`/me/requirements/${id}/approve`, post(), c.clientRequirementsResponse),
+  /** The "This week" notes of this client's current project, newest first. */
+  weeklyUpdates: () => api('/me/weekly-updates', {}, c.weeklyUpdatesResponse),
   /** The project conversation: questions that belong to no deliverable. */
   projectComments: () => api('/me/project-comments', {}, c.projectCommentsResponse),
   addProjectComment: (body: string) => api('/me/project-comments', post({ body }), c.projectCommentsResponse),

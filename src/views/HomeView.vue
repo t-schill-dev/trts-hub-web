@@ -9,6 +9,7 @@
 // the owner's words.
 import { computed, onMounted, ref } from 'vue';
 import PortalIcon from '../components/PortalIcon.vue';
+import ThisWeek from '../components/ThisWeek.vue';
 import StepLinkButton from '../components/StepLinkButton.vue';
 import { useSession } from '../stores/session';
 import { useOverview } from '../stores/overview';
@@ -110,6 +111,8 @@ const phaseWord = (i: number) =>
               <router-link :to="{ name: 'getting-started' }">See all steps</router-link>
             </p>
           </section>
+
+          <ThisWeek />
 
           <section class="panel" aria-labelledby="path-heading">
             <h2 id="path-heading">Where we are</h2>

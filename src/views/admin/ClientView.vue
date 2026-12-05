@@ -13,6 +13,7 @@ import FilesPanel from '../../components/FilesPanel.vue';
 import ConversationPanel from '../../components/ConversationPanel.vue';
 import DeliverablesPanel from '../../components/DeliverablesPanel.vue';
 import RequirementsPanel from '../../components/RequirementsPanel.vue';
+import WeeklyUpdatePanel from '../../components/WeeklyUpdatePanel.vue';
 import InvoicesPanel from '../../components/InvoicesPanel.vue';
 import { adminDownloadLog, adminFiles, type DownloadEntry } from '../../lib/filesApi';
 import { useSession } from '../../stores/session';
@@ -357,6 +358,12 @@ watch(editing, (v) => { if (v) fold.notes = true; });
 
       <section v-if="project && project.phase !== 'closed'" class="card" aria-labelledby="deliverables-heading">
         <DeliverablesPanel :key="project.id + project.phase" :organization-id="props.id" :project-id="project.id" />
+      </section>
+
+      <section v-if="project" class="card" aria-labelledby="weekly-heading">
+        <h2 id="weekly-heading">This week</h2>
+        <p class="hint">A short note you write yourself. The client sees the newest on Home and the earlier ones in a list. A note cannot be edited: a correction is a new note.</p>
+        <WeeklyUpdatePanel :key="project.id" :project-id="project.id" :can-write="session.isOwner && project.phase !== 'closed'" />
       </section>
 
       <section v-if="project" class="card" aria-labelledby="requirements-heading">

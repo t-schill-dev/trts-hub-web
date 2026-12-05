@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: eb1dfb84363a6e5615d4611ce3a28975b4873170125a0de35861b2f90ec04199
+// Do not edit here: change the API's contract, then sync. sha256: a3b8a4deded8187a6595484e85aa9588e4a49ef18a8a7879d1b8ffb7ed1486a8
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -1295,6 +1295,25 @@ export const addRequirementRequest = z.object({
 export const triageRequirementRequest = z.object({
   status: requirementStatus,
   impactNote: z.string().trim().max(4000).optional(),
+});
+
+// ------------------------------------------------------------------- "This week" note (Phase 6c)
+/** One note. Newest first in the lists; the first is "This week". Never edited: a correction is a new note. */
+export const weeklyUpdateRecord = z.object({
+  id: z.string(),
+  summary: z.string(),
+  progress: z.string(),
+  nextMilestone: z.string(),
+  decisionsNeeded: z.string(),
+  publishedAt: z.string(),
+});
+export const weeklyUpdatesResponse = z.object({ updates: z.array(weeklyUpdateRecord) });
+/** POST /admin/projects/:id/weekly-updates (owner only). Only the summary is required. */
+export const publishWeeklyUpdateRequest = z.object({
+  summary: requiredText(2000),
+  progress: z.string().trim().max(2000).default(''),
+  nextMilestone: z.string().trim().max(2000).default(''),
+  decisionsNeeded: z.string().trim().max(2000).default(''),
 });
 
 // ------------------------------------------------------------------- files (Phase 4)
