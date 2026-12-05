@@ -96,6 +96,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
     </div>
     <div v-if="session.isOwner" class="head-actions">
       <button type="button" @click="adding = !adding">{{ adding ? 'Close' : 'Add contact' }}</button>
+      <router-link class="button-link secondary" :to="{ name: 'admin-import' }">Import contacts</router-link>
     </div>
   </div>
   <AddLeadForm v-if="adding" @saved="added" @cancel="adding = false" />
