@@ -86,6 +86,9 @@ export const adminApi = {
     api(`/admin/projects/${projectId}/deliverables`, json('POST', requestBody(c.addDeliverableRequest, body)), c.deliverablesResponse),
   updateDeliverable: (id: string, body: z.input<typeof c.updateDeliverableRequest>) =>
     api(`/admin/deliverables/${id}`, json('PATCH', requestBody(c.updateDeliverableRequest, body)), c.deliverablesResponse),
+  projectComments: (projectId: string) => api(`/admin/projects/${projectId}/comments`, {}, c.projectCommentsResponse),
+  addProjectComment: (projectId: string, body: string) =>
+    api(`/admin/projects/${projectId}/comments`, json('POST', requestBody(c.addRoundCommentRequest, { body })), c.projectCommentsResponse),
   commentRound: (roundId: string, body: string) =>
     api(`/admin/rounds/${roundId}/comments`, json('POST', requestBody(c.addRoundCommentRequest, { body })), c.deliverablesResponse),
   postRound: (deliverableId: string, body: z.input<typeof c.postRoundRequest>) =>

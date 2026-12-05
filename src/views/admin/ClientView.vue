@@ -10,6 +10,7 @@ import AuthenticatorConfirm from '../../components/AuthenticatorConfirm.vue';
 import DeleteClientPanel from '../../components/DeleteClientPanel.vue';
 import StepsPanel from '../../components/StepsPanel.vue';
 import FilesPanel from '../../components/FilesPanel.vue';
+import ConversationPanel from '../../components/ConversationPanel.vue';
 import DeliverablesPanel from '../../components/DeliverablesPanel.vue';
 import { adminDownloadLog, adminFiles, type DownloadEntry } from '../../lib/filesApi';
 import { useSession } from '../../stores/session';
@@ -354,6 +355,20 @@ watch(editing, (v) => { if (v) fold.notes = true; });
 
       <section v-if="project && project.phase !== 'closed'" class="card" aria-labelledby="deliverables-heading">
         <DeliverablesPanel :key="project.id + project.phase" :organization-id="props.id" :project-id="project.id" />
+      </section>
+
+      <section v-if="project && project.phase !== 'closed'" class="card" aria-labelledby="conversation-heading">
+        <h2 id="conversation-heading">Project conversation</h2>
+        <p class="hint">Questions from the client team that belong to no deliverable. Comments on a part are in Deliverables.</p>
+        <ConversationPanel
+          :key="project.id"
+          :load="() => adminApi.projectComments(project!.id)"
+          :post="(body: string) => adminApi.addProjectComment(project!.id, body)"
+          :owner-name="site.ownerFirstName"
+          :initial="site.ownerFirstName[0]!.toUpperCase()"
+          :can-write="session.isOwner"
+          label="Project conversation"
+        />
       </section>
 
       <details class="card fold" id="fold-people" :open="fold.people" @toggle="onFold('people', $event)">

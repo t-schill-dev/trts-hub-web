@@ -532,3 +532,66 @@ describe('the discussion', () => {
     expect(w.findAll('.round-divider').map((x) => x.text())).toEqual(['Round 1 · approved on Dec 8, 2026']);
   });
 });
+
+describe('the project conversation', () => {
+  const m = (id: string, kind: 'owner' | 'client', name: string | null, body: string, at: string) => ({ id, authorKind: kind, authorName: name, body, createdAt: at });
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it('client: shows the messages newest first, and sends a new one', async () => {
+    useSession().me = { role: 'client', email: 'dana@harbor.example', displayName: 'Dana Reyes', isApprover: false };
+    const first = [m('1', 'client', 'Lee Park', 'When is the kickoff?', '2026-12-08T14:00:00Z'), m('2', 'owner', null, 'Tuesday at 10.', '2026-12-08T15:00:00Z')];
+    mockApi({
+      'GET /api/me/project-comments': () => json(200, { comments: first }),
+      'POST /api/me/project-comments': () => json(201, { comments: [...first, m('3', 'client', 'Dana Reyes', 'Thanks, see you then.', '2026-12-08T16:00:00Z')] }),
+    });
+    const { default: MessagesView } = await import('../views/client/MessagesView.vue');
+    const w = await mountWith(MessagesView);
+    expect(w.find('h1').text()).toBe('Messages');
+    expect(w.findAll('.entry .text').map((x) => x.text())).toEqual(['Tuesday at 10.', 'When is the kickoff?']);
+    expect(w.findAll('.entry .who').map((x) => x.text())).toEqual(['Saige, Practice', 'Lee Park, Client team']);
+    await w.find('textarea').setValue('Thanks, see you then.');
+    await w.find('form').trigger('submit');
+    await flushPromises();
+    expect(calls.find((c) => c.method === 'POST')!.body).toEqual({ body: 'Thanks, see you then.' });
+    expect(w.findAll('.entry .text')[0]!.text()).toBe('Thanks, see you then.');
+    expect((w.find('textarea').element as HTMLTextAreaElement).value).toBe('');
+    await noAxeViolations(w.element);
+  });
+
+  it('client: an empty conversation says so; an empty message is not sent; a failure keeps the text', async () => {
+    useSession().me = { role: 'client', email: 'dana@harbor.example', displayName: 'Dana Reyes', isApprover: false };
+    mockApi({
+      'GET /api/me/project-comments': () => json(200, { comments: [] }),
+      'POST /api/me/project-comments': () => json(500, { error: 'server_error' }),
+    });
+    const { default: MessagesView } = await import('../views/client/MessagesView.vue');
+    const w = await mountWith(MessagesView);
+    expect(w.text()).toContain('No messages yet.');
+    await w.find('form').trigger('submit');
+    expect(w.find('[role=alert]').text()).toContain('Write your message first.');
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+    await w.find('textarea').setValue('Hello');
+    await w.find('form').trigger('submit');
+    await flushPromises();
+    expect(w.find('[role=alert]').text()).toContain('did not send');
+    expect((w.find('textarea').element as HTMLTextAreaElement).value).toBe('Hello');
+  });
+
+  it('staff: the owner writes; the assistant only reads', async () => {
+    const { default: ConversationPanel } = await import('../components/ConversationPanel.vue');
+    const { mount } = await import('@vue/test-utils');
+    const load = async () => ({ comments: [m('1', 'client', 'Lee Park', 'When is the kickoff?', '2026-12-08T14:00:00Z')] });
+    const post = vi.fn(async (b: string) => ({ comments: [m('1', 'client', 'Lee Park', 'When is the kickoff?', '2026-12-08T14:00:00Z'), m('2', 'owner', null, b, '2026-12-08T15:00:00Z')] }));
+    const owner = mount(ConversationPanel, { props: { load, post, ownerName: 'Saige', initial: 'S', canWrite: true, label: 'Project conversation' } });
+    await flushPromises();
+    await owner.find('textarea').setValue('Tuesday at 10.');
+    await owner.find('form').trigger('submit');
+    await flushPromises();
+    expect(post).toHaveBeenCalledWith('Tuesday at 10.');
+    expect(owner.findAll('.entry.from-owner .text').map((x) => x.text())).toEqual(['Tuesday at 10.']);
+    const reader = mount(ConversationPanel, { props: { load, post, ownerName: 'Saige', initial: 'S', canWrite: false, label: 'Project conversation' } });
+    await flushPromises();
+    expect(reader.find('textarea').exists()).toBe(false);
+    expect(reader.findAll('.entry')).toHaveLength(1);
+  });
+});
