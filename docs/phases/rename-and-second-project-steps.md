@@ -34,12 +34,48 @@ If any step goes wrong, put the old name back in `wrangler.jsonc` and redeploy; 
 
 One repo, one `supabase/migrations` folder, two projects: **uat** (today's project) and **production** (new, empty, created by you). The same files are applied to both, in the same order.
 
-### Create the production project (owner, about 45 to 60 minutes)
+### Create the production project (owner, about 60 to 90 minutes)
 
-1. Supabase, New project, Free plan, region near your clients. Save the database password in your password manager only.
-2. Authentication: copy the settings of the uat project (email code sign-in on, no passwords, signups off, the 6-digit code template, redirect URLs for the production hostname).
-3. Keep it awake: the daily keep-awake job (`.github/workflows/keep-awake.yml` in the API repo) pings each distinct `SUPABASE_URL` in `wrangler.jsonc`, so once the `prod` block has its own URL it is covered. Free projects pause after 7 idle days.
-4. Create the first owner account in the new project: Authentication, Users, Add user (auto-confirmed, your production email), then ask the main assistant to add the matching admin row with role owner. Do not delete sign-in users afterwards (README, "Never").
+**State on 5 December 2026:** the project exists and is empty: **trts-hub-production**, ref `eakneqkmuvpicgnveldl`, Free plan, region us-east-1, in the TR Training Solutions organization (it was created by Claude with the Supabase connector). The QA project is **evgtmsofjqlvulljppcl** (called "uat" below). Nothing else has been done to production. If you ever need a new one: Supabase, New project, Free plan, region near your clients.
+
+Do the steps in this order. Open two browser tabs, one for each project's dashboard (`supabase.com/dashboard/project/<ref>`). Supabase renames menu items now and then: if a page below is not where it says, look for the setting by its name.
+
+**Step 1. Set the database password.** Production tab: Project Settings, Database, "Reset database password". Choose a long random one, save it in your password manager only (never in chat). You need it in step 4 and for the nightly backup and the restore drill.
+
+**Step 2. Make production's sign-in settings match QA, page by page.** QA tab and production tab side by side. For each page below, look at QA, then set production to the same. Do not copy anything that holds the QA address or QA keys (the ones marked "differs").
+
+| # | Page (Authentication menu) | What must be true, as on QA |
+| :---- | :---- | :---- |
+| 1 | Sign In / Providers, **Email** | Email provider **on**. No password sign-in is used: leave password options as QA has them. **Allow new users to sign up: OFF** (only people you invite can sign in; the portal says "Signups not allowed" for anyone else). Email OTP **length 6**. OTP expiration: same number as QA |
+| 2 | Multi-Factor | **TOTP on** (enrol and verify) |
+| 3 | Emails, **Templates**: the template that sends the sign-in code (called "Magic Link" in the list) | Open it on QA, copy the subject and the whole body, paste into production. The body must show the code as `{{ .Token }}` and must **not** contain a sign-in link. Also copy the other templates QA has changed |
+| 4 | Emails, **SMTP Settings** | **Custom SMTP on** (Supabase's built-in email sends 2 an hour and only to team members). Host `smtp.resend.com`, port `465`, username `resend`, password = a Resend API key (create a separate key for production in Resend, paste it here only), sender email = the address on your verified domain (the same as `MAIL_FROM`), sender name = your brand. **Differs from QA only if you use a separate key** |
+| 5 | Rate Limits | Same numbers as QA |
+| 6 | URL Configuration | **Differs.** Site URL: `https://portal.traumaresponsive-trainingsolutions.com`. Redirect URLs: add `https://hub.traumaresponsive-trainingsolutions.com/**` and `https://portal.traumaresponsive-trainingsolutions.com/**`. Do not add QA addresses |
+
+Send yourself a test: after the first owner account exists (step 6), ask for a sign-in code and check the email arrives with a 6-digit code and no link.
+
+**Step 3. Get the project's keys and URL** (production tab: Project Settings, API; and the Connect button at the top). Write them into the right places, never in chat:
+- Project URL and the **publishable (anon) key**: public values. They go in the `prod` block of `wrangler.jsonc` in the service repo (`SUPABASE_URL`, `SUPABASE_ANON_KEY`). Claude can edit the file once you say the two values are in the Cloudflare notes you keep, or you edit it yourself.
+- **Secret key** (service role): a secret. `npx wrangler secret put SUPABASE_SERVICE_KEY --env prod`, paste when asked.
+- **Session pooler connection string** (Connect, Session pooler): copy it, replace `[YOUR-PASSWORD]` with the password from step 1. You use it only in step 4. Never paste it into chat or a file.
+
+**Step 4. Apply all migrations to production with the script** (about 10 minutes; the project must still be empty).
+
+1. One-time install of the database tool: `brew install libpq` then `brew link --force libpq`. Check with `psql --version`. (You do **not** need the Supabase command line for this.)
+2. In Terminal: `cd` to the API repo (`trts-client-portal-service`), then `git checkout uat && git pull`. The script `scripts/apply-all-migrations.sh` must be there (service pull request 108); if it is not, stop and say so.
+3. Put the connection string in a variable without it showing on screen or in your history: type `read -s SUPABASE_DB_URL`, paste the string, press Return, then `export SUPABASE_DB_URL`.
+4. Dry run, which touches nothing: `./scripts/apply-all-migrations.sh eakneqkmuvpicgnveldl --dry-run`. It lists the files in order and ends with "63 files, nothing applied" (the number grows as migrations are added).
+5. Apply: `./scripts/apply-all-migrations.sh eakneqkmuvpicgnveldl`. It prints one line per file. It stops at the first error and leaves that file unapplied, so nothing is half done. It refuses to run if the connection string is for another project or if production already has data. If it stops, copy the last 10 lines (they hold no secrets) to Claude.
+6. Check production is level with the code: `node scripts/migration-status.mjs --applied applied-eakneqkmuvpicgnveldl.txt`. It must print **LEVEL**.
+7. Clear the variable: `unset SUPABASE_DB_URL`, then close the Terminal window.
+8. In the production tab: Advisors, Security. Read the findings. The same check on QA had no blocking finding on 2 December 2026. Send Claude anything marked as an error.
+
+Later migrations: apply each to QA first, test, then to production **one at a time** (see "Applying migrations to each project" below). The script is only for the first, empty run.
+
+**Step 5. Keep it awake.** The daily keep-awake job (`.github/workflows/keep-awake.yml` in the API repo) pings each distinct `SUPABASE_URL` in `wrangler.jsonc`, so once the `prod` block has its own URL it is covered. Free projects pause after 7 idle days.
+
+**Step 6. Create the first owner account.** Production tab: Authentication, Users, Add user (auto-confirmed, your production email). Then ask the main assistant to add the matching admin row with role owner. Do not delete sign-in users afterwards (README, "Never"). Then sign in on `hub.` and set up the authenticator; save the recovery codes offline.
 
 ### Settings that differ per environment
 
@@ -71,7 +107,9 @@ GitHub repository secrets for backups: `SUPABASE_DB_URL` (one project only: the 
 Migrations are applied by the main assistant after you say "apply 00xx", and always **to uat first**, tested, then to production. Never apply to production something that has not run on uat.
 
 - Each project has its own **project ref** (the part of its URL before `.supabase.co`). Always say which one: "apply 0058 to uat". A migration applied to the wrong project cannot be undone by the files.
-- Apply in number order, one at a time. A new project starts empty, so production needs 0001 to the newest, in order.
+- Apply in number order, one at a time. A new project starts empty, so production needs 0001 to the newest, in order: use `scripts/apply-all-migrations.sh` once for that (step 4 above), then one migration at a time.
+- **Why not `supabase db push`:** two files share the number 0042 (both are needed), and the command line keys its history on that number, so it fails. The script avoids that.
+- **Claude and production:** Supabase advises against connecting an AI tool to a production project that holds real data. Claude may help while production is empty (and only with your explicit go-ahead); once it holds client data, migrations go through the script or the SQL editor, run by you.
 - Never edit an applied migration; add a new one.
 
 ### Check both projects are on the same number
