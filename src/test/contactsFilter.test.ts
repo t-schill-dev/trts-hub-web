@@ -47,19 +47,27 @@ describe('contacts sort', () => {
   });
   afterEach(() => vi.restoreAllMocks());
   const order = (w: ReturnType<typeof mount>) => w.findAll('td[data-label="Organization"] strong').map((e) => e.text());
-  it('sorts by name, follow-up and activity, with empty dates last', async () => {
+  it('sorts with toggle buttons: click to sort, again to reverse, again to reset; empty dates last', async () => {
     const w = mount(CrmContactsView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
     await flushPromises();
+    const btn = (label: string) => w.findAll('.sort-btn').find((b) => b.text().includes(label))!;
+    expect(w.find('#sort-by').exists()).toBe(false);
     expect(order(w)).toEqual(['Pine Clinic', 'Harbor Schools', 'Oak Library']);
-    await w.find('#sort-by').setValue('name');
+    await btn('Name').trigger('click');
     expect(order(w)).toEqual(['Harbor Schools', 'Oak Library', 'Pine Clinic']);
-    await w.find('#sort-by').setValue('name_desc');
+    expect(btn('Name').attributes('aria-pressed')).toBe('true');
+    await btn('Name').trigger('click');
     expect(order(w)).toEqual(['Pine Clinic', 'Oak Library', 'Harbor Schools']);
-    await w.find('#sort-by').setValue('follow');
+    await btn('Name').trigger('click');
+    expect(order(w)).toEqual(['Pine Clinic', 'Harbor Schools', 'Oak Library']);
+    expect(btn('Name').attributes('aria-pressed')).toBe('false');
+    await btn('Next follow-up').trigger('click');
     expect(order(w)).toEqual(['Oak Library', 'Harbor Schools', 'Pine Clinic']);
-    await w.find('#sort-by').setValue('activity');
+    await btn('Next follow-up').trigger('click');
+    expect(order(w)).toEqual(['Harbor Schools', 'Oak Library', 'Pine Clinic']);
+    await btn('Last activity').trigger('click');
     expect(order(w)).toEqual(['Harbor Schools', 'Pine Clinic', 'Oak Library']);
-    await w.find('#sort-by').setValue('activity_old');
+    await btn('Last activity').trigger('click');
     expect(order(w)).toEqual(['Pine Clinic', 'Harbor Schools', 'Oak Library']);
   });
 });
@@ -83,5 +91,23 @@ describe('selection bar', () => {
     expect(w.text()).toContain('1 selected');
     await box.setValue(false);
     expect(w.find('.select-bar').exists()).toBe(false);
+  });
+});
+
+describe('why nothing can be selected', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole: 'owner' };
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ contacts: [
+      { ...row('1', 'Client Co', ['a@x.org']), lifecycle: 'client' },
+      { ...row('2', 'On Board Co', ['b@x.org']), stage: 'contacted' },
+    ] }), { status: 200, headers: { 'Content-Type': 'application/json' } })));
+  });
+  afterEach(() => vi.restoreAllMocks());
+  it('says why the header checkbox is off when nobody can be added', async () => {
+    const w = mount(CrmContactsView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
+    await flushPromises();
+    expect((w.find('#pick-page').element as HTMLInputElement).disabled).toBe(true);
+    expect(w.text()).toContain('Nobody in this list can be added to the pipeline');
   });
 });
