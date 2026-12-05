@@ -129,8 +129,8 @@ th { font-weight: 700; font-size: var(--text-caption); color: var(--muted); }
   /* Columns a phone list leaves out (the record has them). */
   .stack-table .hide-phone { display: none; }
   .stack-table td[data-label]::before { content: attr(data-label) ": "; font-weight: 700; }
-  .stack-table td[data-label='Edit']::before, .stack-table td[data-label='Restore']::before, .stack-table td[data-label='Open']::before { content: none; }
-  .stack-table td[data-label='Edit'], .stack-table td[data-label='Restore'], .stack-table td[data-label='Open'] { padding-top: .5rem; }
+  .stack-table td[data-label='Edit']::before, .stack-table td[data-label='Restore']::before, .stack-table td[data-label='Open']::before, .stack-table td[data-label='Actions']::before { content: none; }
+  .stack-table td[data-label='Edit'], .stack-table td[data-label='Restore'], .stack-table td[data-label='Open'], .stack-table td[data-label='Actions'] { padding-top: .5rem; }
 }
 
 /* Environment label on local, dev and uat (never on prod). */
