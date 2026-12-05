@@ -120,9 +120,8 @@ export const COMING_SOON: Record<string, { title: string; text: string }> = {
   updates: { title: 'Updates', text: 'This is where you will see what changed since your last visit.' },
 };
 
-/** "Round 1 of 2 included", or "Round 3 · Extra round" past the included ones. */
-export const roundLabel = (r: { roundNo: number; extra: boolean }, included: number) =>
-  r.extra ? `Round ${r.roundNo} · Extra round` : `Round ${r.roundNo} of ${included} included`;
+/** Rounds are only counted: "Round 3". Whether more than the usual two is charged for is the owner's call, not shown to the client. */
+export const roundLabel = (r: { roundNo: number }) => `Round ${r.roundNo}`;
 
 /** "Your project": what each deliverable state says, in words (status is never colour alone). */
 export const DELIVERABLE_STATE = {

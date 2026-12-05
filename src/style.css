@@ -339,3 +339,10 @@ button.compact { min-height: 36px; padding: 0 .875rem; font-size: var(--text-ui)
 }
 .composer-body { min-width: 0; }
 .composer-body textarea { width: 100%; background: var(--white); }
+/* A deliverable folds: the title is the button; the chevron turns. */
+.fold-btn { all: unset; cursor: pointer; display: inline-flex; gap: .5rem; align-items: baseline; font: inherit; color: inherit; max-width: 100%; }
+.fold-btn:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; }
+.fold-chev { align-self: center; flex: none; transform: rotate(-90deg); }
+.fold-chev.is-open { transform: none; }
+@media (prefers-reduced-motion: no-preference) { .fold-chev { transition: transform .15s ease-out; } }
+.deliverable-body > :first-child { margin-top: .5rem; }
