@@ -101,7 +101,20 @@ describe('the Automations screen (owner)', () => {
     expect(w.text()).toContain('Nothing has run yet.');
   });
 
+  it('asks before switching an email rule on, and leaves it off when you say no', async () => {
+    mockApi({});
+    const w = await mountView();
+    const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    await w.get('input[role="switch"]').setValue(true);
+    await flushPromises();
+    expect(ask).toHaveBeenCalledOnce();
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0);
+    expect((w.get('input[role="switch"]').element as HTMLInputElement).checked).toBe(false);
+    ask.mockRestore();
+  });
+
   it('switches a rule on and says so', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
     mockApi({ 'POST /api/admin/automations/rules/00000000-0000-4000-8000-000000000001/enabled': () => json(200, screen({ rules: [rule(1, { enabled: true })] })) });
     const w = await mountView();
     await w.get('input[role="switch"]').setValue(true);

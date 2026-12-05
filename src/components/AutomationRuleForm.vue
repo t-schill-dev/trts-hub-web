@@ -67,7 +67,7 @@ function submit() {
 
 <template>
   <form class="auto-form" novalidate @submit.prevent="submit">
-    <h3>{{ rule ? 'Edit rule' : 'New rule' }}</h3>
+    <h3 id="auto-rule-form-h" tabindex="-1">{{ rule ? 'Edit rule' : 'New rule' }}</h3>
     <label for="auto-name">Name of the rule</label>
     <input id="auto-name" v-model="f.name" maxlength="120" autocomplete="off" />
 
