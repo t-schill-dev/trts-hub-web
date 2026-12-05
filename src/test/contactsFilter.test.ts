@@ -93,3 +93,21 @@ describe('selection bar', () => {
     expect(w.find('.select-bar').exists()).toBe(false);
   });
 });
+
+describe('why nothing can be selected', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole: 'owner' };
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ contacts: [
+      { ...row('1', 'Client Co', ['a@x.org']), lifecycle: 'client' },
+      { ...row('2', 'On Board Co', ['b@x.org']), stage: 'contacted' },
+    ] }), { status: 200, headers: { 'Content-Type': 'application/json' } })));
+  });
+  afterEach(() => vi.restoreAllMocks());
+  it('says why the header checkbox is off when nobody can be added', async () => {
+    const w = mount(CrmContactsView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
+    await flushPromises();
+    expect((w.find('#pick-page').element as HTMLInputElement).disabled).toBe(true);
+    expect(w.text()).toContain('Nobody in this list can be added to the pipeline');
+  });
+});

@@ -255,6 +255,9 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
     <section class="card wide-card">
       <p class="hint" role="status">{{ shown.length }} contacts. Select a name to open the record.</p>
       <p v-if="addNote" class="ok" role="status">{{ addNote }}</p>
+      <p v-if="session.isOwner && shown.length && !allEligible.length" class="hint" id="why-no-select">
+        Nobody in this list can be added to the pipeline. Only leads that are not on the pipeline yet can be ticked; clients, past clients and leads already on the board cannot.
+      </p>
       <div v-if="session.isOwner && pickedCount" class="select-bar" role="region" aria-label="Add to the pipeline">
         <template v-if="pickedCount">
           <strong>{{ pickedCount }} selected</strong>
@@ -277,7 +280,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
       </div>
       <div class="table-wrap">
         <table class="stack-table">
-          <thead><tr><th v-if="session.isOwner" class="pick-col"><input id="pick-page" type="checkbox" :checked="pageAllPicked" :disabled="!pageEligible.length" @change="togglePage(($event.target as HTMLInputElement).checked)" /><label for="pick-page" class="sr-only">Select everyone on this page who can be added</label></th><th>Organization</th><th class="hide-phone">Main contact</th><th class="hide-phone">Category</th><th>Stage</th><th class="hide-phone">Source</th><th>Next follow-up</th><th class="hide-phone">Last activity</th><th v-if="tab === 'past_client'"><span class="sr-only">Restore</span></th><th v-else-if="session.isOwner" class="hide-phone"><span class="sr-only">Edit</span></th></tr></thead>
+          <thead><tr><th v-if="session.isOwner" class="pick-col"><input id="pick-page" type="checkbox" :checked="pageAllPicked" :disabled="!pageEligible.length" :aria-describedby="allEligible.length ? undefined : 'why-no-select'" :title="pageEligible.length ? undefined : 'Only leads that are not on the pipeline yet can be selected'" @change="togglePage(($event.target as HTMLInputElement).checked)" /><label for="pick-page" class="sr-only">Select everyone on this page who can be added</label></th><th>Organization</th><th class="hide-phone">Main contact</th><th class="hide-phone">Category</th><th>Stage</th><th class="hide-phone">Source</th><th>Next follow-up</th><th class="hide-phone">Last activity</th><th v-if="tab === 'past_client'"><span class="sr-only">Restore</span></th><th v-else-if="session.isOwner" class="hide-phone"><span class="sr-only">Edit</span></th></tr></thead>
           <tbody>
             <template v-for="r in pageRows" :key="r.organizationId">
             <tr :class="{ editing: editing === r.organizationId }">
