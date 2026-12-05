@@ -1,6 +1,6 @@
 # CSV import to Contacts, a pipeline that cannot overflow, and motion (plan, 5 December 2026)
 
-Proposed 5 December 2026 from the owner's request. **Nothing is built.** Hours are estimates. Every migration gets a decision card before it is applied. Open questions are at the end of each part.
+Proposed 5 December 2026 from the owner's request. **Owner answers, 5 December 2026:** email is not required (some people are reached only through a contact form); the import columns follow the Macro CRM fields, limited to what the portal's screens show; no client-side animation for now; mass-select contacts and add them to the pipeline together. **Build status:** the import engine (service, migration 0061 draft) is in a pull request; the screens are next. Hours are estimates. Every migration gets a decision card before it is applied. Open questions are at the end of each part.
 
 ## What the owner asked for
 
@@ -32,33 +32,39 @@ Contacts gets two buttons, **Add contact** (one person, replaces "Add lead") and
 3. **Match columns.** The screen lists your file's headers and guesses the field for each (for example "E-mail" or "Email Address" to Email). You change any guess. A column set to "Ignore" is dropped. Required fields that nothing maps to are flagged in red, and Next stays off until they are mapped.
 4. **Preview, then import.** A dry run shows: rows that will be added, rows that match someone already in the database, and rows with a problem, each with the reason in plain words ("no email", "date not YYYY-MM-DD", "stage not recognized"). Problem rows can be downloaded as a CSV to fix and re-upload. You press **Import** only when the numbers look right.
 
-### The columns
+### The columns (match the Macro "Outreach" pipeline, limited to what the portal shows)
 
-| Column | Required | Goes to | Notes |
+Read from Macro on 5 December 2026: the Outreach pipeline has 99 entries and these fields. Each goes to the portal field shown, or is left out because no portal screen shows it.
+
+| Template column | Macro field | Goes to (portal) | Notes |
 | --- | --- | --- | --- |
-| `contact_name` | yes | person name | up to 200 characters |
-| `email` | yes | person email | lower-cased, used to spot duplicates. Same rule as Add lead today |
-| `organization` | no | organization name | blank = the person's own name is used as the organization, as Add lead does today |
-| `title` | no | person title | |
-| `phone` | no | person phone | |
-| `source` | no | organization source | up to 60 characters. Blank = `import` plus the file name and date |
-| `tags` | no | organization tags | separated by semicolons |
-| `notes` | no | note on the contact's timeline | one note, not shown to the client |
-| `stage` | no | deal stage | **blank = no deal (stays in Contacts only).** Recognized words: the seven stage names above |
-| `next_step` | no | deal next step | only used when a stage is given |
-| `follow_up_on` | no | deal follow-up date | `YYYY-MM-DD` |
-| `value_estimate` | no | deal value | a number |
-| `do_not_contact` | no | the "do not contact" flag | yes or no. Blocks all sales email, as the plan's outreach rules say |
+| `organization` | Company | organization name | blank = the person's name is used |
+| `contact_name` | Main contact | person name | one of organization or contact name is needed |
+| `email` | (company's contacts) | person email | **optional**. Lower-cased. Used to spot duplicates when present |
+| `title` | (none) | person role | |
+| `phone` | (none) | person phone | |
+| `stage` | Stage | deal stage | **blank = no deal, stays in Contacts only.** New, Contacted, Call booked, Qualified, Proposal sent, Nurture as in Macro; Client = Won (waits on the Clients tab to be added); Past client = a past client with no deal; Closed = Lost |
+| `need` | Program / deal | "What they need" | only with a stage |
+| `value_estimate` | Revenue | deal value | a number, USD |
+| `next_step` | Next step | deal next step | only with a stage |
+| `follow_up_on` | Next follow-up | follow-up date | `YYYY-MM-DD` |
+| `last_contacted` | Last contacted | a line in the import note on the timeline | the portal has no field for it |
+| `source` | Source | organization source | blank = "Import:" plus the file name |
+| `fit` | Fit | a tag, for example "Fit: Strong" | the portal has no Fit field; tags are shown and filterable |
+| `channel` | Channel | a tag, for example "Channel: Contact form" | the same |
+| `do_not_contact` | Do not contact since | the "do not contact" flag | any date or "yes" sets it |
+| `notes` | (none) | a note on the timeline | not shown to the client |
+| `tags` | (none) | organization tags | separated by semicolons |
 
-Not in the first version: website, address and other fields that have no column in the database today. Adding one is a migration, so say if you need it before the template is final.
+Left out: Owner (one owner), Outcome (all 99 are Open; Stage carries it), Revenue currency (all USD). The **RFPs** pipeline (39 entries) is not imported by this tool: the portal has no RFP screen (see the open question).
 
 ### Safety rules
 
-- **Duplicates:** matched on lower-cased email. The preview asks one question for the whole file: skip matches (default), or fill in blank fields on the existing person. Existing values are never overwritten.
-- **Spreadsheet formulas:** a cell starting with `=`, `+`, `-` or `@` is stored with a leading apostrophe, as the R38 export does.
-- **No email is sent** by an import, and no automation fires for imported contacts until they are added to the pipeline.
-- **Every import is a batch.** Each row remembers its batch. The import is logged under your name. **Undo import** removes the batch's contacts that have had no activity since (no deal moved, no note added, no email); anything touched stays and is listed. The undo button lasts 7 days.
-- **Limits:** one import at a time, 2,000 rows per file. Bigger files are split by you.
+- **Duplicates:** an organization is skipped when the database already has the same email or the same organization name. Nothing existing is overwritten. The same work domain only (for example two schools in one district) is added and marked as a possible duplicate, using the existing duplicate flag and merge.
+- **Spreadsheet formulas:** cells are stored as typed. A leading apostrophe would break phone numbers like +1 555 0100; the exports (R38 and any later one) already guard formulas on the way out.
+- **No email is sent** by an import, and no automation fires: the import switches the stage automations off for the length of the call only (tested).
+- **Every import is a batch.** The import is logged under your name. **Undo import** removes the batch's organizations nobody has touched since (no note, no stage move, no booking, no edit); touched ones stay and are listed. The undo button lasts 7 days.
+- **Limits:** 2,000 rows per file. Rows with the same organization name become one organization with several people.
 
 ### One engine, two jobs
 
@@ -66,24 +72,23 @@ The Macro import (step 5 of the order of work: contacts, companies, 98 outreach 
 
 ### Build
 
-- API: parse and validate in the Worker, one import call that takes the mapped rows in batches of 200, one call to undo. Rows are checked in the database, not only in the browser.
-- **Migration (decision card):** `import_batches` table, a `batch_id` on organizations and people, row security on and no policy (as the table guard test requires), history that cannot be edited. Allow an organization without a deal if the screens need it.
-- Web: Import contacts page with the four steps, the template download, problem-rows download, Undo.
-- Tests: duplicate handling, formula guard, role (assistant gets 403), one-organization scoping, undo only touches untouched rows, and the usual wording checks (no em dash, never "rejected").
-- About 14 to 22 build hours, 30 minutes of your time to try it with a small real file on UAT.
+- **Built (service pull request, not merged):** the browser reads the CSV and maps the columns; the API takes up to 2,000 mapped rows, checks every row in the database and answers row by row (add, duplicate, problem with the reason). A check writes nothing; Import writes the batch; a list of imports; Undo. Owner only, the assistant can see the list. 11 tests.
+- **Migration 0061 (draft, decision card):** `import_batches` table (row security on, no policy), `import_batch_id` on organizations, a timeline kind "imported", and the stage automation trigger made silent during an import.
+- **Next, web:** Import contacts on Contacts with the four steps, the template download (Macro column names accepted as they are), problem rows download, Undo; Add contact replaces Add lead.
+- About 14 to 22 build hours in total, 30 minutes of your time to try it with a small real file on UAT.
 
 **Open questions for you**
 
-- Should **Add contact** (one person) stay as a button next to Import? Recommended: yes.
-- Is email required for every contact? Recommended: yes. Rows with no email go to the fix-and-re-upload list.
-- Any column you need that is not in the table (for example website, city)?
+- RFPs: leave them in Macro (or a sheet) for now, import them as contacts tagged "RFP" with no deal, or wait for an RFP screen?
+- Fit and Channel as tags: fine, or would you rather have them as real fields (a migration and a column on Contacts)?
+- Does Add contact (one person) stay next to Import? Recommended: yes.
 
 ## 3. A pipeline that cannot overflow
 
 The cause of the problem is that today everyone you add is a deal, so New and Contacted fill up and stay full. The fix is to keep most people in Contacts and let only a small, deliberate number into the Pipeline. Four parts, which you can take one at a time:
 
 1. **Contacts is the holding area.** Hundreds of people can sit there. Filters by tag, source, import batch and "not in pipeline". A column "In pipeline: yes or no". Search stays fast.
-2. **Add to pipeline, in small batches.** Select some contacts, press **Add to pipeline**, choose the stage (default New). A limit per column keeps it honest: **New and Contacted show a count like 18 of 25.** At the limit the button says how many more fit, and asks you to move some to Nurture first. The limit is a setting, default 25 for New and 25 for Contacted. This is a gentle stop, not a hard wall: you can override it with one confirmation.
+2. **Add to pipeline, in small batches (mass edit).** Tick any number of contacts in Contacts (a box on each row, a "select all on this page" box, and filters to narrow first), press **Add to pipeline**, choose the stage (default New). Contacts itself has no limit: hundreds can sit there. The limit is only on the Pipeline columns: **New and Contacted show a count like 18 of 25.** At the limit the button says how many more fit, and asks you to move some to Nurture first. The limit is a setting, default 25 for New and 25 for Contacted. This is a gentle stop, not a hard wall: you can override it with one confirmation.
 3. **Columns show a short list.** Each column shows its 8 cards that need you most (follow-up date soonest, then oldest), with a count badge and **Show 31 more**, which opens a scrollable list beside the board. The board never grows taller than the screen, whatever the count.
 4. **Quiet leads rest.** A card with no reply for 21 days (setting) is offered for Nurture: Today shows "14 leads have been quiet for 3 weeks" with **Move all to Nurture** and a list to untick people first. It is always your click, never automatic, in line with the plan's rule that stage changes stay a person's decision. Nurture is also collapsed and counted.
 
@@ -100,7 +105,7 @@ Optional, and the best fit for "bring existing contacts in without bursting anyt
 
 ## 4. Motion: making the portal fun
 
-Aim: the portal feels alive and satisfying for you and your assistant, and stays calm for clients. Your clients work with a trauma-responsive practice, so the client side gets quiet, gentle motion only. The staff side can be more playful.
+Aim: the portal feels alive and satisfying for you and your assistant. **Owner, 5 December 2026: no client-side animation for now**; the rows marked "Client and staff" or "Both" below are staff screens only until you say otherwise. Your clients work with a trauma-responsive practice, so the client side gets quiet, gentle motion only. The staff side can be more playful.
 
 ### Rules (apply everywhere)
 
