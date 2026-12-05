@@ -16,6 +16,7 @@ const props = defineProps<{
   proposalSentAt: string | null;
   value?: number | null;
   url?: string | null;
+  hideState?: boolean;
 }>();
 const emit = defineEmits<{ changed: [] }>();
 
@@ -59,7 +60,7 @@ async function mark(sent: boolean) {
 
 <template>
   <div class="proposal-send">
-    <p class="row-sub proposal-state">
+    <p v-if="!hideState" class="row-sub proposal-state">
       <template v-if="proposalSentAt">Proposal sent {{ formatDate(proposalSentAt) }}</template>
       <template v-else>Proposal not sent yet</template>
     </p>

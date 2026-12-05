@@ -28,8 +28,8 @@ async function set(value: boolean) {
 </script>
 
 <template>
-  <section v-if="on !== null" class="card dnc-card" aria-labelledby="dnc-heading">
-    <h2 id="dnc-heading">Automatic emails</h2>
+  <details v-if="on !== null" class="card fold dnc-card">
+    <summary><h2 id="dnc-heading">Automatic emails</h2><span class="hint">{{ on ? 'Do not contact' : 'Emails allowed' }}</span></summary>
     <p>
       <span class="tag" :class="on ? 'tag-overdue' : 'tag-done'">{{ on ? 'Do not contact' : 'Emails allowed' }}</span>
       {{ on ? 'No automation will email this contact.' : 'Automations may email this contact, if a rule you switched on applies.' }}
@@ -39,7 +39,7 @@ async function set(value: boolean) {
       Mark as do not contact (for example, they asked to stop)
     </label>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
-  </section>
+  </details>
 </template>
 
 <style scoped>

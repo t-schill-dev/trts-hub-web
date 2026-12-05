@@ -111,7 +111,7 @@ const dateLine = new Intl.DateTimeFormat('en-US', { timeZone: site.timeZone, wee
 type Row = {
   key: string; kind: string; title: string; sub: string; when: string;
   tone: 'overdue' | 'today' | 'soon' | 'waiting'; rank: number; sort: string;
-  to: RouteLocationRaw;
+  to: RouteLocationRaw; orgId: string;
 };
 const ranked = computed<Row[]>(() => {
   const rows: Row[] = [];
@@ -119,20 +119,22 @@ const ranked = computed<Row[]>(() => {
   for (const f of due.value) {
     rows.push({ key: `f-${f.dealId}`, kind: 'Follow-up', title: f.nextStep || 'Follow up', sub: `${f.organizationName} · ${STAGE_LABEL[f.stage]}`,
       when: followUp(f.followUpOn).text, tone: tone(f.followUpOn), rank: bucket(f.followUpOn), sort: f.followUpOn,
-      to: { name: 'admin-contact', params: { id: f.organizationId } } });
+      to: { name: 'admin-contact', params: { id: f.organizationId } }, orgId: f.organizationId });
   }
   for (const k of todaysCalls.value) {
     rows.push({ key: `c-${k.uid}`, kind: 'Call', title: k.title, sub: k.organizationName, when: callTime(k.startsAt), tone: 'today',
-      rank: 1, sort: k.startsAt, to: { name: 'admin-contact', params: { id: k.organizationId } } });
+      rank: 1, sort: k.startsAt, to: { name: 'admin-contact', params: { id: k.organizationId } }, orgId: k.organizationId });
   }
   for (const k of clientSteps.value) {
     const on = k.dueAt ? dayOf(k.dueAt) : null;
     if (on && followUp(on).tone === 'soon') continue; // later: listed under Coming up
     rows.push({ key: `s-${k.stepId}`, kind: 'Your move', title: (OWNER_MOVE[k.reason] ?? OWNER_MOVE.owner_step)(k.title), sub: k.organizationName,
       when: on ? followUp(on).text : 'No date', tone: on ? tone(on) : 'waiting', rank: on ? bucket(on) : 3, sort: on ?? '',
-      to: { name: 'admin-client', params: { id: k.organizationId }, query: { tab: 'start' } } });
+      to: { name: 'admin-client', params: { id: k.organizationId }, query: { tab: 'start' } }, orgId: k.organizationId });
   }
-  return rows.sort((a, b) => a.rank - b.rank || a.sort.localeCompare(b.sort));
+  // A client that is already in the Late list above is not listed a second time here.
+  const late = new Set(overdue.value.map((o) => o.organizationId));
+  return rows.filter((r) => !late.has(r.orgId)).sort((a, b) => a.rank - b.rank || a.sort.localeCompare(b.sort));
 });
 /** Later follow-ups, calls and client steps, by date. */
 const comingUp = computed(() => {
@@ -164,14 +166,15 @@ const comingUp = computed(() => {
       <h2 id="late">Late for 3 or more business days</h2>
       <p class="hint">These are with the client. They have had their one reminder; nothing more is emailed to them.</p>
       <ul class="row-list">
-        <li v-for="o in overdue" :key="o.kind + o.targetId">
+        <li v-for="(o, i) in overdue" :key="o.kind + o.targetId">
           <span class="row-main">
-            <strong>{{ o.title }}</strong>
+            <span class="kind-line"><span class="tag tag-overdue">{{ o.businessDaysOverdue }} business days late</span></span>
+            <router-link class="row-title" :to="{ name: 'admin-client', params: { id: o.organizationId } }"><strong>{{ o.title }}</strong></router-link>
             <span class="row-sub">{{ o.organizationName }} · due {{ formatCalendarDate(o.dueOn) }}</span>
           </span>
           <span class="row-end">
-            <span class="tag tag-overdue">{{ o.businessDaysOverdue }} business days late</span>
-            <router-link class="button-link secondary" :to="{ name: 'admin-client', params: { id: o.organizationId } }">Open client<span class="sr-only">: {{ o.title }}</span></router-link>
+            <router-link v-if="i === 0" class="button-link secondary" :to="{ name: 'admin-client', params: { id: o.organizationId } }">Open client<span class="sr-only">: {{ o.title }}</span></router-link>
+            <router-link v-else class="quiet-link" :to="{ name: 'admin-client', params: { id: o.organizationId } }">Open client<span class="sr-only">: {{ o.title }}</span></router-link>
           </span>
         </li>
       </ul>
@@ -186,13 +189,13 @@ const comingUp = computed(() => {
           <li v-for="(r, i) in ranked" :key="r.key">
             <span class="rank" aria-hidden="true">{{ i + 1 }}</span>
             <span class="row-main">
-              <span class="kind">{{ r.kind }}</span>
-              <strong>{{ r.title }}</strong>
+              <span class="kind-line"><span class="kind">{{ r.kind }}</span><span class="tag" :class="`tag-${r.tone}`">{{ r.when }}</span></span>
+              <router-link class="row-title" :to="r.to"><strong>{{ r.title }}</strong></router-link>
               <span v-if="r.sub" class="row-sub">{{ r.sub }}</span>
             </span>
             <span class="row-end">
-              <span class="tag" :class="`tag-${r.tone}`">{{ r.when }}</span>
-              <router-link class="button-link secondary" :to="r.to">Open record<span class="sr-only">: {{ r.title }}</span></router-link>
+              <router-link v-if="i === 0" class="button-link secondary" :to="r.to">Open record<span class="sr-only">: {{ r.title }}</span></router-link>
+              <router-link v-else class="quiet-link" :to="r.to">Open record<span class="sr-only">: {{ r.title }}</span></router-link>
             </span>
           </li>
         </ol>
@@ -254,6 +257,9 @@ const comingUp = computed(() => {
   background: var(--ground); border: 1px solid var(--line); color: var(--navy); font-weight: 700; font-size: var(--text-ui);
 }
 .kind { font-size: var(--text-caption); font-weight: 700; color: var(--muted); text-transform: none; }
+.kind-line { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; }
+.row-title { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; }
+.quiet-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .25rem; }
 .row-end { display: inline-flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: center; justify-content: flex-end; }
 .row-end .button-link { margin: 0; }
 @media (max-width: 40rem) {

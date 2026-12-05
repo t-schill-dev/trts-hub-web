@@ -4,7 +4,7 @@ import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { CrmContactRow, CrmStage } from '../../contract';
 import { CATEGORY_LABEL, ORIGIN_SHORT, STAGE_LABEL, categoryOf, followUp, portalStageText, type Category } from '../../lib/crm';
-import { formatDate } from '../../lib/format';
+import { formatDateShort } from '../../lib/format';
 import AddLeadForm from '../../components/AddLeadForm.vue';
 import ContactQuickEdit from '../../components/ContactQuickEdit.vue';
 import { useSession } from '../../stores/session';
@@ -79,6 +79,12 @@ async function restore(r: CrmContactRow) {
     restoring.value = '';
   }
 }
+/**
+ * The Stage cell. A past client's sales stage is over (it still reads Won), so it is not
+ * repeated next to the Past client category: only the portal wording, when there is any.
+ */
+const stageText = (r: CrmContactRow) =>
+  r.portalStage ? portalStageText(r.portalStage) : r.lifecycle === 'past_client' ? '' : r.stage ? STAGE_LABEL[r.stage] : '';
 const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; return t === 'none' ? 'soon' : t; };
 </script>
 
@@ -128,7 +134,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
       <p class="hint" role="status">{{ shown.length }} contacts. Select a name to open the record.</p>
       <div class="table-wrap">
         <table class="stack-table">
-          <thead><tr><th>Organization</th><th>Main contact</th><th>Category</th><th>Stage</th><th>Source</th><th>Next follow-up</th><th>Last activity</th><th v-if="tab === 'past_client'"><span class="sr-only">Restore</span></th><th v-else-if="session.isOwner"><span class="sr-only">Edit</span></th></tr></thead>
+          <thead><tr><th>Organization</th><th class="hide-phone">Main contact</th><th class="hide-phone">Category</th><th>Stage</th><th class="hide-phone">Source</th><th>Next follow-up</th><th class="hide-phone">Last activity</th><th v-if="tab === 'past_client'"><span class="sr-only">Restore</span></th><th v-else-if="session.isOwner" class="hide-phone"><span class="sr-only">Edit</span></th></tr></thead>
           <tbody>
             <template v-for="r in shown" :key="r.organizationId">
             <tr :class="{ editing: editing === r.organizationId }">
@@ -136,17 +142,17 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
                 <router-link :to="{ name: 'admin-contact', params: { id: r.organizationId } }"><strong>{{ r.name }}</strong></router-link>
                 <div v-if="r.tags.length" class="row-sub">{{ r.tags.join(' · ') }}</div>
               </td>
-              <td data-label="Main contact"><template v-if="r.contactName">{{ r.contactName }}</template><span v-else class="hint">Not chosen</span></td>
-              <td data-label="Category"><span class="tag" :class="`tag-${cat(r).replace('_', '-')}`">{{ CATEGORY_LABEL[cat(r)] }}</span></td>
-              <td data-label="Stage">{{ r.portalStage ? portalStageText(r.portalStage) : r.stage ? STAGE_LABEL[r.stage] : '' }}</td>
-              <td data-label="Source">{{ r.source ?? '' }}<div v-if="r.origin" class="row-sub">{{ ORIGIN_SHORT[r.origin] }}</div></td>
-              <td data-label="Next follow-up"><span v-if="r.followUpOn" class="tag" :class="`tag-${tone(r)}`">{{ followUp(r.followUpOn).text }}</span><span v-else class="hint">None</span></td>
-              <td data-label="Last activity">{{ r.lastActivityAt ? formatDate(r.lastActivityAt) : '' }}</td>
+              <td class="hide-phone" data-label="Main contact"><template v-if="r.contactName">{{ r.contactName }}</template><span v-else class="hint">Not chosen</span></td>
+              <td class="hide-phone" data-label="Category"><span class="tag" :class="`tag-${cat(r).replace('_', '-')}`">{{ CATEGORY_LABEL[cat(r)] }}</span></td>
+              <td data-label="Stage" :class="{ blank: !stageText(r) }">{{ stageText(r) }}</td>
+              <td class="hide-phone" data-label="Source">{{ r.source ?? '' }}<div v-if="r.origin" class="row-sub">First contact: {{ ORIGIN_SHORT[r.origin] }}</div></td>
+              <td class="nowrap" data-label="Next follow-up"><span v-if="r.followUpOn" class="tag" :class="`tag-${tone(r)}`">{{ followUp(r.followUpOn).text }}</span><span v-else class="hint">None</span></td>
+              <td class="hide-phone nowrap" data-label="Last activity">{{ r.lastActivityAt ? formatDateShort(r.lastActivityAt) : '' }}</td>
               <td v-if="tab === 'past_client'" data-label="Restore">
-                <button type="button" class="secondary" :disabled="restoring === r.organizationId" @click="restore(r)">Restore<span class="sr-only"> {{ r.name }}</span></button>
+                <button type="button" class="secondary compact" :disabled="restoring === r.organizationId" @click="restore(r)">Restore<span class="sr-only"> {{ r.name }}</span></button>
               </td>
-              <td v-else-if="session.isOwner" data-label="Edit">
-                <button type="button" class="secondary" :aria-expanded="editing === r.organizationId"
+              <td v-else-if="session.isOwner" class="hide-phone" data-label="Edit">
+                <button type="button" class="secondary compact" :aria-expanded="editing === r.organizationId"
                   @click="editing = editing === r.organizationId ? '' : r.organizationId">
                   {{ editing === r.organizationId ? 'Done' : 'Edit' }}<span class="sr-only"> stage and follow-up for {{ r.name }}</span>
                 </button>
@@ -170,6 +176,12 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
 tr.editing > td { border-bottom: 0; }
 /* Row buttons (Edit, Restore) never wrap onto two lines. */
 td[data-label='Edit'], td[data-label='Restore'] { width: 1%; white-space: nowrap; }
+/* Dates stay on one line. */
+td.nowrap { white-space: nowrap; }
+/* On a phone the name is a 44px target. */
+@media (max-width: 47.99rem) {
+  td[data-label='Organization'] > a { display: inline-flex; align-items: center; min-height: 44px; }
+}
 .quick-edit-row > td { padding-top: 0; }
 @media (max-width: 48rem) { .quick-edit-row > td::before { display: none; } }
 </style>
