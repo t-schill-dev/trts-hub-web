@@ -8,15 +8,21 @@ import PortalIcon, { PATHS } from './PortalIcon.vue';
 import { site } from '../config/site';
 import { useOverview } from '../stores/overview';
 import { useActionCount } from '../stores/actionCount';
+import { useNotificationCount } from '../stores/notificationCount';
 import { usePolling } from '../lib/usePolling';
 
 const overview = useOverview();
 const actionCount = useActionCount();
+const notificationCount = useNotificationCount();
 onMounted(() => {
   if (!overview.data) overview.load();
   actionCount.load();
+  notificationCount.load();
 });
-usePolling(() => actionCount.load());
+usePolling(() => {
+  actionCount.load();
+  notificationCount.load();
+});
 const route = useRoute();
 
 type Item = { name: string; label: string; icon: keyof typeof PATHS };
@@ -81,6 +87,7 @@ const onboardingDone = computed(() => !!project.value && project.value.phase !==
           <router-link :to="{ name: i.name }" class="nav-item">
             <PortalIcon :name="i.icon" />
             <span>{{ i.label }}</span>
+            <span v-if="i.name === 'updates' && notificationCount.unread" class="nav-badge">{{ notificationCount.unread }}<span class="sr-only"> not seen yet</span></span>
           </router-link>
         </li>
       </ul>
@@ -107,7 +114,7 @@ const onboardingDone = computed(() => !!project.value && project.value.phase !==
             v-bind="t.name === 'more' && inMore ? { 'aria-current': 'page' } : {}">
             <PortalIcon :name="t.icon" />
             <span>{{ t.label }}</span>
-            <span v-if="t.name === 'more' && actionCount.open" class="nav-badge">{{ actionCount.open }}<span class="sr-only"> open actions</span></span>
+            <span v-if="t.name === 'more' && actionCount.open + notificationCount.unread" class="nav-badge">{{ actionCount.open + notificationCount.unread }}<span class="sr-only"> open actions or updates not seen yet</span></span>
           </router-link>
         </li>
       </ul>

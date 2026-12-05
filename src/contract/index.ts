@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: eb1dfb84363a6e5615d4611ce3a28975b4873170125a0de35861b2f90ec04199
+// Do not edit here: change the API's contract, then sync. sha256: 26cd7e8c252be8be8f7f7803d007a9ee7835537fd4b756721b252f860a8c01f9
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -1295,6 +1295,68 @@ export const addRequirementRequest = z.object({
 export const triageRequirementRequest = z.object({
   status: requirementStatus,
   impactNote: z.string().trim().max(4000).optional(),
+});
+
+// ------------------------------------------------------------------- "This week" note (Phase 6c)
+/** One note. Newest first in the lists; the first is "This week". Never edited: a correction is a new note. */
+export const weeklyUpdateRecord = z.object({
+  id: z.string(),
+  summary: z.string(),
+  progress: z.string(),
+  nextMilestone: z.string(),
+  decisionsNeeded: z.string(),
+  publishedAt: z.string(),
+});
+export const weeklyUpdatesResponse = z.object({ updates: z.array(weeklyUpdateRecord) });
+/** POST /admin/projects/:id/weekly-updates (owner only). Only the summary is required. */
+export const publishWeeklyUpdateRequest = z.object({
+  summary: requiredText(2000),
+  progress: z.string().trim().max(2000).default(''),
+  nextMilestone: z.string().trim().max(2000).default(''),
+  decisionsNeeded: z.string().trim().max(2000).default(''),
+});
+
+// ------------------------------------------------------------------- notifications and reminders (Phase 7)
+/** One line in the bell. The title is plain words and never holds comment text. */
+export const notificationRecord = z.object({
+  id: z.string(),
+  event: z.string(),
+  title: z.string(),
+  /** A path inside the portal, such as "/project". */
+  link: z.string(),
+  createdAt: z.string(),
+  read: z.boolean(),
+});
+export const notificationsResponse = z.object({ unread: z.number().int(), items: z.array(notificationRecord) });
+/** POST /me/notifications/read: one notification, or all of them when no id is given. */
+export const readNotificationsRequest = z.object({ notificationId: z.string().uuid().optional() });
+export const remindersSetting = z.object({ remindersOn: z.boolean() });
+export const setRemindersRequest = z.object({ on: z.boolean() });
+export const overdueItem = z.object({
+  kind: z.enum(['step', 'action', 'round']),
+  targetId: z.string(),
+  organizationId: z.string(),
+  organizationName: z.string(),
+  title: z.string(),
+  dueOn: z.string(),
+  businessDaysOverdue: z.number().int(),
+});
+/** The owner's list: 3 or more business days overdue, most overdue first. No email goes to the client. */
+export const overdueResponse = z.object({ items: z.array(overdueItem) });
+export const reminderKind = z.enum(['step', 'action', 'deliverable']);
+export const reminderSettingItem = z.object({
+  kind: reminderKind,
+  id: z.string(),
+  title: z.string(),
+  dueOn: z.string().nullable(),
+  /** Days before the due date; null means no reminder. */
+  days: z.number().int().nullable(),
+});
+export const reminderSettingsResponse = z.object({ items: z.array(reminderSettingItem) });
+export const setReminderDaysRequest = z.object({
+  kind: reminderKind,
+  targetId: z.string().uuid(),
+  days: z.number().int().min(1).max(14).nullable(),
 });
 
 // ------------------------------------------------------------------- files (Phase 4)

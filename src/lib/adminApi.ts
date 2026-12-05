@@ -101,6 +101,14 @@ export const adminApi = {
     api(`/admin/requirements/${id}/status`, json('POST', requestBody(c.triageRequirementRequest, body)), c.requirementRecord),
   commentRequirement: (id: string, body: string) =>
     api(`/admin/requirements/${id}/comments`, json('POST', requestBody(c.addRoundCommentRequest, { body })), c.requirementRecord),
+  /** Items 3 or more business days overdue, most overdue first. */
+  overdue: () => api('/admin/overdue', {}, c.overdueResponse),
+  reminderSettings: (organizationId: string) => api(`/admin/reminders?organizationId=${encodeURIComponent(organizationId)}`, {}, c.reminderSettingsResponse),
+  setReminderDays: (body: z.input<typeof c.setReminderDaysRequest>) =>
+    api('/admin/reminders', json('POST', requestBody(c.setReminderDaysRequest, body)), c.reminderSettingsResponse),
+  weeklyUpdates: (projectId: string) => api(`/admin/projects/${projectId}/weekly-updates`, {}, c.weeklyUpdatesResponse),
+  publishWeeklyUpdate: (projectId: string, body: z.input<typeof c.publishWeeklyUpdateRequest>) =>
+    api(`/admin/projects/${projectId}/weekly-updates`, json('POST', requestBody(c.publishWeeklyUpdateRequest, body)), c.weeklyUpdatesResponse),
   projectComments: (projectId: string) => api(`/admin/projects/${projectId}/comments`, {}, c.projectCommentsResponse),
   addProjectComment: (projectId: string, body: string) =>
     api(`/admin/projects/${projectId}/comments`, json('POST', requestBody(c.addRoundCommentRequest, { body })), c.projectCommentsResponse),

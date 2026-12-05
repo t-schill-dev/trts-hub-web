@@ -34,6 +34,15 @@ export const clientApi = {
   commentRequirement: (id: string, body: string) => api(`/me/requirements/${id}/comments`, post({ body }), c.clientRequirementsResponse),
   /** Only the named approver. */
   approveRequirement: (id: string) => api(`/me/requirements/${id}/approve`, post(), c.clientRequirementsResponse),
+  /** The bell: this person's notifications (newest first) and how many are unread. */
+  notifications: () => api('/me/notifications', {}, c.notificationsResponse),
+  /** Mark one notification read, or all of them when no id is given. */
+  readNotifications: (notificationId?: string) =>
+    api('/me/notifications/read', post(requestBody(c.readNotificationsRequest, notificationId ? { notificationId } : {})), c.notificationsResponse),
+  reminders: () => api('/me/reminders', {}, c.remindersSetting),
+  setReminders: (on: boolean) => api('/me/reminders', { method: 'PUT', body: requestBody(c.setRemindersRequest, { on }) }, c.remindersSetting),
+  /** The "This week" notes of this client's current project, newest first. */
+  weeklyUpdates: () => api('/me/weekly-updates', {}, c.weeklyUpdatesResponse),
   /** The project conversation: questions that belong to no deliverable. */
   projectComments: () => api('/me/project-comments', {}, c.projectCommentsResponse),
   addProjectComment: (body: string) => api('/me/project-comments', post({ body }), c.projectCommentsResponse),

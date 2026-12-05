@@ -6,7 +6,9 @@
 import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
-import type { CalendarEvent, CrmCall, CrmClientStep, CrmContactRow, CrmFollowUp } from '../../contract';
+import type { z } from 'zod';
+import { formatCalendarDate } from '../../lib/format';
+import type { overdueItem, CalendarEvent, CrmCall, CrmClientStep, CrmContactRow, CrmFollowUp } from '../../contract';
 import type { RouteLocationRaw } from 'vue-router';
 import { greeting } from '../../copy/client';
 import { site } from '../../config/site';
@@ -20,6 +22,8 @@ const calls = ref<CrmCall[]>([]);
 const clientSteps = ref<CrmClientStep[]>([]);
 const agenda = ref<CalendarEvent[]>([]);
 const websiteLeads = ref<CrmContactRow[]>([]);
+type OverdueItem = z.infer<typeof overdueItem>;
+const overdue = ref<OverdueItem[]>([]);
 const loading = ref(true);
 const problem = ref('');
 
@@ -37,6 +41,12 @@ async function load() {
       agenda.value = cal.events.filter((e) => e.source === 'calendar' && (e.allDay ? e.startsAt.slice(0, 10) : dayOf(e.startsAt)) === todayKey());
     } catch {
       agenda.value = [];
+    }
+    // Client items 3 or more business days late: a bonus too, and never an email to the client.
+    try {
+      overdue.value = (await adminApi.overdue()).items;
+    } catch {
+      overdue.value = [];
     }
     // New from the website: inbound leads nobody has contacted yet. Also a bonus.
     try {
@@ -142,6 +152,23 @@ const comingUp = computed(() => {
   <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
 
   <template v-if="!loading">
+    <section v-if="overdue.length" class="panel" aria-labelledby="late">
+      <h2 id="late">Late for 3 or more business days</h2>
+      <p class="hint">These are with the client. They have had their one reminder; nothing more is emailed to them.</p>
+      <ul class="row-list">
+        <li v-for="o in overdue" :key="o.kind + o.targetId">
+          <span class="row-main">
+            <strong>{{ o.title }}</strong>
+            <span class="row-sub">{{ o.organizationName }} · due {{ formatCalendarDate(o.dueOn) }}</span>
+          </span>
+          <span class="row-end">
+            <span class="tag tag-overdue">{{ o.businessDaysOverdue }} business days late</span>
+            <router-link class="button-link secondary" :to="{ name: 'admin-client', params: { id: o.organizationId } }">Open client<span class="sr-only">: {{ o.title }}</span></router-link>
+          </span>
+        </li>
+      </ul>
+    </section>
+
     <section class="panel do-next" aria-labelledby="next">
       <h2 id="next">Do next</h2>
       <p v-if="!ranked.length" class="note">Nothing is overdue or due today. What is coming up is below.</p>
