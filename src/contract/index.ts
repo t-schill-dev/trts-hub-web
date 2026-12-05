@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 09dd6184dbe01f6e2928489a09ab5a0e5018ba9ba2bcc9502c0dfefa1a3339e3
+// Do not edit here: change the API's contract, then sync. sha256: 66b6762b46034298334c7ffc4eed9374bb195fdb6a446ea34685071b838a67d9
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -873,6 +873,8 @@ export const crmClientStep = z.object({
   dueAt: z.string().nullable(),
   organizationId: z.string(),
   organizationName: z.string(),
+  /** What the owner has to do: add the link, list the documents needed, confirm it is done, or the owner's own step. */
+  reason: z.enum(['add_link', 'list_documents', 'confirm_done', 'owner_step']).default('owner_step'),
 });
 export const crmTodayResponse = z.object({
   tasks: z.array(crmTask),

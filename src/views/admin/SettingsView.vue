@@ -13,7 +13,7 @@ const session = useSession();
       <h1>Settings</h1>
     </header>
     <section class="panel" aria-labelledby="settings-now">
-      <h2 id="settings-now">Client onboarding</h2>
+      <h2 id="settings-now">Client settings</h2>
       <ul class="settings-list">
         <li>
           <router-link :to="{ name: 'admin-steps' }"><strong>Default onboarding steps</strong></router-link>
@@ -40,7 +40,7 @@ const session = useSession();
       </ul>
     </section>
     <section class="panel" aria-labelledby="settings-later">
-      <h2 id="settings-later">Planned</h2>
+      <h2 id="settings-later">Automations</h2>
       <ul class="settings-list">
         <li v-for="s in SETTINGS_SOON" :key="s.title">
           <strong>{{ s.title }}</strong> <span class="badge draft">Not built yet</span>

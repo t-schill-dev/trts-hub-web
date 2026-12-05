@@ -141,16 +141,20 @@ describe('client invoices', () => {
 });
 
 describe('accounting', () => {
-  it('the menu has Accounting under Finance with Invoices and Books tabs, and the old invoices address redirects', async () => {
+  it('the menu has Invoices and Books, each one click under Finance, and the old invoices address redirects', async () => {
     const { router } = await import('../router');
     const rec = (path: string) => router.getRoutes().find((r) => r.path === path)!;
     expect(rec('/admin/invoices').redirect).toEqual({ name: 'admin-accounting-invoices' });
     expect(router.resolve('/admin/accounting/invoices').name).toBe('admin-accounting-invoices');
     expect(router.resolve('/admin/accounting/books').name).toBe('admin-accounting-books');
     const { STAFF_MAIN } = await import('../components/staffMenu');
-    const acct = STAFF_MAIN.find((i) => i.name === 'admin-accounting')!;
-    expect(acct.group).toBe('Finance');
-    expect(acct.planned).toBeFalsy();
+    for (const [name, label] of [['admin-accounting-invoices', 'Invoices'], ['admin-accounting-books', 'Books']] as const) {
+      const item = STAFF_MAIN.find((i) => i.name === name)!;
+      expect(item.label).toBe(label);
+      expect(item.group).toBe('Finance');
+      expect(item.planned).toBeFalsy();
+    }
+    expect(STAFF_MAIN.some((i) => i.label === 'Accounting')).toBe(false);
   });
 
   it('Books opens the bookkeeping app in a new tab, from the public setting', async () => {
