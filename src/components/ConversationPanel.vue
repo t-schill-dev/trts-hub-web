@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The project conversation: one running thread per project for questions that belong to no deliverable.
 // Composer on top, then the cards (DiscussionThread). Refreshes quietly while the page is open.
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { ApiError } from '../lib/api';
 import { usePolling } from '../lib/usePolling';
 import DiscussionThread from './DiscussionThread.vue';
@@ -36,6 +36,9 @@ usePolling(() => {
   if (!busy.value) return refresh();
 });
 onMounted(refresh);
+
+// The "write your message first" note goes away as soon as there is something to send.
+watch(draft, () => (problem.value = ''));
 
 async function send() {
   const text = draft.value.trim();
