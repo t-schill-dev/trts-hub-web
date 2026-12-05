@@ -278,6 +278,10 @@
 .timeline > li.is-done::after { background: var(--navy); border-color: var(--navy); }
 .timeline > li.is-current::after { border-color: var(--navy); box-shadow: 0 0 0 3px var(--sea-soft); }
 .timeline > li { border-top: 0; }
+/* The step list inside a group card keeps its side padding (the plain .timeline rule above would zero it),
+   so the dots, the line and the status tags stay inside the card edge. */
+.task-list.timeline { padding: 0 1.75rem 1rem; }
+@media (max-width: 47.99rem) { .task-list.timeline { padding: 0 1.25rem 1rem; } }
 .step-toggle { all: unset; cursor: pointer; display: inline-flex; gap: .5rem; align-items: baseline; font: inherit; color: inherit; }
 .step-toggle:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; }
 .toggle-mark { width: 1rem; }
