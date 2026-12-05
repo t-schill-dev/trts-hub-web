@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Finance > Invoices: every client's invoices in one list. Unpaid with a follow-up date that has
+// Accounting > Invoices: every client's invoices in one list, the staff side of the client's Invoices list. Unpaid with a follow-up date that has
 // passed come first. Amounts are shown with their currency and never added across currencies.
 import { ref } from 'vue';
 import InvoicesPanel from '../../components/InvoicesPanel.vue';
@@ -16,13 +16,8 @@ const choices = [
 </script>
 
 <template>
-  <div class="record">
-    <header class="page-head">
-      <div>
-        <h1>Invoices</h1>
-        <p class="lead-line">Every client's invoices. Add or change one on the client's page. Unpaid with a follow-up date that has passed are listed first.</p>
-      </div>
-    </header>
+  <div>
+    <p class="lead-line">Every client's invoices. Add one on the client's page; mark it sent or paid here or there. Unpaid invoices with a follow-up date that has passed are listed first. Each shows its own currency; totals are never added across currencies.</p>
     <div class="filter-row" role="group" aria-label="Show invoices">
       <button v-for="c in choices" :key="c.key" type="button" :class="filter === c.key ? '' : 'secondary'" :aria-pressed="filter === c.key" @click="filter = c.key">{{ c.label }}</button>
     </div>
