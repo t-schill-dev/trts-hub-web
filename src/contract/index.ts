@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 51bd05e695d1eda3a3f9f03b86ce264170571b65af6a3ecbb2453e37b02f7e3f
+// Do not edit here: change the API's contract, then sync. sha256: 7a0f422fd81bffc09c85b7cbce8e51c26a4bdc7d1a25ed457997988ad42fe840
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -1208,6 +1208,41 @@ export const decideRoundRequest = z.object({
 export const addRoundCommentRequest = z.object({ body: requiredText(4000) });
 /** GET and POST /me/project-comments, GET and POST /admin/projects/:id/comments (POST owner only): the project conversation. */
 export const projectCommentsResponse = z.object({ comments: z.array(roundComment) });
+// ------------------------------------------------------------------- client inbox (0060)
+const inboxArea = z.enum(['message', 'step', 'deliverable', 'requirement']);
+/** GET /admin/client-inbox: who wrote lately or has something unread, unread first. Counts are per staff member. */
+export const clientInboxResponse = z.object({
+  unreadTotal: z.coerce.number(),
+  clients: z.array(
+    z.object({
+      organizationId: z.string(),
+      name: z.string(),
+      unread: z.coerce.number(),
+      lastAt: z.string(),
+      projectId: z.string().nullable(),
+      last: z.object({ area: inboxArea, context: z.string().nullable(), body: z.string(), authorName: z.string().nullable() }).nullable(),
+    }),
+  ),
+});
+/** GET /admin/client-inbox/:organizationId: one client's conversation across all four places. */
+export const clientInboxThreadResponse = z.object({
+  organizationId: z.string(),
+  name: z.string(),
+  projectId: z.string().nullable(),
+  comments: z.array(
+    z.object({
+      id: z.string(),
+      area: inboxArea,
+      context: z.string().nullable(),
+      body: z.string(),
+      createdAt: z.string(),
+      fromClient: z.boolean(),
+      authorName: z.string().nullable(),
+    }),
+  ),
+});
+export type ClientInboxResponse = z.output<typeof clientInboxResponse>;
+export type ClientInboxThreadResponse = z.output<typeof clientInboxThreadResponse>;
 /** POST /admin/deliverables/:id/move (owner only). */
 export const moveDeliverableRequest = z.object({ direction: z.enum(['up', 'down']) });
 

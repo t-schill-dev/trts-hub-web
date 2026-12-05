@@ -6,7 +6,7 @@ import type { z } from 'zod';
 import AutomationRuleForm from '../../components/AutomationRuleForm.vue';
 import { adminApi, explain, formatDateTime } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
-import { resultLine, ruleSentence, type AutomationLogRow, type AutomationRule } from '../../lib/automationWords';
+import { onlyIfWords, resultLine, ruleSentence, thenWords, whenWords, type AutomationLogRow, type AutomationRule } from '../../lib/automationWords';
 import type { automationsResponse } from '../../contract';
 import { useSession } from '../../stores/session';
 
@@ -89,7 +89,6 @@ const removeTemplate = (t: Screen['templates'][number]) => {
   if (!window.confirm(`Remove the email "${t.name}"?`)) return;
   return change(() => adminApi.removeAutomationTemplate(t.id), `"${t.name}" was removed.`);
 };
-const sentence = (r: AutomationRule) => ruleSentence(r);
 const rowResult = (l: AutomationLogRow) => resultLine(l);
 </script>
 
@@ -125,24 +124,30 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
         </div>
         <AutomationRuleForm v-if="formFor === 'new' || editingRule" :key="formFor" :rule="editingRule" :templates="data.templates" :busy="busy" @save="saveRule" @cancel="formFor = 'none'" />
         <p v-if="data.rules.length === 0 && formFor === 'none'">No rules yet. {{ canEdit ? 'Choose New rule to add the first one.' : '' }}</p>
-        <ul class="auto-rules">
-          <li v-for="r in data.rules" :key="r.id" class="auto-rule">
-            <div class="auto-rule-head">
-              <strong>{{ r.name }}</strong>
-              <label v-if="canEdit" class="auto-switch" :for="`auto-on-${r.id}`">
-                <input :id="`auto-on-${r.id}`" type="checkbox" role="switch" :checked="r.enabled" :disabled="busy" @change="toggleRule(r, $event)" />
-                <span>{{ r.enabled ? 'On' : 'Off' }}</span>
-              </label>
-              <span v-else class="tag" :class="r.enabled ? 'tag-done' : 'tag-later'">{{ r.enabled ? 'On' : 'Off' }}</span>
-            </div>
-            <p class="auto-sentence">{{ sentence(r) }}</p>
-            <p class="hint">{{ r.lastRunAt ? `Last ran ${formatDateTime(r.lastRunAt)}` : 'Has not run yet' }}</p>
-            <div v-if="canEdit" class="row-actions">
-              <button type="button" class="secondary" :disabled="busy" @click="openRuleForm(r.id)">Edit<span class="sr-only"> {{ r.name }}</span></button>
-              <button type="button" class="secondary" :disabled="busy" @click="removeRule(r)">Remove<span class="sr-only"> {{ r.name }}</span></button>
-            </div>
-          </li>
-        </ul>
+        <div v-if="data.rules.length" class="table-wrap">
+          <table class="stack-table auto-table">
+            <thead><tr><th scope="col">Rule</th><th scope="col">When</th><th scope="col">Then</th><th scope="col">Last ran</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+            <tbody>
+              <tr v-for="r in data.rules" :key="r.id">
+                <th scope="row" data-label="Rule" class="auto-name">{{ r.name }}</th>
+                <td data-label="When">{{ whenWords(r) }}<span v-if="onlyIfWords(r)" class="hint auto-if"> Only if: {{ onlyIfWords(r) }}</span></td>
+                <td data-label="Then">{{ thenWords(r) }}</td>
+                <td data-label="Last ran">{{ r.lastRunAt ? formatDateTime(r.lastRunAt) : 'Not yet' }}</td>
+                <td data-label="Actions" class="auto-actions">
+                  <template v-if="canEdit">
+                    <button type="button" class="secondary compact" :disabled="busy" @click="openRuleForm(r.id)">Edit<span class="sr-only"> {{ r.name }}</span></button>
+                    <button type="button" class="danger compact" :disabled="busy" @click="removeRule(r)">Remove<span class="sr-only"> {{ r.name }}</span></button>
+                    <label class="auto-switch" :class="{ 'is-on': r.enabled }" :for="`auto-on-${r.id}`">
+                      <input :id="`auto-on-${r.id}`" type="checkbox" role="switch" :checked="r.enabled" :disabled="busy" @change="toggleRule(r, $event)" />
+                      <span>{{ r.enabled ? 'On' : 'Off' }}<span class="sr-only"> {{ r.name }}</span></span>
+                    </label>
+                  </template>
+                  <span v-else class="tag" :class="r.enabled ? 'tag-done' : 'tag-later'">{{ r.enabled ? 'On' : 'Off' }}</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <section class="card" aria-labelledby="auto-emails-h">
@@ -166,17 +171,24 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
           </div>
         </form>
         <p v-if="data.templates.length === 0 && !tpl">No emails yet.</p>
-        <ul class="auto-rules">
-          <li v-for="t in data.templates" :key="t.id" class="auto-rule">
-            <strong>{{ t.name }}</strong>
-            <p class="hint">Subject: {{ t.subject }}. {{ t.usedBy === 0 ? 'Not used by a rule.' : `Used by ${t.usedBy} ${t.usedBy === 1 ? 'rule' : 'rules'}.` }}</p>
-            <pre class="auto-body">{{ t.body }}</pre>
-            <div v-if="canEdit" class="row-actions">
-              <button type="button" class="secondary" :disabled="busy" @click="editTemplate(t)">Edit<span class="sr-only"> {{ t.name }}</span></button>
-              <button type="button" class="secondary" :disabled="busy || t.usedBy > 0" @click="removeTemplate(t)">Remove<span class="sr-only"> {{ t.name }}</span></button>
-            </div>
-          </li>
-        </ul>
+        <div v-if="data.templates.length" class="table-wrap">
+          <table class="stack-table auto-table">
+            <thead><tr><th scope="col">Email</th><th scope="col">Subject</th><th scope="col">Used by</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+            <tbody>
+              <tr v-for="t in data.templates" :key="t.id">
+                <th scope="row" data-label="Email" class="auto-name">{{ t.name }}</th>
+                <td data-label="Subject">{{ t.subject }}</td>
+                <td data-label="Used by">{{ t.usedBy === 0 ? 'No rule' : `${t.usedBy} ${t.usedBy === 1 ? 'rule' : 'rules'}` }}</td>
+                <td data-label="Actions" class="auto-actions">
+                  <template v-if="canEdit">
+                    <button type="button" class="secondary compact" :disabled="busy" @click="editTemplate(t)">Edit<span class="sr-only"> {{ t.name }}</span></button>
+                    <button type="button" class="danger compact" :disabled="busy || t.usedBy > 0" :title="t.usedBy > 0 ? 'A rule uses this email. Change the rule first.' : undefined" @click="removeTemplate(t)">Remove<span class="sr-only"> {{ t.name }}</span></button>
+                  </template>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <section class="card" aria-labelledby="auto-log-h">
@@ -202,13 +214,20 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
 </template>
 
 <style scoped>
+.auto-table { margin-top: 1rem; }
+.auto-table th[scope='row'] { text-align: left; font-weight: 700; }
+.auto-actions { white-space: nowrap; }
+@media (max-width: 47.99rem) { .auto-actions { white-space: normal; } }
+.auto-actions > * { vertical-align: middle; margin-right: .5rem; }
+.auto-if { display: block; }
+.auto-switch.is-on span { color: var(--done-fg); }
 .auto-rules { list-style: none; padding: 0; margin: 1rem 0 0; }
 .auto-rule { padding: .9rem 0; border-top: 1px solid var(--row-line); }
 .auto-rule:first-child { border-top: 0; }
 .auto-rule-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
 .auto-sentence { margin: .4rem 0; }
 .auto-switch { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; min-width: 44px; font-weight: 700; }
-.auto-switch input { width: 1.5rem; height: 1.5rem; }
+.auto-switch input { width: 1.5rem; height: 1.5rem; accent-color: var(--navy); }
 .auto-body { white-space: pre-wrap; font: inherit; background: var(--sand-bg); padding: .75rem 1rem; border-radius: 6px; margin: .5rem 0; }
 .auto-form { margin: 1rem 0; }
 .auto-form textarea, .auto-form input { width: 100%; }
