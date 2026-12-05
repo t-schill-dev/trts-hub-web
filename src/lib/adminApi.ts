@@ -177,6 +177,11 @@ export const adminApi = {
   crmRecord: (organizationId: string) => api(`/admin/crm/contacts/${organizationId}`, {}, c.crmRecordResponse),
   crmAddLead: (body: z.input<typeof c.createLeadRequest>) =>
     api('/admin/crm/leads', json('POST', requestBody(c.createLeadRequest, body)), c.createLeadResponse),
+  // Contacts import: check (dry run), import, past imports, undo
+  crmImport: (body: z.input<typeof c.importContactsRequest>) =>
+    api('/admin/crm/imports', json('POST', requestBody(c.importContactsRequest, body)), c.importContactsResponse),
+  crmImports: () => api('/admin/crm/imports', {}, c.importBatchesResponse),
+  crmUndoImport: (batchId: string) => api(`/admin/crm/imports/${batchId}/undo`, json('POST', {}), c.undoImportResponse),
   crmInviteLead: (organizationId: string, body: NewClient) =>
     api(`/admin/crm/contacts/${organizationId}/invite`, json('POST', requestBody(c.inviteLeadRequest, body)), c.createClientResponse),
   crmMoveStage: (dealId: string, stage: c.CrmStage, lostReason?: string) =>
@@ -239,6 +244,12 @@ export const adminApi = {
 /** Plain-language messages for the API's error codes. Never alarming, always a way forward. */
 export function explain(code: string, field?: string): string {
   switch (code) {
+    case 'already_undone':
+      return 'That import was already undone.';
+    case 'undo_expired':
+      return 'Imports can be undone for 7 days, and that time has passed.';
+    case 'too_many_rows':
+      return 'A file can have up to 2,000 rows. Split it and import the parts one at a time.';
     case 'round_closed':
       return 'That round is already closed.';
     case 'invoice_locked':
