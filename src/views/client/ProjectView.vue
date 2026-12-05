@@ -4,6 +4,7 @@
 // team can comment on the round. What has been approved is listed at the bottom.
 import { computed, onMounted, ref, watch } from 'vue';
 import PortalIcon from '../../components/PortalIcon.vue';
+import RoundConversation from '../../components/RoundConversation.vue';
 import { site } from '../../config/site';
 import { DELIVERABLE_STATE, roundLabel } from '../../copy/client';
 import { ApiError } from '../../lib/api';
@@ -153,9 +154,7 @@ const doneCount = computed(() => (project.value?.deliverables ?? []).filter((d) 
               <button v-else-if="openRound(d)!.document?.available" type="button" @click="openFile(openRound(d)!)">Open {{ openRound(d)!.document!.name }}</button>
               <span v-else class="hint">This file is no longer available. Please ask {{ owner }}.</span>
             </p>
-            <ul v-if="openRound(d)!.comments.length" class="round-comments" :aria-label="`Comments on ${d.title}`">
-              <li v-for="c in openRound(d)!.comments" :key="c.id"><strong>{{ c.authorKind === 'owner' ? owner : c.authorName || 'Your team' }}:</strong> {{ c.body }}</li>
-            </ul>
+            <RoundConversation :comments="openRound(d)!.comments" :label="`Comments on ${d.title}`" :owner-name="owner" />
             <label :for="`c-${openRound(d)!.id}`">{{ project.isApprover ? 'Your comments' : 'Add a comment' }}</label>
             <textarea :id="`c-${openRound(d)!.id}`" v-model="comment[openRound(d)!.id]" rows="3" maxlength="4000"></textarea>
             <div class="row-actions">
@@ -182,10 +181,7 @@ const doneCount = computed(() => (project.value?.deliverables ?? []).filter((d) 
                 <strong>{{ roundLabel(r, d.includedRounds) }}</strong>, sent {{ formatDate(r.postedAt) }}.
                 <a v-if="r.linkUrl" :href="r.linkUrl" target="_blank" rel="noopener noreferrer">Open the delivery<span class="sr-only"> (opens in a new tab)</span></a>
                 <button v-else-if="r.document?.available" type="button" class="link" @click="openFile(r)">Open {{ r.document.name }}</button>
-                <span v-if="r.decision" class="hint"> {{ r.decision.outcome === 'approved' ? 'Approved' : 'Changes asked for' }} on {{ formatDate(r.decision.decidedAt) }}.</span>
-                <ul v-if="r.comments.length" class="round-comments">
-                  <li v-for="c in r.comments" :key="c.id"><strong>{{ c.authorKind === 'owner' ? owner : c.authorName || 'Your team' }}:</strong> {{ c.body }}</li>
-                </ul>
+                <RoundConversation :comments="r.comments" :decision="r.decision" :label="`Comments on round ${r.roundNo}`" :owner-name="owner" />
               </li>
             </ul>
           </details>
