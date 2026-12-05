@@ -66,6 +66,14 @@ async function load() {
 onMounted(load);
 
 
+/** What the owner has to do on a client's step, so the row never reads as the client's own task. */
+const OWNER_MOVE: Record<CrmClientStep['reason'], (title: string) => string> = {
+  add_link: (t) => `Add the link: ${t}`,
+  list_documents: (t) => `List the documents needed: ${t}`,
+  confirm_done: (t) => `Confirm it is done: ${t}`,
+  owner_step: (t) => t,
+};
+
 const due = computed(() => followUps.value.filter((f) => ['overdue', 'today'].includes(followUp(f.followUpOn).tone)));
 const later = computed(() => followUps.value.filter((f) => followUp(f.followUpOn).tone === 'soon'));
 const summary = computed(() => {
@@ -77,7 +85,7 @@ const summary = computed(() => {
   const parts = [
     n && `${n} ${n === 1 ? 'follow-up' : 'follow-ups'} due`,
     c && `${c} ${c === 1 ? 'call' : 'calls'} today`,
-    s && `${s} client ${s === 1 ? 'step' : 'steps'} waiting on you`,
+    s && `${s} client ${s === 1 ? 'step' : 'steps'} for you to move`,
   ].filter(Boolean);
   const text = parts.join(', ');
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
@@ -120,8 +128,8 @@ const ranked = computed<Row[]>(() => {
   for (const k of clientSteps.value) {
     const on = k.dueAt ? dayOf(k.dueAt) : null;
     if (on && followUp(on).tone === 'soon') continue; // later: listed under Coming up
-    rows.push({ key: `s-${k.stepId}`, kind: 'Client step', title: k.title, sub: k.organizationName,
-      when: on ? followUp(on).text : 'Waiting on you', tone: on ? tone(on) : 'waiting', rank: on ? bucket(on) : 3, sort: on ?? '',
+    rows.push({ key: `s-${k.stepId}`, kind: 'Your move', title: (OWNER_MOVE[k.reason] ?? OWNER_MOVE.owner_step)(k.title), sub: k.organizationName,
+      when: on ? followUp(on).text : 'No date', tone: on ? tone(on) : 'waiting', rank: on ? bucket(on) : 3, sort: on ?? '',
       to: { name: 'admin-client', params: { id: k.organizationId }, hash: '#steps-heading' } });
   }
   return rows.sort((a, b) => a.rank - b.rank || a.sort.localeCompare(b.sort));
@@ -135,7 +143,7 @@ const comingUp = computed(() => {
     when: `${callDay(k.startsAt)}, ${callTime(k.startsAt)}`, sort: dayOf(k.startsAt), to: { name: 'admin-contact', params: { id: k.organizationId } } });
   for (const k of clientSteps.value) {
     const on = k.dueAt ? dayOf(k.dueAt) : null;
-    if (on && followUp(on).tone === 'soon') rows.push({ key: `s-${k.stepId}`, title: k.title, sub: `Client step · ${k.organizationName}`,
+    if (on && followUp(on).tone === 'soon') rows.push({ key: `s-${k.stepId}`, title: (OWNER_MOVE[k.reason] ?? OWNER_MOVE.owner_step)(k.title), sub: `Your move · ${k.organizationName}`,
       when: followUp(on).text, sort: on, to: { name: 'admin-client', params: { id: k.organizationId }, hash: '#steps-heading' } });
   }
   return rows.sort((a, b) => a.sort.localeCompare(b.sort));

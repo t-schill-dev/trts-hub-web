@@ -56,12 +56,20 @@ describe('Today with client steps', () => {
     as('owner');
     vi.mocked(fetch).mockImplementation(() => json(200, {
       ...data,
-      clientSteps: [{ stepId: 's1', title: 'Add the signing link', dueAt: null, organizationId: ORG, organizationName: 'Harbor Health' }],
+      clientSteps: [
+        { stepId: 's1', title: 'Add the signing link', dueAt: null, organizationId: ORG, organizationName: 'Harbor Health', reason: 'owner_step' },
+        { stepId: 's2', title: 'Pay the deposit invoice (25%)', dueAt: null, organizationId: ORG, organizationName: 'Harbor Health', reason: 'add_link' },
+        { stepId: 's3', title: 'Upload your documents', dueAt: null, organizationId: ORG, organizationName: 'Harbor Health', reason: 'list_documents' },
+      ],
     }));
     const w = mount(TodayView, { global: { stubs } });
     await flushPromises();
-    expect(w.text()).toContain('1 client step waiting on you');
+    expect(w.text()).toContain('3 client steps for you to move');
     expect(w.text()).toContain('Add the signing link');
+    // A client's step shows what the owner has to do, never just the client's task.
+    expect(w.text()).toContain('Add the link: Pay the deposit invoice (25%)');
+    expect(w.text()).toContain('List the documents needed: Upload your documents');
+    expect(w.text()).not.toContain('Waiting on you');
     expect(w.text()).toContain('Harbor Health');
   });
 });

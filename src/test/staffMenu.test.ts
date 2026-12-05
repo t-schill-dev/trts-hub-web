@@ -25,7 +25,7 @@ describe('staff menu', () => {
     // Links only: the sign-out button is also a nav item but is not a link.
     const labels = w.findAll('.sidebar a.nav-item').map((a) => a.find('span').text());
     expect(labels).toEqual([
-      'Today', 'Calendar', 'Pipeline', 'Funnel', 'Contacts', 'Clients', 'Project stages', 'Accounting', 'Messages', 'Email',
+      'Today', 'Calendar', 'Pipeline', 'Funnel', 'Contacts', 'Clients', 'Project stages', 'Invoices', 'Books', 'Messages', 'Email',
       'Marketing', 'Reports', 'Settings', 'Preview client view',
     ]);
     const headings = w.findAll('.sidebar .group-label').map((h) => h.text());
@@ -52,5 +52,20 @@ describe('staff menu', () => {
     });
     expect(w.text()).toContain('Not built yet');
     expect(w.text()).toContain(STAFF_COMING_SOON['preview-client']!.parts[0]!);
+  });
+});
+
+describe('settings', () => {
+  it('Default onboarding steps stays inside Settings: client settings holds it, the back link returns to Settings', async () => {
+    const settings = (await import('../views/admin/SettingsView.vue')).default;
+    const w = mount(settings, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
+    expect(w.text()).toContain('Client settings');
+    expect(w.text()).toContain('Default onboarding steps');
+    expect(w.text()).not.toContain('Planned');
+    expect(w.find('#settings-later').text()).toBe('Automations');
+    expect(w.text()).toContain('Not built yet');
+    const steps = (await import('../views/admin/DefaultStepsView.vue?raw')).default;
+    expect(steps).toContain("name: 'admin-settings' }\">Back to settings");
+    expect(steps).not.toContain('Back to all clients');
   });
 });
