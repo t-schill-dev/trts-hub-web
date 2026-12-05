@@ -86,6 +86,15 @@ export const adminApi = {
     api(`/admin/projects/${projectId}/deliverables`, json('POST', requestBody(c.addDeliverableRequest, body)), c.deliverablesResponse),
   updateDeliverable: (id: string, body: z.input<typeof c.updateDeliverableRequest>) =>
     api(`/admin/deliverables/${id}`, json('PATCH', requestBody(c.updateDeliverableRequest, body)), c.deliverablesResponse),
+  invoices: (organizationId?: string) =>
+    api(`/admin/invoices${organizationId ? `?organizationId=${encodeURIComponent(organizationId)}` : ''}`, {}, c.invoicesResponse),
+  addInvoice: (projectId: string, body: z.input<typeof c.addInvoiceRequest>) =>
+    api(`/admin/projects/${projectId}/invoices`, json('POST', requestBody(c.addInvoiceRequest, body)), c.invoiceRecord),
+  updateInvoice: (id: string, body: z.input<typeof c.updateInvoiceRequest>) =>
+    api(`/admin/invoices/${id}`, json('PATCH', requestBody(c.updateInvoiceRequest, body)), c.invoiceRecord),
+  setInvoiceStatus: (id: string, status: 'sent' | 'paid') =>
+    api(`/admin/invoices/${id}/status`, json('POST', requestBody(c.setInvoiceStatusRequest, { status })), c.invoiceRecord),
+  removeInvoice: (id: string) => api(`/admin/invoices/${id}`, json('DELETE', {}), c.okResponse),
   projectComments: (projectId: string) => api(`/admin/projects/${projectId}/comments`, {}, c.projectCommentsResponse),
   addProjectComment: (projectId: string, body: string) =>
     api(`/admin/projects/${projectId}/comments`, json('POST', requestBody(c.addRoundCommentRequest, { body })), c.projectCommentsResponse),
@@ -200,6 +209,10 @@ export function explain(code: string, field?: string): string {
   switch (code) {
     case 'round_closed':
       return 'That round is already closed.';
+    case 'invoice_locked':
+      return 'A sent or paid invoice keeps its amount and currency, and only a draft can be removed. For a different amount, add a new invoice.';
+    case 'invoice_needs_link':
+      return 'Add a payment link or an invoice file first, so the client has something to open.';
     case 'not_your_turn':
       return 'This deliverable is with the client for review. You can post the next round after they decide.';
     case 'deliverable_locked':

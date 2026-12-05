@@ -24,6 +24,8 @@ export const clientApi = {
     api(`/me/rounds/${roundId}/decision`, post({ outcome, comment }), c.clientDeliverablesResponse),
   commentRound: (roundId: string, body: string) =>
     api(`/me/rounds/${roundId}/comments`, post({ body }), c.clientDeliverablesResponse),
+  /** Sent and paid invoices of this client's organization, read only. */
+  invoices: () => api('/me/invoices', {}, c.clientInvoicesResponse),
   /** The project conversation: questions that belong to no deliverable. */
   projectComments: () => api('/me/project-comments', {}, c.projectCommentsResponse),
   addProjectComment: (body: string) => api('/me/project-comments', post({ body }), c.projectCommentsResponse),
