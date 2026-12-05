@@ -668,7 +668,7 @@ Each phase ends with a demo on UAT and your go or stop. Inside each phase the or
 | 4b. Automations screen (added 4 December 2026) | One staff screen to see, switch on or off, edit and add automations (rule: trigger, optional wait, action), editable email templates, run log; follow-up emails after a discovery call or proposal; review-request email after a project closes. See the addendum below | A test rule fires on a test contact, the email arrives from the template, and the run log shows it; switching it off stops it | 20 to 30 |
 | 4c. Optional intake forms (added 4 December 2026) | Optional form step in onboarding; the answers fill the client or contact record and a context note. See the addendum below | A test client fills a form and the note and fields appear on the record | 8 to 12 |
 | 5. Project and approvals | Modules and sign-off gates, deliverables, rounds, comments, Approve or Request changes, frozen rounds, extra round, project conversation | A full review cycle with changes requested and a second round | 20 to 28 |
-| 6. Requirements, invoices, weekly note | Requirements tab, change requests CR-n with approver approval, invoice list, "This week" note | A change request and a module invoice shown end to end | 8 to 12 |
+| 6. Requirements, invoices, weekly note (started 5 December 2026) | Invoices (staff list first, then the client's view), requirements and change requests CR-n with approver approval, "This week" note. Built in three steps, each with its own migration. Plan: `docs/phases/phase-6-plan-2026-12-05.md` | A change request and a module invoice shown end to end | 8 to 12 |
 | 7. Notifications and polish | Bell, one email per event, reminders (invoked by the 5-minute cron, see "Reminders: how they are invoked"; every row marked On there must send), overdue sorting, phone layout, accessibility review, wording review | Notification tests and accessibility review passed | 10 to 15 |
 | 8. Hardening and launch | Backup restore drill, full security test list, placeholder search, noindex, production settings, D1 and D2 decided, pilot with a test client start to finish | You approve going live with the first real client | 10 to 15 |
 | 9. Later | "View as client" read-only preview | Separate approval | 4 to 6 |
@@ -1088,6 +1088,19 @@ The API repo's default branch was switched from main to uat on 12 November 2026,
 - [x] R2 setup, done once for both uses (owner decided 16 November 2026 to do this in Phase 4): payment method on R2, private bucket for client files, private bucket `trts-portal-backup` with a 30-day delete rule, an R2 API token limited to the backup bucket, GitHub secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
 - [x] Nightly backup copies to the `trts-portal-backup` bucket (encrypted, 30 days). Files confirmed in the bucket and the restore drill passed from the R2 copy (owner, 5 December 2026; service PR 86 added the `source` choice). The GitHub artifact copy can be dropped whenever wanted.
 - [x] Upload test from a phone with a 1 GB file (4 December 2026, owner): the 1 GB file uploaded and the file list showed it; the 1 GiB boundary was checked. The over-limit case is covered by an automated test (exactly 1 GiB accepted, 1 GiB + 1 byte refused; no real file needed because the declared size is checked at the start), added 4 December 2026. The 250 MB fallback is not needed.
+
+### Phase 5: Project and approvals (DONE 5 December 2026)
+- [x] 5a deliverables, migration 0048 (a deliverable is a module; the design document is created empty when the project enters the Project phase)
+- [x] 5b rounds, migration 0049 (a file, or on the final delivery an https link; "Round N" is only counted, with the owner-only note "usual: 2")
+- [x] 5c decisions and comments, migration 0050 (one decision per round, only the named approver; Request changes hands the deliverable back; frozen rounds; "What you've approved" list, R39)
+- [x] 5d project conversation, migration 0051 (Messages on the client side, "Project conversation" on the client page for the owner)
+- [x] Migrations 0048 to 0051 applied by the owner and checked by SQL (tables, functions, row security on, append-only triggers, no access for anon or signed-in users)
+- [x] Owner tested on UAT (5 December 2026): review cycle, messages and all test steps worked
+- [x] Browser validation on desktop with Claude in Chrome (4 December 2026, two sessions on two addresses): no failures; findings fixed in web PR 142 and 143 (stray line on comment cards, message for a refused upload, stale validation note, owner label "Saige, TRTS")
+- [x] Optional "Project survey" step added to the default onboarding steps (step 8, link to the Project Intake Form, skippable; owner, 5 December 2026)
+- [x] Second address for the client side, `portal-client.traumaresponsive-trainingsolutions.com`, so owner and client can sit in one browser without sharing a login (same Workers, same build; remove before go-live if not wanted)
+- [ ] Still open from the validation: post a real PDF as round 1 and run the approver screen (Approve, Request changes) and the owner's comment on an open round; check the 390 px phone layout; check "Round 3 (usual: 2)" once a third round exists
+- [ ] Decision pending: wording "Not needed" (client) against "Skipped" (owner) for a skipped step
 
 ### To do (portal)
 This checklist is also the owner's to-do list. The separate Drive file `portal-owner-todo-2026-11-12.md` was folded in here on 18 November 2026: its open items are under Phase 0, Phase 4, "Still to decide" and "At launch"; everything else on it was already done.
