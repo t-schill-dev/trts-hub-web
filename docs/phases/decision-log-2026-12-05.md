@@ -27,15 +27,15 @@ These decisions were made by Claude on the owner's instruction on 5 December 202
 | B2 | Is any client-side motion unwanted, even the gentle kind? | No client-side motion at all for now, including the gentle kind. The rows marked "Client and staff" or "Both" (page fades, the bell count) become staff only. Home's progress ring and step ticks stay as they are today. | Owner, 5 December 2026: "no client-side animation for now". Clients work with a trauma-responsive practice. | The shared reduced-motion switch is still built, so any later client motion starts safe. |
 | B3 | Should the "week in review" tally exist at all? | Not now. | The owner did not ask for it, and the plan says "no scores or rankings". The Reports plan already lists a one-page monthly summary for later. | Nothing built. Revisit with the monthly summary. |
 
-### C. Reports and Marketing (marketing and reports plan)
+### R. Reports and Marketing (marketing and reports plan)
 
 | # | Question | Decision | Reason | What it changes in the build |
 | --- | --- | --- | --- | --- |
-| C1 | Which "more report options" in the first version? | The six base reports plus four extras: Revenue by month, Source performance, Quiet leads, Overdue and late. The rest wait: Approvals and change requests, Imports, Automation run log, Activity log, Client engagement, one-page PDF. | The plan says Reports should be early because it "helps with the import and the pipeline limits (Quiet leads, Source performance)". Revenue by month gives the accountant the Funnel numbers. Overdue and late shows who has the ball. The deferred ones expose logs or need more work. | 12 to 18 hours for the page and six reports, plus 2 to 3 each for the four extras. No migration. |
-| C2 | Should the assistant see any report? | No downloads. Owner only for every report. The assistant keeps seeing the same lists on screen (Today, Pipeline, Contacts). | The plan: "Owner only, like the approval export". A CSV carries contact data out of the system, which is different from reading it on screen (decision S3). | The assistant gets a 403 on every report route, tested. Revisit if the assistant needs Quiet leads as a file. |
-| C3 | Excel (`.xlsx`) as well as CSV? | CSV only. | The plan: "CSV opens in Excel"; `.xlsx` adds 4 to 6 hours for formatting and several sheets, which the owner did not ask for. | No spreadsheet library. The existing CSV writer and its formula guard are reused. |
-| C4 | Marketing order: Stage A first, then Stage B after the proof? | Yes. Stage A (the accounts list, 4 to 6 hours, one migration) any time. Stage B (real connections) only after the platform proof and the owner's account answers. | The plan marks the platform rules as a "proof first item" because the research is from secondary sources. | Stage A is small and has no platform dependency. Stage B is not scheduled until the proof passes. |
-| C5 | Should posting from the hub be planned? | No. Read-only, as the plan has it. Posting is revisited after Stage B works. | The plan: "No posting from the hub in this plan" because posting "adds the strictest permissions (Instagram publishing review)". A separate campaign skill already drafts posts. | Stage B reads accounts and numbers only. The owner connects; the assistant sees cards and numbers. |
+| R1 | Which "more report options" in the first version? | The six base reports plus four extras: Revenue by month, Source performance, Quiet leads, Overdue and late. The rest wait: Approvals and change requests, Imports, Automation run log, Activity log, Client engagement, one-page PDF. | The plan says Reports should be early because it "helps with the import and the pipeline limits (Quiet leads, Source performance)". Revenue by month gives the accountant the Funnel numbers. Overdue and late shows who has the ball. The deferred ones expose logs or need more work. | 12 to 18 hours for the page and six reports, plus 2 to 3 each for the four extras. No migration. |
+| R2 | Should the assistant see any report? | No downloads. Owner only for every report. The assistant keeps seeing the same lists on screen (Today, Pipeline, Contacts). | The plan: "Owner only, like the approval export". A CSV carries contact data out of the system, which is different from reading it on screen (decision S3). | The assistant gets a 403 on every report route, tested. Revisit if the assistant needs Quiet leads as a file. |
+| R3 | Excel (`.xlsx`) as well as CSV? | CSV only. | The plan: "CSV opens in Excel"; `.xlsx` adds 4 to 6 hours for formatting and several sheets, which the owner did not ask for. | No spreadsheet library. The existing CSV writer and its formula guard are reused. |
+| R4 | Marketing order: Stage A first, then Stage B after the proof? | Yes. Stage A (the accounts list, 4 to 6 hours, one migration) any time. Stage B (real connections) only after the platform proof and the owner's account answers. | The plan marks the platform rules as a "proof first item" because the research is from secondary sources. | Stage A is small and has no platform dependency. Stage B is not scheduled until the proof passes. |
+| R5 | Should posting from the hub be planned? | No. Read-only, as the plan has it. Posting is revisited after Stage B works. | The plan: "No posting from the hub in this plan" because posting "adds the strictest permissions (Instagram publishing review)". A separate campaign skill already drafts posts. | Stage B reads accounts and numbers only. The owner connects; the assistant sees cards and numbers. |
 
 ### D. Names and addresses (naming and hostnames plan)
 
@@ -85,8 +85,8 @@ These were not decided because they involve legal wording or consent, money, ret
 That file is not on uat yet, so it is not edited here. Under each open question in `docs/phases/marketing-accounts-and-reports-plan-2026-12-05.md`:
 
 - Accounts you have: "Decided (see decision-log-2026-12-05.md): not decided, needs the owner (a fact about the business)."
-- Stage A first, then B: "Decided (see decision-log-2026-12-05.md): yes, Stage B only after the proof (C4)."
-- Posting: "Decided (see decision-log-2026-12-05.md): no, read-only; revisit after Stage B (C5)."
-- Which more reports: "Decided (see decision-log-2026-12-05.md): Revenue by month, Source performance, Quiet leads, Overdue and late (C1)."
-- Assistant and reports: "Decided (see decision-log-2026-12-05.md): owner only for downloads (C2)."
-- `.xlsx`: "Decided (see decision-log-2026-12-05.md): CSV only (C3)."
+- Stage A first, then B: "Decided (see decision-log-2026-12-05.md): yes, Stage B only after the proof (R4)."
+- Posting: "Decided (see decision-log-2026-12-05.md): no, read-only; revisit after Stage B (R5)."
+- Which more reports: "Decided (see decision-log-2026-12-05.md): Revenue by month, Source performance, Quiet leads, Overdue and late (R1)."
+- Assistant and reports: "Decided (see decision-log-2026-12-05.md): owner only for downloads (R2)."
+- `.xlsx`: "Decided (see decision-log-2026-12-05.md): CSV only (R3)."
