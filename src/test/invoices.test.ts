@@ -139,3 +139,31 @@ describe('client invoices', () => {
     expect(failed.find('section').exists()).toBe(false);
   });
 });
+
+describe('accounting', () => {
+  it('the menu has Accounting under Finance with Invoices and Books tabs, and the old invoices address redirects', async () => {
+    const { router } = await import('../router');
+    const rec = (path: string) => router.getRoutes().find((r) => r.path === path)!;
+    expect(rec('/admin/invoices').redirect).toEqual({ name: 'admin-accounting-invoices' });
+    expect(router.resolve('/admin/accounting/invoices').name).toBe('admin-accounting-invoices');
+    expect(router.resolve('/admin/accounting/books').name).toBe('admin-accounting-books');
+    const { STAFF_MAIN } = await import('../components/staffMenu');
+    const acct = STAFF_MAIN.find((i) => i.name === 'admin-accounting')!;
+    expect(acct.group).toBe('Finance');
+    expect(acct.planned).toBeFalsy();
+  });
+
+  it('Books opens the bookkeeping app in a new tab, from the public setting', async () => {
+    const Books = (await import('../views/admin/AccountingBooksView.vue')).default;
+    const w = mount(Books, { global: { stubs: { 'router-link': true } } });
+    const a = w.find('a[target=_blank]');
+    expect(a.attributes('href')).toMatch(/^https:\/\//);
+    expect(a.attributes('rel')).toContain('noopener');
+  });
+
+  it('the shells for Email, Marketing and Reports list their planned sections as Soon', async () => {
+    const Soon = (await import('../views/admin/StaffComingSoonView.vue')).default;
+    const w = mount(Soon, { props: { area: 'email' }, global: { stubs: { 'router-link': true } } });
+    expect(w.findAll('.shell-tab').map((t) => t.text())).toEqual(['Inbox Soon', 'Sent Soon', 'Templates Soon']);
+  });
+});

@@ -27,8 +27,13 @@ const brandShortName =
   (env.VITE_BRAND_SHORT_NAME ?? '').trim() ||
   brandName.split(/\s+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join('');
 
+// The address of the bookkeeping app (Books). Optional: without it the Books tab says it is not set.
+const ledgerlineRaw = (env.VITE_LEDGERLINE_URL ?? '').trim().replace(/\/+$/, '');
+if (ledgerlineRaw && new URL(ledgerlineRaw).protocol !== 'https:') throw new Error('VITE_LEDGERLINE_URL must start with https://');
+
 export const site = {
   brandName,
+  ledgerlineUrl: ledgerlineRaw || null,
   brandShortName,
   ownerName,
   ownerFirstName: ownerName.split(/\s+/)[0] ?? ownerName,

@@ -13,6 +13,9 @@ const page = computed(() => STAFF_COMING_SOON[props.area] ?? { title: 'Coming so
     <header class="page-head">
       <h1>{{ page.title }}</h1>
     </header>
+    <nav v-if="page.tabs?.length" class="shell-tabs" :aria-label="`${page.title} sections`">
+      <span v-for="t in page.tabs" :key="t" class="shell-tab" aria-disabled="true">{{ t }} <span class="row-sub">Soon</span></span>
+    </nav>
     <section class="panel">
       <p><strong>Not built yet.</strong> {{ page.text }}</p>
       <template v-if="page.parts.length">
@@ -26,3 +29,8 @@ const page = computed(() => STAFF_COMING_SOON[props.area] ?? { title: 'Coming so
     </section>
   </div>
 </template>
+
+<style scoped>
+.shell-tabs { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; border-bottom: 1px solid var(--row-line); margin-bottom: 1rem; }
+.shell-tab { padding: .6rem 0; cursor: default; }
+</style>
