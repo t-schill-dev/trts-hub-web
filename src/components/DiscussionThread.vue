@@ -65,7 +65,7 @@ const groups = computed(() =>
           <span class="avatar" aria-hidden="true">{{ c.initials }}</span>
           <div class="card-body">
             <p class="entry-head">
-              <span class="who"><strong>{{ c.who }}</strong>, {{ c.role }}</span>
+              <span class="author"><strong>{{ c.who }}</strong>, {{ c.role }}</span>
               <span class="when">{{ formatDateTime(c.createdAt) }}</span>
             </p>
             <p class="text">{{ c.body }}</p>
@@ -88,8 +88,8 @@ const groups = computed(() =>
 .from-owner .avatar { background: var(--navy); color: var(--white); }
 .card-body { background: var(--ground); border-radius: 10px; padding: 10px 14px; min-width: 0; }
 .entry-head { margin: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; align-items: baseline; }
-.who { color: var(--ink); }
-.who strong { font-weight: 700; }
+.author { color: var(--ink); }
+.author strong { font-weight: 700; }
 .when { color: var(--muted); font-size: var(--text-caption); }
 .text { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }
 .asked { display: block; width: fit-content; margin-top: 8px; }

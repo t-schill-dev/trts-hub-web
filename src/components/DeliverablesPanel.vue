@@ -118,12 +118,14 @@ const posting = ref<string | null>(null);
 const how = ref<'file' | 'link'>('file');
 const round = ref({ file: null as File | null, link: '', note: '' });
 const uploading = ref(false);
+const postProblem = ref('');
 const canPost = (d: Item) => session.isOwner && phase.value === 'project' && d.state === 'waiting_owner';
 function startPost(d: Item) {
   posting.value = d.id;
   how.value = 'file';
   round.value = { file: null, link: '', note: '' };
   missing.value = '';
+  postProblem.value = '';
 }
 function fileChosen(event: Event) {
   const input = event.target as HTMLInputElement;
@@ -134,6 +136,7 @@ const UPLOAD_PROBLEMS: Record<string, string> = {
   upload_start_failed: 'The upload could not start, so nothing was sent. Please try again.',
   upload_refused: 'The file storage did not accept the upload, so nothing was saved. Please try again.',
   upload_connection_lost: 'The connection dropped during the upload, so nothing was posted. Please try again.',
+  file_rejected: 'The file that arrived did not match its name or size, so it was not saved. Please check the file and try again.',
   upload_check_failed: 'The file arrived but did not pass the check, so nothing was posted. Please try again.',
 };
 async function postRound(d: Item) {
@@ -142,6 +145,7 @@ async function postRound(d: Item) {
     return;
   }
   missing.value = '';
+  postProblem.value = '';
   busy.value = true;
   notice.value = null;
   try {
@@ -158,7 +162,9 @@ async function postRound(d: Item) {
     posting.value = null;
   } catch (e) {
     const code = e instanceof ApiError ? e.code : 'unknown';
-    notice.value = { ok: false, text: UPLOAD_PROBLEMS[code] ?? explain(code) };
+    // Shown beside the form (the panel notice can be out of sight), and kept as the panel notice too.
+    postProblem.value = UPLOAD_PROBLEMS[code] ?? explain(code);
+    notice.value = { ok: false, text: postProblem.value };
   } finally {
     uploading.value = false;
     busy.value = false;
@@ -289,6 +295,7 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
           <label :for="`n-${d.id}`">Note for the client (optional)</label>
           <textarea :id="`n-${d.id}`" v-model="round.note" rows="3" maxlength="2000"></textarea>
           <p v-if="missing" class="problem" role="alert">{{ missing }}</p>
+          <p v-if="postProblem" class="problem" role="alert">{{ postProblem }}</p>
           <p v-if="uploading" role="status">Uploading…</p>
           <div class="row-actions">
             <button type="submit" :disabled="busy">Post round</button>

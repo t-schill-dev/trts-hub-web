@@ -8,6 +8,7 @@ import DeliverablesPanel from '../components/DeliverablesPanel.vue';
 import { useSession } from '../stores/session';
 import { site } from '../config/site';
 import { formatCalendarDate } from '../lib/format';
+import { ApiError } from '../lib/api';
 
 // File upload and download go through the storage helpers; these tests stub them.
 const files = vi.hoisted(() => ({
@@ -439,7 +440,7 @@ describe('client: decisions', () => {
     await button(w, 'Send comment')!.trigger('click');
     await flushPromises();
     expect(calls.find((c) => c.path.endsWith('/comments'))!.body).toEqual({ body: 'Is the survey data in here?' });
-    expect(w.find('.entry.from-client .who').text()).toBe('Lee Park, Client team');
+    expect(w.find('.entry.from-client .author').text()).toBe('Lee Park, Client team');
     expect(w.find('.entry.from-client .text').text()).toBe('Is the survey data in here?');
     await noAxeViolations(w.element);
   });
@@ -473,7 +474,7 @@ describe('staff: decisions and comments', () => {
     const w = await mountWith(DeliverablesPanel, { organizationId: 'o1', projectId: 'p1' });
     const rows = w.findAll('ul.round-history > li');
     expect(w.find('.discussion .round-divider').text()).toBe('Round 1 · changes asked for on Dec 8, 2026');
-    expect(w.find('.discussion .from-client .who').text()).toBe('Dana Reyes, Client team');
+    expect(w.find('.discussion .from-client .author').text()).toBe('Dana Reyes, Client team');
     expect(w.find('.discussion .from-client .text').text()).toContain('Add the nurse managers.');
     expect(rows[0]!.find('textarea').exists()).toBe(false);
     await w.find('.discussion textarea').setValue('Done, see page 4.');
@@ -481,7 +482,7 @@ describe('staff: decisions and comments', () => {
     await flushPromises();
     expect(calls.find((c) => c.path === '/api/admin/rounds/r2/comments')!.body).toEqual({ body: 'Done, see page 4.' });
     const mine = w.find('.discussion .entry.from-owner');
-    expect(mine.find('.who').text()).toContain('Practice');
+    expect(mine.find('.author').text()).toContain('Practice');
     expect(mine.find('.text').text()).toBe('Done, see page 4.');
     await noAxeViolations(w.element);
   });
@@ -508,8 +509,8 @@ describe('the discussion', () => {
     const first = w.findAll('.entry')[0]!;
     expect(first.classes()).toContain('from-owner');
     expect(first.find('.avatar').text()).toBe('S');
-    expect(first.find('.who').text()).toBe('Saige, Practice');
-    expect(w.findAll('.entry')[1]!.find('.who').text()).toBe('Dana Reyes, Client team');
+    expect(first.find('.author').text()).toBe('Saige, Practice');
+    expect(w.findAll('.entry')[1]!.find('.author').text()).toBe('Dana Reyes, Client team');
     expect(w.findAll('.entry')[1]!.find('.avatar').text()).toBe('DR');
     // the "Changes asked for" tag sits on the decision comment only
     expect(w.findAll('.asked')).toHaveLength(1);
@@ -549,7 +550,7 @@ describe('the project conversation', () => {
     const w = await mountWith(MessagesView);
     expect(w.find('h1').text()).toBe('Messages');
     expect(w.findAll('.entry .text').map((x) => x.text())).toEqual(['Tuesday at 10.', 'When is the kickoff?']);
-    expect(w.findAll('.entry .who').map((x) => x.text())).toEqual(['Saige, Practice', 'Lee Park, Client team']);
+    expect(w.findAll('.entry .author').map((x) => x.text())).toEqual(['Saige, Practice', 'Lee Park, Client team']);
     await w.find('textarea').setValue('Thanks, see you then.');
     await w.find('form').trigger('submit');
     await flushPromises();
@@ -634,5 +635,44 @@ describe('folding deliverables', () => {
     expect(rows[1]!.text()).toContain('Round 3 (usual: 2)');
     await rows[0]!.find('.fold-btn').trigger('click');
     expect(rows[0]!.find('.fold-btn').attributes('aria-expanded')).toBe('true');
+  });
+});
+
+describe('findings from the browser validation', () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it('a refused upload says why, right beside the form', async () => {
+    useSession().me = { role: 'admin', email: 'o@trts.example', needsSecondStep: false, staffRole: 'owner' };
+    files.upload.mockRejectedValueOnce(new ApiError(422, 'file_rejected'));
+    mockApi({ 'GET /api/admin/projects/p1/deliverables': () => json(200, { phase: 'project', deliverables: [d(1)] }) });
+    const w = await mountWith(DeliverablesPanel, { organizationId: 'o1', projectId: 'p1' });
+    await w.findAll('button').find((b) => b.text().startsWith('Post round 1'))!.trigger('click');
+    const input = w.find('input[type=file]');
+    Object.defineProperty(input.element, 'files', { value: [new File(['x'], 'v1.pdf')] });
+    await input.trigger('change');
+    await w.find('form').trigger('submit');
+    await flushPromises();
+    expect(w.find('form [role=alert]').text()).toContain('did not match its name or size');
+    expect(w.find('form').exists()).toBe(true);
+    expect(calls.some((c) => c.path.endsWith('/rounds'))).toBe(false);
+  });
+
+  it('the "write your message first" note goes away as soon as you type', async () => {
+    useSession().me = { role: 'client', email: 'dana@harbor.example', displayName: 'Dana Reyes', isApprover: false };
+    mockApi({ 'GET /api/me/project-comments': () => json(200, { comments: [] }) });
+    const { default: MessagesView } = await import('../views/client/MessagesView.vue');
+    const w = await mountWith(MessagesView);
+    await w.find('form').trigger('submit');
+    expect(w.find('[role=alert]').exists()).toBe(true);
+    await w.find('textarea').setValue('H');
+    expect(w.find('[role=alert]').exists()).toBe(false);
+  });
+
+  it('comment cards do not use the sidebar\'s .who class (it draws a line above each card)', async () => {
+    const { default: DiscussionThread } = await import('../components/DiscussionThread.vue');
+    const { mount } = await import('@vue/test-utils');
+    const w = mount(DiscussionThread, { props: { label: 'x', ownerName: 'Saige', rounds: [{ id: 'r', roundNo: 1, frozen: false, decision: null, comments: [{ id: '1', authorKind: 'client', authorName: 'Lee Park', body: 'Hi', createdAt: '2026-12-08T14:00:00Z' }] }] } });
+    expect(w.find('.entry .who').exists()).toBe(false);
+    expect(w.find('.entry .author').exists()).toBe(true);
   });
 });
