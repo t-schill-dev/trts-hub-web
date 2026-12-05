@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 672f225855e882796e05d9bd3768070be199afb01b820db6b02d301451d59685
+// Do not edit here: change the API's contract, then sync. sha256: 6b2ec28b6617c8d365b79550976a62c4c9492e6bd94e4d7a5584e129e2fdfb2f
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -1113,6 +1113,14 @@ export const sendStepActionRequest = z.object({ documentId: z.string().uuid().op
 export const setActionStatusRequest = z.object({ status: z.enum(['open', 'done', 'cancelled']) });
 
 // ------------------------------------------------------------ deliverables (Phase 5a)
+/** A comment on a round. Never edited or deleted. */
+export const roundComment = z.object({
+  id: z.string(),
+  authorKind: z.enum(['owner', 'client']),
+  authorName: z.string().nullable(),
+  body: z.string(),
+  createdAt: z.string(),
+});
 /** One version of a deliverable posted for review: a file in Files, or (final delivery only) a link. */
 export const roundRecord = z.object({
   id: z.string(),
@@ -1127,6 +1135,9 @@ export const roundRecord = z.object({
   frozen: z.boolean(),
   document: z.object({ id: z.string(), name: z.string(), size: z.number(), available: z.boolean() }).nullable(),
   firstViewedAt: z.string().nullable(),
+  /** The approver's decision; once there, the round is closed. */
+  decision: z.object({ outcome: z.enum(['approved', 'changes_requested']), decidedAt: z.string() }).nullable(),
+  comments: z.array(roundComment),
 });
 /** state is derived: locked = an earlier deliverable is not approved yet. */
 export const deliverableRecord = z.object({
@@ -1153,6 +1164,8 @@ export const deliverablesResponse = z.object({ deliverables: z.array(deliverable
 export const clientDeliverablesResponse = z.object({
   phase: z.enum(['onboarding', 'project', 'closed']).nullable(),
   projectName: z.string().nullable(),
+  /** True for the one person named to approve; only they see Approve and Request changes. */
+  isApprover: z.boolean(),
   deliverables: z.array(deliverableRecord),
 });
 /** POST /admin/projects/:id/deliverables (owner only). */
@@ -1177,6 +1190,13 @@ export const postRoundRequest = z
     note: z.string().trim().max(2000).default(''),
   })
   .refine((b) => (b.documentId ? 1 : 0) + (b.linkUrl ? 1 : 0) === 1, 'send a file or a link, not both');
+/** POST /me/rounds/:id/decision (the named approver only). Request changes needs a comment. */
+export const decideRoundRequest = z.object({
+  outcome: z.enum(['approved', 'changes_requested']),
+  comment: z.string().trim().max(4000).default(''),
+});
+/** POST /me/rounds/:id/comments and POST /admin/rounds/:id/comments (owner only). */
+export const addRoundCommentRequest = z.object({ body: requiredText(4000) });
 /** POST /admin/deliverables/:id/move (owner only). */
 export const moveDeliverableRequest = z.object({ direction: z.enum(['up', 'down']) });
 

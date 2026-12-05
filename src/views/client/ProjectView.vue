@@ -1,10 +1,12 @@
 <script setup lang="ts">
 // Your project: the design document first, then each module, in order. A deliverable starts after
-// the one before it is approved. Rounds and Approve / Request changes arrive in the next step.
+// the one before it is approved. The named approver approves or asks for changes; everyone on the
+// team can comment on the round. What has been approved is listed at the bottom.
 import { computed, onMounted, ref, watch } from 'vue';
 import PortalIcon from '../../components/PortalIcon.vue';
 import { site } from '../../config/site';
 import { DELIVERABLE_STATE, roundLabel } from '../../copy/client';
+import { ApiError } from '../../lib/api';
 import { clientApi } from '../../lib/clientApi';
 import { clientFiles } from '../../lib/filesApi';
 import { formatCalendarDate, formatDate } from '../../lib/format';
@@ -38,9 +40,11 @@ const stateWords = (d: Deliverable) => {
 };
 /** One calm line under the title, saying who has the ball and why. */
 function line(d: Deliverable) {
-  if (d.state === 'approved') return 'You approved this.';
+  if (d.state === 'approved') return 'This is approved.';
   if (d.state === 'locked') return 'This starts once the one before it is approved.';
   if (d.state === 'in_review') return 'It is ready for your review.';
+  const asked = d.rounds[d.rounds.length - 1];
+  if (asked?.decision?.outcome === 'changes_requested') return `Changes were asked for on round ${asked.roundNo}. ${owner} is working on it and will post the next round here.`;
   return d.kind === 'design_document'
     ? `${owner} is analysing your material and writing the design document. You will see it here when it is ready to review.`
     : `${owner} is preparing this. You will see it here when it is ready to review.`;
@@ -70,6 +74,51 @@ async function openFile(r: Round) {
     problem.value = 'That file could not be opened just now. Please try again.';
   }
 }
+
+// ---- decide and comment
+const comment = ref<Record<string, string>>({});
+const deciding = ref<{ roundId: string; mode: 'approve' | 'changes' } | null>(null);
+const busy = ref(false);
+const SAYS: Record<string, string> = {
+  not_approver: 'Only the person named to approve this project can decide. You can still add a comment.',
+  round_closed: 'That round is already closed. Please reload the page.',
+  comment_required: 'Please say what should change before you ask for changes.',
+};
+async function act(work: () => Promise<Project>, after: () => void) {
+  busy.value = true;
+  problem.value = '';
+  try {
+    project.value = await work();
+    after();
+  } catch (e) {
+    problem.value = SAYS[e instanceof ApiError ? e.code : ''] ?? 'That did not go through, so nothing was saved. Please try again.';
+  } finally {
+    busy.value = false;
+  }
+}
+const sendComment = (r: Round) =>
+  act(() => clientApi.commentRound(r.id, (comment.value[r.id] ?? '').trim()), () => (comment.value[r.id] = ''));
+const decide = (r: Round, outcome: 'approved' | 'changes_requested') =>
+  act(() => clientApi.decideRound(r.id, outcome, (comment.value[r.id] ?? '').trim()), () => {
+    comment.value[r.id] = '';
+    deciding.value = null;
+  });
+function askChanges(r: Round) {
+  if (!(comment.value[r.id] ?? '').trim()) {
+    problem.value = SAYS.comment_required!;
+    return;
+  }
+  void decide(r, 'changes_requested');
+}
+/** What was approved: each approved deliverable with the round and file that were approved. */
+const approvals = computed(() =>
+  (project.value?.deliverables ?? [])
+    .filter((d) => d.state === 'approved')
+    .map((d) => {
+      const r = d.rounds.find((x) => x.decision?.outcome === 'approved');
+      return { id: d.id, title: d.title, round: r, on: r?.decision?.decidedAt ?? d.approvedAt };
+    }),
+);
 const started = computed(() => project.value && project.value.phase !== 'onboarding');
 const doneCount = computed(() => (project.value?.deliverables ?? []).filter((d) => d.state === 'approved').length);
 </script>
@@ -104,6 +153,27 @@ const doneCount = computed(() => (project.value?.deliverables ?? []).filter((d) 
               <button v-else-if="openRound(d)!.document?.available" type="button" @click="openFile(openRound(d)!)">Open {{ openRound(d)!.document!.name }}</button>
               <span v-else class="hint">This file is no longer available. Please ask {{ owner }}.</span>
             </p>
+            <ul v-if="openRound(d)!.comments.length" class="round-comments" :aria-label="`Comments on ${d.title}`">
+              <li v-for="c in openRound(d)!.comments" :key="c.id"><strong>{{ c.authorKind === 'owner' ? owner : c.authorName || 'Your team' }}:</strong> {{ c.body }}</li>
+            </ul>
+            <label :for="`c-${openRound(d)!.id}`">{{ project.isApprover ? 'Your comments' : 'Add a comment' }}</label>
+            <textarea :id="`c-${openRound(d)!.id}`" v-model="comment[openRound(d)!.id]" rows="3" maxlength="4000"></textarea>
+            <div class="row-actions">
+              <button type="button" class="secondary" :disabled="busy || !(comment[openRound(d)!.id] ?? '').trim()" @click="sendComment(openRound(d)!)">Send comment<span class="sr-only"> on {{ d.title }}</span></button>
+              <template v-if="project.isApprover">
+                <button type="button" :disabled="busy" @click="deciding = { roundId: openRound(d)!.id, mode: 'approve' }">Approve<span class="sr-only"> {{ d.title }}</span></button>
+                <button type="button" class="secondary" :disabled="busy" @click="askChanges(openRound(d)!)">Request changes<span class="sr-only"> to {{ d.title }}</span></button>
+              </template>
+            </div>
+            <p v-if="project.isApprover" class="hint">To ask for changes, write what should change above, then choose Request changes. {{ owner }} gets your comments with it.</p>
+            <p v-else class="hint">Your approver decides. You can read and comment.</p>
+            <div v-if="deciding?.roundId === openRound(d)!.id" class="confirm" role="group" :aria-label="`Approve ${d.title}`">
+              <p><strong>Approve "{{ d.title }}"?</strong> This closes the review and cannot be undone.<template v-if="i + 1 < project.deliverables.length"> The next part opens.</template></p>
+              <div class="row-actions">
+                <button type="button" :disabled="busy" @click="decide(openRound(d)!, 'approved')">Yes, approve</button>
+                <button type="button" class="secondary" :disabled="busy" @click="deciding = null">Not yet</button>
+              </div>
+            </div>
           </div>
           <details v-if="earlier(d).length" class="earlier-rounds">
             <summary>Earlier rounds ({{ earlier(d).length }})</summary>
@@ -112,11 +182,23 @@ const doneCount = computed(() => (project.value?.deliverables ?? []).filter((d) 
                 <strong>{{ roundLabel(r, d.includedRounds) }}</strong>, sent {{ formatDate(r.postedAt) }}.
                 <a v-if="r.linkUrl" :href="r.linkUrl" target="_blank" rel="noopener noreferrer">Open the delivery<span class="sr-only"> (opens in a new tab)</span></a>
                 <button v-else-if="r.document?.available" type="button" class="link" @click="openFile(r)">Open {{ r.document.name }}</button>
+                <span v-if="r.decision" class="hint"> {{ r.decision.outcome === 'approved' ? 'Approved' : 'Changes asked for' }} on {{ formatDate(r.decision.decidedAt) }}.</span>
+                <ul v-if="r.comments.length" class="round-comments">
+                  <li v-for="c in r.comments" :key="c.id"><strong>{{ c.authorKind === 'owner' ? owner : c.authorName || 'Your team' }}:</strong> {{ c.body }}</li>
+                </ul>
               </li>
             </ul>
           </details>
         </li>
       </ol>
+      <section v-if="approvals.length" class="panel" aria-labelledby="approved-h">
+        <h2 id="approved-h">What you've approved</h2>
+        <ul>
+          <li v-for="a in approvals" :key="a.id">
+            <strong>{{ a.title }}</strong><template v-if="a.round"> (round {{ a.round.roundNo }}<template v-if="a.round.document">, {{ a.round.document.name }}</template>)</template>, approved {{ formatDate(a.on) }}.
+          </li>
+        </ul>
+      </section>
     </template>
   </template>
 </template>

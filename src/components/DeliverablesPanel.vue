@@ -2,7 +2,7 @@
 // Deliverables on the admin client page (Phase 5a): the design document first, then each module.
 // The owner adds, renames, reorders and removes them; the assistant only reads. A deliverable is
 // locked until the one before it is approved. The owner posts each round (a file, or a link on the final
-// delivery) and sees when the client first looked at it. Decisions arrive in 5c.
+// delivery), sees when the client first looked at it, and reads the approver's decision and the comments.
 import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../lib/adminApi';
 import { adminFiles } from '../lib/filesApi';
@@ -162,6 +162,23 @@ async function openRoundFile(r: Round) {
   }
 }
 
+// ---- comment on the open round
+const reply = ref<Record<string, string>>({});
+const canReply = (d: Item, r: Round) => session.isOwner && d.state === 'in_review' && !r.frozen;
+async function sendReply(r: Round) {
+  busy.value = true;
+  notice.value = null;
+  try {
+    items.value = (await adminApi.commentRound(r.id, (reply.value[r.id] ?? '').trim())).deliverables;
+    reply.value[r.id] = '';
+  } catch (e) {
+    notice.value = { ok: false, text: explain(e instanceof ApiError ? e.code : 'unknown') };
+  } finally {
+    busy.value = false;
+  }
+}
+const outcomeWords = (r: Round) => (r.decision ? (r.decision.outcome === 'approved' ? 'approved' : 'changes asked for') : '');
+
 // ---- move and remove
 const move = (d: Item, direction: 'up' | 'down') => run(() => adminApi.moveDeliverable(d.id, direction), `"${d.title}" moved ${direction}.`);
 const removing = ref<string | null>(null);
@@ -200,7 +217,16 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
             <a v-if="r.linkUrl" :href="r.linkUrl" target="_blank" rel="noopener noreferrer">Open the link<span class="sr-only"> (opens in a new tab)</span></a>
             <button v-else-if="r.document?.available" type="button" class="link" @click="openRoundFile(r)">{{ r.document.name }}</button>
             <span v-else-if="r.document" class="hint">file no longer available</span>
+            <span v-if="r.decision" class="hint block-note">Decision: {{ outcomeWords(r) }} on {{ formatDate(r.decision.decidedAt) }}.</span>
             <span v-if="r.note" class="hint block-note">{{ r.note }}</span>
+            <ul v-if="r.comments.length" class="round-comments" :aria-label="`Comments on round ${r.roundNo}`">
+              <li v-for="c in r.comments" :key="c.id"><strong>{{ c.authorKind === 'owner' ? 'You' : c.authorName || 'Client' }}:</strong> {{ c.body }}</li>
+            </ul>
+            <form v-if="canReply(d, r)" class="confirm" novalidate @submit.prevent="sendReply(r)">
+              <label :for="`rc-${r.id}`">Comment on round {{ r.roundNo }}</label>
+              <textarea :id="`rc-${r.id}`" v-model="reply[r.id]" rows="2" maxlength="4000"></textarea>
+              <div class="row-actions"><button type="submit" class="secondary" :disabled="busy || !(reply[r.id] ?? '').trim()">Send comment</button></div>
+            </form>
           </li>
         </ul>
         <form v-if="editing === d.id" class="confirm" novalidate @submit.prevent="saveEdit(d)">

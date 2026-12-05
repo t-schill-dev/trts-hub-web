@@ -68,7 +68,7 @@ const d = (n: number, over: Record<string, unknown> = {}) => ({
 });
 const rnd = (n: number, over: Record<string, unknown> = {}) => ({
   id: `r${n}`, roundNo: n, extra: n > 2, dueOn: '2026-12-14', postedAt: '2026-12-07T15:00:00Z', note: '', linkUrl: null,
-  frozen: false, document: { id: `doc${n}`, name: `Design document v${n}.pdf`, size: 1000, available: true }, firstViewedAt: null, ...over,
+  frozen: false, decision: null, comments: [], document: { id: `doc${n}`, name: `Design document v${n}.pdf`, size: 1000, available: true }, firstViewedAt: null, ...over,
 });
 
 describe('client: Your project', () => {
@@ -78,7 +78,7 @@ describe('client: Your project', () => {
   });
 
   it('during onboarding it says the project starts after Getting started and lists nothing', async () => {
-    mockApi({ 'GET /api/me/deliverables': () => json(200, { phase: 'onboarding', projectName: 'Staff course', deliverables: [] }) });
+    mockApi({ 'GET /api/me/deliverables': () => json(200, { phase: 'onboarding', projectName: 'Staff course', isApprover: false, deliverables: [] }) });
     const w = await mountWith(ProjectView);
     expect(w.text()).toContain('Your project starts once the steps in Getting started are done');
     expect(w.find('ol').exists()).toBe(false);
@@ -86,7 +86,7 @@ describe('client: Your project', () => {
   });
 
   it('shows the design document first, then locked modules, each with its status in words', async () => {
-    mockApi({ 'GET /api/me/deliverables': () => json(200, { phase: 'project', projectName: 'Staff course', deliverables: [d(1), d(2), d(3)] }) });
+    mockApi({ 'GET /api/me/deliverables': () => json(200, { phase: 'project', projectName: 'Staff course', isApprover: false, deliverables: [d(1), d(2), d(3)] }) });
     const w = await mountWith(ProjectView);
     const items = w.findAll('li.deliverable');
     expect(items.map((i) => i.find('h2').text())).toEqual(['1. Design document', '2. Module 1', '3. Module 2']);
@@ -99,7 +99,7 @@ describe('client: Your project', () => {
   });
 
   it('an approved deliverable says Done and opens the next one', async () => {
-    mockApi({ 'GET /api/me/deliverables': () => json(200, { phase: 'project', projectName: 'Staff course', deliverables: [d(1, { state: 'approved', approvedAt: '2026-12-10T10:00:00Z' }), d(2, { state: 'waiting_owner' })] }) });
+    mockApi({ 'GET /api/me/deliverables': () => json(200, { phase: 'project', projectName: 'Staff course', isApprover: false, deliverables: [d(1, { state: 'approved', approvedAt: '2026-12-10T10:00:00Z' }), d(2, { state: 'waiting_owner' })] }) });
     const w = await mountWith(ProjectView);
     const items = w.findAll('li.deliverable');
     expect(items[0]!.text()).toContain('Done');
@@ -224,7 +224,8 @@ describe('client: rounds', () => {
     setActivePinia(createPinia());
     useSession().me = { role: 'client', email: 'dana@harbor.example', displayName: 'Dana Reyes', isApprover: true };
   });
-  const project = (deliverables: unknown[]) => json(200, { phase: 'project', projectName: 'Staff course', deliverables });
+  let approver = true;
+  const project = (deliverables: unknown[]) => json(200, { phase: 'project', projectName: 'Staff course', isApprover: approver, deliverables });
 
   it('shows the round to review with its due date and note, opens the file, and notes the first look once', async () => {
     mockApi({
@@ -367,5 +368,113 @@ describe('staff: posting a round', () => {
     const w = await mountWith(DeliverablesPanel, { organizationId: 'o1', projectId: 'p1' });
     expect(w.find('ul.round-history li').text()).toContain('first looked at Dec 8, 10:00 AM EST');
     expect(w.findAll('button').filter((b) => !b.classes().includes('link'))).toEqual([]);
+  });
+});
+
+describe('client: decisions', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    useSession().me = { role: 'client', email: 'dana@harbor.example', displayName: 'Dana Reyes', isApprover: true };
+  });
+  const proj = (isApprover: boolean, deliverables: unknown[]) => json(200, { phase: 'project', projectName: 'Staff course', isApprover, deliverables });
+  const button = (w: any, text: string) => w.findAll('button').find((b: any) => b.text().startsWith(text));
+
+  it('the approver approves after a confirmation, and the approved list shows it', async () => {
+    const after = proj(true, [d(1, { state: 'approved', approvedAt: '2026-12-08T15:00:00Z', rounds: [rnd(1, { frozen: true, decision: { outcome: 'approved', decidedAt: '2026-12-08T15:00:00Z' } })] }), d(2, { state: 'waiting_owner' })]);
+    let decided = false;
+    mockApi({
+      'GET /api/me/deliverables': () => (decided ? after : proj(true, [d(1, { state: 'in_review', rounds: [rnd(1)] }), d(2)])),
+      'POST /api/me/rounds/r1/viewed': () => json(200, { ok: true }),
+      'POST /api/me/rounds/r1/decision': () => ((decided = true), after),
+    });
+    const w = await mountWith(ProjectView);
+    await button(w, 'Approve')!.trigger('click');
+    expect(w.text()).toContain('This closes the review and cannot be undone. The next part opens.');
+    expect(calls.some((c) => c.path.endsWith('/decision'))).toBe(false);
+    await button(w, 'Yes, approve')!.trigger('click');
+    await flushPromises();
+    expect(calls.find((c) => c.path.endsWith('/decision'))!.body).toEqual({ outcome: 'approved', comment: '' });
+    const approved = w.find('section[aria-labelledby=approved-h]');
+    expect(approved.text()).toContain("What you've approved");
+    expect(approved.text()).toContain('Design document (round 1, Design document v1.pdf), approved Dec 8, 2026.');
+    await noAxeViolations(w.element);
+  });
+
+  it('request changes needs a comment first, then sends it with the decision', async () => {
+    mockApi({
+      'GET /api/me/deliverables': () => proj(true, [d(1, { state: 'in_review', rounds: [rnd(1)] })]),
+      'POST /api/me/rounds/r1/viewed': () => json(200, { ok: true }),
+      'POST /api/me/rounds/r1/decision': () => proj(true, [d(1, { state: 'waiting_owner', rounds: [rnd(1, { frozen: true, decision: { outcome: 'changes_requested', decidedAt: '2026-12-08T15:00:00Z' }, comments: [{ id: 'c1', authorKind: 'client', authorName: 'Dana Reyes', body: 'Add the nurse managers.', createdAt: '2026-12-08T15:00:00Z' }] })] })]),
+    });
+    const w = await mountWith(ProjectView);
+    await button(w, 'Request changes')!.trigger('click');
+    expect(w.find('[role=alert]').text()).toContain('say what should change');
+    expect(calls.some((c) => c.path.endsWith('/decision'))).toBe(false);
+    await w.find('textarea').setValue('Add the nurse managers.');
+    await button(w, 'Request changes')!.trigger('click');
+    await flushPromises();
+    expect(calls.find((c) => c.path.endsWith('/decision'))!.body).toEqual({ outcome: 'changes_requested', comment: 'Add the nurse managers.' });
+    expect(w.text()).toContain('Changes were asked for on round 1.');
+    expect(w.text()).toContain('Saige is working on it');
+    expect(w.text()).toContain('Changes asked for on Dec 8, 2026.');
+    expect(w.text()).toContain('Add the nurse managers.');
+    expect(w.find('.round-now').exists()).toBe(false);
+  });
+
+  it('someone who is not the approver can comment but sees no Approve or Request changes', async () => {
+    mockApi({
+      'GET /api/me/deliverables': () => proj(false, [d(1, { state: 'in_review', rounds: [rnd(1)] })]),
+      'POST /api/me/rounds/r1/viewed': () => json(200, { ok: true }),
+      'POST /api/me/rounds/r1/comments': () => proj(false, [d(1, { state: 'in_review', rounds: [rnd(1, { comments: [{ id: 'c1', authorKind: 'client', authorName: 'Lee Park', body: 'Is the survey data in here?', createdAt: '2026-12-08T15:00:00Z' }] })] })]),
+    });
+    const w = await mountWith(ProjectView);
+    expect(button(w, 'Approve')).toBeUndefined();
+    expect(button(w, 'Request changes')).toBeUndefined();
+    expect(w.text()).toContain('Your approver decides.');
+    await w.find('textarea').setValue('Is the survey data in here?');
+    await button(w, 'Send comment')!.trigger('click');
+    await flushPromises();
+    expect(calls.find((c) => c.path.endsWith('/comments'))!.body).toEqual({ body: 'Is the survey data in here?' });
+    expect(w.find('.round-comments').text()).toContain('Lee Park: Is the survey data in here?');
+    await noAxeViolations(w.element);
+  });
+
+  it('a refused decision says so plainly and keeps the page', async () => {
+    mockApi({
+      'GET /api/me/deliverables': () => proj(true, [d(1, { state: 'in_review', rounds: [rnd(1)] })]),
+      'POST /api/me/rounds/r1/viewed': () => json(200, { ok: true }),
+      'POST /api/me/rounds/r1/decision': () => json(409, { error: 'round_closed' }),
+    });
+    const w = await mountWith(ProjectView);
+    await button(w, 'Approve')!.trigger('click');
+    await button(w, 'Yes, approve')!.trigger('click');
+    await flushPromises();
+    expect(w.find('[role=alert]').text()).toContain('already closed');
+  });
+});
+
+describe('staff: decisions and comments', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    useSession().me = { role: 'admin', email: 'o@trts.example', needsSecondStep: false, staffRole: 'owner' };
+  });
+  it('shows the decision and comments, and the owner can comment on the open round only', async () => {
+    const closed = rnd(1, { frozen: true, decision: { outcome: 'changes_requested', decidedAt: '2026-12-08T15:00:00Z' }, comments: [{ id: 'c1', authorKind: 'client', authorName: 'Dana Reyes', body: 'Add the nurse managers.', createdAt: '2026-12-08T15:00:00Z' }] });
+    const open = rnd(2, { dueOn: '2026-12-22' });
+    mockApi({
+      'GET /api/admin/projects/p1/deliverables': () => json(200, { phase: 'project', deliverables: [d(1, { state: 'in_review', rounds: [closed, open] })] }),
+      'POST /api/admin/rounds/r2/comments': () => json(201, { deliverables: [d(1, { state: 'in_review', rounds: [closed, { ...open, comments: [{ id: 'c2', authorKind: 'owner', authorName: null, body: 'Done, see page 4.', createdAt: '2026-12-09T15:00:00Z' }] }] })] }),
+    });
+    const w = await mountWith(DeliverablesPanel, { organizationId: 'o1', projectId: 'p1' });
+    const rows = w.findAll('ul.round-history > li');
+    expect(rows[0]!.text()).toContain('Decision: changes asked for on Dec 8, 2026.');
+    expect(rows[0]!.text()).toContain('Dana Reyes: Add the nurse managers.');
+    expect(rows[0]!.find('textarea').exists()).toBe(false);
+    await rows[1]!.find('textarea').setValue('Done, see page 4.');
+    await rows[1]!.find('form').trigger('submit');
+    await flushPromises();
+    expect(calls.find((c) => c.path === '/api/admin/rounds/r2/comments')!.body).toEqual({ body: 'Done, see page 4.' });
+    expect(w.findAll('ul.round-history > li')[1]!.text()).toContain('You: Done, see page 4.');
+    await noAxeViolations(w.element);
   });
 });
