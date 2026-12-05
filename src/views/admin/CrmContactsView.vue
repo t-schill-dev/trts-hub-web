@@ -32,6 +32,18 @@ const stageFilter = ref('');
 const sourceFilter = ref('');
 const tagFilter = ref('');
 const boardFilter = ref<'' | 'off' | 'on'>('');
+const emailFilter = ref<'' | 'has' | 'none'>('');
+const SORTS = [
+  { key: '', label: 'Default order' },
+  { key: 'name', label: 'Name A to Z' },
+  { key: 'name_desc', label: 'Name Z to A' },
+  { key: 'follow', label: 'Next follow-up, soonest first' },
+  { key: 'activity', label: 'Last activity, newest first' },
+  { key: 'activity_old', label: 'Last activity, oldest first' },
+  { key: 'stage', label: 'Stage, New to Closed' },
+] as const;
+const sortBy = ref<(typeof SORTS)[number]['key']>('');
+const STAGE_ORDER = Object.keys(STAGE_LABEL);
 const tags = computed(() => [...new Set(rows.value.flatMap((r) => r.tags))].sort());
 const followFilter = ref<'' | 'overdue' | 'today' | 'soon'>('');
 const sources = computed(() => [...new Set(rows.value.map((r) => r.source).filter((x): x is string => !!x))].sort());
@@ -65,15 +77,34 @@ const shown = computed(() =>
     (!sourceFilter.value || (r.source ?? '') === sourceFilter.value) &&
     (!tagFilter.value || r.tags.includes(tagFilter.value)) &&
     (!boardFilter.value || (boardFilter.value === 'on') === onBoard(r)) &&
+    (!emailFilter.value || (emailFilter.value === 'has') === (r.emails.length > 0)) &&
     (!followFilter.value || tone(r) === followFilter.value),
   ),
 );
+/** Sorting happens after filtering. Empty dates always go last, whichever way the list is sorted. */
+const sorted = computed(() => {
+  const list = [...shown.value];
+  const byText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' });
+  const byDate = (a: string | null, b: string | null, dir: 1 | -1) =>
+    !a && !b ? 0 : !a ? 1 : !b ? -1 : dir * (a < b ? -1 : a > b ? 1 : 0);
+  switch (sortBy.value) {
+    case 'name': return list.sort((a, b) => byText(a.name, b.name));
+    case 'name_desc': return list.sort((a, b) => byText(b.name, a.name));
+    case 'follow': return list.sort((a, b) => byDate(a.followUpOn, b.followUpOn, 1) || byText(a.name, b.name));
+    case 'activity': return list.sort((a, b) => byDate(a.lastActivityAt, b.lastActivityAt, -1) || byText(a.name, b.name));
+    case 'activity_old': return list.sort((a, b) => byDate(a.lastActivityAt, b.lastActivityAt, 1) || byText(a.name, b.name));
+    case 'stage': return list.sort((a, b) => (a.stage ? STAGE_ORDER.indexOf(a.stage) : 99) - (b.stage ? STAGE_ORDER.indexOf(b.stage) : 99) || byText(a.name, b.name));
+    default: return list;
+  }
+});
 // ---- Paging, and ticking people to add to the pipeline (owner only) ----
 const PAGE = 50;
 const page = ref(1);
 const pages = computed(() => Math.max(1, Math.ceil(shown.value.length / PAGE)));
-const pageRows = computed(() => shown.value.slice((page.value - 1) * PAGE, page.value * PAGE));
-watch([tab, q, stageFilter, sourceFilter, followFilter, tagFilter, boardFilter], () => { page.value = 1; });
+const pageRows = computed(() => sorted.value.slice((page.value - 1) * PAGE, page.value * PAGE));
+watch([tab, q, stageFilter, sourceFilter, followFilter, tagFilter, boardFilter, emailFilter, sortBy], () => { page.value = 1; });
+const filtering = computed(() => !!(q.value || stageFilter.value || sourceFilter.value || followFilter.value || tagFilter.value || boardFilter.value || emailFilter.value));
+function clearFilters() { q.value = ''; stageFilter.value = ''; sourceFilter.value = ''; followFilter.value = ''; tagFilter.value = ''; boardFilter.value = ''; emailFilter.value = ''; }
 watch(pages, (n) => { if (page.value > n) page.value = n; });
 /** On the board: has a deal that is not Lost. A lead with no deal, or only a Lost one, can be added. */
 const onBoard = (r: CrmContactRow) => !!r.stage && r.stage !== 'lost';
@@ -82,7 +113,7 @@ const MAX_ADD = 500;
 const picked = ref<Set<string>>(new Set());
 const pickedCount = computed(() => picked.value.size);
 const pageEligible = computed(() => pageRows.value.filter(canAdd));
-const allEligible = computed(() => shown.value.filter(canAdd));
+const allEligible = computed(() => sorted.value.filter(canAdd));
 const pageAllPicked = computed(() => pageEligible.value.length > 0 && pageEligible.value.every((r) => picked.value.has(r.organizationId)));
 function toggleRow(id: string, on: boolean) {
   const next = new Set(picked.value);
@@ -184,6 +215,13 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
           <option value="on">On the pipeline</option>
         </select>
       </div>
+      <div><label for="email-filter">Email</label>
+        <select id="email-filter" v-model="emailFilter">
+          <option value="">Any</option>
+          <option value="has">Has an email</option>
+          <option value="none">No email (contact form only)</option>
+        </select>
+      </div>
       <div v-if="tags.length"><label for="tag-filter">Tag</label>
         <select id="tag-filter" v-model="tagFilter">
           <option value="">All tags</option>
@@ -196,6 +234,12 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
           <option v-for="[key, label] in stageOptions" :key="key" :value="key">{{ label }}</option>
         </select>
       </div>
+      <div><label for="sort-by">Sort by</label>
+        <select id="sort-by" v-model="sortBy">
+          <option v-for="o in SORTS" :key="o.key" :value="o.key">{{ o.label }}</option>
+        </select>
+      </div>
+      <div v-if="filtering" class="filter-clear"><button type="button" class="secondary compact" @click="clearFilters">Clear filters</button></div>
     </div>
     <section class="card wide-card">
       <p class="hint" role="status">{{ shown.length }} contacts. Select a name to open the record.</p>
@@ -272,6 +316,14 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
 </template>
 
 <style scoped>
+/* Space around the buttons: the header pair, the Clear filters button, the selection bar and the pager. */
+.head-actions { gap: 0.75rem; margin-top: 0.5rem; }
+.filter-clear { display: flex; align-items: flex-end; }
+.filter-clear button { margin: 0; }
+.select-bar button { margin: 0.25rem 0; }
+.confirm-limit button { margin: 0.25rem 0; }
+.pager button { margin: 0.5rem 0; }
+td button.compact { margin: 0.25rem 0; }
 tr.editing > td { border-bottom: 0; }
 .pick-col { width: 1%; }
 .pick-col input[type='checkbox'] { width: 1.5rem; height: 1.5rem; min-height: 0; }

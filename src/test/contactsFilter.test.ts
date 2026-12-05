@@ -1,0 +1,65 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import CrmContactsView from '../views/admin/CrmContactsView.vue';
+import { useSession } from '../stores/session';
+
+const row = (id: string, name: string, emails: string[]) => ({
+  organizationId: id, name, lifecycle: 'lead', tags: [], source: null, origin: null, contactName: null, stage: null,
+  followUpOn: null, lastActivityAt: null, portalStage: null, active: true, emails, people: [], possibleDuplicateOf: null,
+});
+
+describe('contacts email filter', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole: 'owner' };
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(new Response(
+      JSON.stringify({ contacts: [row('1', 'Has Mail Co', ['a@x.org']), row('2', 'Form Only Co', [])] }), { status: 200, headers: { 'Content-Type': 'application/json' } })));
+  });
+  afterEach(() => vi.restoreAllMocks());
+  it('filters by email present or missing and clears the filters', async () => {
+    const w = mount(CrmContactsView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
+    await flushPromises();
+    expect(w.text()).toContain('2 contacts');
+    await w.find('#email-filter').setValue('none');
+    expect(w.text()).toContain('1 contacts');
+    expect(w.text()).toContain('Form Only Co');
+    expect(w.text()).not.toContain('Has Mail Co');
+    await w.find('#email-filter').setValue('has');
+    expect(w.text()).toContain('Has Mail Co');
+    expect(w.text()).not.toContain('Form Only Co');
+    await w.findAll('button').find((b) => b.text() === 'Clear filters')!.trigger('click');
+    expect(w.text()).toContain('2 contacts');
+    expect(w.findAll('button').some((b) => b.text() === 'Clear filters')).toBe(false);
+  });
+});
+
+describe('contacts sort', () => {
+  const r2 = (id: string, name: string, follow: string | null, act: string | null) => ({ ...row(id, name, []), followUpOn: follow, lastActivityAt: act });
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole: 'owner' };
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ contacts: [
+      r2('1', 'Pine Clinic', null, '2026-11-01T10:00:00Z'),
+      r2('2', 'Harbor Schools', '2026-12-20', '2026-12-01T10:00:00Z'),
+      r2('3', 'Oak Library', '2026-12-10', null),
+    ] }), { status: 200, headers: { 'Content-Type': 'application/json' } })));
+  });
+  afterEach(() => vi.restoreAllMocks());
+  const order = (w: ReturnType<typeof mount>) => w.findAll('td[data-label="Organization"] strong').map((e) => e.text());
+  it('sorts by name, follow-up and activity, with empty dates last', async () => {
+    const w = mount(CrmContactsView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
+    await flushPromises();
+    expect(order(w)).toEqual(['Pine Clinic', 'Harbor Schools', 'Oak Library']);
+    await w.find('#sort-by').setValue('name');
+    expect(order(w)).toEqual(['Harbor Schools', 'Oak Library', 'Pine Clinic']);
+    await w.find('#sort-by').setValue('name_desc');
+    expect(order(w)).toEqual(['Pine Clinic', 'Oak Library', 'Harbor Schools']);
+    await w.find('#sort-by').setValue('follow');
+    expect(order(w)).toEqual(['Oak Library', 'Harbor Schools', 'Pine Clinic']);
+    await w.find('#sort-by').setValue('activity');
+    expect(order(w)).toEqual(['Harbor Schools', 'Pine Clinic', 'Oak Library']);
+    await w.find('#sort-by').setValue('activity_old');
+    expect(order(w)).toEqual(['Pine Clinic', 'Harbor Schools', 'Oak Library']);
+  });
+});
