@@ -18,12 +18,6 @@ export const STAFF_COMING_SOON: Record<string, StaffSoon> = {
     parts: ['Tracked links for posts and profiles', 'A log of what was posted and when', 'Social platform connections come later, once approved'],
     tabs: ['Tracked links', 'Post log'],
   },
-  reports: {
-    title: 'Reports',
-    text: 'Numbers from the funnel and the pipeline in one place.',
-    parts: ['Leads, deals and clients by source and stage'],
-    tabs: ['Leads', 'Deals', 'Clients'],
-  },
   'preview-client': {
     title: 'Preview client view',
     text: 'See the portal exactly as one client sees it, without signing in as them.',
