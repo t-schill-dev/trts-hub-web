@@ -32,6 +32,7 @@ const stageFilter = ref('');
 const sourceFilter = ref('');
 const tagFilter = ref('');
 const boardFilter = ref<'' | 'off' | 'on'>('');
+const emailFilter = ref<'' | 'has' | 'none'>('');
 const tags = computed(() => [...new Set(rows.value.flatMap((r) => r.tags))].sort());
 const followFilter = ref<'' | 'overdue' | 'today' | 'soon'>('');
 const sources = computed(() => [...new Set(rows.value.map((r) => r.source).filter((x): x is string => !!x))].sort());
@@ -65,6 +66,7 @@ const shown = computed(() =>
     (!sourceFilter.value || (r.source ?? '') === sourceFilter.value) &&
     (!tagFilter.value || r.tags.includes(tagFilter.value)) &&
     (!boardFilter.value || (boardFilter.value === 'on') === onBoard(r)) &&
+    (!emailFilter.value || (emailFilter.value === 'has') === (r.emails.length > 0)) &&
     (!followFilter.value || tone(r) === followFilter.value),
   ),
 );
@@ -73,7 +75,9 @@ const PAGE = 50;
 const page = ref(1);
 const pages = computed(() => Math.max(1, Math.ceil(shown.value.length / PAGE)));
 const pageRows = computed(() => shown.value.slice((page.value - 1) * PAGE, page.value * PAGE));
-watch([tab, q, stageFilter, sourceFilter, followFilter, tagFilter, boardFilter], () => { page.value = 1; });
+watch([tab, q, stageFilter, sourceFilter, followFilter, tagFilter, boardFilter, emailFilter], () => { page.value = 1; });
+const filtering = computed(() => !!(q.value || stageFilter.value || sourceFilter.value || followFilter.value || tagFilter.value || boardFilter.value || emailFilter.value));
+function clearFilters() { q.value = ''; stageFilter.value = ''; sourceFilter.value = ''; followFilter.value = ''; tagFilter.value = ''; boardFilter.value = ''; emailFilter.value = ''; }
 watch(pages, (n) => { if (page.value > n) page.value = n; });
 /** On the board: has a deal that is not Lost. A lead with no deal, or only a Lost one, can be added. */
 const onBoard = (r: CrmContactRow) => !!r.stage && r.stage !== 'lost';
@@ -184,6 +188,13 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
           <option value="on">On the pipeline</option>
         </select>
       </div>
+      <div><label for="email-filter">Email</label>
+        <select id="email-filter" v-model="emailFilter">
+          <option value="">Any</option>
+          <option value="has">Has an email</option>
+          <option value="none">No email (contact form only)</option>
+        </select>
+      </div>
       <div v-if="tags.length"><label for="tag-filter">Tag</label>
         <select id="tag-filter" v-model="tagFilter">
           <option value="">All tags</option>
@@ -196,6 +207,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
           <option v-for="[key, label] in stageOptions" :key="key" :value="key">{{ label }}</option>
         </select>
       </div>
+      <div v-if="filtering" class="filter-clear"><button type="button" class="secondary compact" @click="clearFilters">Clear filters</button></div>
     </div>
     <section class="card wide-card">
       <p class="hint" role="status">{{ shown.length }} contacts. Select a name to open the record.</p>
@@ -272,6 +284,14 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
 </template>
 
 <style scoped>
+/* Space around the buttons: the header pair, the Clear filters button, the selection bar and the pager. */
+.head-actions { gap: 0.75rem; margin-top: 0.5rem; }
+.filter-clear { display: flex; align-items: flex-end; }
+.filter-clear button { margin: 0; }
+.select-bar button { margin: 0.25rem 0; }
+.confirm-limit button { margin: 0.25rem 0; }
+.pager button { margin: 0.5rem 0; }
+td button.compact { margin: 0.25rem 0; }
 tr.editing > td { border-bottom: 0; }
 .pick-col { width: 1%; }
 .pick-col input[type='checkbox'] { width: 1.5rem; height: 1.5rem; min-height: 0; }
