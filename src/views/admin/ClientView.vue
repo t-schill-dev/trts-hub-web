@@ -5,7 +5,7 @@ import ClientStageMirror from '../../components/ClientStageMirror.vue';
 // Client page: people, approver, people limit, sign-in counts, invitations,
 // private notes, onboarding steps and recent activity.
 import { computed, onMounted, reactive, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import AuthenticatorConfirm from '../../components/AuthenticatorConfirm.vue';
 import DeleteClientPanel from '../../components/DeleteClientPanel.vue';
 import StepsPanel from '../../components/StepsPanel.vue';
@@ -39,6 +39,7 @@ const refreshRecord = inject<(() => Promise<void>) | null>('refreshRecord', null
 const props = defineProps<{ id: string }>();
 const session = useSession();
 const router = useRouter();
+const route = useRoute();
 const filesApi = computed(() => adminFiles(props.id));
 // A step can add or remove a file (an invoice), so the Files list refreshes with the steps.
 const filesPanel = ref<InstanceType<typeof FilesPanel> | null>(null);
@@ -100,6 +101,23 @@ async function archiveClient() {
     busy.value = false;
   }
 }
+// ---- tabs: one client's page split into six, each with its own address (?tab=). Only the open tab loads its panels.
+const TABS = [
+  { key: 'overview', label: 'Overview', needsProject: false },
+  { key: 'start', label: 'Getting started', needsProject: true },
+  { key: 'project', label: 'Project', needsProject: true },
+  { key: 'requirements', label: 'Requirements', needsProject: true },
+  { key: 'files', label: 'Files and invoices', needsProject: false },
+  { key: 'settings', label: 'People and settings', needsProject: false },
+] as const;
+type TabKey = (typeof TABS)[number]['key'];
+const visibleTabs = computed(() => TABS.filter((t) => !t.needsProject || !!project.value));
+const tab = computed<TabKey>(() => {
+  const asked = String(route.query.tab ?? (route.hash === '#steps-heading' ? 'start' : 'overview'));
+  return visibleTabs.value.find((t) => t.key === asked)?.key ?? 'overview';
+});
+const tabTo = (key: TabKey) => ({ name: 'admin-client', params: { id: props.id }, query: key === 'overview' ? {} : { tab: key } });
+
 const noOpenProject = computed(() => !project.value || project.value.phase === 'closed');
 const canStartProject = computed(() => !archived.value && noOpenProject.value && session.isOwner);
 const progress = computed(() => clientProgress({
@@ -192,10 +210,9 @@ const addOpen = ref(false);
 
 // Every section folds, like the onboarding steps. Quiet ones start closed;
 // starting an edit, or jumping from the index, opens the section it belongs to.
-const fold = reactive({ people: false, files: false, notes: false, activity: false });
+const fold = reactive({ notes: false, activity: false });
 type FoldKey = keyof typeof fold;
 function onFold(key: FoldKey, e: Event) { fold[key] = (e.target as HTMLDetailsElement).open; }
-function jump(key: FoldKey) { fold[key] = true; }
 const newPerson = ref({ displayName: '', email: '', send: true });
 async function addPerson() {
   const ok = await run(async () => {
@@ -293,7 +310,6 @@ function activityText(a: ClientPage['activity'][number]) {
   return label;
 }
 
-watch(() => personEdit.open || addOpen.value, (v) => { if (v) fold.people = true; });
 watch(editing, (v) => { if (v) fold.notes = true; });
 </script>
 
@@ -324,30 +340,21 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       </form>
       <ClientStageMirror v-if="project" :organization-id="props.id" :steps-done="project.steps.filter((s) => s.status !== 'open').length" :steps-total="project.steps.length" />
 
-      <!-- A long record: a jump list that stays at the top while scrolling. -->
-      <nav class="record-index" aria-label="On this page">
-        <a v-if="project" href="#steps-heading">Steps</a>
-        <a v-if="project && project.phase !== 'closed'" href="#deliverables-heading">Deliverables</a>
-        <a href="#people-heading" @click="jump('people')">People</a>
-        <a href="#files-heading" @click="jump('files')">Files</a>
-        <a href="#notes-heading" @click="jump('notes')">Private notes</a>
-        <a href="#activity-heading" @click="jump('activity')">Activity</a>
-        <a href="#closing-heading">Danger zone</a>
+      <nav class="client-tabs" aria-label="Client sections">
+        <router-link v-for="t in visibleTabs" :key="t.key" :to="tabTo(t.key)" class="client-tab" :aria-current="tab === t.key ? 'page' : undefined">{{ t.label }}</router-link>
       </nav>
 
+      <template v-if="tab === 'overview'">
       <section v-if="canStartProject" class="card" aria-labelledby="start-heading">
         <h2 id="start-heading">No open project</h2>
         <p>{{ page.organization.name }} has no project in progress. Start one to give them a checklist and open file uploads.</p>
         <router-link class="button-link" :to="{ name: 'admin-start-project', params: { id: props.id } }">Start a project</router-link>
       </section>
-
       <p v-if="archived" class="hint">Archived. Their portal access has ended. Restore them from Contacts, Past clients; restoring does not turn access back on, so invite them again afterwards.</p>
-
       <p class="tab-pointer">
         Deals, sales contacts and sales notes are on the
         <router-link :to="{ name: 'admin-contact', params: { id: props.id } }">Sales tab</router-link>.
       </p>
-
       <div v-if="notInvited.length > 0 && session.isOwner" class="note">
         <p>
           {{ notInvited.length }} {{ notInvited.length === 1 ? 'person has' : 'people have' }} not been invited yet,
@@ -355,45 +362,71 @@ watch(editing, (v) => { if (v) fold.notes = true; });
         </p>
         <button type="button" :disabled="busy" @click="sendInvitations">Send invitations</button>
       </div>
-
+      <details class="card fold" id="fold-notes" :open="fold.notes" @toggle="onFold('notes', $event)">
+      <summary id="notes-heading">Private notes <span class="hint">{{ page.notes.length }}</span></summary>
+      <p class="hint">Only you and your assistant see these. They are never shown to the client.</p>
+      <form v-if="session.isOwner" novalidate @submit.prevent="check.need('note', !!noteDraft.trim(), 'Write the note first.', 'note') && addNote()">
+        <label for="note">New note</label>
+        <textarea id="note" v-model="noteDraft" rows="3" maxlength="10000" />
+        <button type="submit" :disabled="busy">Save note</button>
+        <p v-if="check.missingFor('note')" class="problem" role="alert">{{ check.missingFor('note') }}</p>
+      </form>
+      <ul class="client-list">
+        <li v-for="n in page.notes" :key="n.id">
+          <form v-if="editing?.id === n.id && session.isOwner" novalidate @submit.prevent="check.need('edit-note', !!editing.body.trim(), 'The note is empty. Write something, or use Delete.', `note-${n.id}`) && saveNote()">
+            <label :for="`note-${n.id}`">Edit note</label>
+            <textarea :id="`note-${n.id}`" v-model="editing.body" rows="3" maxlength="10000" />
+            <div class="row-actions">
+              <button type="submit" :disabled="busy">Save</button>
+              <button type="button" class="secondary" @click="(editing = null), check.clear('edit-note')">Cancel</button>
+            </div>
+            <p v-if="check.missingFor('edit-note')" class="problem" role="alert">{{ check.missingFor('edit-note') }}</p>
+          </form>
+          <template v-else>
+            <p class="note-body">{{ n.body }}</p>
+            <p class="hint">{{ formatDateTime(n.updatedAt) }}</p>
+            <div v-if="session.isOwner" class="row-actions">
+              <button type="button" class="secondary compact" @click="editing = { id: n.id, body: n.body }">Edit<span class="sr-only"> note from {{ formatDateTime(n.updatedAt) }}</span></button>
+              <button type="button" class="secondary compact" :disabled="busy" @click="deleteNote(n.id)">Delete<span class="sr-only"> note from {{ formatDateTime(n.updatedAt) }}</span></button>
+            </div>
+          </template>
+        </li>
+      </ul>
+      </details>
+      <details class="card fold" id="fold-activity" :open="fold.activity" @toggle="onFold('activity', $event)">
+      <summary id="activity-heading">Recent activity <span class="hint">{{ page.activity.length }}</span></summary>
+      <p v-if="page.activity.length === 0">Nothing yet.</p>
+      <ul v-else>
+        <li v-for="(a, i) in page.activity" :key="i">{{ formatDateTime(a.at) }}: {{ activityText(a) }}</li>
+      </ul>
+      </details>
+      </template>
+      <template v-if="tab === 'start'">
       <section v-if="project" class="card">
         <StepsPanel :organization-id="props.id" :project="project" @changed="stepsChanged" />
       </section>
-
+      </template>
+      <template v-if="tab === 'project'">
       <section v-if="project && project.phase !== 'closed'" class="card" aria-labelledby="deliverables-heading">
         <DeliverablesPanel :key="project.id + project.phase" :organization-id="props.id" :project-id="project.id" />
       </section>
-
-      <section v-if="project && session.isOwner" class="card" aria-labelledby="approvals-heading">
-        <h2 id="approvals-heading">Approval record</h2>
-        <p class="hint">One file with this client's approvals (who, what, when, round, the exact link or file shown, their note), the change requests with the impact note they saw, and the activity log. Each download is itself logged.</p>
-        <p><a class="button-link secondary" :href="`/api/admin/clients/${props.id}/approvals.csv`" download>Download approval record (CSV)</a></p>
-      </section>
-
-      <section v-if="project" class="card" aria-labelledby="reminders-heading">
-        <h2 id="reminders-heading">Reminders</h2>
-        <p class="hint">Each item with a due date can send the person one gentle email before it is due (9:00 to 17:00 Eastern, weekdays). Choose Off for an item that needs none. Nothing is emailed to the client when something is late: it moves to your list on Today.</p>
-        <ReminderSettings :key="project.id" :organization-id="props.id" :can-write="session.isOwner" />
-      </section>
-
       <section v-if="project" class="card" aria-labelledby="weekly-heading">
         <h2 id="weekly-heading">This week</h2>
         <p class="hint">A short note you write yourself. The client sees the newest on Home and the earlier ones in a list. A note cannot be edited: a correction is a new note.</p>
         <WeeklyUpdatePanel :key="project.id" :project-id="project.id" :can-write="session.isOwner && project.phase !== 'closed'" />
       </section>
-
+      <section v-if="project && session.isOwner" class="card" aria-labelledby="approvals-heading">
+        <h2 id="approvals-heading">Approval record</h2>
+        <p class="hint">One file with this client's approvals (who, what, when, round, the exact link or file shown, their note), the change requests with the impact note they saw, and the activity log. Each download is itself logged.</p>
+        <p><a class="button-link secondary" :href="`/api/admin/clients/${props.id}/approvals.csv`" download>Download approval record (CSV)</a></p>
+      </section>
+      </template>
+      <template v-if="tab === 'requirements'">
       <section v-if="project" class="card" aria-labelledby="requirements-heading">
         <h2 id="requirements-heading">Requirements</h2>
         <p class="hint">What the client asked for. Set a status; a change request needs your impact note (extra time and price) and then waits for the client's named approver.</p>
         <RequirementsPanel :key="project.id" mode="staff" :organization-id="props.id" :can-write="session.isOwner" />
       </section>
-
-      <section v-if="project" class="card" aria-labelledby="invoices-heading">
-        <h2 id="invoices-heading">Invoices</h2>
-        <p class="hint">The client sees an invoice once you mark it sent, and sees whether it is paid. Each invoice keeps its own currency.</p>
-        <InvoicesPanel :key="project.id" :organization-id="props.id" :projects="[{ id: project.id, name: project.name }]" :can-write="session.isOwner" />
-      </section>
-
       <section v-if="project && project.phase !== 'closed'" class="card" aria-labelledby="conversation-heading">
         <h2 id="conversation-heading">Project conversation</h2>
         <p class="hint">Questions from the client team that belong to no deliverable. Comments on a part are in Deliverables.</p>
@@ -407,9 +440,36 @@ watch(editing, (v) => { if (v) fold.notes = true; });
           label="Project conversation"
         />
       </section>
-
-      <details class="card fold" id="fold-people" :open="fold.people" @toggle="onFold('people', $event)">
-      <summary><h2 id="people-heading">People <span class="hint">{{ activePeople.length }} of {{ page.organization.peopleLimit }}<template v-if="notInvited.length"> · {{ notInvited.length }} not invited</template></span></h2></summary>
+      </template>
+      <template v-if="tab === 'files'">
+      <section class="card" aria-labelledby="files-heading">
+        <h2 id="files-heading">Files</h2>
+        <FilesPanel ref="filesPanel" :files="filesApi" :mode="session.isOwner ? 'owner' : 'assistant'" :owner-name="site.ownerFirstName" />
+        <h3 class="download-log">Downloads</h3>
+        <p v-if="!fileCounts.length" class="hint">No downloads yet.</p>
+        <div v-else class="table-wrap">
+          <table class="stack-table">
+            <thead><tr><th>File</th><th>Downloads</th><th>Last downloaded</th><th>By</th></tr></thead>
+            <tbody>
+              <tr v-for="f in fileCounts" :key="f.name">
+                <td data-label="File"><span class="file-name">{{ f.name }}</span></td>
+                <td data-label="Downloads">{{ f.count }}</td>
+                <td data-label="Last downloaded">{{ formatDateTime(f.last) }}</td>
+                <td data-label="By">{{ f.by ?? 'Someone' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section v-if="project" class="card" aria-labelledby="invoices-heading">
+        <h2 id="invoices-heading">Invoices</h2>
+        <p class="hint">The client sees an invoice once you mark it sent, and sees whether it is paid. Each invoice keeps its own currency.</p>
+        <InvoicesPanel :key="project.id" :organization-id="props.id" :projects="[{ id: project.id, name: project.name }]" :can-write="session.isOwner" />
+      </section>
+      </template>
+      <template v-if="tab === 'settings'">
+      <section class="card" aria-labelledby="people-heading">
+      <h2 id="people-heading">People <span class="hint">{{ activePeople.length }} of {{ page.organization.peopleLimit }}<template v-if="notInvited.length"> · {{ notInvited.length }} not invited</template></span></h2>
       <div class="table-wrap">
         <table class="stack-table" aria-labelledby="people-heading">
           <thead>
@@ -533,68 +593,12 @@ watch(editing, (v) => { if (v) fold.notes = true; });
         </form>
       </div>
       <p v-if="session.isOwner" class="hint">Removing access, changing the approver and changing the limit ask for your authenticator code again.</p>
-      </details>
-
-      <details class="card fold" id="fold-files" :open="fold.files" @toggle="onFold('files', $event)">
-        <summary><h2 id="files-heading">Files</h2></summary>
-        <FilesPanel ref="filesPanel" :files="filesApi" :mode="session.isOwner ? 'owner' : 'assistant'" :owner-name="site.ownerFirstName" />
-        <h3 class="download-log">Downloads</h3>
-        <p v-if="!fileCounts.length" class="hint">No downloads yet.</p>
-        <div v-else class="table-wrap">
-          <table class="stack-table">
-            <thead><tr><th>File</th><th>Downloads</th><th>Last downloaded</th><th>By</th></tr></thead>
-            <tbody>
-              <tr v-for="f in fileCounts" :key="f.name">
-                <td data-label="File"><span class="file-name">{{ f.name }}</span></td>
-                <td data-label="Downloads">{{ f.count }}</td>
-                <td data-label="Last downloaded">{{ formatDateTime(f.last) }}</td>
-                <td data-label="By">{{ f.by ?? 'Someone' }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </details>
-
-      <details class="card fold" id="fold-notes" :open="fold.notes" @toggle="onFold('notes', $event)">
-      <summary><h2 id="notes-heading">Private notes <span class="hint">{{ page.notes.length }}</span></h2></summary>
-      <p class="hint">Only you and your assistant see these. They are never shown to the client.</p>
-      <form v-if="session.isOwner" novalidate @submit.prevent="check.need('note', !!noteDraft.trim(), 'Write the note first.', 'note') && addNote()">
-        <label for="note">New note</label>
-        <textarea id="note" v-model="noteDraft" rows="3" maxlength="10000" />
-        <button type="submit" :disabled="busy">Save note</button>
-        <p v-if="check.missingFor('note')" class="problem" role="alert">{{ check.missingFor('note') }}</p>
-      </form>
-      <ul class="client-list">
-        <li v-for="n in page.notes" :key="n.id">
-          <form v-if="editing?.id === n.id && session.isOwner" novalidate @submit.prevent="check.need('edit-note', !!editing.body.trim(), 'The note is empty. Write something, or use Delete.', `note-${n.id}`) && saveNote()">
-            <label :for="`note-${n.id}`">Edit note</label>
-            <textarea :id="`note-${n.id}`" v-model="editing.body" rows="3" maxlength="10000" />
-            <div class="row-actions">
-              <button type="submit" :disabled="busy">Save</button>
-              <button type="button" class="secondary" @click="(editing = null), check.clear('edit-note')">Cancel</button>
-            </div>
-            <p v-if="check.missingFor('edit-note')" class="problem" role="alert">{{ check.missingFor('edit-note') }}</p>
-          </form>
-          <template v-else>
-            <p class="note-body">{{ n.body }}</p>
-            <p class="hint">{{ formatDateTime(n.updatedAt) }}</p>
-            <div v-if="session.isOwner" class="row-actions">
-              <button type="button" class="secondary compact" @click="editing = { id: n.id, body: n.body }">Edit<span class="sr-only"> note from {{ formatDateTime(n.updatedAt) }}</span></button>
-              <button type="button" class="secondary compact" :disabled="busy" @click="deleteNote(n.id)">Delete<span class="sr-only"> note from {{ formatDateTime(n.updatedAt) }}</span></button>
-            </div>
-          </template>
-        </li>
-      </ul>
-      </details>
-
-      <details class="card fold" id="fold-activity" :open="fold.activity" @toggle="onFold('activity', $event)">
-      <summary><h2 id="activity-heading">Recent activity <span class="hint">{{ page.activity.length }}</span></h2></summary>
-      <p v-if="page.activity.length === 0">Nothing yet.</p>
-      <ul v-else>
-        <li v-for="(a, i) in page.activity" :key="i">{{ formatDateTime(a.at) }}: {{ activityText(a) }}</li>
-      </ul>
-      </details>
-
+      </section>
+      <section v-if="project" class="card" aria-labelledby="reminders-heading">
+        <h2 id="reminders-heading">Reminders</h2>
+        <p class="hint">Each item with a due date can send the person one gentle email before it is due (9:00 to 17:00 Eastern, weekdays). Choose Off for an item that needs none. Nothing is emailed to the client when something is late: it moves to your list on Today.</p>
+        <ReminderSettings :key="project.id" :organization-id="props.id" :can-write="session.isOwner" />
+      </section>
       <section class="card closing-card" aria-labelledby="closing-heading">
         <h2 id="closing-heading">Danger zone</h2>
         <p class="hint">Close the project when the work is finished. Archive ends portal access and keeps everything. Delete removes the client for good.</p>
@@ -620,6 +624,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
         <DeleteClientPanel v-if="session.isOwner" :organization-id="props.id" :name="page.organization.name"
           @deleted="router.push({ name: 'admin-contacts' })" />
       </section>
+      </template>
 
       
 
@@ -636,4 +641,8 @@ watch(editing, (v) => { if (v) fold.notes = true; });
 
 <style scoped>
 .note-body { white-space: pre-wrap; margin: 0; }
+.client-tabs { display: flex; gap: 1.25rem; border-bottom: 1px solid var(--row-line); margin: 1rem 0; overflow-x: auto; white-space: nowrap; }
+.client-tab { padding: .6rem 0; min-height: 44px; display: inline-flex; align-items: center; color: inherit; text-decoration: none; border-bottom: 3px solid transparent; }
+.client-tab[aria-current='page'] { font-weight: 700; border-bottom-color: currentColor; }
+.client-tab:hover { text-decoration: underline; }
 </style>

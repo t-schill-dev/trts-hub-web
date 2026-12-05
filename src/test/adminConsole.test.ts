@@ -43,12 +43,21 @@ function makeRouter() {
       { path: '/admin/clients/:id', name: 'admin-client', component: Empty },
       { path: '/admin/records/:id', name: 'admin-contact', component: Empty },
       { path: '/admin/steps', name: 'admin-steps', component: Empty },
+      { path: '/admin/clients/:id/start-project', name: 'admin-start-project', component: Empty },
     ],
   });
 }
 
 const mountWith = (component: any, props: Record<string, unknown> = {}) =>
   mount(component, { props, global: { plugins: [makeRouter()] }, attachTo: document.body });
+
+/** The client page opens on one tab at a time (?tab=). Mount it on the tab a test needs. */
+async function mountClientTab(tab: string, id = 'org-1') {
+  const router = makeRouter();
+  await router.push(`/admin/clients/${id}${tab === 'overview' ? '' : `?tab=${tab}`}`);
+  await router.isReady();
+  return mount(ClientView, { props: { id }, global: { plugins: [router] }, attachTo: document.body });
+}
 
 beforeEach(() => {
   setActivePinia(createPinia());
@@ -255,26 +264,33 @@ const page: ClientPage = {
 describe('client page', () => {
   it('shows people with sign-in counts, the approver, notes and activity', async () => {
     mockApi({ 'GET /api/admin/clients/org-1': () => json(200, page) });
-    const w = mountWith(ClientView, { id: 'org-1' });
+    const w = await mountClientTab('overview');
     await flushPromises();
     // The name is in the shared record header (RecordShell); this tab links back to Sales.
     expect(w.text()).toContain('Sales tab');
-    expect(w.text()).toContain('People 2 of 3');
-    expect(w.text()).toContain('Named approver');
-    expect(w.text()).toContain('2 / 1');
     expect(w.text()).toContain('1 person has not been invited yet');
     expect(w.text()).toContain('Prefers Tuesday calls');
     expect(w.text()).toContain('Invitation sent: Dana');
+    // The six sections each have a tab; People are on their own tab.
+    expect(w.findAll('.client-tab').map((a) => a.text())).toEqual(['Overview', 'Getting started', 'Project', 'Requirements', 'Files and invoices', 'People and settings']);
+    expect(w.text()).not.toContain('Named approver');
+    const s = await mountClientTab('settings');
+    await flushPromises();
+    expect(s.text()).toContain('People 2 of 3');
+    expect(s.text()).toContain('Named approver');
+    expect(s.text()).toContain('2 / 1');
   });
 
   it('the assistant sees the portal tab read-only, with no change controls', async () => {
     useSession().me = { role: 'admin', email: 'a@trts.example', needsSecondStep: false, staffRole: 'assistant' };
     mockApi({ 'GET /api/admin/clients/org-1': () => json(200, page) });
-    const w = mountWith(ClientView, { id: 'org-1' });
+    const w = await mountClientTab('overview');
     await flushPromises();
     expect(w.text()).toContain('Read-only access');
     expect(w.text()).toContain('Prefers Tuesday calls');
-    const labels = w.findAll('button').map((b) => b.text());
+    const set = await mountClientTab('settings');
+    await flushPromises();
+    const labels = [...w.findAll('button'), ...set.findAll('button')].map((b) => b.text());
     for (const gone of ['Rename client', 'Add a person', 'Save note', 'Send invitations', 'Archive client', 'Change approver', 'Change limit']) {
       expect(labels).not.toContain(gone);
     }
@@ -292,7 +308,7 @@ describe('client page', () => {
       'GET /api/admin/crm/contacts/org-1': () => json(200, crm),
       'POST /api/admin/crm/contacts/org-1/portal-people/p2': () => json(200, { ok: true }),
     });
-    const w = mountWith(ClientView, { id: 'org-1' });
+    const w = await mountClientTab('settings');
     await flushPromises();
     expect(w.text()).toContain('Main contact');
     expect(w.findAll('button').find((b) => b.text() === 'Remove access for Lee')!.classes()).toContain('danger');
@@ -315,7 +331,7 @@ describe('client page', () => {
       'POST /api/admin/people/p2/remove': (body) =>
         body.totpCode === '123456' ? json(200, { ok: true, signedOut: true }) : json(401, { error: 'authenticator_code_wrong' }),
     });
-    const w = mountWith(ClientView, { id: 'org-1' });
+    const w = await mountClientTab('settings');
     await flushPromises();
     await w.findAll('button').find((b) => b.text() === 'Remove access for Lee')!.trigger('click');
     expect(w.text()).toContain('Remove access for Lee?');
@@ -339,11 +355,39 @@ describe('client page', () => {
       'GET /api/admin/clients/org-1': () => json(200, page),
       'POST /api/admin/clients/org-1/invitations': () => json(200, { invitations: [{ personId: 'p2', result: 'sent' }] }),
     });
-    const w = mountWith(ClientView, { id: 'org-1' });
+    const w = await mountClientTab('overview');
     await flushPromises();
     await w.findAll('button').find((b) => b.text() === 'Send invitations')!.trigger('click');
     await flushPromises();
     expect(w.text()).toContain('Invitations sent to 1 person.');
+  });
+});
+
+describe('client page tabs', () => {
+  it('each tab shows only its own sections; an unknown tab or an old #steps link lands on the right one', async () => {
+    mockApi({ 'GET /api/admin/clients/org-1': () => json(200, page) });
+    const settings = await mountClientTab('settings');
+    await flushPromises();
+    expect(settings.text()).toContain('Danger zone');
+    expect(settings.text()).not.toContain('Private notes');
+    expect(settings.find('.client-tab[aria-current=page]').text()).toBe('People and settings');
+    const odd = await mountClientTab('nonsense');
+    await flushPromises();
+    expect(odd.find('.client-tab[aria-current=page]').text()).toBe('Overview');
+    expect(odd.text()).toContain('Private notes');
+    expect(odd.text()).not.toContain('Danger zone');
+    const router = makeRouter();
+    await router.push('/admin/clients/org-1#steps-heading');
+    const old = mount(ClientView, { props: { id: 'org-1' }, global: { plugins: [router] }, attachTo: document.body });
+    await flushPromises();
+    expect(old.find('.client-tab[aria-current=page]').text()).toBe('Getting started');
+  });
+
+  it('no open project means no project tabs', async () => {
+    mockApi({ 'GET /api/admin/clients/org-1': () => json(200, { ...page, projects: [] }) });
+    const w = await mountClientTab('overview');
+    await flushPromises();
+    expect(w.findAll('.client-tab').map((a) => a.text())).toEqual(['Overview', 'Files and invoices', 'People and settings']);
   });
 });
 

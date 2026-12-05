@@ -130,7 +130,7 @@ const ranked = computed<Row[]>(() => {
     if (on && followUp(on).tone === 'soon') continue; // later: listed under Coming up
     rows.push({ key: `s-${k.stepId}`, kind: 'Your move', title: (OWNER_MOVE[k.reason] ?? OWNER_MOVE.owner_step)(k.title), sub: k.organizationName,
       when: on ? followUp(on).text : 'No date', tone: on ? tone(on) : 'waiting', rank: on ? bucket(on) : 3, sort: on ?? '',
-      to: { name: 'admin-client', params: { id: k.organizationId }, hash: '#steps-heading' } });
+      to: { name: 'admin-client', params: { id: k.organizationId }, query: { tab: 'start' } } });
   }
   return rows.sort((a, b) => a.rank - b.rank || a.sort.localeCompare(b.sort));
 });
@@ -144,7 +144,7 @@ const comingUp = computed(() => {
   for (const k of clientSteps.value) {
     const on = k.dueAt ? dayOf(k.dueAt) : null;
     if (on && followUp(on).tone === 'soon') rows.push({ key: `s-${k.stepId}`, title: (OWNER_MOVE[k.reason] ?? OWNER_MOVE.owner_step)(k.title), sub: `Your move · ${k.organizationName}`,
-      when: followUp(on).text, sort: on, to: { name: 'admin-client', params: { id: k.organizationId }, hash: '#steps-heading' } });
+      when: followUp(on).text, sort: on, to: { name: 'admin-client', params: { id: k.organizationId }, query: { tab: 'start' } } });
   }
   return rows.sort((a, b) => a.sort.localeCompare(b.sort));
 });
