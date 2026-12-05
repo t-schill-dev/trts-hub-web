@@ -84,6 +84,14 @@ legend { font-weight: 700; padding: 0 .5rem; background: var(--white); border: 1
 .facts { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: .25rem 0 0; padding: 0; list-style: none; font-size: var(--text-ui); }
 .badge { display: inline-block; font-size: var(--text-caption); font-weight: 700; padding: .05rem .6rem; border-radius: 999px; background: var(--sea-soft); color: var(--navy); margin-left: .5rem; vertical-align: middle; }
 .badge.draft { background: var(--waiting-bg); color: var(--waiting-fg); }
+/* One colour per client stage. The words carry the meaning; the colour makes the list scannable. */
+.badge.stage-notinvited { background: var(--later-bg); color: var(--later-fg); }
+.badge.stage-pending { background: var(--waiting-bg); color: var(--waiting-fg); }
+.badge.stage-signedin { background: var(--stage-signedin-bg); color: var(--stage-signedin-fg); }
+.badge.stage-onboarding { background: var(--working-bg); color: var(--working-fg); }
+.badge.stage-project { background: var(--stage-project-bg); color: var(--stage-project-fg); }
+.badge.stage-projectclosed { background: var(--done-bg); color: var(--done-fg); }
+.badge.stage-closed { background: var(--stage-closed-bg); color: var(--stage-closed-fg); }
 .table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: var(--text-ui); font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: .5rem; border-bottom: 1px solid var(--row-line); vertical-align: top; }

@@ -362,14 +362,15 @@ export const STATUS_LABEL: Record<ClientSummary['status'], string> = {
  * One plain status for a client, from what is already known: not invited, invitation pending (nobody has signed in),
  * then the project's phase once someone has. "Invited" alone told the owner nothing about the client.
  */
-export function clientProgress(c: { status: 'draft' | 'active' | 'closed'; signedIn: boolean; phase: 'onboarding' | 'project' | 'closed' | null }): { label: string; tone: 'draft' | 'pending' | 'active' | 'done' } {
-  if (c.status === 'closed') return { label: 'Closed', tone: 'done' };
-  if (c.status === 'draft') return { label: 'Not invited yet', tone: 'draft' };
+export type ClientStageTone = 'notinvited' | 'pending' | 'signedin' | 'onboarding' | 'project' | 'projectclosed' | 'closed';
+export function clientProgress(c: { status: 'draft' | 'active' | 'closed'; signedIn: boolean; phase: 'onboarding' | 'project' | 'closed' | null }): { label: string; tone: ClientStageTone } {
+  if (c.status === 'closed') return { label: 'Closed', tone: 'closed' };
+  if (c.status === 'draft') return { label: 'Not invited yet', tone: 'notinvited' };
   if (!c.signedIn) return { label: 'Invitation pending', tone: 'pending' };
-  if (c.phase === 'closed') return { label: 'Project closed', tone: 'done' };
-  if (c.phase === 'project') return { label: 'Project in progress', tone: 'active' };
-  if (c.phase === 'onboarding') return { label: 'Onboarding in progress', tone: 'active' };
-  return { label: 'Signed in, no project yet', tone: 'active' };
+  if (c.phase === 'closed') return { label: 'Project closed', tone: 'projectclosed' };
+  if (c.phase === 'project') return { label: 'Project in progress', tone: 'project' };
+  if (c.phase === 'onboarding') return { label: 'Onboarding in progress', tone: 'onboarding' };
+  return { label: 'Signed in, no project yet', tone: 'signedin' };
 }
 
 export const ACTIVITY_LABEL: Record<string, string> = {

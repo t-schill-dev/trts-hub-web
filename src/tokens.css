@@ -34,6 +34,10 @@
   --later-fg: #5e6670; --later-bg: #ecebe6;
   --problem-fg: #8a3b12; --problem-bg: #fbf3ec;
   --overdue-fg: #9b3b32; --overdue-bg: #f6deda; /* staff screens only */
+  /* Client stage pairs (staff screens). Each is 4.5:1 or more and always shown with its words. */
+  --stage-signedin-fg: #58478a; --stage-signedin-bg: #ece8f4;
+  --stage-project-fg: #1d605b; --stage-project-bg: #d9eeec;
+  --stage-closed-fg: #2f363c; --stage-closed-bg: #dcdfe2;
   /* Danger zone buttons (staff only). Caution: can be undone (close, archive). Danger: cannot (delete). */
   /* Secondary buttons: warm sand with a copper edge, the palette's one non-blue family.
      Navy text 11:1 on the fill; the edge is 3.3:1 on the ground and 3.9:1 on white. */

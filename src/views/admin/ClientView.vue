@@ -309,7 +309,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" :role="notice.ok ? 'status' : 'alert'">{{ notice.text }}</p>
       <div class="portal-head">
         <p class="record-sub">
-          Status: <span class="badge" :class="{ draft: ['draft', 'pending'].includes(progress.tone) }">{{ progress.label }}</span>
+          Status: <span class="badge" :class="`stage-${progress.tone}`">{{ progress.label }}</span>
         </p>
         <button v-if="!renaming && session.isOwner" type="button" class="link" @click="(renaming = true), (newName = page.organization.name)">Rename client</button>
       </div>
