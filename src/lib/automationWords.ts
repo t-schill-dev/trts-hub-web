@@ -50,6 +50,31 @@ export function ruleSentence(r: Pick<AutomationRule, 'trigger' | 'triggerStage' 
   return `${when}${conditions.length ? `, and ${conditions.join(' and ')}` : ''}. Then ${wait}, and ${then}.`;
 }
 
+type Brief = Parameters<typeof ruleSentence>[0];
+/** The short "When" cell of the rules table: the trigger, with the stage if it has one. */
+export function whenWords(r: Brief): string {
+  const t = TRIGGER_LABEL[r.trigger];
+  return `${t.charAt(0).toUpperCase()}${t.slice(1)}${r.trigger === 'lead_stage' && r.triggerStage ? `: ${STAGE_WORDS[r.triggerStage] ?? r.triggerStage}` : ''}`;
+}
+/** Only if: the optional conditions, or an empty string when there are none. */
+export function onlyIfWords(r: Brief): string {
+  const c: string[] = [];
+  if (r.condLifecycle) c.push(`a ${r.condLifecycle}`);
+  if (r.condStage) c.push(`stage ${STAGE_WORDS[r.condStage] ?? r.condStage}`);
+  if (r.condSource) c.push(`source "${r.condSource}"`);
+  if (r.condTag) c.push(`tag "${r.condTag}"`);
+  return c.join(', ');
+}
+/** The short "Then" cell: the wait and the action. */
+export function thenWords(r: Brief): string {
+  const wait = r.waitDays > 0 ? `After ${day(r.waitDays)}${r.trigger === 'call_booked' ? ' (from the call)' : ''}` : 'Right away';
+  const what =
+    r.action === 'send_email' ? `send "${r.templateName ?? 'no email chosen'}"`
+    : r.action === 'create_task' ? `task "${r.taskTitle ?? '(no text)'}"`
+    : 'tell me';
+  return `${wait}: ${what}`;
+}
+
 export const RESULT_WORDS: Record<AutomationLogRow['result'], string> = {
   sent: 'Email sent',
   task_created: 'Task created',

@@ -4,7 +4,7 @@ import { inject } from 'vue';
 import ClientStageMirror from '../../components/ClientStageMirror.vue';
 // Client page: people, approver, people limit, sign-in counts, invitations,
 // private notes, onboarding steps and recent activity.
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AuthenticatorConfirm from '../../components/AuthenticatorConfirm.vue';
 import DeleteClientPanel from '../../components/DeleteClientPanel.vue';
@@ -112,6 +112,11 @@ const TABS = [
 ] as const;
 type TabKey = (typeof TABS)[number]['key'];
 const visibleTabs = computed(() => TABS.filter((t) => !t.needsProject || !!project.value));
+const tabNav = ref<HTMLElement | null>(null);
+/** On a phone the tab strip scrolls sideways; keep the open tab in view so it is never hidden off the edge. */
+function showActiveTab() {
+  void nextTick(() => tabNav.value?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ inline: 'center', block: 'nearest' }));
+}
 const tab = computed<TabKey>(() => {
   const asked = String(route.query.tab ?? (route.hash === '#steps-heading' ? 'start' : 'overview'));
   return visibleTabs.value.find((t) => t.key === asked)?.key ?? 'overview';
@@ -154,6 +159,7 @@ async function load() {
   }
 }
 onMounted(load);
+watch(() => [tab.value, page.value], showActiveTab, { flush: 'post' });
 
 function fail(e: unknown) {
   notice.value = { ok: false, text: e instanceof ApiError ? explain(e.code, e.field) : explain('unknown') };
@@ -352,7 +358,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       </form>
       <ClientStageMirror v-if="project" :organization-id="props.id" :steps-done="project.steps.filter((s) => s.status !== 'open').length" :steps-total="project.steps.length" />
 
-      <nav class="client-tabs" aria-label="Client sections">
+      <nav ref="tabNav" class="client-tabs" aria-label="Client sections">
         <router-link v-for="t in visibleTabs" :key="t.key" :to="tabTo(t.key)" class="client-tab" :aria-current="tab === t.key ? 'page' : undefined">{{ t.label }}<span v-if="tabCount(t.key)" class="tab-count"><span aria-hidden="true">{{ tabCount(t.key)!.n }}</span><span class="sr-only">{{ tabCount(t.key)!.n }} {{ tabCount(t.key)!.words }}</span></span></router-link>
       </nav>
 

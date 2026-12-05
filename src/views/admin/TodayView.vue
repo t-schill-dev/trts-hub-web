@@ -170,7 +170,7 @@ const comingUp = computed(() => {
             <span class="row-sub">{{ o.organizationName }} · due {{ formatCalendarDate(o.dueOn) }}</span>
           </span>
           <span class="row-end">
-            <span class="tag tag-overdue">{{ o.businessDaysOverdue }} business days late</span>
+            <span class="tag tag-overdue">{{ o.businessDaysOverdue }} business {{ o.businessDaysOverdue === 1 ? 'day' : 'days' }} late</span>
             <router-link class="button-link secondary" :to="{ name: 'admin-client', params: { id: o.organizationId } }">Open client<span class="sr-only">: {{ o.title }}</span></router-link>
           </span>
         </li>

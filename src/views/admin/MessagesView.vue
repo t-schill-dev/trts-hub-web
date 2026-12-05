@@ -6,6 +6,7 @@ import '../../preview/preview.css';
 // so talk about a lead stays with the lead. The owner makes, renames and archives
 // channels; the assistant reads and posts in all of them. Clients never see any of this.
 import { computed, onMounted, ref } from 'vue';
+import ClientInbox from '../../components/ClientInbox.vue';
 import TeamThread from '../../components/TeamThread.vue';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
@@ -65,9 +66,11 @@ const archive = () => run(async () => {
     <header class="page-head">
       <div>
         <h1>Messages</h1>
-        <p class="lead-line">Team messages are only for you and your assistant. Clients never see them.</p>
+        <p class="lead-line">Client messages first, then team messages. Team messages are only for you and your assistant. Clients never see them.</p>
       </div>
     </header>
+
+    <ClientInbox />
 
     <div class="channels-layout">
       <nav class="panel channel-list" aria-label="Channels">

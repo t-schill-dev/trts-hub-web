@@ -62,14 +62,16 @@ describe('rules as sentences', () => {
       .toBe('When a lead moves to a stage: New. Then right away, and create the task (no task text) on Today.');
     expect(ruleSentence(rule(4, { action: 'notify_owner', waitDays: 0 }) as never)).toBe('When a proposal is sent. Then right away, and tell me (bell and email).');
   });
-  it('keeps Emails and the Run log closed, and hides Remove for an email that is in use', async () => {
+  it('keeps Emails and the Run log closed, and disables Remove for an email that is in use', async () => {
     mockApi({});
     const w = await mountView();
     const folds = w.findAll('details.fold');
     expect(folds.map((d) => d.get('summary').text())).toEqual(['Emails (1)', 'Run log']);
     expect(folds.every((d) => d.attributes('open') === undefined)).toBe(true);
-    expect(w.text()).toContain('Used by 1 rule');
-    expect(w.findAll('button').some((b) => b.text().startsWith('Remove') && b.text().includes('Check-in email'))).toBe(false);
+    expect(w.text()).toContain('1 rule');
+    const remove = w.findAll('button').find((b) => b.text().startsWith('Remove') && b.text().includes('Check-in email'));
+    expect(remove?.attributes('disabled')).toBeDefined();
+    expect(remove?.attributes('title')).toBe('A rule uses this email. Change the rule first.');
   });
   it('writes the run log result in words, with the reason for a skip', () => {
     expect(resultLine({ result: 'sent', reason: null })).toBe('Email sent');
@@ -93,11 +95,11 @@ describe('the Automations screen (owner)', () => {
     mockApi();
     const w = await mountView();
     expect(w.text()).toContain('Rule 1');
-    expect(w.text()).toContain('When a proposal is sent');
+    expect(w.text()).toContain('A proposal is sent');
     const switches = w.findAll('input[role="switch"]');
     expect(switches).toHaveLength(2);
     expect((switches[0]!.element as HTMLInputElement).checked).toBe(true);
-    expect(w.findAll('.auto-switch').map((x) => x.text())).toEqual(['On', 'Off']);
+    expect(w.findAll('.auto-switch').map((x) => x.text())).toEqual(['OnRule 1', 'OffRule 2']);
     expect(w.text()).toContain('Check-in email');
     expect(w.text()).toContain('Skipped: the contact is marked do not contact');
     expect(w.text()).toContain('Email sent');
@@ -111,6 +113,18 @@ describe('the Automations screen (owner)', () => {
     expect(w.text()).toContain('No rules yet.');
     expect(w.text()).toContain('No emails yet.');
     expect(w.text()).toContain('Nothing has run yet.');
+  });
+
+  it('shows rules as a table: one row each, with Edit, Remove and the switch at the end', async () => {
+    mockApi();
+    const w = await mountView();
+    const row = w.findAll('table.auto-table tbody tr')[0]!;
+    expect(row.text()).toContain('Rule 1');
+    expect(row.text()).toContain('After 5 days: send "Check-in email"');
+    expect(row.text()).toContain('Not yet');
+    const buttons = row.findAll('.auto-actions button').map((b) => b.classes().filter((c) => ['secondary', 'danger'].includes(c))[0]);
+    expect(buttons).toEqual(['secondary', 'danger']);
+    expect(row.find('.auto-actions input[role="switch"]').exists()).toBe(true);
   });
 
   it('asks before switching an email rule on, and leaves it off when you say no', async () => {
@@ -133,7 +147,7 @@ describe('the Automations screen (owner)', () => {
     await flushPromises();
     expect(calls.find((c) => c.method === 'POST')!.body).toEqual({ enabled: true });
     expect(w.text()).toContain('"Rule 1" is On.');
-    expect(w.get('.auto-switch').text()).toBe('On');
+    expect(w.get('.auto-switch').text()).toContain('On');
   });
 
   it('pauses everything and resumes', async () => {
@@ -218,9 +232,9 @@ describe('the Automations screen (assistant)', () => {
     mockApi();
     const w = await mountView();
     expect(w.text()).toContain('Only the owner can change it');
-    expect(w.text()).toContain('When a proposal is sent');
+    expect(w.text()).toContain('A proposal is sent');
     expect(w.find('input[role="switch"]').exists()).toBe(false);
-    expect(w.findAll('.auto-rule-head .tag').map((t) => t.text())).toEqual(['On']);
+    expect(w.findAll('.auto-actions .tag').map((t) => t.text())).toEqual(['On']);
     const labels = w.findAll('button').map((b) => b.text());
     for (const gone of ['New rule', 'New email', 'Pause all automations', 'Resume automations']) expect(labels).not.toContain(gone);
     expect(labels.some((l) => l.startsWith('Edit') || l.startsWith('Remove'))).toBe(false);

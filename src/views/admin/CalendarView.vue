@@ -182,8 +182,8 @@ const removeLink = (c: CalendarLink) =>
 
       <!-- Events, grouped by day. -->
       <section class="panel" aria-labelledby="ev-h">
-        <h2 id="ev-h">Coming up</h2>
-        <p v-if="!events.length" class="note">Nothing in the next 30 days.</p>
+        <h2 id="ev-h">Last 7 days and next 30 days</h2>
+        <p v-if="!events.length" class="note">Nothing in the last 7 days or the next 30.</p>
         <template v-for="[day, list] in grouped" :key="day">
           <h3>{{ dayLabel(day) }}</h3>
           <ul class="row-list">
