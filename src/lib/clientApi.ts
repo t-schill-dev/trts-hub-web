@@ -19,6 +19,11 @@ export const clientApi = {
   /** The deliverables of this client's current project, in order. Empty during onboarding. */
   deliverables: () => api('/me/deliverables', {}, c.clientDeliverablesResponse),
   /** Note that this person opened a round (recorded once per person). */
+  /** The named approver decides the open round. Request changes needs a comment. */
+  decideRound: (roundId: string, outcome: 'approved' | 'changes_requested', comment = '') =>
+    api(`/me/rounds/${roundId}/decision`, post({ outcome, comment }), c.clientDeliverablesResponse),
+  commentRound: (roundId: string, body: string) =>
+    api(`/me/rounds/${roundId}/comments`, post({ body }), c.clientDeliverablesResponse),
   roundViewed: (roundId: string) => api(`/me/rounds/${roundId}/viewed`, post(), c.okResponse),
   /** The comment thread on a step. enabled is false while the owner has it off. */
   comments: (stepId: string) => api(`/me/steps/${stepId}/comments`, {}, c.commentsResponse),

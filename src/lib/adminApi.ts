@@ -86,6 +86,8 @@ export const adminApi = {
     api(`/admin/projects/${projectId}/deliverables`, json('POST', requestBody(c.addDeliverableRequest, body)), c.deliverablesResponse),
   updateDeliverable: (id: string, body: z.input<typeof c.updateDeliverableRequest>) =>
     api(`/admin/deliverables/${id}`, json('PATCH', requestBody(c.updateDeliverableRequest, body)), c.deliverablesResponse),
+  commentRound: (roundId: string, body: string) =>
+    api(`/admin/rounds/${roundId}/comments`, json('POST', requestBody(c.addRoundCommentRequest, { body })), c.deliverablesResponse),
   postRound: (deliverableId: string, body: z.input<typeof c.postRoundRequest>) =>
     api(`/admin/deliverables/${deliverableId}/rounds`, json('POST', requestBody(c.postRoundRequest, body)), c.deliverablesResponse),
   moveDeliverable: (id: string, direction: 'up' | 'down') =>
@@ -193,6 +195,8 @@ export const adminApi = {
 /** Plain-language messages for the API's error codes. Never alarming, always a way forward. */
 export function explain(code: string, field?: string): string {
   switch (code) {
+    case 'round_closed':
+      return 'That round is already closed.';
     case 'not_your_turn':
       return 'This deliverable is with the client for review. You can post the next round after they decide.';
     case 'deliverable_locked':
