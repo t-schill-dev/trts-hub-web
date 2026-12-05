@@ -358,6 +358,20 @@ export const STATUS_LABEL: Record<ClientSummary['status'], string> = {
   closed: 'Closed',
 };
 
+/**
+ * One plain status for a client, from what is already known: not invited, invitation pending (nobody has signed in),
+ * then the project's phase once someone has. "Invited" alone told the owner nothing about the client.
+ */
+export function clientProgress(c: { status: 'draft' | 'active' | 'closed'; signedIn: boolean; phase: 'onboarding' | 'project' | 'closed' | null }): { label: string; tone: 'draft' | 'pending' | 'active' | 'done' } {
+  if (c.status === 'closed') return { label: 'Closed', tone: 'done' };
+  if (c.status === 'draft') return { label: 'Not invited yet', tone: 'draft' };
+  if (!c.signedIn) return { label: 'Invitation pending', tone: 'pending' };
+  if (c.phase === 'closed') return { label: 'Project closed', tone: 'done' };
+  if (c.phase === 'project') return { label: 'Project in progress', tone: 'active' };
+  if (c.phase === 'onboarding') return { label: 'Onboarding in progress', tone: 'active' };
+  return { label: 'Signed in, no project yet', tone: 'active' };
+}
+
 export const ACTIVITY_LABEL: Record<string, string> = {
   client_created: 'Client added',
   client_renamed: 'Client renamed',
