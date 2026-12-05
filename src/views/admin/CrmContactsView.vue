@@ -41,7 +41,7 @@ const SORT_BUTTONS = [
   { key: 'stage', label: 'Stage', first: 'asc' },
 ] as const;
 /** The column headers can sort too (same state as the buttons); two more columns sort only from the header. */
-type SortKey = (typeof SORT_BUTTONS)[number]['key'] | 'contact' | 'source';
+type SortKey = (typeof SORT_BUTTONS)[number]['key'] | 'contact' | 'source' | 'category';
 const sortKey = ref<'' | SortKey>('');
 const sortDir = ref<'asc' | 'desc'>('asc');
 function sortClick(b: { key: SortKey; first: 'asc' | 'desc' }) {
@@ -52,14 +52,16 @@ function sortClick(b: { key: SortKey; first: 'asc' | 'desc' }) {
 const sortWords = (b: { key: SortKey }) =>
   sortKey.value !== b.key ? '' : sortDir.value === 'asc' ? ', ascending' : ', descending';
 const ariaSort = (key: SortKey) => (sortKey.value !== key ? 'none' : sortDir.value === 'asc' ? 'ascending' : 'descending');
-const HEADS: Record<'name' | 'contact' | 'stage' | 'source' | 'follow' | 'activity', { key: SortKey; first: 'asc' | 'desc'; label: string }> = {
+const HEADS: Record<'name' | 'contact' | 'category' | 'stage' | 'source' | 'follow' | 'activity', { key: SortKey; first: 'asc' | 'desc'; label: string }> = {
   name: { key: 'name', first: 'asc', label: 'Organization' },
   contact: { key: 'contact', first: 'asc', label: 'Main contact' },
+  category: { key: 'category', first: 'asc', label: 'Category' },
   stage: { key: 'stage', first: 'asc', label: 'Stage' },
   source: { key: 'source', first: 'asc', label: 'Source' },
   follow: { key: 'follow', first: 'asc', label: 'Next follow-up' },
   activity: { key: 'activity', first: 'desc', label: 'Last activity' },
 };
+const CATEGORY_ORDER: Category[] = ['lead', 'opportunity', 'client', 'past_client', 'later', 'closed'];
 const STAGE_ORDER = Object.keys(STAGE_LABEL);
 const tags = computed(() => [...new Set(rows.value.flatMap((r) => r.tags))].sort());
 const followFilter = ref<'' | 'overdue' | 'today' | 'soon'>('');
@@ -106,6 +108,7 @@ const sorted = computed(() => {
   const byDate = (a: string | null, b: string | null) => (!a && !b ? 0 : !a ? 1 : !b ? -1 : dir * (a < b ? -1 : a > b ? 1 : 0));
   switch (sortKey.value) {
     case 'name': return list.sort((a, b) => dir * byText(a.name, b.name));
+    case 'category': return list.sort((a, b) => dir * (CATEGORY_ORDER.indexOf(cat(a)) - CATEGORY_ORDER.indexOf(cat(b))) || byText(a.name, b.name));
     case 'contact': return list.sort((a, b) => (!a.contactName && !b.contactName ? 0 : !a.contactName ? 1 : !b.contactName ? -1 : dir * byText(a.contactName, b.contactName)) || byText(a.name, b.name));
     case 'source': return list.sort((a, b) => (!a.source && !b.source ? 0 : !a.source ? 1 : !b.source ? -1 : dir * byText(a.source, b.source)) || byText(a.name, b.name));
     case 'follow': return list.sort((a, b) => byDate(a.followUpOn, b.followUpOn) || byText(a.name, b.name));
@@ -292,7 +295,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
       </div>
       <div class="table-wrap">
         <table class="stack-table">
-          <thead><tr><th v-if="session.isOwner" class="pick-col"><input id="pick-page" type="checkbox" :checked="pageAllPicked" :disabled="!pageEligible.length" :aria-describedby="allEligible.length ? undefined : 'why-no-select'" :title="pageEligible.length ? undefined : 'Only leads that are not on the pipeline yet can be selected'" @change="togglePage(($event.target as HTMLInputElement).checked)" /><label for="pick-page" class="sr-only">Select everyone on this page who can be added</label></th><th :aria-sort="ariaSort('name')"><button type="button" class="th-sort" @click="sortClick(HEADS.name)">{{ HEADS.name.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'name' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></button></th><th class="hide-phone" :aria-sort="ariaSort('contact')"><button type="button" class="th-sort" @click="sortClick(HEADS.contact)">{{ HEADS.contact.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'contact' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></button></th><th class="hide-phone">Category</th><th :aria-sort="ariaSort('stage')"><button type="button" class="th-sort" @click="sortClick(HEADS.stage)">{{ HEADS.stage.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'stage' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></button></th><th class="hide-phone" :aria-sort="ariaSort('source')"><button type="button" class="th-sort" @click="sortClick(HEADS.source)">{{ HEADS.source.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'source' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></button></th><th :aria-sort="ariaSort('follow')"><button type="button" class="th-sort" @click="sortClick(HEADS.follow)">{{ HEADS.follow.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'follow' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></button></th><th class="hide-phone" :aria-sort="ariaSort('activity')"><button type="button" class="th-sort" @click="sortClick(HEADS.activity)">{{ HEADS.activity.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'activity' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></button></th><th v-if="tab === 'past_client'"><span class="sr-only">Restore</span></th><th v-else-if="session.isOwner" class="hide-phone"><span class="sr-only">Edit</span></th></tr></thead>
+          <thead><tr><th v-if="session.isOwner" class="pick-col"><input id="pick-page" type="checkbox" :checked="pageAllPicked" :disabled="!pageEligible.length" :aria-describedby="allEligible.length ? undefined : 'why-no-select'" :title="pageEligible.length ? undefined : 'Only leads that are not on the pipeline yet can be selected'" @change="togglePage(($event.target as HTMLInputElement).checked)" /><label for="pick-page" class="sr-only">Select everyone on this page who can be added</label></th><th :aria-sort="ariaSort('name')"><button type="button" class="th-sort" @click="sortClick(HEADS.name)">{{ HEADS.name.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'name' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></button></th><th class="hide-phone" :aria-sort="ariaSort('contact')"><button type="button" class="th-sort" @click="sortClick(HEADS.contact)">{{ HEADS.contact.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'contact' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></button></th><th class="hide-phone" :aria-sort="ariaSort('category')"><button type="button" class="th-sort" @click="sortClick(HEADS.category)">{{ HEADS.category.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'category' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></button></th><th :aria-sort="ariaSort('stage')"><button type="button" class="th-sort" @click="sortClick(HEADS.stage)">{{ HEADS.stage.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'stage' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></button></th><th class="hide-phone" :aria-sort="ariaSort('source')"><button type="button" class="th-sort" @click="sortClick(HEADS.source)">{{ HEADS.source.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'source' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></button></th><th :aria-sort="ariaSort('follow')"><button type="button" class="th-sort" @click="sortClick(HEADS.follow)">{{ HEADS.follow.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'follow' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></button></th><th class="hide-phone" :aria-sort="ariaSort('activity')"><button type="button" class="th-sort" @click="sortClick(HEADS.activity)">{{ HEADS.activity.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'activity' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></button></th><th v-if="tab === 'past_client'"><span class="sr-only">Restore</span></th><th v-else-if="session.isOwner" class="hide-phone"><span class="sr-only">Edit</span></th></tr></thead>
           <tbody>
             <template v-for="r in pageRows" :key="r.organizationId">
             <tr :class="{ editing: editing === r.organizationId }">
@@ -342,9 +345,10 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
 </template>
 
 <style scoped>
+thead th { vertical-align: middle; }
 /* Column headers that sort: they look like the header text, with a small arrow. */
 .th-sort { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 0.375rem; font: inherit; font-weight: 700; color: inherit; min-height: 44px; }
-.th-sort:hover { text-decoration: underline; }
+.th-sort:hover:not(:disabled) { background: none; color: inherit; text-decoration: underline; }
 .th-sort:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
 th[aria-sort='ascending'] .th-sort, th[aria-sort='descending'] .th-sort { color: var(--navy); }
 th[aria-sort='none'] .sort-arrows { opacity: 0.55; }
@@ -354,7 +358,7 @@ th[aria-sort='none'] .sort-arrows { opacity: 0.55; }
 /* A fixed box, so the button does not change width when the arrow flips. */
 .sort-arrows { font-size: 1.1em; line-height: 1; display: inline-block; width: 1.25em; text-align: center; }
 /* Space around the buttons: the header pair, the Clear filters button, the selection bar and the pager. */
-.page-head .head-actions { gap: 1rem; margin-top: 0.5rem; }
+.page-head .head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 0.5rem; }
 .seg { gap: 0.75rem 1rem; margin-bottom: 1.25rem; }
 
 .filter-clear { display: flex; align-items: flex-end; }
