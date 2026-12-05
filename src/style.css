@@ -273,7 +273,7 @@ button.danger:hover:not(:disabled) { background: var(--danger-hover); color: var
 /* Client portal tab: buttons and spacing. */
 /* Compact buttons for repeated row actions (people, notes); phones keep the 44px touch target. */
 button.compact { min-height: 36px; padding: 0 .875rem; font-size: var(--text-ui); }
-@media (pointer: coarse) { button.compact { min-height: 44px; } }
+@media (pointer: coarse), (max-width: 47.99rem) { button.compact { min-height: 44px; } }
 /* People table: one usage cell with two short lines; actions in one right-aligned row. */
 .usage-cell { white-space: nowrap; }
 .usage-cell span { display: block; }
