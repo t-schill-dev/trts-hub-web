@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: ef965252d7d779394e216df00e699bdc333bda93c4125c94fa5e22a4d266181e
+// Do not edit here: change the API's contract, then sync. sha256: d7ae2b5765c0f04970180c222f3a0e0ac0b20283b6d002a374dbca7465f17365
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -1517,6 +1517,23 @@ export const approvalExportRow = z.object({
   note: z.string().nullable(),
 });
 export const approvalExportResponse = z.object({ organizationName: z.string(), rows: z.array(approvalExportRow) });
+
+// ------------------------------------------------------------------- reports (owner only, CSV)
+export const REPORT_NAMES = [
+  'clients', 'pipeline', 'closed_deals', 'projects', 'invoices', 'contacts',
+  'revenue_by_month', 'source_performance', 'quiet_leads', 'overdue_late',
+] as const;
+export type ReportName = (typeof REPORT_NAMES)[number];
+/** GET /admin/reports/:name.csv?from=&to=&days= : dates are YYYY-MM-DD (US Eastern); days only for quiet_leads. */
+export const reportQuery = z.object({
+  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  days: z.coerce.number().int().min(1).max(3650).optional(),
+});
+export const reportResult = z.object({
+  columns: z.array(z.string()),
+  rows: z.array(z.array(z.union([z.string(), z.number(), z.null()]))),
+});
 
 // ------------------------------------------------------------------- files (Phase 4)
 export const fileFolder = z.enum(['from_client', 'from_owner', 'signed']);

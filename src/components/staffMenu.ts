@@ -26,10 +26,10 @@ export const STAFF_MAIN: StaffItem[] = [
   { name: 'admin-projects', label: 'Project stages', icon: 'folder', current: ['admin-projects'], group: 'Clients' },
   { name: 'admin-accounting-invoices', label: 'Invoices', icon: 'receipt', current: ['admin-accounting', 'admin-accounting-invoices'], group: 'Finance' },
   { name: 'admin-accounting-books', label: 'Books', icon: 'folder', current: ['admin-accounting-books'], group: 'Finance' },
+  { name: 'admin-reports', label: 'Reports', icon: 'chart', current: ['admin-reports'], group: 'Finance' },
   { name: 'admin-messages', label: 'Messages', icon: 'message', current: ['admin-messages'], group: 'Team' },
   { name: 'admin-email', label: 'Email', icon: 'mail', current: ['admin-email'], group: 'Planned', planned: true },
   { name: 'admin-marketing', label: 'Marketing', icon: 'flag', current: ['admin-marketing'], group: 'Planned', planned: true },
-  { name: 'admin-reports', label: 'Reports', icon: 'chart', current: ['admin-reports'], group: 'Planned', planned: true },
 ];
 
 export const STAFF_BOTTOM: StaffItem[] = [
