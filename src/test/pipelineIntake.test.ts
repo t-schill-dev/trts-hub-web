@@ -77,7 +77,7 @@ describe('Contacts: select and add to pipeline', () => {
     expect(w.text()).toContain('50 selected');
     await w.findAll('button').find((b) => b.text().startsWith('Select all 120'))!.trigger('click');
     expect(w.text()).toContain('120 selected');
-    await w.findAll('button').find((b) => b.text().startsWith('Next'))!.trigger('click');
+    await w.findAll('button').find((b) => b.text() === 'Next page')!.trigger('click');
     expect(w.text()).toContain('Page 2 of 3');
   });
 

@@ -111,3 +111,35 @@ describe('why nothing can be selected', () => {
     expect(w.text()).toContain('Nobody in this list can be added to the pipeline');
   });
 });
+
+describe('sortable column headers', () => {
+  const r3 = (id: string, name: string, contact: string | null, source: string | null) => ({ ...row(id, name, []), contactName: contact, source });
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole: 'owner' };
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ contacts: [
+      r3('1', 'Pine Clinic', 'Zed', 'Referral'), r3('2', 'Harbor Schools', 'Amy', null), r3('3', 'Oak Library', null, 'Event'),
+    ] }), { status: 200, headers: { 'Content-Type': 'application/json' } })));
+  });
+  afterEach(() => vi.restoreAllMocks());
+  it('sorts from the column names, keeps aria-sort, and empty values go last', async () => {
+    const w = mount(CrmContactsView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
+    await flushPromises();
+    const names = () => w.findAll('td[data-label="Organization"] strong').map((e) => e.text());
+    const head = (label: string) => w.findAll('th .th-sort').find((b) => b.text().includes(label))!;
+    await head('Organization').trigger('click');
+    expect(names()).toEqual(['Harbor Schools', 'Oak Library', 'Pine Clinic']);
+    expect(head('Organization').element.closest('th')!.getAttribute('aria-sort')).toBe('ascending');
+    await head('Organization').trigger('click');
+    expect(names()).toEqual(['Pine Clinic', 'Oak Library', 'Harbor Schools']);
+    expect(head('Organization').element.closest('th')!.getAttribute('aria-sort')).toBe('descending');
+    await head('Main contact').trigger('click');
+    expect(names()).toEqual(['Harbor Schools', 'Pine Clinic', 'Oak Library']);
+    await head('Source').trigger('click');
+    expect(names()).toEqual(['Oak Library', 'Pine Clinic', 'Harbor Schools']);
+    // the buttons above the table follow the same state
+    expect(w.findAll('.sort-btn').every((b) => b.attributes('aria-pressed') === 'false')).toBe(true);
+    await w.findAll('.sort-btn').find((b) => b.text().includes('Name'))!.trigger('click');
+    expect(head('Organization').element.closest('th')!.getAttribute('aria-sort')).toBe('ascending');
+  });
+});
