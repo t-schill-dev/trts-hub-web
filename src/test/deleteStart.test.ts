@@ -69,6 +69,6 @@ describe('add contact', () => {
     const w = mount(CrmContactsView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
     await flushPromises();
     await w.findAll('button').find((b) => b.text() === 'Add contact')!.trigger('click');
-    expect(w.text()).toContain('Save lead');
+    expect(w.text()).toContain('Save contact');
   });
 });

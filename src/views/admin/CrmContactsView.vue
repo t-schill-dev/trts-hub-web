@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { CrmContactRow, CrmStage } from '../../contract';
+import { PIPELINE_ENTRY_STAGES } from '../../contract';
 import { CATEGORY_LABEL, ORIGIN_SHORT, STAGE_LABEL, categoryOf, followUp, portalStageText, type Category } from '../../lib/crm';
 import { formatDateShort } from '../../lib/format';
 import AddLeadForm from '../../components/AddLeadForm.vue';
@@ -29,6 +30,9 @@ const tab = ref<'all' | Category>('all');
 const q = ref('');
 const stageFilter = ref('');
 const sourceFilter = ref('');
+const tagFilter = ref('');
+const boardFilter = ref<'' | 'off' | 'on'>('');
+const tags = computed(() => [...new Set(rows.value.flatMap((r) => r.tags))].sort());
 const followFilter = ref<'' | 'overdue' | 'today' | 'soon'>('');
 const sources = computed(() => [...new Set(rows.value.map((r) => r.source).filter((x): x is string => !!x))].sort());
 const stageOptions = Object.entries(STAGE_LABEL) as [CrmStage, string][];
@@ -59,9 +63,58 @@ const shown = computed(() =>
     (!q.value || `${r.name} ${r.contactName ?? ''} ${r.emails.join(' ')}`.toLowerCase().includes(q.value.toLowerCase())) &&
     (!stageFilter.value || r.stage === stageFilter.value) &&
     (!sourceFilter.value || (r.source ?? '') === sourceFilter.value) &&
+    (!tagFilter.value || r.tags.includes(tagFilter.value)) &&
+    (!boardFilter.value || (boardFilter.value === 'on') === onBoard(r)) &&
     (!followFilter.value || tone(r) === followFilter.value),
   ),
 );
+// ---- Paging, and ticking people to add to the pipeline (owner only) ----
+const PAGE = 50;
+const page = ref(1);
+const pages = computed(() => Math.max(1, Math.ceil(shown.value.length / PAGE)));
+const pageRows = computed(() => shown.value.slice((page.value - 1) * PAGE, page.value * PAGE));
+watch([tab, q, stageFilter, sourceFilter, followFilter, tagFilter, boardFilter], () => { page.value = 1; });
+watch(pages, (n) => { if (page.value > n) page.value = n; });
+/** On the board: has a deal that is not Lost. A lead with no deal, or only a Lost one, can be added. */
+const onBoard = (r: CrmContactRow) => !!r.stage && r.stage !== 'lost';
+const canAdd = (r: CrmContactRow) => r.lifecycle === 'lead' && !onBoard(r);
+const MAX_ADD = 500;
+const picked = ref<Set<string>>(new Set());
+const pickedCount = computed(() => picked.value.size);
+const pageEligible = computed(() => pageRows.value.filter(canAdd));
+const allEligible = computed(() => shown.value.filter(canAdd));
+const pageAllPicked = computed(() => pageEligible.value.length > 0 && pageEligible.value.every((r) => picked.value.has(r.organizationId)));
+function toggleRow(id: string, on: boolean) {
+  const next = new Set(picked.value);
+  if (on) next.add(id); else next.delete(id);
+  picked.value = next;
+}
+function togglePage(on: boolean) {
+  const next = new Set(picked.value);
+  for (const r of pageEligible.value) { if (on) next.add(r.organizationId); else next.delete(r.organizationId); }
+  picked.value = next;
+}
+function pickAllMatching() { picked.value = new Set(allEligible.value.slice(0, MAX_ADD).map((r) => r.organizationId)); }
+const addStage = ref<(typeof PIPELINE_ENTRY_STAGES)[number]>('to_contact');
+const adding2 = ref(false);
+const addNote = ref('');
+const confirmAdd = ref<{ current: number; adding: number; limit: number } | null>(null);
+async function addToPipeline(force = false) {
+  adding2.value = true; problem.value = ''; addNote.value = '';
+  try {
+    const r = await adminApi.crmAddToPipeline({ organizationIds: [...picked.value], stage: addStage.value, force });
+    if (r.needsConfirm) { confirmAdd.value = r.needsConfirm; return; }
+    confirmAdd.value = null;
+    const skipped = r.skipped.length;
+    addNote.value = `Added ${r.added} to the pipeline (${STAGE_LABEL[r.stage]}).` + (skipped ? ` ${skipped} skipped: already on the board, not a lead, or not found.` : '');
+    picked.value = new Set();
+    rows.value = await adminApi.crmContacts();
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not add them to the pipeline. Please try again.';
+  } finally {
+    adding2.value = false;
+  }
+}
 const restoring = ref('');
 const restored = ref('');
 // Restore a past client: they become a client again. Portal access does not come back by itself; invite them again.
@@ -124,6 +177,19 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
           <option value="soon">Coming up</option>
         </select>
       </div>
+      <div><label for="board-filter">On the pipeline</label>
+        <select id="board-filter" v-model="boardFilter">
+          <option value="">Everyone</option>
+          <option value="off">Not on the pipeline</option>
+          <option value="on">On the pipeline</option>
+        </select>
+      </div>
+      <div v-if="tags.length"><label for="tag-filter">Tag</label>
+        <select id="tag-filter" v-model="tagFilter">
+          <option value="">All tags</option>
+          <option v-for="t in tags" :key="t" :value="t">{{ t }}</option>
+        </select>
+      </div>
       <div><label for="stage-filter">Stage</label>
         <select id="stage-filter" v-model="stageFilter">
           <option value="">All stages</option>
@@ -133,12 +199,39 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
     </div>
     <section class="card wide-card">
       <p class="hint" role="status">{{ shown.length }} contacts. Select a name to open the record.</p>
+      <p v-if="addNote" class="ok" role="status">{{ addNote }}</p>
+      <div v-if="session.isOwner && (pickedCount || allEligible.length)" class="select-bar" role="region" aria-label="Add to the pipeline">
+        <template v-if="pickedCount">
+          <strong>{{ pickedCount }} selected</strong>
+          <label for="add-stage" class="sr-only">Add them as</label>
+          <select id="add-stage" v-model="addStage">
+            <option v-for="s2 in PIPELINE_ENTRY_STAGES" :key="s2" :value="s2">{{ STAGE_LABEL[s2] }}</option>
+          </select>
+          <button type="button" :disabled="adding2" @click="addToPipeline(false)">{{ adding2 ? 'Adding…' : 'Add to pipeline' }}</button>
+          <button type="button" class="secondary" @click="picked = new Set(); confirmAdd = null">Clear</button>
+        </template>
+        <button v-if="allEligible.length > pageEligible.length" type="button" class="secondary" @click="pickAllMatching">
+          Select all {{ Math.min(allEligible.length, MAX_ADD) }} who can be added{{ allEligible.length > MAX_ADD ? ` (the first ${MAX_ADD})` : '' }}
+        </button>
+        <div v-if="confirmAdd" class="confirm-limit" role="alertdialog" aria-labelledby="limit-title" @keydown.esc="confirmAdd = null">
+          <p id="limit-title"><strong>{{ STAGE_LABEL[addStage] }} would hold {{ confirmAdd.current + confirmAdd.adding }}, and the limit is {{ confirmAdd.limit }}.</strong>
+            It holds {{ confirmAdd.current }} now. Adding {{ confirmAdd.adding }} more keeps the board long. Add them anyway?</p>
+          <button type="button" :disabled="adding2" @click="addToPipeline(true)">Add anyway</button>
+          <button type="button" class="secondary" @click="confirmAdd = null">Cancel</button>
+        </div>
+      </div>
       <div class="table-wrap">
         <table class="stack-table">
-          <thead><tr><th>Organization</th><th class="hide-phone">Main contact</th><th class="hide-phone">Category</th><th>Stage</th><th class="hide-phone">Source</th><th>Next follow-up</th><th class="hide-phone">Last activity</th><th v-if="tab === 'past_client'"><span class="sr-only">Restore</span></th><th v-else-if="session.isOwner" class="hide-phone"><span class="sr-only">Edit</span></th></tr></thead>
+          <thead><tr><th v-if="session.isOwner" class="pick-col"><input id="pick-page" type="checkbox" :checked="pageAllPicked" :disabled="!pageEligible.length" @change="togglePage(($event.target as HTMLInputElement).checked)" /><label for="pick-page" class="sr-only">Select everyone on this page who can be added</label></th><th>Organization</th><th class="hide-phone">Main contact</th><th class="hide-phone">Category</th><th>Stage</th><th class="hide-phone">Source</th><th>Next follow-up</th><th class="hide-phone">Last activity</th><th v-if="tab === 'past_client'"><span class="sr-only">Restore</span></th><th v-else-if="session.isOwner" class="hide-phone"><span class="sr-only">Edit</span></th></tr></thead>
           <tbody>
-            <template v-for="r in shown" :key="r.organizationId">
+            <template v-for="r in pageRows" :key="r.organizationId">
             <tr :class="{ editing: editing === r.organizationId }">
+              <td v-if="session.isOwner" class="pick-col" data-label="Select">
+                <template v-if="canAdd(r)">
+                  <input :id="`pick-${r.organizationId}`" type="checkbox" :checked="picked.has(r.organizationId)" @change="toggleRow(r.organizationId, ($event.target as HTMLInputElement).checked)" />
+                  <label :for="`pick-${r.organizationId}`" class="sr-only">Select {{ r.name }} to add to the pipeline</label>
+                </template>
+              </td>
               <td data-label="Organization">
                 <router-link :to="{ name: 'admin-contact', params: { id: r.organizationId } }"><strong>{{ r.name }}</strong></router-link>
                 <div v-if="r.tags.length" class="row-sub">{{ r.tags.join(' · ') }}</div>
@@ -160,7 +253,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
               </td>
             </tr>
             <tr v-if="editing === r.organizationId" class="quick-edit-row">
-              <td colspan="8">
+              <td :colspan="session.isOwner ? 9 : 8">
                 <ContactQuickEdit :organization-id="r.organizationId" :name="r.name" @changed="reload" @close="editing = ''" />
               </td>
             </tr>
@@ -168,6 +261,11 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
           </tbody>
         </table>
       </div>
+      <nav v-if="pages > 1" class="pager" aria-label="Pages of contacts">
+        <button type="button" class="secondary compact" :disabled="page <= 1" @click="page--">Previous<span class="sr-only"> page</span></button>
+        <span role="status">Page {{ page }} of {{ pages }}</span>
+        <button type="button" class="secondary compact" :disabled="page >= pages" @click="page++">Next<span class="sr-only"> page</span></button>
+      </nav>
       <p v-if="!shown.length" class="note">Nothing here yet.</p>
     </section>
   </template>
@@ -175,6 +273,14 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
 
 <style scoped>
 tr.editing > td { border-bottom: 0; }
+.pick-col { width: 1%; }
+.pick-col input[type='checkbox'] { width: 1.5rem; height: 1.5rem; min-height: 0; }
+@media (max-width: 47.99rem) { .pick-col input[type='checkbox'] { width: 2.75rem; height: 2.75rem; } }
+.select-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.75rem; margin: 0 0 0.75rem; background: var(--sand-bg); border: 1px solid var(--sand-edge); border-radius: 8px; }
+.select-bar select { width: auto; }
+.confirm-limit { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.confirm-limit p { margin: 0; flex-basis: 100%; }
+.pager { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1rem; }
 /* Row buttons (Edit, Restore) never wrap onto two lines. */
 td[data-label='Edit'], td[data-label='Restore'] { width: 1%; white-space: nowrap; }
 /* Dates stay on one line. */

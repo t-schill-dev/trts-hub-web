@@ -39,12 +39,13 @@ function as(role: 'owner' | 'assistant') {
 }
 
 describe('CRM screens by role', () => {
-  it('the owner sees Add lead, the Move to menu and the note form', async () => {
+  it('the owner sees Add from Contacts, the Move to menu and the note form', async () => {
     as('owner');
     const board = mount(CrmPipelineView, { global: { stubs } });
     await flushPromises();
     expect(board.text()).toContain('Youth camp nonprofit');
-    expect(board.text()).toContain('Add lead');
+    expect(board.text()).toContain('Add from Contacts');
+    expect(board.text()).not.toContain('Add lead');
     expect(board.find('select[id^="mv-"]').exists()).toBe(true);
 
     const rec = mount(CrmContactView, { props: { id: ORG }, global: { stubs } });
@@ -115,7 +116,7 @@ describe('CRM screens by role', () => {
     const board = mount(CrmPipelineView, { global: { stubs } });
     await flushPromises();
     expect(board.text()).toContain('Youth camp nonprofit');
-    expect(board.text()).not.toContain('Add lead');
+    expect(board.text()).not.toContain('Add from Contacts');
     expect(board.find('select[id^="mv-"]').exists()).toBe(false);
 
     const rec = mount(CrmContactView, { props: { id: ORG }, global: { stubs } });

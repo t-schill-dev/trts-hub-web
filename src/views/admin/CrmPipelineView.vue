@@ -3,12 +3,11 @@ import { useFormCheck } from '../../lib/formCheck';
 import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
-import type { CrmBoardCard, CrmStage } from '../../contract';
+import type { CrmBoardCard, CrmStage, QuietLead } from '../../contract';
 import { BOARD_GROUPS, LOST_REASONS, STAGE_LABEL, dropTargets, followUp, portalStageText } from '../../lib/crm';
 import { site } from '../../config/site';
 import { useSession } from '../../stores/session';
 import { formatMoney, formatDate, formatDateTime, formatCalendarShort } from '../../lib/format';
-import AddLeadForm from '../../components/AddLeadForm.vue';
 import MoveStage from '../../components/MoveStage.vue';
 import ProposalSend from '../../components/ProposalSend.vue';
 import '../../preview/preview.css';
@@ -20,7 +19,6 @@ const cards = ref<CrmBoardCard[]>([]);
 const loading = ref(true);
 const problem = ref('');
 const source = ref('');
-const adding = ref(false);
 // Drag and drop (owner only). Picking a card up shows where it can go, stacked over the board.
 // The Move to menu on each card does the same job for keyboards and touch screens.
 const dragging = ref<CrmBoardCard | null>(null);
@@ -186,9 +184,42 @@ async function archiveNurture() {
   nurtureCard.value = null;
   await move(card, 'lost', archiveReason.value);
 }
-async function added() {
-  adding.value = false;
-  await load();
+
+// ---- Short columns: 8 cards, the rest in a side list ("Show N more") ----
+const CARDS_SHOWN = 8;
+const sideList = ref<CrmStage | null>(null);
+const visibleCards = (stage: CrmStage, all: CrmBoardCard[]) => all.slice(0, CARDS_SHOWN);
+const sideCol = computed(() => columns.value.find((c) => c.stage === sideList.value) ?? null);
+function openSide(stage: CrmStage) { sideList.value = stage; }
+const LIMIT: Partial<Record<CrmStage, number>> = { to_contact: 25, contacted: 25 };
+const overLimit = (stage: CrmStage, n: number) => (LIMIT[stage] !== undefined && n > (LIMIT[stage] as number));
+
+// ---- Quiet leads: 21 days with nothing, offered for Nurture. Always one click, never automatic. ----
+const quiet = ref<QuietLead[]>([]);
+const quietOpen = ref(false);
+const quietOff = ref<Set<string>>(new Set());
+const quietBusy = ref(false);
+async function loadQuiet() {
+  try { quiet.value = await adminApi.crmQuietLeads(); } catch { quiet.value = []; }
+}
+onMounted(loadQuiet);
+const quietPicked = computed(() => quiet.value.filter((q) => !quietOff.value.has(q.dealId)));
+function toggleQuiet(id: string, on: boolean) {
+  const next = new Set(quietOff.value);
+  if (on) next.delete(id); else next.add(id);
+  quietOff.value = next;
+}
+async function moveQuiet() {
+  quietBusy.value = true; problem.value = '';
+  try {
+    await adminApi.crmMoveStages({ dealIds: quietPicked.value.map((q) => q.dealId), stage: 'nurture' });
+    quietOpen.value = false; quietOff.value = new Set();
+    await load(); await loadQuiet();
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not move them. Please try again.';
+  } finally {
+    quietBusy.value = false;
+  }
 }
 </script>
 
@@ -199,11 +230,27 @@ async function added() {
       <p class="lead-line">Lead, then Opportunity, then Client. Each move is logged on the record.</p>
     </div>
     <div v-if="session.isOwner" class="head-actions">
-      <button type="button" @click="adding = !adding">{{ adding ? 'Close' : 'Add lead' }}</button>
+      <router-link class="button-link" :to="{ name: 'admin-contacts' }">Add from Contacts</router-link>
     </div>
   </div>
   <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
-  <AddLeadForm v-if="adding" @saved="added" @cancel="adding = false" />
+  <section v-if="session.isOwner && quiet.length" class="quiet-prompt" aria-labelledby="quiet-title">
+    <h2 id="quiet-title">{{ quiet.length }} {{ quiet.length === 1 ? 'lead has' : 'leads have' }} been quiet for 21 days</h2>
+    <p>Nothing has happened on them in three weeks. Moving them to Nurture makes room on the board. Nothing moves until you say so.</p>
+    <button v-if="!quietOpen" type="button" @click="quietOpen = true">Review the list</button>
+    <template v-else>
+      <ul class="quiet-list">
+        <li v-for="q in quiet" :key="q.dealId">
+          <input :id="`q-${q.dealId}`" type="checkbox" :checked="!quietOff.has(q.dealId)" @change="toggleQuiet(q.dealId, ($event.target as HTMLInputElement).checked)" />
+          <label :for="`q-${q.dealId}`">{{ q.organizationName }} <span class="row-sub">{{ STAGE_LABEL[q.stage] }} · {{ q.daysQuiet }} days quiet</span></label>
+        </li>
+      </ul>
+      <div class="row-actions">
+        <button type="button" :disabled="quietBusy || !quietPicked.length" @click="moveQuiet">Move {{ quietPicked.length }} to Nurture</button>
+        <button type="button" class="secondary" @click="quietOpen = false">Not now</button>
+      </div>
+    </template>
+  </section>
 
   <p v-if="loading" role="status">Loading the pipeline…</p>
   <template v-else>
@@ -216,7 +263,7 @@ async function added() {
         </select>
       </div>
     </div>
-    <p v-if="!cards.length" class="note">No leads yet. {{ session.isOwner ? 'Use Add lead to start.' : 'Leads the owner adds show here.' }}</p>
+    <p v-if="!cards.length" class="note">No leads yet. {{ session.isOwner ? 'Open Contacts, tick the people you want, and choose Add to pipeline.' : 'Leads the owner adds show here.' }}</p>
     <p v-if="nurtureHidden || showAllNurture" class="note">
       <button type="button" class="secondary" :aria-pressed="showAllNurture" @click="showAllNurture = !showAllNurture">
         {{ showAllNurture ? 'Show only relevant nurture leads' : `Show all nurture leads (${nurtureHidden} hidden)` }}
@@ -235,8 +282,9 @@ async function added() {
       <section v-for="col in columns" :key="col.stage" class="board-col" :class="{ 'drop-hot': hoverStage === col.stage, 'phone-off': phoneStage !== col.stage }"
         @dragover="overColumn($event, col.stage)" @dragleave="hoverStage = null" @drop.prevent="dropOn(col.stage)">
         <p class="board-group" aria-hidden="true">{{ col.first ? col.group : '\u00a0' }}</p>
-        <h2><span><span class="sr-only">{{ col.group }}: </span>{{ STAGE_LABEL[col.stage] }}</span><span>{{ col.cards.length }}</span></h2>
-        <article v-for="d in col.cards" :key="d.dealId" class="deal"
+        <h2><span><span class="sr-only">{{ col.group }}: </span>{{ STAGE_LABEL[col.stage] }}</span><span>{{ col.cards.length }}<span v-if="LIMIT[col.stage]" :class="{ 'over-limit': overLimit(col.stage, col.cards.length) }"> / {{ LIMIT[col.stage] }}</span></span></h2>
+        <p v-if="overLimit(col.stage, col.cards.length)" class="hint over-note">Over the limit of {{ LIMIT[col.stage] }}. Move some on, or to Nurture.</p>
+        <article v-for="d in visibleCards(col.stage, col.cards)" :key="d.dealId" class="deal"
           :class="{ dragging: dragging?.dealId === d.dealId }" :draggable="session.isOwner"
           @dragstart="startDrag(d, $event)" @dragend="endDrag">
           <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
@@ -256,6 +304,9 @@ async function added() {
               :contact-name="d.contactName" :contact-email="d.contactEmail" :proposal-sent-at="d.proposalSentAt" :value="d.valueEstimate" @changed="load" />
           </details>
         </article>
+        <button v-if="col.cards.length > CARDS_SHOWN" type="button" class="secondary compact show-more" @click="openSide(col.stage)">
+          Show {{ col.cards.length - CARDS_SHOWN }} more<span class="sr-only"> in {{ STAGE_LABEL[col.stage] }}</span>
+        </button>
         <p v-if="!col.cards.length" class="empty-note">Nothing here.</p>
       </section>
       <section class="board-col closed-col" :class="{ 'phone-off': phoneStage !== 'won' && phoneStage !== 'lost' }" aria-label="Closed">
@@ -296,6 +347,17 @@ async function added() {
         </div>
       </section>
     </div>
+    <section v-if="sideCol" class="side-list" role="dialog" aria-modal="false" aria-labelledby="side-title" @keydown.esc="sideList = null">
+      <h2 id="side-title">{{ STAGE_LABEL[sideCol.stage] }}: all {{ sideCol.cards.length }}</h2>
+      <ul>
+        <li v-for="d in sideCol.cards" :key="d.dealId">
+          <router-link :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
+          <span class="row-sub">{{ [d.contactName, d.source].filter(Boolean).join(' · ') }}</span>
+          <MoveStage v-if="session.isOwner" :id="`side-${d.dealId}`" :stage="d.stage" :name="d.organizationName" @move="(s, r) => move(d, s, r)" />
+        </li>
+      </ul>
+      <button type="button" class="secondary" @click="sideList = null">Close</button>
+    </section>
     <div v-if="nurtureCard" class="nurture-pop" role="dialog" aria-modal="false" aria-labelledby="nurture-title" @keydown.esc="nurtureCard = null">
       <h2 id="nurture-title">{{ nurtureCard.organizationName }} is in Nurture</h2>
       <div class="nurture-row">
@@ -324,6 +386,16 @@ async function added() {
 </template>
 
 <style scoped>
+.quiet-prompt { border: 1px solid var(--sand-edge); background: var(--sand-bg); border-radius: 8px; padding: 1rem; margin: 0 0 1rem; }
+.quiet-prompt h2 { margin-top: 0; }
+.quiet-list { list-style: none; margin: 0.5rem 0; padding: 0; max-height: 18rem; overflow: auto; }
+.quiet-list li { display: flex; gap: 0.5rem; align-items: center; min-height: 2.75rem; }
+.quiet-list input { width: 1.5rem; height: 1.5rem; min-height: 0; }
+.over-limit { color: var(--danger, #8a1c1c); font-weight: 600; }
+.show-more { margin-top: 0.5rem; }
+.side-list { position: fixed; inset: 0 0 0 auto; width: min(26rem, 100%); background: #fff; border-left: 1px solid var(--sand-edge); padding: 1rem; overflow: auto; z-index: 20; box-shadow: -4px 0 16px rgba(0, 0, 0, 0.12); }
+.side-list ul { list-style: none; margin: 0 0 1rem; padding: 0; }
+.side-list li { display: flex; flex-direction: column; gap: 2px; padding: 0.5rem 0; border-bottom: 1px solid var(--sand-edge); }
 .phone-stages, .phone-hint { display: none; }
 @media (max-width: 47.99rem) {
   .phone-stages { display: block; margin: 0 0 1rem; }
