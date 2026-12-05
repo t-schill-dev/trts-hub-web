@@ -83,7 +83,7 @@ onMounted(async () => {
     <li v-for="c in visible" :key="c.id" class="client-row">
       <div class="client-name">
         <router-link :to="{ name: 'admin-client', params: { id: c.id } }">{{ c.name }}</router-link>
-        <span class="badge" :class="{ draft: progress(c).tone === 'draft' || progress(c).tone === 'pending' }">{{ progress(c).label }}</span>
+        <span class="badge" :class="`stage-${progress(c).tone}`">{{ progress(c).label }}</span>
         <span v-if="c.archivedAt" class="badge">Archived</span>
       </div>
       <div class="row-actions client-action">

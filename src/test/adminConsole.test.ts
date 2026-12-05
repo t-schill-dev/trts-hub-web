@@ -358,6 +358,10 @@ describe('client status', () => {
     expect(c('active', true, 'project')).toBe('Project in progress');
     expect(c('active', true, 'closed')).toBe('Project closed');
     expect(c('closed', true, 'project')).toBe('Closed');
+    // Every stage has its own colour class.
+    const tones = [['draft', false, null], ['active', false, 'onboarding'], ['active', true, null], ['active', true, 'onboarding'], ['active', true, 'project'], ['active', true, 'closed'], ['closed', true, 'project']]
+      .map(([s, i, ph]) => clientProgress({ status: s as any, signedIn: i as boolean, phase: ph as any }).tone);
+    expect(new Set(tones).size).toBe(7);
   });
 });
 
