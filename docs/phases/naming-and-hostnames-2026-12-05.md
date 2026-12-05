@@ -11,13 +11,13 @@ This replaces the working name **trts-business-hub** (2 December 2026) and the s
 
 ## What the owner said, and what is still open
 
-- Said: call the whole repository TRTS Hub; staff side on `hub.`; client side on `portal.`.
-- Assumed, to confirm: the business domain stays `traumaresponsive-trainingsolutions.com`, so the addresses are `hub.traumaresponsive-trainingsolutions.com` and `portal.traumaresponsive-trainingsolutions.com`.
-- Open, needs your answer:
-  1. **One repository or two?** "The whole repository" may mean merging the API and the web app into one repository named `trts-hub`, or keeping two repositories named `trts-hub-web` and `trts-hub-service`. Recommended: keep two (the two Workers, the two CI setups and the contract copy between them already work), named `trts-hub-web` and `trts-hub-service`. Merging is possible but is its own piece of work (history, CI, deploys, the contract sync script).
-  2. **What happens when a client opens `hub.` or a staff member opens `portal.`?** Recommended: each address shows only its own side. Opening the other side's page sends the person to the right address with one sentence of explanation, never an error page.
-  3. **Does the old combined address keep working for a while?** Recommended: yes, for staff links already in emails or bookmarks, as a redirect to `hub.` for staff pages and a plain pass-through for client pages, for at least 30 days.
-  4. **Display name:** "TRTS Hub" in the page title and staff menu. Clients see the business brand as today, not "TRTS Hub".
+- Said (5 December 2026): call the whole repository TRTS Hub; staff side on `hub.`; client side on `portal.`.
+- **Answers, same day, to the open questions:**
+  1. **Two repositories stay.** Names: `trts-hub-web` and `trts-hub-service`.
+  2. **A hard cutover, not a gradual move.** Everything is on UAT today, so there is no live client to protect. The old combined address is not kept and nothing redirects from it. The owner signs in on `hub.`. Every client needs an **invitation** to `portal.`; there are no existing client sign-ins to carry over. "Hard reset" here means the cutover only: no data is wiped by it.
+  3. **Display name:** "TRTS Hub" in the page title and the staff menu. Clients see the business brand as today, not "TRTS Hub".
+- Still assumed, to confirm: the business domain stays `traumaresponsive-trainingsolutions.com`, so the addresses are `hub.traumaresponsive-trainingsolutions.com` and `portal.traumaresponsive-trainingsolutions.com`.
+- Still open: what a person sees when they open the wrong address. Default until you say otherwise: each address shows only its own side, and the wrong one shows a short page that names the right address (no error screen, no automatic redirect).
 
 ## What it touches (checked in the docs on 5 December 2026; none of it done)
 
@@ -32,5 +32,6 @@ This replaces the working name **trts-business-hub** (2 December 2026) and the s
 ## Order of work
 
 - This is a rename and an addressing change, no database migration. It belongs in step 4 of the order of work (Rename), before launch, not during a build phase, and with your go-ahead first.
-- Suggested sequence: answer the four questions above, then: DNS for `hub.`; the two address settings and the address check in the API and web; both addresses in both Supabase projects' redirect lists; update the email links; test with a staff account on `hub.` and a test client on `portal.`; rename the repositories and Workers (runbook steps 1 to 3); then the redirect from the old combined address.
-- About 4 to 6 build hours on top of the 2 to 3 for the rename (estimate), and about 1 hour of your time for DNS, the Supabase redirect lists and the Cloudflare routes.
+- Sequence (hard cutover, no redirect from the old address): DNS for `hub.`; the two address settings and the address check in the API and web; both addresses in both Supabase projects' redirect lists; update the email links; rename the repositories to `trts-hub-web` and `trts-hub-service` and the Workers (runbook steps 1 to 3); test with the owner on `hub.` and a test client invited to `portal.`; then remove the old combined address.
+- Because nothing is live, the old address can be dropped in the same change. If a real client or a staff bookmark exists by then, say so first: that is the one case that would need the redirect back.
+- About 4 to 6 build hours (a little less without the redirect) on top of the 2 to 3 for the rename (estimate), and about 1 hour of your time for DNS, the Supabase redirect lists and the Cloudflare routes.
