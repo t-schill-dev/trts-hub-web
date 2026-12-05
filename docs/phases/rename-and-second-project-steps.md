@@ -37,7 +37,7 @@ One repo, one `supabase/migrations` folder, two projects: **uat** (today's proje
 1. Supabase, New project, Free plan, region near your clients. Save the database password in your password manager only.
 2. Authentication: copy the settings of the uat project (email code sign-in on, no passwords, signups off, the 6-digit code template, redirect URLs for the production hostname).
 3. Keep it awake: the daily keep-awake job (`.github/workflows/keep-awake.yml` in the API repo) pings each distinct `SUPABASE_URL` in `wrangler.jsonc`, so once the `prod` block has its own URL it is covered. Free projects pause after 7 idle days.
-4. Create the first owner account the way the uat project's was created (README, "Create the first admin"), by hand, with the production email.
+4. Create the first owner account in the new project: Authentication, Users, Add user (auto-confirmed, your production email), then ask the main assistant to add the matching admin row with role owner. Do not delete sign-in users afterwards (README, "Never").
 
 ### Settings that differ per environment
 
