@@ -33,7 +33,7 @@ export const STAFF_MAIN: StaffItem[] = [
 ];
 
 export const STAFF_BOTTOM: StaffItem[] = [
-  { name: 'admin-settings', label: 'Settings', icon: 'gear', current: ['admin-settings', 'admin-steps', 'admin-team', 'admin-security'], group: '' },
+  { name: 'admin-settings', label: 'Settings', icon: 'gear', current: ['admin-settings', 'admin-steps', 'admin-team', 'admin-security', 'admin-automations'], group: '' },
   { name: 'admin-preview-client', label: 'Preview client view', icon: 'eye', current: ['admin-preview-client'], group: '' },
 ];
 

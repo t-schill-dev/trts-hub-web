@@ -1,0 +1,198 @@
+<script setup lang="ts">
+// Settings > Automations. Simple WHEN / THEN rules, the emails they send, and a run log.
+// Everyone on staff can read this page; only the owner can change anything (the API checks it too).
+import { computed, onMounted, ref } from 'vue';
+import type { z } from 'zod';
+import AutomationRuleForm from '../../components/AutomationRuleForm.vue';
+import { adminApi, explain, formatDateTime } from '../../lib/adminApi';
+import { ApiError } from '../../lib/api';
+import { resultLine, ruleSentence, type AutomationLogRow, type AutomationRule } from '../../lib/automationWords';
+import type { automationsResponse } from '../../contract';
+import { useSession } from '../../stores/session';
+
+type Screen = z.output<typeof automationsResponse>;
+const session = useSession();
+const canEdit = computed(() => session.isOwner);
+const data = ref<Screen | null>(null);
+const problem = ref('');
+const notice = ref('');
+const busy = ref(false);
+
+const formFor = ref<'none' | 'new' | string>('none'); // a rule id when editing
+const editingRule = computed<AutomationRule | null>(() => data.value?.rules.find((r) => r.id === formFor.value) ?? null);
+const tpl = ref<{ id: string | null; name: string; subject: string; body: string } | null>(null);
+const tplProblem = ref('');
+
+async function load() {
+  try {
+    data.value = await adminApi.automations();
+  } catch (e) {
+    problem.value = explain(e instanceof ApiError ? e.code : 'unknown');
+  }
+}
+onMounted(load);
+
+/** Run a change, show what the server answered, and say plainly when it failed. */
+async function change(action: () => Promise<Screen>, ok: string) {
+  busy.value = true;
+  problem.value = '';
+  notice.value = '';
+  try {
+    data.value = await action();
+    notice.value = ok;
+    return true;
+  } catch (e) {
+    problem.value = explain(e instanceof ApiError ? e.code : 'unknown');
+    return false;
+  } finally {
+    busy.value = false;
+  }
+}
+
+const togglePause = () => change(() => adminApi.setAutomationsPaused(!data.value!.paused), data.value!.paused ? 'Automations are running again.' : 'All automations are paused. Nothing will be sent or created until you resume.');
+const toggleRule = (r: AutomationRule) => change(() => adminApi.setAutomationEnabled(r.id, !r.enabled), r.enabled ? `"${r.name}" is Off.` : `"${r.name}" is On.`);
+async function saveRule(body: Parameters<typeof adminApi.saveAutomationRule>[0]) {
+  const id = formFor.value === 'new' ? undefined : formFor.value;
+  if (await change(() => adminApi.saveAutomationRule(body, id), id ? 'Saved.' : 'Rule added. It is Off until you switch it on.')) formFor.value = 'none';
+}
+const removeRule = (r: AutomationRule) => {
+  if (!window.confirm(`Remove the rule "${r.name}"? Its past runs stay in the run log.`)) return;
+  return change(() => adminApi.removeAutomationRule(r.id), `"${r.name}" was removed.`);
+};
+
+function editTemplate(t: Screen['templates'][number] | null) {
+  tplProblem.value = '';
+  tpl.value = t ? { id: t.id, name: t.name, subject: t.subject, body: t.body } : { id: null, name: '', subject: '', body: '' };
+}
+async function saveTemplate() {
+  const t = tpl.value!;
+  if (!t.name.trim() || !t.subject.trim() || !t.body.trim()) return void (tplProblem.value = 'An email needs a name, a subject and some text.');
+  if (await change(() => adminApi.saveAutomationTemplate({ name: t.name, subject: t.subject, body: t.body }, t.id ?? undefined), 'Email saved.')) tpl.value = null;
+}
+const removeTemplate = (t: Screen['templates'][number]) => {
+  if (!window.confirm(`Remove the email "${t.name}"?`)) return;
+  return change(() => adminApi.removeAutomationTemplate(t.id), `"${t.name}" was removed.`);
+};
+const sentence = (r: AutomationRule) => ruleSentence(r);
+const rowResult = (l: AutomationLogRow) => resultLine(l);
+</script>
+
+<template>
+  <div class="record">
+    <p class="back"><router-link :to="{ name: 'admin-settings' }">Back to settings</router-link></p>
+    <h1>Automations</h1>
+    <p class="record-sub">
+      A rule reads like a sentence: when something happens, wait if you like, then do one thing. Every new rule starts Off.
+      Emails go only to clients, and to leads who reached out or booked a call. Each email ends with a line that lets people ask you to stop.
+    </p>
+    <p v-if="!canEdit && data" class="hint">You can read everything here. Only the owner can change it.</p>
+    <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+    <p v-if="notice" class="notice" role="status">{{ notice }}</p>
+    <p v-if="!data && !problem" role="status">Loading automations…</p>
+
+    <template v-if="data">
+      <section class="card auto-pause" aria-labelledby="auto-pause-h">
+        <h2 id="auto-pause-h">Pause all automations</h2>
+        <p>
+          <span class="tag" :class="data.paused ? 'tag-waiting' : 'tag-done'">{{ data.paused ? 'Paused' : 'Running' }}</span>
+          {{ data.paused ? 'Nothing is sent or created. What happens while paused is not made up for later.' : 'Rules that are On will run on weekdays between 9:00 and 17:00 Eastern.' }}
+        </p>
+        <button v-if="canEdit" type="button" class="secondary" :disabled="busy" @click="togglePause">{{ data.paused ? 'Resume automations' : 'Pause all automations' }}</button>
+      </section>
+
+      <section class="card" aria-labelledby="auto-rules-h">
+        <div class="page-head">
+          <h2 id="auto-rules-h">Rules</h2>
+          <button v-if="canEdit && formFor === 'none'" type="button" @click="formFor = 'new'">New rule</button>
+        </div>
+        <AutomationRuleForm v-if="formFor === 'new' || editingRule" :key="formFor" :rule="editingRule" :templates="data.templates" :busy="busy" @save="saveRule" @cancel="formFor = 'none'" />
+        <p v-if="data.rules.length === 0 && formFor === 'none'">No rules yet. {{ canEdit ? 'Choose New rule to add the first one.' : '' }}</p>
+        <ul class="auto-rules">
+          <li v-for="r in data.rules" :key="r.id" class="auto-rule">
+            <div class="auto-rule-head">
+              <strong>{{ r.name }}</strong>
+              <label v-if="canEdit" class="auto-switch" :for="`auto-on-${r.id}`">
+                <input :id="`auto-on-${r.id}`" type="checkbox" role="switch" :checked="r.enabled" :disabled="busy" @change="toggleRule(r)" />
+                <span>{{ r.enabled ? 'On' : 'Off' }}</span>
+              </label>
+              <span v-else class="tag" :class="r.enabled ? 'tag-done' : 'tag-later'">{{ r.enabled ? 'On' : 'Off' }}</span>
+            </div>
+            <p class="auto-sentence">{{ sentence(r) }}</p>
+            <p class="hint">{{ r.lastRunAt ? `Last ran ${formatDateTime(r.lastRunAt)}` : 'Has not run yet' }}</p>
+            <div v-if="canEdit" class="row-actions">
+              <button type="button" class="secondary" :disabled="busy" @click="formFor = r.id">Edit<span class="sr-only"> {{ r.name }}</span></button>
+              <button type="button" class="secondary" :disabled="busy" @click="removeRule(r)">Remove<span class="sr-only"> {{ r.name }}</span></button>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <section class="card" aria-labelledby="auto-emails-h">
+        <div class="page-head">
+          <h2 id="auto-emails-h">Emails</h2>
+          <button v-if="canEdit && !tpl" type="button" class="secondary" @click="editTemplate(null)">New email</button>
+        </div>
+        <p class="hint">Write in your own words. {firstName}, {organization} and {ownerName} are filled in for each person. Every email ends with a line that lets the person ask you to stop; you cannot remove it.</p>
+        <form v-if="tpl" class="auto-form" novalidate @submit.prevent="saveTemplate">
+          <h3>{{ tpl.id ? 'Edit email' : 'New email' }}</h3>
+          <label for="auto-tpl-name">Name (only you see this)</label>
+          <input id="auto-tpl-name" v-model="tpl.name" maxlength="120" autocomplete="off" />
+          <label for="auto-tpl-subject">Subject</label>
+          <input id="auto-tpl-subject" v-model="tpl.subject" maxlength="200" autocomplete="off" />
+          <label for="auto-tpl-body">Text</label>
+          <textarea id="auto-tpl-body" v-model="tpl.body" rows="12" maxlength="4000" />
+          <p v-if="tplProblem" class="problem" role="alert">{{ tplProblem }}</p>
+          <div class="row-actions">
+            <button type="submit" :disabled="busy">Save email</button>
+            <button type="button" class="secondary" @click="tpl = null">Cancel</button>
+          </div>
+        </form>
+        <p v-if="data.templates.length === 0 && !tpl">No emails yet.</p>
+        <ul class="auto-rules">
+          <li v-for="t in data.templates" :key="t.id" class="auto-rule">
+            <strong>{{ t.name }}</strong>
+            <p class="hint">Subject: {{ t.subject }}. {{ t.usedBy === 0 ? 'Not used by a rule.' : `Used by ${t.usedBy} ${t.usedBy === 1 ? 'rule' : 'rules'}.` }}</p>
+            <pre class="auto-body">{{ t.body }}</pre>
+            <div v-if="canEdit" class="row-actions">
+              <button type="button" class="secondary" :disabled="busy" @click="editTemplate(t)">Edit<span class="sr-only"> {{ t.name }}</span></button>
+              <button type="button" class="secondary" :disabled="busy || t.usedBy > 0" @click="removeTemplate(t)">Remove<span class="sr-only"> {{ t.name }}</span></button>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <section class="card" aria-labelledby="auto-log-h">
+        <h2 id="auto-log-h">Run log</h2>
+        <p v-if="data.log.length === 0">Nothing has run yet.</p>
+        <div v-else class="table-wrap">
+          <table class="stack-table">
+            <thead><tr><th scope="col">When</th><th scope="col">Rule</th><th scope="col">For</th><th scope="col">Result</th></tr></thead>
+            <tbody>
+              <tr v-for="l in data.log" :key="l.id">
+                <td>{{ formatDateTime(l.at) }}</td>
+                <td>{{ l.ruleName }}</td>
+                <td><router-link :to="{ name: 'admin-contact', params: { id: l.organizationId } }">{{ l.contact }}</router-link></td>
+                <td><span class="tag" :class="l.result === 'failed' ? 'tag-overdue' : l.result === 'skipped' ? 'tag-later' : 'tag-done'">{{ rowResult(l) }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="hint">The newest 100 runs. The log keeps what happened, never the text of an email.</p>
+      </section>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.auto-rules { list-style: none; padding: 0; margin: 1rem 0 0; }
+.auto-rule { padding: .9rem 0; border-top: 1px solid var(--row-line); }
+.auto-rule:first-child { border-top: 0; }
+.auto-rule-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+.auto-sentence { margin: .4rem 0; }
+.auto-switch { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; min-width: 44px; font-weight: 700; }
+.auto-switch input { width: 1.5rem; height: 1.5rem; }
+.auto-body { white-space: pre-wrap; font: inherit; background: var(--sand-bg); padding: .75rem 1rem; border-radius: 6px; margin: .5rem 0; }
+.auto-form { margin: 1rem 0; }
+.auto-form textarea, .auto-form input { width: 100%; }
+.auto-pause p { margin: .25rem 0 .75rem; }
+</style>

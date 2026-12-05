@@ -33,7 +33,6 @@ export const STAFF_COMING_SOON: Record<string, StaffSoon> = {
 
 /** Settings rows that are planned but not built yet. */
 export const SETTINGS_SOON: { title: string; text: string }[] = [
-  { title: 'Automations', text: 'See every automation, switch each on or off, and edit the wording of its email. Follow-ups after a call or proposal, and the review request after a project closes. A run log shows what was sent.' },
   { title: 'Lead sources and tags', text: 'The source list used on contacts and in the funnel.' },
   { title: 'Website form and Cal.com', text: 'Connection status for the website contact form and Cal.com bookings.' },
 ];
