@@ -37,7 +37,7 @@ afterEach(() => {
 });
 
 describe('Updates (the bell)', () => {
-  it('lists updates with New or Seen in words, marks one seen, then all', async () => {
+  it('lists updates with New or Seen in words, marks all as seen', async () => {
     let state = [item(), item({ id: '22222222-2222-4222-8222-222222222222', title: 'There is a new note in This week', link: '/', read: false })];
     const reply = () => json(200, { unread: state.filter((x) => !x.read).length, items: state });
     mockApi({
@@ -52,11 +52,8 @@ describe('Updates (the bell)', () => {
     expect(w.text()).toContain('2 not seen yet.');
     expect(w.findAll('.tag').map((t) => t.text())).toEqual(['New', 'New']);
     await noAxeViolations(w.element);
-    await w.findAll('.upd-mark')[0]!.trigger('click');
-    await flushPromises();
-    expect(calls.at(-1)!.body).toEqual({ notificationId: '11111111-1111-4111-8111-111111111111' });
-    expect(w.findAll('.tag').map((t) => t.text())).toEqual(['Seen', 'New']);
-    expect(useNotificationCount().unread).toBe(1);
+    // One button for all; the rows only say New or Seen.
+    expect(w.findAll('button').filter((b) => b.text().startsWith('Mark'))).toHaveLength(1);
     await w.findAll('button').find((b) => b.text().startsWith('Mark all'))!.trigger('click');
     await flushPromises();
     expect(w.text()).toContain('You have seen everything.');

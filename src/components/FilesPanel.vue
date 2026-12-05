@@ -198,12 +198,13 @@ defineExpose({ refresh });
             <tbody>
               <tr v-for="x in g.files" :key="x.id">
                 <td data-label="Name"><strong class="file-name">{{ x.name }}</strong></td>
-                <td data-label="Added by">{{ addedBy(x) }}</td>
-                <td data-label="Added">{{ x.addedAt ? formatDate(x.addedAt) : '' }}</td>
-                <td data-label="Size">{{ size(x.size) }}</td>
+                <td class="file-line">Added by {{ addedBy(x) }}<template v-if="x.addedAt">, {{ formatDate(x.addedAt) }}</template>, {{ size(x.size) }}</td>
+                <td data-label="Added by" class="file-col">{{ addedBy(x) }}</td>
+                <td data-label="Added" class="file-col">{{ x.addedAt ? formatDate(x.addedAt) : '' }}</td>
+                <td data-label="Size" class="file-col">{{ size(x.size) }}</td>
                 <td data-label="Actions" class="file-actions">
-                  <button type="button" class="secondary" :disabled="previewOnly" @click="open(x)">Download<span class="sr-only"> {{ x.name }}</span></button>
-                  <button v-if="canRemove(x)" type="button" class="link" @click="remove(x)">Remove<span class="sr-only"> {{ x.name }}</span></button>
+                  <button type="button" class="secondary compact" :disabled="previewOnly" @click="open(x)">Download<span class="sr-only"> {{ x.name }}</span></button>
+                  <button v-if="canRemove(x)" type="button" class="danger compact" @click="remove(x)">Remove<span class="sr-only"> {{ x.name }}</span></button>
                 </td>
               </tr>
             </tbody>

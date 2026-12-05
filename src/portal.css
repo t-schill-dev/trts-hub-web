@@ -288,3 +288,11 @@
 .step-toggle:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; }
 .toggle-mark { width: 1rem; }
 .block-note { display: block; margin-top: .25rem; font-weight: 400; }
+
+/* Where we are: on a laptop, onboarding reads as one sentence; phones keep the three tiles. */
+.phase-line { display: none; margin: 0; }
+@media (min-width: 48rem) {
+  .phase-line { display: block; }
+  .phase-strip.is-onboarding { display: none; }
+}
+.more-count { font-weight: 400; color: var(--muted); }

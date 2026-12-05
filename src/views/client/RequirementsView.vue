@@ -7,8 +7,12 @@ import { site } from '../../config/site';
 
 <template>
   <h1>Requirements</h1>
-  <p class="hint">What you want built or changed. {{ site.ownerFirstName }} reads each one and marks it. Small changes and things already included just go ahead. A bigger change becomes a change request: you see the extra time and price, and the person named to approve changes decides before any work starts.</p>
+  <p class="hint req-intro">Tell {{ site.ownerFirstName }} what you want built or changed, and each one gets a status. A bigger change needs your approver to say yes before any work starts.</p>
   <section class="panel" aria-label="Requirements">
     <RequirementsPanel mode="client" />
   </section>
 </template>
+
+<style scoped>
+.req-intro { margin-bottom: 1.25rem; }
+</style>

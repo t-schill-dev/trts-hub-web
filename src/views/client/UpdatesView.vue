@@ -50,11 +50,10 @@ async function mark(id?: string) {
       <ul class="upd-list">
         <li v-for="n in items" :key="n.id">
           <span class="upd-main">
-            <router-link :to="n.link">{{ n.title }}</router-link>
+            <router-link :to="n.link" @click="!n.read && mark(n.id)">{{ n.title }}</router-link>
             <span class="row-sub">{{ formatDate(n.createdAt) }}</span>
           </span>
           <span :class="['tag', n.read ? 'tag-later' : 'tag-waiting']">{{ n.read ? 'Seen' : 'New' }}</span>
-          <button v-if="!n.read" type="button" class="secondary upd-mark" :disabled="busy" @click="mark(n.id)">Mark as seen<span class="sr-only">: {{ n.title }}</span></button>
         </li>
       </ul>
     </template>
@@ -63,9 +62,7 @@ async function mark(id?: string) {
 
 <style scoped>
 .upd-list { list-style: none; margin: 0; padding: 0; }
-.upd-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .35rem 1rem; align-items: center; padding: .75rem 0; border-top: 1px solid var(--row-line); }
+.upd-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35rem 1rem; align-items: center; padding: .75rem 0; border-top: 1px solid var(--row-line); }
 .upd-list li:first-child { border-top: 0; }
 .upd-main { display: grid; gap: .1rem; overflow-wrap: anywhere; }
-.upd-mark:hover:not(:disabled) { background: transparent; color: inherit; }
-@media (max-width: 767px) { .upd-list li { grid-template-columns: minmax(0, 1fr) auto; } .upd-mark { grid-column: 1 / -1; justify-self: start; } }
 </style>

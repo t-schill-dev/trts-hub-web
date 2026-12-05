@@ -87,6 +87,9 @@ describe('client requirements', () => {
     });
     const w = await mountClient();
     expect(w.text()).toContain('No requirements yet.');
+    // The form is folded behind a button.
+    expect(w.find('form.req-form').exists()).toBe(false);
+    await w.get('button.req-add-open').trigger('click');
     await w.find('form.req-form').trigger('submit');
     expect(w.find('[role=alert]').text()).toContain('Write what you would like');
     await w.find('textarea').setValue('A quiz');

@@ -104,7 +104,7 @@ function refresh() {
             <span class="tag" :class="`tag-${stateTone(shownState(s))}`">{{ stateWord({ ...s, state: shownState(s) }) }}</span>
           </div>
           <p v-if="s.body">{{ s.body }}</p>
-          <p v-if="!s.forYou" class="hint">{{ copy.approverOnly }}</p>
+          <p v-if="!s.forYou">{{ copy.approverOnly }}</p>
 
           <template v-if="s.type === 'external_link' && s.state !== 'skipped'">
             <p class="where"><PortalIcon name="external" /> {{ whereItHappens(s) }}</p>
@@ -123,12 +123,12 @@ function refresh() {
                 </span>
               </li>
             </ul>
-            <p v-if="s.state !== 'done'" class="hint">{{ copy.uploadInFiles }} <router-link :to="{ name: 'actions' }">Actions</router-link> · <router-link :to="{ name: 'files' }">Files</router-link></p>
+            <p v-if="s.state !== 'done'">Upload your documents in <router-link :to="{ name: 'files' }">Files</router-link>.</p>
           </template>
 
           <template v-if="s.type === 'acknowledge'">
-            <p v-if="s.state !== 'done'" class="hint">{{ copy.reviewWaiting }}</p>
-            <p v-else class="hint">
+            <p v-if="s.state !== 'done'">{{ copy.reviewWaiting }}</p>
+            <p v-else>
               Done<template v-if="s.completedAt"> on {{ formatDateTime(s.completedAt) }}</template>.
             </p>
           </template>

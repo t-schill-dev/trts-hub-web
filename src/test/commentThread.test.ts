@@ -71,6 +71,9 @@ describe('comment thread on a step', () => {
       },
     });
     await flushPromises();
+    // The thread is folded behind "Comments (0)" until opened.
+    expect(w.find('button.add-comment').exists()).toBe(false);
+    await w.get('button.client-fold').trigger('click');
     await w.get('button.add-comment').trigger('click');
     await w.get('textarea').setValue('Half a thought');
     await w.findAll('button').find((b) => b.text() === 'Cancel')!.trigger('click');
