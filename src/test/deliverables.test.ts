@@ -7,6 +7,17 @@ import ProjectView from '../views/client/ProjectView.vue';
 import DeliverablesPanel from '../components/DeliverablesPanel.vue';
 import { useSession } from '../stores/session';
 import { site } from '../config/site';
+import { formatCalendarDate } from '../lib/format';
+
+// File upload and download go through the storage helpers; these tests stub them.
+const files = vi.hoisted(() => ({
+  upload: vi.fn(async () => '11111111-1111-4111-8111-111111111111'),
+  downloadUrl: vi.fn(async (id: string) => `https://files.example/${id}`),
+}));
+vi.mock('../lib/filesApi', () => ({
+  adminFiles: () => ({ upload: files.upload, downloadUrl: files.downloadUrl }),
+  clientFiles: { downloadUrl: files.downloadUrl },
+}));
 
 // Phase 5a screens: the client's "Your project" list and the staff Deliverables panel.
 
@@ -45,12 +56,19 @@ async function noAxeViolations(el: Element) {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  files.upload.mockClear();
+  files.downloadUrl.mockClear();
   document.body.innerHTML = '';
 });
 
 const d = (n: number, over: Record<string, unknown> = {}) => ({
   id: `d${n}`, kind: n === 1 ? 'design_document' : 'module', title: n === 1 ? 'Design document' : `Module ${n - 1}`,
-  sortOrder: n, isFinal: false, reviewDays: 5, approvedAt: null, state: n === 1 ? 'waiting_owner' : 'locked', ...over,
+  sortOrder: n, isFinal: false, reviewDays: 5, approvedAt: null, state: n === 1 ? 'waiting_owner' : 'locked',
+  includedRounds: 2, rounds: [], ...over,
+});
+const rnd = (n: number, over: Record<string, unknown> = {}) => ({
+  id: `r${n}`, roundNo: n, extra: n > 2, dueOn: '2026-12-14', postedAt: '2026-12-07T15:00:00Z', note: '', linkUrl: null,
+  frozen: false, document: { id: `doc${n}`, name: `Design document v${n}.pdf`, size: 1000, available: true }, firstViewedAt: null, ...over,
 });
 
 describe('client: Your project', () => {
@@ -112,7 +130,7 @@ describe('staff: Deliverables panel', () => {
       'GET /api/admin/projects/p1/deliverables': () => json(200, listing([d(1)])),
       'POST /api/admin/projects/p1/deliverables': () => json(201, { deliverables: after }),
     });
-    const w = await mountWith(DeliverablesPanel, { projectId: 'p1' });
+    const w = await mountWith(DeliverablesPanel, { organizationId: 'o1', projectId: 'p1' });
     expect(w.findAll('li.deliverable')).toHaveLength(1);
     expect(w.text()).toContain('Your turn');
     await w.find('button.secondary:not(.compact)').trigger('click');
@@ -128,7 +146,7 @@ describe('staff: Deliverables panel', () => {
 
   it('asks for a title before sending anything', async () => {
     mockApi({ 'GET /api/admin/projects/p1/deliverables': () => json(200, listing([d(1)])) });
-    const w = await mountWith(DeliverablesPanel, { projectId: 'p1' });
+    const w = await mountWith(DeliverablesPanel, { organizationId: 'o1', projectId: 'p1' });
     await w.find('button.secondary:not(.compact)').trigger('click');
     await w.find('form').trigger('submit');
     await flushPromises();
@@ -143,11 +161,11 @@ describe('staff: Deliverables panel', () => {
       'POST /api/admin/deliverables/d3/move': (b) => json(200, { deliverables: [d(1), d(3, { sortOrder: 2 }), d(2, { sortOrder: 3 })] }),
       'DELETE /api/admin/deliverables/d3': () => json(200, { deliverables: [d(1), d(2)] }),
     });
-    const w = await mountWith(DeliverablesPanel, { projectId: 'p1' });
+    const w = await mountWith(DeliverablesPanel, { organizationId: 'o1', projectId: 'p1' });
     const rows = w.findAll('li.deliverable');
     const button = (row: number, text: string) => rows[row]!.findAll('button').find((b) => b.text().startsWith(text))!;
-    // the design document can be edited but never moved or removed
-    expect(rows[0]!.findAll('button').map((b) => b.text().split(':')[0])).toEqual(['Edit', 'Move up', 'Move down']);
+    // the design document can be edited and posted, but never moved or removed
+    expect(rows[0]!.findAll('button').map((b) => b.text().split(':')[0])).toEqual(['Edit', 'Move up', 'Move down', 'Post round 1']); // never Remove
     expect(button(0, 'Move up').attributes('disabled')).toBeDefined();
     expect(button(0, 'Move down').attributes('disabled')).toBeDefined();
     expect(button(1, 'Move up').attributes('disabled')).toBeDefined(); // would pass the design document
@@ -167,7 +185,7 @@ describe('staff: Deliverables panel', () => {
       'GET /api/admin/projects/p1/deliverables': () => json(200, listing([d(1), d(2)])),
       'POST /api/admin/projects/p1/deliverables': () => json(409, { error: 'final_exists' }),
     });
-    const w = await mountWith(DeliverablesPanel, { projectId: 'p1' });
+    const w = await mountWith(DeliverablesPanel, { organizationId: 'o1', projectId: 'p1' });
     expect(w.findAll('li.deliverable')[0]!.text()).not.toContain('Remove');
     await w.find('button.secondary:not(.compact)').trigger('click');
     await w.find('#new-deliverable').setValue('Another final');
@@ -180,15 +198,174 @@ describe('staff: Deliverables panel', () => {
   it('the assistant can read the list but sees no buttons to change it', async () => {
     useSession().me = { role: 'admin', email: 'a@trts.example', needsSecondStep: false, staffRole: 'assistant' };
     mockApi({ 'GET /api/admin/projects/p1/deliverables': () => json(200, listing([d(1), d(2)])) });
-    const w = await mountWith(DeliverablesPanel, { projectId: 'p1' });
+    const w = await mountWith(DeliverablesPanel, { organizationId: 'o1', projectId: 'p1' });
     expect(w.findAll('li.deliverable')).toHaveLength(2);
     expect(w.findAll('button')).toEqual([]);
   });
 
   it('in onboarding it explains when the design document appears and offers no add button', async () => {
     mockApi({ 'GET /api/admin/projects/p1/deliverables': () => json(200, listing([], 'onboarding')) });
-    const w = await mountWith(DeliverablesPanel, { projectId: 'p1' });
+    const w = await mountWith(DeliverablesPanel, { organizationId: 'o1', projectId: 'p1' });
     expect(w.text()).toContain('appears here when you move the project to the Project phase');
     expect(w.findAll('button')).toEqual([]);
+  });
+});
+
+describe('calendar dates', () => {
+  it('a due date is the same day, not the day before', () => {
+    expect(formatCalendarDate('2026-12-14')).toBe('Dec 14, 2026');
+    expect(formatCalendarDate('2026-01-01')).toBe('Jan 1, 2026');
+    expect(formatCalendarDate(null)).toBe('No date');
+  });
+});
+
+describe('client: rounds', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    useSession().me = { role: 'client', email: 'dana@harbor.example', displayName: 'Dana Reyes', isApprover: true };
+  });
+  const project = (deliverables: unknown[]) => json(200, { phase: 'project', projectName: 'Staff course', deliverables });
+
+  it('shows the round to review with its due date and note, opens the file, and notes the first look once', async () => {
+    mockApi({
+      'GET /api/me/deliverables': () => project([d(1, { state: 'in_review', rounds: [rnd(1, { note: 'Start with the audience section.' })] })]),
+      'POST /api/me/rounds/r1/viewed': () => json(200, { ok: true }),
+    });
+    const w = await mountWith(ProjectView);
+    const card = w.find('li.deliverable');
+    expect(card.text()).toContain('Waiting on you');
+    expect(card.find('.round-now h3').text()).toBe('Round 1 of 2 included');
+    expect(card.text()).toContain('Please review by Dec 14, 2026.');
+    expect(card.text()).toContain('Start with the audience section.');
+    expect(calls.filter((c) => c.path === '/api/me/rounds/r1/viewed')).toHaveLength(1);
+    const open = card.findAll('button').find((b) => b.text().startsWith('Open Design document v1.pdf'))!;
+    const win = vi.spyOn(window, 'open').mockReturnValue(null);
+    await open.trigger('click');
+    await flushPromises();
+    expect(files.downloadUrl).toHaveBeenCalledWith('doc1');
+    expect(win).toHaveBeenCalledWith('https://files.example/doc1', '_blank', 'noopener');
+    await noAxeViolations(w.element);
+  });
+
+  it('labels a third round as an extra round and lists the earlier rounds', async () => {
+    mockApi({
+      'GET /api/me/deliverables': () => project([d(1, { state: 'in_review', rounds: [rnd(1, { frozen: true }), rnd(2, { frozen: true }), rnd(3)] })]),
+      'POST /api/me/rounds/r3/viewed': () => json(200, { ok: true }),
+    });
+    const w = await mountWith(ProjectView);
+    expect(w.find('.round-now h3').text()).toBe('Round 3 · Extra round');
+    const earlier = w.find('details.earlier-rounds');
+    expect(earlier.find('summary').text()).toBe('Earlier rounds (2)');
+    expect(earlier.text()).toContain('Round 1 of 2 included');
+    expect(earlier.text()).toContain('Round 2 of 2 included');
+    expect(calls.filter((c) => c.path.endsWith('/viewed')).map((c) => c.path)).toEqual(['/api/me/rounds/r3/viewed']);
+    await noAxeViolations(w.element);
+  });
+
+  it('a link round opens the delivery; a missing file says so plainly', async () => {
+    mockApi({
+      'GET /api/me/deliverables': () => project([d(1, { state: 'approved', rounds: [rnd(1, { frozen: true })] }), d(2, { isFinal: true, state: 'in_review', rounds: [rnd(1, { document: null, linkUrl: 'https://lms.example/course' })] }), d(3, { state: 'in_review', rounds: [rnd(1, { document: { id: 'x', name: 'Gone.pdf', size: 1, available: false } })] })]),
+      'POST /api/me/rounds/r1/viewed': () => json(200, { ok: true }),
+    });
+    const w = await mountWith(ProjectView);
+    const cards = w.findAll('li.deliverable');
+    expect(cards[1]!.find('a.button-link').attributes('href')).toBe('https://lms.example/course');
+    expect(cards[2]!.text()).toContain('This file is no longer available');
+  });
+});
+
+describe('staff: posting a round', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    useSession().me = { role: 'admin', email: 'o@trts.example', needsSecondStep: false, staffRole: 'owner' };
+  });
+  const listing = (items: any[]) => json(200, { phase: 'project', deliverables: items });
+
+  it('uploads the file, posts the round, and shows it in the history with its due date', async () => {
+    const posted = d(1, { state: 'in_review', rounds: [rnd(1, { document: { id: '11111111-1111-4111-8111-111111111111', name: 'v1.pdf', size: 10, available: true }, note: 'Please start here.' })] });
+    mockApi({
+      'GET /api/admin/projects/p1/deliverables': () => listing([d(1)]),
+      'POST /api/admin/deliverables/d1/rounds': () => json(201, { deliverables: [posted] }),
+    });
+    const w = await mountWith(DeliverablesPanel, { organizationId: 'o1', projectId: 'p1' });
+    await w.findAll('button').find((b) => b.text().startsWith('Post round 1'))!.trigger('click');
+    expect(w.text()).toContain('the client has 5 business days to review it');
+    const file = new File(['%PDF'], 'v1.pdf', { type: 'application/pdf' });
+    const input = w.find('input[type=file]');
+    Object.defineProperty(input.element, 'files', { value: [file] });
+    await input.trigger('change');
+    await w.find('textarea').setValue('Please start here.');
+    await w.find('form').trigger('submit');
+    await flushPromises();
+    expect(files.upload).toHaveBeenCalledWith(file, { folder: 'from_owner' }, expect.any(Function));
+    expect(calls.find((c) => c.path.endsWith('/rounds'))!.body).toEqual({ documentId: '11111111-1111-4111-8111-111111111111', note: 'Please start here.' });
+    const li = w.find('ul.round-history li');
+    expect(li.text()).toContain('Round 1 of 2 included');
+    expect(li.text()).toContain('due Dec 14, 2026');
+    expect(li.text()).toContain('not opened yet');
+    expect(li.text()).toContain('v1.pdf');
+    expect(w.find('li.deliverable').text()).toContain('With the client for review');
+    expect(w.findAll('button').some((b) => b.text().startsWith('Post round'))).toBe(false);
+    await noAxeViolations(w.element);
+  });
+
+  it('asks for a file before uploading anything', async () => {
+    mockApi({ 'GET /api/admin/projects/p1/deliverables': () => listing([d(1)]) });
+    const w = await mountWith(DeliverablesPanel, { organizationId: 'o1', projectId: 'p1' });
+    await w.findAll('button').find((b) => b.text().startsWith('Post round 1'))!.trigger('click');
+    await w.find('form').trigger('submit');
+    await flushPromises();
+    expect(w.find('[role=alert]').text()).toContain('Choose the file to post.');
+    expect(files.upload).not.toHaveBeenCalled();
+  });
+
+  it('only the final delivery offers a link, and the link is sent as given', async () => {
+    mockApi({
+      'GET /api/admin/projects/p1/deliverables': () => listing([d(1, { state: 'approved' }), d(2, { isFinal: true, state: 'waiting_owner' })]),
+      'POST /api/admin/deliverables/d2/rounds': () => json(201, { deliverables: [d(1, { state: 'approved' }), d(2, { isFinal: true, state: 'in_review', rounds: [rnd(1, { document: null, linkUrl: 'https://lms.example/course' })] })] }),
+    });
+    const w = await mountWith(DeliverablesPanel, { organizationId: 'o1', projectId: 'p1' });
+    await w.findAll('button').find((b) => b.text().startsWith('Post round 1'))!.trigger('click');
+    expect(w.text()).toContain('A link (final delivery)');
+    await w.find('input[type=radio][value=link]').setValue(true);
+    await w.find('input[type=url]').setValue('https://lms.example/course');
+    await w.find('form').trigger('submit');
+    await flushPromises();
+    expect(files.upload).not.toHaveBeenCalled();
+    expect(calls.find((c) => c.path.endsWith('/rounds'))!.body).toEqual({ linkUrl: 'https://lms.example/course', note: '' });
+    expect(w.find('ul.round-history li a').attributes('href')).toBe('https://lms.example/course');
+  });
+
+  it('a module that is not final has no link choice; a locked one has no Post button', async () => {
+    mockApi({ 'GET /api/admin/projects/p1/deliverables': () => listing([d(1), d(2)]) });
+    const w = await mountWith(DeliverablesPanel, { organizationId: 'o1', projectId: 'p1' });
+    const posts = w.findAll('button').filter((b) => b.text().startsWith('Post round'));
+    expect(posts).toHaveLength(1); // the design document only; Module 1 is locked
+    await posts[0]!.trigger('click');
+    expect(w.text()).not.toContain('A link (final delivery)');
+  });
+
+  it('says plainly when posting is refused, and keeps the form open', async () => {
+    mockApi({
+      'GET /api/admin/projects/p1/deliverables': () => listing([d(1)]),
+      'POST /api/admin/deliverables/d1/rounds': () => json(409, { error: 'not_your_turn' }),
+    });
+    const w = await mountWith(DeliverablesPanel, { organizationId: 'o1', projectId: 'p1' });
+    await w.findAll('button').find((b) => b.text().startsWith('Post round 1'))!.trigger('click');
+    const input = w.find('input[type=file]');
+    Object.defineProperty(input.element, 'files', { value: [new File(['%PDF'], 'v1.pdf')] });
+    await input.trigger('change');
+    await w.find('form').trigger('submit');
+    await flushPromises();
+    expect(w.find('[role=alert]').text()).toContain('with the client for review');
+    expect(w.find('form').exists()).toBe(true);
+  });
+
+  it('shows when the client first looked at a round, and the assistant sees the history without buttons', async () => {
+    useSession().me = { role: 'admin', email: 'a@trts.example', needsSecondStep: false, staffRole: 'assistant' };
+    mockApi({ 'GET /api/admin/projects/p1/deliverables': () => listing([d(1, { state: 'in_review', rounds: [rnd(1, { firstViewedAt: '2026-12-08T15:00:00Z' })] })]) });
+    const w = await mountWith(DeliverablesPanel, { organizationId: 'o1', projectId: 'p1' });
+    expect(w.find('ul.round-history li').text()).toContain('first looked at Dec 8, 10:00 AM EST');
+    expect(w.findAll('button').filter((b) => !b.classes().includes('link'))).toEqual([]);
   });
 });

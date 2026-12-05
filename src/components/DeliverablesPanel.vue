@@ -1,15 +1,19 @@
 <script setup lang="ts">
 // Deliverables on the admin client page (Phase 5a): the design document first, then each module.
 // The owner adds, renames, reorders and removes them; the assistant only reads. A deliverable is
-// locked until the one before it is approved. Posting rounds and decisions arrive in 5b and 5c.
+// locked until the one before it is approved. The owner posts each round (a file, or a link on the final
+// delivery) and sees when the client first looked at it. Decisions arrive in 5c.
 import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../lib/adminApi';
+import { adminFiles } from '../lib/filesApi';
+import { roundLabel } from '../copy/client';
+import { formatCalendarDate, formatDate, formatDateTime } from '../lib/format';
 import { ApiError } from '../lib/api';
 import { useSession } from '../stores/session';
 import type { z } from 'zod';
 import type { adminDeliverablesResponse } from '../contract';
 
-const props = defineProps<{ projectId: string }>();
+const props = defineProps<{ organizationId: string; projectId: string }>();
 const session = useSession();
 
 type Listing = z.output<typeof adminDeliverablesResponse>;
@@ -98,6 +102,66 @@ async function saveEdit(d: Item) {
   if (await run(() => adminApi.updateDeliverable(d.id, body), 'Saved.')) editing.value = null;
 }
 
+// ---- post a round
+type Round = Item['rounds'][number];
+const posting = ref<string | null>(null);
+const how = ref<'file' | 'link'>('file');
+const round = ref({ file: null as File | null, link: '', note: '' });
+const uploading = ref(false);
+const canPost = (d: Item) => session.isOwner && phase.value === 'project' && d.state === 'waiting_owner';
+function startPost(d: Item) {
+  posting.value = d.id;
+  how.value = 'file';
+  round.value = { file: null, link: '', note: '' };
+  missing.value = '';
+}
+function fileChosen(event: Event) {
+  const input = event.target as HTMLInputElement;
+  round.value.file = input.files?.[0] ?? null;
+}
+const UPLOAD_PROBLEMS: Record<string, string> = {
+  file_type_not_accepted: 'That file type is not accepted. Use PDF, Word, Excel, PowerPoint, PNG, JPG, text, CSV, MP4 or MP3.',
+  upload_start_failed: 'The upload could not start, so nothing was sent. Please try again.',
+  upload_refused: 'The file storage did not accept the upload, so nothing was saved. Please try again.',
+  upload_connection_lost: 'The connection dropped during the upload, so nothing was posted. Please try again.',
+  upload_check_failed: 'The file arrived but did not pass the check, so nothing was posted. Please try again.',
+};
+async function postRound(d: Item) {
+  if (how.value === 'file' ? !round.value.file : !round.value.link.trim()) {
+    missing.value = how.value === 'file' ? 'Choose the file to post.' : 'Paste the link to post.';
+    return;
+  }
+  missing.value = '';
+  busy.value = true;
+  notice.value = null;
+  try {
+    let body: { documentId?: string; linkUrl?: string; note: string };
+    if (how.value === 'file') {
+      uploading.value = true;
+      const documentId = await adminFiles(props.organizationId).upload(round.value.file!, { folder: 'from_owner' }, () => {});
+      body = { documentId: documentId || undefined, note: round.value.note };
+    } else {
+      body = { linkUrl: round.value.link.trim(), note: round.value.note };
+    }
+    items.value = (await adminApi.postRound(d.id, body)).deliverables;
+    notice.value = { ok: true, text: `Round posted for "${d.title}". The client sees it now.` };
+    posting.value = null;
+  } catch (e) {
+    const code = e instanceof ApiError ? e.code : 'unknown';
+    notice.value = { ok: false, text: UPLOAD_PROBLEMS[code] ?? explain(code) };
+  } finally {
+    uploading.value = false;
+    busy.value = false;
+  }
+}
+async function openRoundFile(r: Round) {
+  try {
+    window.open(await adminFiles(props.organizationId).downloadUrl(r.document!.id), '_blank', 'noopener');
+  } catch {
+    notice.value = { ok: false, text: 'The file could not be opened just now. Please try again.' };
+  }
+}
+
 // ---- move and remove
 const move = (d: Item, direction: 'up' | 'down') => run(() => adminApi.moveDeliverable(d.id, direction), `"${d.title}" moved ${direction}.`);
 const removing = ref<string | null>(null);
@@ -128,6 +192,17 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
         <p class="hint">
           {{ d.reviewDays }} business days to review<template v-if="d.isFinal"> · Final delivery</template><template v-if="d.kind === 'design_document'"> · Design document</template>
         </p>
+        <ul v-if="d.rounds.length" class="round-history" :aria-label="`Rounds of ${d.title}`">
+          <li v-for="r in d.rounds" :key="r.id">
+            <strong>{{ roundLabel(r, d.includedRounds) }}</strong>
+            · posted {{ formatDate(r.postedAt) }} · due {{ formatCalendarDate(r.dueOn) }}
+            · {{ r.firstViewedAt ? `first looked at ${formatDateTime(r.firstViewedAt)}` : r.frozen ? 'closed' : 'not opened yet' }}
+            <a v-if="r.linkUrl" :href="r.linkUrl" target="_blank" rel="noopener noreferrer">Open the link<span class="sr-only"> (opens in a new tab)</span></a>
+            <button v-else-if="r.document?.available" type="button" class="link" @click="openRoundFile(r)">{{ r.document.name }}</button>
+            <span v-else-if="r.document" class="hint">file no longer available</span>
+            <span v-if="r.note" class="hint block-note">{{ r.note }}</span>
+          </li>
+        </ul>
         <form v-if="editing === d.id" class="confirm" novalidate @submit.prevent="saveEdit(d)">
           <label :for="`t-${d.id}`">Title</label>
           <input :id="`t-${d.id}`" v-model="edit.title" maxlength="200" />
@@ -144,8 +219,34 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
           <button type="button" class="secondary compact" :disabled="busy" @click="startEdit(d)">Edit<span class="sr-only">: {{ d.title }}</span></button>
           <button type="button" class="secondary compact" :disabled="busy || !canMoveUp(i)" @click="move(d, 'up')">Move up<span class="sr-only">: {{ d.title }}</span></button>
           <button type="button" class="secondary compact" :disabled="busy || !canMoveDown(i)" @click="move(d, 'down')">Move down<span class="sr-only">: {{ d.title }}</span></button>
+          <button v-if="canPost(d) && posting !== d.id" type="button" :disabled="busy" @click="startPost(d)">Post round {{ d.rounds.length + 1 }}<span class="sr-only">: {{ d.title }}</span></button>
           <button v-if="canRemove(d) && removing !== d.id" type="button" class="secondary compact" :disabled="busy" @click="removing = d.id">Remove<span class="sr-only">: {{ d.title }}</span></button>
         </div>
+        <form v-if="posting === d.id" class="confirm" novalidate @submit.prevent="postRound(d)">
+          <p><strong>Post round {{ d.rounds.length + 1 }}</strong>: the client has {{ d.reviewDays }} business days to review it<template v-if="d.rounds.length >= d.includedRounds">. This is an extra round</template>.</p>
+          <fieldset v-if="d.isFinal">
+            <legend>What are you posting?</legend>
+            <label class="check"><input v-model="how" type="radio" value="file" /> A file</label>
+            <label class="check"><input v-model="how" type="radio" value="link" /> A link (final delivery)</label>
+          </fieldset>
+          <template v-if="how === 'file'">
+            <label :for="`f-${d.id}`">File</label>
+            <input :id="`f-${d.id}`" type="file" @change="fileChosen" />
+            <p class="hint">It is saved in Files (From you to the client) and cannot be removed while this round uses it.</p>
+          </template>
+          <template v-else>
+            <label :for="`l-${d.id}`">Link (https)</label>
+            <input :id="`l-${d.id}`" v-model="round.link" type="url" maxlength="500" />
+          </template>
+          <label :for="`n-${d.id}`">Note for the client (optional)</label>
+          <textarea :id="`n-${d.id}`" v-model="round.note" rows="3" maxlength="2000"></textarea>
+          <p v-if="missing" class="problem" role="alert">{{ missing }}</p>
+          <p v-if="uploading" role="status">Uploading…</p>
+          <div class="row-actions">
+            <button type="submit" :disabled="busy">Post round</button>
+            <button type="button" class="secondary" :disabled="busy" @click="(posting = null), (missing = '')">Cancel</button>
+          </div>
+        </form>
         <div v-if="removing === d.id" class="confirm" role="group" :aria-label="`Remove ${d.title}`">
           <p>Remove "{{ d.title }}"? The client will no longer see it.</p>
           <div class="row-actions">

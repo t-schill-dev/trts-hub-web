@@ -86,6 +86,8 @@ export const adminApi = {
     api(`/admin/projects/${projectId}/deliverables`, json('POST', requestBody(c.addDeliverableRequest, body)), c.deliverablesResponse),
   updateDeliverable: (id: string, body: z.input<typeof c.updateDeliverableRequest>) =>
     api(`/admin/deliverables/${id}`, json('PATCH', requestBody(c.updateDeliverableRequest, body)), c.deliverablesResponse),
+  postRound: (deliverableId: string, body: z.input<typeof c.postRoundRequest>) =>
+    api(`/admin/deliverables/${deliverableId}/rounds`, json('POST', requestBody(c.postRoundRequest, body)), c.deliverablesResponse),
   moveDeliverable: (id: string, direction: 'up' | 'down') =>
     api(`/admin/deliverables/${id}/move`, json('POST', requestBody(c.moveDeliverableRequest, { direction })), c.deliverablesResponse),
   removeDeliverable: (id: string) => api(`/admin/deliverables/${id}`, json('DELETE', {}), c.deliverablesResponse),
@@ -191,6 +193,16 @@ export const adminApi = {
 /** Plain-language messages for the API's error codes. Never alarming, always a way forward. */
 export function explain(code: string, field?: string): string {
   switch (code) {
+    case 'not_your_turn':
+      return 'This deliverable is with the client for review. You can post the next round after they decide.';
+    case 'deliverable_locked':
+      return 'This deliverable starts after the one before it is approved.';
+    case 'has_rounds':
+      return 'This deliverable already has a round, so that cannot change.';
+    case 'file_in_use':
+      return 'A round uses this file, so it cannot be removed.';
+    case 'link_not_allowed':
+      return 'Only the final delivery can be a link. Use a file here.';
     case 'final_exists':
       return 'This project already has a final delivery. Change that one first.';
     case 'already_approved':

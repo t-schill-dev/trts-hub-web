@@ -324,3 +324,8 @@ button.compact { min-height: 36px; padding: 0 .875rem; font-size: var(--text-ui)
 .deliverable-no { color: var(--muted); font-variant-numeric: tabular-nums; }
 .deliverable p { margin: .5rem 0 0; }
 .deliverable .row-actions { margin-top: .75rem; }
+.round-now { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--row-line); }
+.round-now h3 { margin: 0 0 .25rem; }
+.earlier-rounds { margin-top: .75rem; }
+.earlier-rounds ul { margin: .5rem 0 0; padding-left: 1.25rem; }
+.round-history { list-style: none; margin: .5rem 0; padding: 0; display: grid; gap: .5rem; }

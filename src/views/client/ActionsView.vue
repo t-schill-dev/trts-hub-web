@@ -5,7 +5,7 @@ import { computed, onMounted, ref } from 'vue';
 import PortalIcon from '../../components/PortalIcon.vue';
 import { site } from '../../config/site';
 import { clientApi } from '../../lib/clientApi';
-import { formatDate } from '../../lib/format';
+import { formatCalendarDate, formatDate } from '../../lib/format';
 import { usePolling } from '../../lib/usePolling';
 import { useActionCount } from '../../stores/actionCount';
 import type { z } from 'zod';
@@ -77,7 +77,7 @@ async function markDone(a: Action) {
               <td data-label="Action"><strong class="file-name">{{ a.title }}</strong><span v-if="a.note" class="hint block-note">{{ a.note }}</span></td>
               <td data-label="What to do">{{ KIND[a.kind] }}</td>
               <td data-label="Sent">{{ a.createdAt ? formatDate(a.createdAt) : '' }}</td>
-              <td data-label="Suggested by">{{ a.dueOn ? formatDate(a.dueOn) : 'No date' }}</td>
+              <td data-label="Suggested by">{{ a.dueOn ? formatCalendarDate(a.dueOn) : 'No date' }}</td>
               <td data-label="Actions" class="file-actions">
                 <a v-if="a.linkUrl" class="button-link" :href="a.linkUrl" target="_blank" rel="noopener noreferrer">{{ linkLabel(a) }}<span class="sr-only"> (opens in a new tab)</span></a>
                 <router-link v-if="a.kind === 'documents'" class="button-link secondary" :to="{ name: 'files' }">Go to Files</router-link>
