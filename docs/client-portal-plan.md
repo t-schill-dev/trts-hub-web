@@ -1051,11 +1051,11 @@ The API repo's default branch was switched from main to uat on 12 November 2026,
 - [x] Onboarding run-through on UAT by a test client with real and empty values: owner confirmed on 18 November 2026 that onboarding is complete for one client. Client: New Panda (owner confirmed the name on 18 November 2026).
 - Moved to Phase 4 (as decided): proposal PDF, signed agreement PDF and client uploads. Until then clients email requested documents to the contact address and you mark them Received.
 
-### Phase 4: Files and audit (in progress, 3 December 2026)
+### Phase 4: Files and audit (DONE 5 December 2026)
 - [x] Migrations 0027 (documents, download log) and 0028 (caller checks) applied 3 December 2026; API routes and tests in service PR 59, screens in web PR for feature/portal-files-screens
 - [x] R2 setup done by owner 3 December 2026 (buckets `trts-portal-files` and `trts-portal-backup`, tokens, Worker and GitHub secrets, CORS on the files bucket)
 - [x] R2 setup, done once for both uses (owner decided 16 November 2026 to do this in Phase 4): payment method on R2, private bucket for client files, private bucket `trts-portal-backup` with a 30-day delete rule, an R2 API token limited to the backup bucket, GitHub secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
-- [~] Nightly backup copies to the `trts-portal-backup` bucket (still encrypted, 30 days); owner confirmed on 4 December 2026 that the files are in the bucket. Still to do: run the restore drill once with source `r2` (workflow change in service PR, not merged yet), then the GitHub artifact copy can be dropped.
+- [x] Nightly backup copies to the `trts-portal-backup` bucket (encrypted, 30 days). Files confirmed in the bucket and the restore drill passed from the R2 copy (owner, 5 December 2026; service PR 86 added the `source` choice). The GitHub artifact copy can be dropped whenever wanted.
 - [x] Upload test from a phone with a 1 GB file (4 December 2026, owner): the 1 GB file uploaded and the file list showed it; the 1 GiB boundary was checked. The over-limit case is covered by an automated test (exactly 1 GiB accepted, 1 GiB + 1 byte refused; no real file needed because the declared size is checked at the start), added 4 December 2026. The 250 MB fallback is not needed.
 
 ### To do (portal)
