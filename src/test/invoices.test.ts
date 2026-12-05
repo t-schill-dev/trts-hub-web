@@ -153,11 +153,12 @@ describe('accounting', () => {
     expect(acct.planned).toBeFalsy();
   });
 
-  it('Books says plainly when the address is not set, and offers no button', async () => {
+  it('Books opens the bookkeeping app in a new tab, from the public setting', async () => {
     const Books = (await import('../views/admin/AccountingBooksView.vue')).default;
     const w = mount(Books, { global: { stubs: { 'router-link': true } } });
-    expect(w.text()).toContain('VITE_LEDGERLINE_URL');
-    expect(w.find('a[target=_blank]').exists()).toBe(false);
+    const a = w.find('a[target=_blank]');
+    expect(a.attributes('href')).toMatch(/^https:\/\//);
+    expect(a.attributes('rel')).toContain('noopener');
   });
 
   it('the shells for Email, Marketing and Reports list their planned sections as Soon', async () => {
