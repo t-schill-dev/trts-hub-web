@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Settings > Automations. Simple WHEN / THEN rules, the emails they send, and a run log.
 // Everyone on staff can read this page; only the owner can change anything (the API checks it too).
-import { computed, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import type { z } from 'zod';
 import AutomationRuleForm from '../../components/AutomationRuleForm.vue';
 import { adminApi, explain, formatDateTime } from '../../lib/adminApi';
@@ -50,7 +50,22 @@ async function change(action: () => Promise<Screen>, ok: string) {
 }
 
 const togglePause = () => change(() => adminApi.setAutomationsPaused(!data.value!.paused), data.value!.paused ? 'Automations are running again.' : 'All automations are paused. Nothing will be sent or created until you resume.');
-const toggleRule = (r: AutomationRule) => change(() => adminApi.setAutomationEnabled(r.id, !r.enabled), r.enabled ? `"${r.name}" is Off.` : `"${r.name}" is On.`);
+function toggleRule(r: AutomationRule, ev: Event) {
+  // Switching an email rule on is the one step that can reach real people, so say so and let them back out.
+  if (!r.enabled && r.action === 'send_email' && !window.confirm(`Switch on "${r.name}"?\n\n${ruleSentence(r)}\n\nFrom now on, matching people get this email on weekdays between 9:00 and 17:00 Eastern.`)) {
+    (ev.target as HTMLInputElement).checked = false;
+    return;
+  }
+  return change(() => adminApi.setAutomationEnabled(r.id, !r.enabled), r.enabled ? `"${r.name}" is Off.` : `"${r.name}" is On.`);
+}
+/** Move keyboard focus to a form's heading when it opens, so the form is not left off screen. */
+async function focusForm(id: string) {
+  await nextTick();
+  const h = document.getElementById(id);
+  h?.focus();
+  h?.scrollIntoView?.({ block: 'start' });
+}
+const openRuleForm = (which: 'new' | string) => { formFor.value = which; void focusForm('auto-rule-form-h'); };
 async function saveRule(body: Parameters<typeof adminApi.saveAutomationRule>[0]) {
   const id = formFor.value === 'new' ? undefined : formFor.value;
   if (await change(() => adminApi.saveAutomationRule(body, id), id ? 'Saved.' : 'Rule added. It is Off until you switch it on.')) formFor.value = 'none';
@@ -63,6 +78,7 @@ const removeRule = (r: AutomationRule) => {
 function editTemplate(t: Screen['templates'][number] | null) {
   tplProblem.value = '';
   tpl.value = t ? { id: t.id, name: t.name, subject: t.subject, body: t.body } : { id: null, name: '', subject: '', body: '' };
+  void focusForm('auto-tpl-form-h');
 }
 async function saveTemplate() {
   const t = tpl.value!;
@@ -86,8 +102,10 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
       Emails go only to clients, and to leads who reached out or booked a call. Each email ends with a line that lets people ask you to stop.
     </p>
     <p v-if="!canEdit && data" class="hint">You can read everything here. Only the owner can change it.</p>
-    <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
-    <p v-if="notice" class="notice" role="status">{{ notice }}</p>
+    <div class="auto-flash">
+      <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+      <p v-if="notice" class="notice" role="status">{{ notice }}</p>
+    </div>
     <p v-if="!data && !problem" role="status">Loading automations…</p>
 
     <template v-if="data">
@@ -103,7 +121,7 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
       <section class="card" aria-labelledby="auto-rules-h">
         <div class="page-head">
           <h2 id="auto-rules-h">Rules</h2>
-          <button v-if="canEdit && formFor === 'none'" type="button" @click="formFor = 'new'">New rule</button>
+          <button v-if="canEdit && formFor === 'none'" type="button" @click="openRuleForm('new')">New rule</button>
         </div>
         <AutomationRuleForm v-if="formFor === 'new' || editingRule" :key="formFor" :rule="editingRule" :templates="data.templates" :busy="busy" @save="saveRule" @cancel="formFor = 'none'" />
         <p v-if="data.rules.length === 0 && formFor === 'none'">No rules yet. {{ canEdit ? 'Choose New rule to add the first one.' : '' }}</p>
@@ -112,7 +130,7 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
             <div class="auto-rule-head">
               <strong>{{ r.name }}</strong>
               <label v-if="canEdit" class="auto-switch" :for="`auto-on-${r.id}`">
-                <input :id="`auto-on-${r.id}`" type="checkbox" role="switch" :checked="r.enabled" :disabled="busy" @change="toggleRule(r)" />
+                <input :id="`auto-on-${r.id}`" type="checkbox" role="switch" :checked="r.enabled" :disabled="busy" @change="toggleRule(r, $event)" />
                 <span>{{ r.enabled ? 'On' : 'Off' }}</span>
               </label>
               <span v-else class="tag" :class="r.enabled ? 'tag-done' : 'tag-later'">{{ r.enabled ? 'On' : 'Off' }}</span>
@@ -120,7 +138,7 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
             <p class="auto-sentence">{{ sentence(r) }}</p>
             <p class="hint">{{ r.lastRunAt ? `Last ran ${formatDateTime(r.lastRunAt)}` : 'Has not run yet' }}</p>
             <div v-if="canEdit" class="row-actions">
-              <button type="button" class="secondary" :disabled="busy" @click="formFor = r.id">Edit<span class="sr-only"> {{ r.name }}</span></button>
+              <button type="button" class="secondary" :disabled="busy" @click="openRuleForm(r.id)">Edit<span class="sr-only"> {{ r.name }}</span></button>
               <button type="button" class="secondary" :disabled="busy" @click="removeRule(r)">Remove<span class="sr-only"> {{ r.name }}</span></button>
             </div>
           </li>
@@ -134,7 +152,7 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
         </div>
         <p class="hint">Write in your own words. {firstName}, {organization} and {ownerName} are filled in for each person. Every email ends with a line that lets the person ask you to stop; you cannot remove it.</p>
         <form v-if="tpl" class="auto-form" novalidate @submit.prevent="saveTemplate">
-          <h3>{{ tpl.id ? 'Edit email' : 'New email' }}</h3>
+          <h3 id="auto-tpl-form-h" tabindex="-1">{{ tpl.id ? 'Edit email' : 'New email' }}</h3>
           <label for="auto-tpl-name">Name (only you see this)</label>
           <input id="auto-tpl-name" v-model="tpl.name" maxlength="120" autocomplete="off" />
           <label for="auto-tpl-subject">Subject</label>
@@ -194,5 +212,8 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
 .auto-body { white-space: pre-wrap; font: inherit; background: var(--sand-bg); padding: .75rem 1rem; border-radius: 6px; margin: .5rem 0; }
 .auto-form { margin: 1rem 0; }
 .auto-form textarea, .auto-form input { width: 100%; }
+.auto-flash { position: sticky; top: 0; z-index: 2; }
+.auto-flash > p { margin: .5rem 0; box-shadow: 0 1px 4px rgb(0 0 0 / .15); }
+.auto-form h3:focus { outline: none; }
 .auto-pause p { margin: .25rem 0 .75rem; }
 </style>
