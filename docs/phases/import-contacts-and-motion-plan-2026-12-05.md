@@ -80,8 +80,11 @@ The Macro import (step 5 of the order of work: contacts, companies, 98 outreach 
 **Open questions for you**
 
 - RFPs: leave them in Macro (or a sheet) for now, import them as contacts tagged "RFP" with no deal, or wait for an RFP screen?
+  - Decided (see decision-log-2026-12-05.md): A1: not in the CSV tool; they arrive tagged "RFP" with no deal in the Macro import (step 5). No RFP screen for now.
 - Fit and Channel as tags: fine, or would you rather have them as real fields (a migration and a column on Contacts)?
+  - Decided (see decision-log-2026-12-05.md): A2: tags ("Fit: " and "Channel: "), no migration.
 - Does Add contact (one person) stay next to Import? Recommended: yes.
+  - Decided (see decision-log-2026-12-05.md): A3: yes.
 
 ## 3. A pipeline that cannot overflow
 
@@ -100,8 +103,11 @@ Optional, and the best fit for "bring existing contacts in without bursting anyt
 **Open questions for you**
 
 - Starting limits: 25 and 25, 8 cards per column, 21 quiet days. Change any?
+  - Decided (see decision-log-2026-12-05.md): A4: keep all four numbers; one confirmation overrides the limit.
 - Is "move to Nurture" the right place for quiet leads, or do you want a separate "Resting" column?
+  - Decided (see decision-log-2026-12-05.md): A5: Nurture, no Resting column.
 - Do you want Today's few?
+  - Decided (see decision-log-2026-12-05.md): A6: yes, last, up to 5 a day, suggestions only.
 
 ## 4. Motion: making the portal fun
 
@@ -136,8 +142,11 @@ Aim: the portal feels alive and satisfying for you and your assistant. **Owner, 
 **Open questions for you**
 
 - Which three ideas first?
+  - Decided (see decision-log-2026-12-05.md): B1: Pipeline cards, Import progress, Today items (all staff).
 - Is any client-side motion unwanted, even the gentle kind?
+  - Decided (see decision-log-2026-12-05.md): B2: no client-side motion for now; "Both" rows become staff only.
 - Should the "week in review" tally exist at all?
+  - Decided (see decision-log-2026-12-05.md): B3: not now.
 
 ## 5. Where it goes in the order of work
 
