@@ -25,7 +25,7 @@ import {
   explain,
   formatDate,
   formatDateTime,
-  STATUS_LABEL,
+  clientProgress,
   type ClientPage,
   type Person,
 } from '../../lib/adminApi';
@@ -60,7 +60,6 @@ const fileCounts = computed(() => {
 });
 const loadDownloads = () => adminDownloadLog(props.id).then((d) => (downloads.value = d)).catch(() => (downloads.value = []));
 onMounted(loadDownloads);
-const PHASE_LABEL = { onboarding: 'Onboarding phase', project: 'Project phase', closed: 'Closed' } as const;
 
 const page = ref<ClientPage | null>(null);
 const loadProblem = ref('');
@@ -103,6 +102,11 @@ async function archiveClient() {
 }
 const noOpenProject = computed(() => !project.value || project.value.phase === 'closed');
 const canStartProject = computed(() => !archived.value && noOpenProject.value && session.isOwner);
+const progress = computed(() => clientProgress({
+  status: page.value!.organization.status,
+  signedIn: page.value!.people.some((p) => !!p.lastSignInAt),
+  phase: project.value?.phase ?? null,
+}));
 const activePeople = computed(() => page.value?.people.filter((p) => p.active) ?? []);
 const notInvited = computed(() => activePeople.value.filter((p) => !p.invitedAt));
 const personName = (id: string | null) => page.value?.people.find((p) => p.id === id)?.displayName || 'someone';
@@ -305,8 +309,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" :role="notice.ok ? 'status' : 'alert'">{{ notice.text }}</p>
       <div class="portal-head">
         <p class="record-sub">
-          Portal: <span class="badge" :class="{ draft: page.organization.status === 'draft' }">{{ STATUS_LABEL[page.organization.status] }}</span>
-          <template v-if="project"> · {{ PHASE_LABEL[project.phase] }}</template>
+          Status: <span class="badge" :class="{ draft: ['draft', 'pending'].includes(progress.tone) }">{{ progress.label }}</span>
         </p>
         <button v-if="!renaming && session.isOwner" type="button" class="link" @click="(renaming = true), (newName = page.organization.name)">Rename client</button>
       </div>

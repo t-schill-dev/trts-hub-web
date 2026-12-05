@@ -347,6 +347,20 @@ describe('client page', () => {
   });
 });
 
+describe('client status', () => {
+  it('says what stage a client is at, not just "Invited"', async () => {
+    const { clientProgress } = await import('../lib/adminApi');
+    const c = (status: any, signedIn: boolean, phase: any) => clientProgress({ status, signedIn, phase }).label;
+    expect(c('draft', false, null)).toBe('Not invited yet');
+    expect(c('active', false, 'onboarding')).toBe('Invitation pending');
+    expect(c('active', true, null)).toBe('Signed in, no project yet');
+    expect(c('active', true, 'onboarding')).toBe('Onboarding in progress');
+    expect(c('active', true, 'project')).toBe('Project in progress');
+    expect(c('active', true, 'closed')).toBe('Project closed');
+    expect(c('closed', true, 'project')).toBe('Closed');
+  });
+});
+
 describe('client list', () => {
   it('lists clients with their status and counts', async () => {
     mockApi({
@@ -360,7 +374,7 @@ describe('client list', () => {
     const w = mountWith(ClientList);
     await flushPromises();
     expect(w.text()).toContain('Harbor Health');
-    expect(w.text()).toContain('Draft (not invited yet)');
+    expect(w.text()).toContain('Not invited yet');
     expect(w.text()).toContain('People: 2 of 3');
     expect(w.text()).toContain('Last client sign-in: Never');
   });

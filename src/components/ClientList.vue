@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import '../preview/preview.css';
 import { computed, onMounted, ref } from 'vue';
-import { adminApi, explain, formatDate, STATUS_LABEL, type ClientSummary } from '../lib/adminApi';
+import { adminApi, clientProgress, explain, formatDate, type ClientSummary } from '../lib/adminApi';
 import { ApiError } from '../lib/api';
 import { useSession } from '../stores/session';
 import type { CrmBoardCard } from '../contract';
@@ -20,6 +20,7 @@ const visible = computed(() =>
 );
 const archivedCount = computed(() => (clients.value ?? []).filter((c) => c.archivedAt !== null).length);
 
+const progress = (c: ClientSummary) => clientProgress({ status: c.status, signedIn: c.lastClientSignIn !== null, phase: c.phase });
 async function setArchived(c: ClientSummary, archived: boolean) {
   busy.value = true;
   notice.value = '';
@@ -82,7 +83,7 @@ onMounted(async () => {
     <li v-for="c in visible" :key="c.id" class="client-row">
       <div class="client-name">
         <router-link :to="{ name: 'admin-client', params: { id: c.id } }">{{ c.name }}</router-link>
-        <span class="badge" :class="{ draft: c.status === 'draft' }">{{ STATUS_LABEL[c.status] }}</span>
+        <span class="badge" :class="{ draft: progress(c).tone === 'draft' || progress(c).tone === 'pending' }">{{ progress(c).label }}</span>
         <span v-if="c.archivedAt" class="badge">Archived</span>
       </div>
       <div class="row-actions client-action">
