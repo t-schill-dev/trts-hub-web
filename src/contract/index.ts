@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: d154fca9654d01917a8992920441fb1dcede82279a8e96689c593298b7fcde32
+// Do not edit here: change the API's contract, then sync. sha256: d5c4b3dcf10abf637db6459ce43319a6d91effc501cc710ed8a40addbca4496a
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -1544,6 +1544,16 @@ export const saveMarketingAccountRequest = z.object({
   manager: optionalText(100),
   note: optionalText(1000),
 }).refine((b) => b.platform !== 'other' || !!b.name, { message: 'Other needs a name', path: ['name'] });
+
+// ------------------------------------------------------------------- Today's few (suggestions only, never automatic)
+export const todaysFewItem = z.object({
+  organizationId: z.string(), name: z.string(), contactName: z.string().nullable(), source: z.string().nullable(),
+  fit: z.string().nullable(), tags: z.array(z.string()), importedAt: z.string().nullable(),
+});
+export type TodaysFewItem = z.output<typeof todaysFewItem>;
+export const todaysFewResponse = z.object({ limit: z.number(), addedToday: z.number(), items: z.array(todaysFewItem) });
+/** POST /admin/crm/todays-few/add : one click adds one person to New. force = past a column limit, after asking. */
+export const addTodaysFewRequest = z.object({ organizationId: z.string().uuid(), force: z.boolean().optional() });
 
 // ------------------------------------------------------------------- reports (owner only, CSV)
 export const REPORT_NAMES = [

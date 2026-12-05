@@ -90,3 +90,14 @@ That file is not on uat yet, so it is not edited here. Under each open question 
 - Which more reports: "Decided (see decision-log-2026-12-05.md): Revenue by month, Source performance, Quiet leads, Overdue and late (R1)."
 - Assistant and reports: "Decided (see decision-log-2026-12-05.md): owner only for downloads (R2)."
 - `.xlsx`: "Decided (see decision-log-2026-12-05.md): CSV only (R3)."
+
+## Build log, 5 December 2026 (decisions made while building, applied on UAT only)
+
+| Ref | Decision made | Why |
+| --- | --- | --- |
+| N1 | Migration 0062: Add to pipeline (up to 500 a click, default New), the 25/25 limits with one "Add anyway" confirmation, 8 cards per column, quiet leads (21 days, owner unticks, Move to Nurture is always a click). The Pipeline "Add lead" button is gone; Add contact keeps the person in Contacts only unless "Also put them on the pipeline" is ticked. | Decisions A1 to A5. |
+| N2 | Migration 0063 holds the Reports: the plan said "no migration", but a read-only database function and the activity-log row need one. Ten CSV reports, owner only, 10,000 rows, no private notes, formula guard. Reports moved from Planned to Finance in the menu. | R1 to R3. The function checks the owner itself. |
+| N3 | Marketing Stage A, migration 0064: one table, one account per platform plus any number of Other, status always "not connected", no token column. Marketing moved from Planned to Sales in the menu. | R4: Stage B waits for the platform proof and the owner. |
+| N4 | Motion: motion.css tokens, one reduced-motion switch, only transform and opacity. First three screens: Pipeline cards, Import progress (an honest estimate while the server works, with words), Today (slide-away list and an "All clear" line). No client view uses a motion class; a test checks it. | B1, B2. |
+| N5 | Today's few, migration 0065: 5 a day in total (what was added from the list today is subtracted), Fit tag first (Strong, then Medium, then other Fit tags, then none), then oldest import. One click adds one person to New through the same limit check. | A6. |
+| N6 | The production Supabase project (eakneqkmuvpicgnveldl) exists and is empty. Nothing was applied there. Migrations 0062 to 0065 are applied on UAT only and must be applied to production by the owner's decision. | Hard stop. |
