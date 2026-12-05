@@ -40,13 +40,13 @@ async function open(id: string) {
         <span class="inv-main">
           <strong>{{ i.label }}</strong>
           <span v-if="i.deliverableTitle" class="row-sub">{{ i.deliverableTitle }}</span>
-          <span class="row-sub">Sent {{ formatCalendarDate(i.sentOn) }}<template v-if="i.paidOn"> · Paid {{ formatCalendarDate(i.paidOn) }}</template></span>
+          <span class="row-sub">Sent {{ formatCalendarDate(i.sentOn) }}<template v-if="i.status === 'paid' && i.paidOn"> · Paid {{ formatCalendarDate(i.paidOn) }}</template></span>
         </span>
         <strong class="inv-amount">{{ formatInvoiceAmount(i.amountCents, i.currency) }}</strong>
         <span :class="['tag', i.status === 'paid' ? 'tag-done' : 'tag-waiting']">{{ i.status === 'paid' ? 'Paid' : 'Unpaid' }}</span>
         <span class="inv-open">
           <a v-if="i.link && i.status !== 'paid'" :href="i.link" target="_blank" rel="noopener noreferrer">Open invoice</a>
-          <button v-if="i.document" type="button" class="link-button" @click="open(i.document.id)">Download invoice<span class="sr-only"> {{ i.document.name }}</span></button>
+          <button v-if="i.document" type="button" class="link-button" @click="open(i.document.id)">Download invoice<span class="sr-only">: {{ i.document.name }}</span></button>
         </span>
       </li>
     </ul>

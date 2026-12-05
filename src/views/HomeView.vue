@@ -56,7 +56,13 @@ const closed = computed(() => project.value?.phase === 'closed');
 const onboardingDone = computed(
   () => project.value?.phase === 'onboarding' && data.value !== null && data.value.stepsTotal > 0 && data.value.stepsDone >= data.value.stepsTotal,
 );
-const idleMessage = computed(() => (closed.value ? copy.wrappedUp : onboardingDone.value ? copy.allSet : copy.nothingNeeded));
+// The card and the "Waiting on you" list read the same data: if the list has steps, the card never says nothing needs you.
+const idleMessage = computed(() =>
+  closed.value ? copy.wrappedUp
+  : yours.value.length ? copy.stepsBelow(yours.value.length)
+  : onboardingDone.value ? copy.allSet
+  : copy.nothingNeeded,
+);
 
 const phaseIndex = computed(() => PHASES.findIndex((p) => p.key === project.value?.phase));
 /** A closed project has every phase done, Wrap-up included. */
@@ -112,20 +118,6 @@ const phaseWord = (i: number) =>
             </p>
           </section>
 
-          <ThisWeek />
-
-          <section class="panel" aria-labelledby="path-heading">
-            <h2 id="path-heading">Where we are</h2>
-            <ol class="phase-strip" aria-label="Project phases">
-              <li v-for="(p, i) in PHASES" :key="p.key" :class="`phase-${phaseWord(i).toLowerCase()}`"
-                :aria-current="i === phaseIndex && !closed ? 'step' : undefined">
-                <span class="phase-dot" aria-hidden="true"><PortalIcon v-if="phaseWord(i) === 'Done'" name="check" /></span>
-                <span class="phase-label">{{ p.label }}</span>
-                <span class="phase-word">{{ phaseWord(i) }}</span>
-              </li>
-            </ol>
-          </section>
-
           <section v-if="!closed" class="panel stand" aria-labelledby="stand-heading">
             <h2 id="stand-heading">Where things stand</h2>
             <div class="two-col">
@@ -160,6 +152,22 @@ const phaseWord = (i: number) =>
               </div>
             </div>
           </section>
+
+          <ThisWeek />
+
+          <section class="panel" aria-labelledby="path-heading">
+            <h2 id="path-heading">Where we are</h2>
+            <p v-if="project.phase === 'onboarding'" class="phase-line">You are in Onboarding, the first of three phases. Project and Wrap-up come next.</p>
+            <ol class="phase-strip" :class="{ 'is-onboarding': project.phase === 'onboarding' }" aria-label="Project phases">
+              <li v-for="(p, i) in PHASES" :key="p.key" :class="`phase-${phaseWord(i).toLowerCase()}`"
+                :aria-current="i === phaseIndex && !closed ? 'step' : undefined">
+                <span class="phase-dot" aria-hidden="true"><PortalIcon v-if="phaseWord(i) === 'Done'" name="check" /></span>
+                <span class="phase-label">{{ p.label }}</span>
+                <span class="phase-word">{{ phaseWord(i) }}</span>
+              </li>
+            </ol>
+          </section>
+
         </template>
       </div>
 

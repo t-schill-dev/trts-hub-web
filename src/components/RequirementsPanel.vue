@@ -4,7 +4,7 @@
 // discussion, and (only the named approver) approve a change request.
 // Staff: the same list with the triage controls (status, impact note), the discussion, and the CR number.
 // The owner writes; the assistant only reads. Status is always words, never colour alone.
-import { computed, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import { site } from '../config/site';
 import { REQUIREMENT_STATUS } from '../copy/client';
 import { adminApi, explain } from '../lib/adminApi';
@@ -78,6 +78,14 @@ async function run(action: () => Promise<void>, fallback: string) {
 
 // ---- client: add
 const form = ref({ body: '', link: '', deliverableId: '' });
+// The form stays folded behind a button until the client asks for it.
+const adding = ref(false);
+const addField = ref<HTMLTextAreaElement | null>(null);
+async function openAdd() {
+  adding.value = true;
+  await nextTick();
+  addField.value?.focus();
+}
 const formProblem = ref('');
 async function add() {
   formProblem.value = '';
@@ -89,6 +97,7 @@ async function add() {
   try {
     takeClient(await clientApi.addRequirement({ body: text, links: link ? [link] : [], deliverableId: form.value.deliverableId || null }));
     form.value = { body: '', link: '', deliverableId: '' };
+    adding.value = false;
   } catch (e) {
     formProblem.value = explainClient(e, 'That did not save. Your text is still here, so you can try again.');
   } finally {
@@ -138,11 +147,13 @@ const ownerName = site.ownerFirstName;
 
 <template>
   <div class="requirements">
-    <form v-if="!staff && !closed" class="req-form" novalidate @submit.prevent="add">
+    <div v-if="!staff && !closed && !adding" class="button-row">
+      <button type="button" class="main-button req-add-open" aria-controls="req-add-form" aria-expanded="false" @click="openAdd">Add a requirement</button>
+    </div>
+    <form v-if="!staff && !closed && adding" id="req-add-form" class="req-form" novalidate @submit.prevent="add">
       <h2 id="req-add-h">Add a requirement</h2>
-      <p class="hint">Say what you would like built or changed. {{ ownerName }} will read it and tell you whether it is small, already included, or a change that needs your approval first.</p>
       <label>What would you like?
-        <textarea v-model="form.body" rows="3" maxlength="4000" :disabled="busy"></textarea>
+        <textarea ref="addField" v-model="form.body" rows="3" maxlength="4000" :disabled="busy"></textarea>
       </label>
       <label>A link to an example (optional)
         <input v-model="form.link" type="url" placeholder="https://" :disabled="busy" />
@@ -154,7 +165,10 @@ const ownerName = site.ownerFirstName;
         </select>
       </label>
       <p v-if="formProblem" class="problem" role="alert">{{ formProblem }}</p>
-      <div class="button-row"><button type="submit" :disabled="busy">Add requirement</button></div>
+      <div class="button-row">
+        <button type="submit" :disabled="busy">Add requirement</button>
+        <button type="button" class="secondary" :disabled="busy" @click="adding = false">Cancel</button>
+      </div>
     </form>
 
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
@@ -229,7 +243,8 @@ const ownerName = site.ownerFirstName;
 .req-card { border: 1px solid var(--row-line); border-radius: 10px; padding: .85rem 1rem; display: grid; gap: .5rem; min-width: 0; }
 .req-head { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: center; }
 .req-body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.req-attach { list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; overflow-wrap: anywhere; }
+.req-attach { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; overflow-wrap: anywhere; }
+.req-attach li { min-width: 0; }
 .cr-box { background: var(--ground); border-radius: 10px; padding: .75rem 1rem; display: grid; gap: .4rem; }
 .cr-title { margin: 0; }
 .triage { display: grid; gap: .5rem; max-width: 36rem; }

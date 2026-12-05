@@ -347,3 +347,13 @@ button.fold-btn:hover:not(:disabled) { background: none; color: inherit; }
 .fold-chev.is-open { transform: none; }
 @media (prefers-reduced-motion: no-preference) { .fold-chev { transition: transform .15s ease-out; } }
 .deliverable-body > :first-child { margin-top: .5rem; }
+
+/* Files: laptops keep the labelled table. Phones show the name, one "Added by, date, size" line, then Download. */
+.files-panel td.file-line { display: none; }
+@media (max-width: 47.99rem) {
+  .files-panel .files-table td.file-col { display: none; }
+  .files-panel .files-table td.file-line { display: block; color: var(--muted); font-size: var(--text-caption); }
+  .files-panel .files-table td.file-line::before { content: none; }
+  .files-panel .files-table td.file-actions { display: flex; flex-wrap: wrap; gap: .5rem .75rem; padding-top: .5rem; }
+  .files-panel .files-table td.file-actions::before { content: none; }
+}

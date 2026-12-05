@@ -329,7 +329,7 @@ describe('Getting started', () => {
     expect(w.text()).toContain('Still needed');
     // uploading happens under Actions and Files, never on this page
     expect(w.find('#step-s5 input[type=file]').exists()).toBe(false);
-    expect(w.get('#step-s5').text()).toContain('This step is yours.');
+    expect(w.get('#step-s5').text()).toContain('Upload your documents in Files.');
     // the locked kickoff has no button yet
     const kickoff = w.get('#step-s7');
     expect(kickoff.find('a.main-button').exists()).toBe(false);
@@ -362,7 +362,7 @@ describe('Getting started', () => {
     const w = await mountWith(GettingStartedView);
     expect(w.get('#step-s3').text()).toContain(`${site.ownerFirstName} will add the link here.`);
     expect(w.get('#step-s3').find('a.main-button').exists()).toBe(false);
-    expect(w.get('#step-s5').text()).toContain('Documents are asked for under Actions and uploaded in Files.');
+    expect(w.get('#step-s5').text()).toContain('Upload your documents in Files.');
     expect(w.get('#step-s5').text()).not.toContain('Waiting on');
     expect(w.get('#step-s5').find('input[type=file]').exists()).toBe(false);
   });

@@ -18,6 +18,7 @@ onMounted(() => {
       <p class="contact-name">{{ overview.data.contact.name }}</p>
       <p>{{ overview.data.contact.title }}</p>
       <p><a :href="`mailto:${overview.data.contact.email}`">{{ overview.data.contact.email }}</a></p>
+      <p><a class="button-link" :href="`mailto:${overview.data.contact.email}`">Email {{ site.ownerFirstName }}</a></p>
     </template>
     <p v-else>{{ site.ownerName }}</p>
     <p>{{ site.replyPromise }}</p>

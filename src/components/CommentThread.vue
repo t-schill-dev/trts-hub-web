@@ -36,8 +36,10 @@ const ready = ref(false);
 // The form stays folded until someone asks for it, so a long step list stays short.
 // Folding it keeps the draft, so nothing typed is lost.
 const composing = ref(false);
-/** Staff see each step's thread folded to its heading; the client always sees theirs open. */
-const open = ref(!props.ownerMode);
+/** Every thread starts folded behind one "Comments (n)" control. A client's opens by itself when the
+ *  newest comment is from the other side (new to them), or when they open it. */
+const open = ref(false);
+let seen = 0;
 const field = ref<HTMLTextAreaElement | null>(null);
 const opener = ref<HTMLButtonElement | null>(null);
 const fieldId = `comment-${props.stepTitle.replace(/\W+/g, '-')}`;
@@ -56,6 +58,9 @@ async function closeCompose() {
 async function refresh() {
   try {
     thread.value = await props.load();
+    const list = thread.value.comments;
+    if (!props.ownerMode && list.length > seen && !list[list.length - 1]!.mine) open.value = true;
+    seen = list.length;
   } catch {
     // Keep what is already shown if a background refresh fails. A thread that never loads stays hidden.
     if (!ready.value) thread.value = null;
@@ -119,7 +124,12 @@ onMounted(refresh);
     :aria-label="`Comments on ${stepTitle}`"
   >
     <div class="comment-head">
-      <h3>Comments<template v-if="thread.comments.length"> ({{ thread.comments.length }})</template></h3>
+      <h3 v-if="ownerMode">Comments<template v-if="thread.comments.length"> ({{ thread.comments.length }})</template></h3>
+      <h3 v-else>
+        <button type="button" class="secondary client-fold" :aria-expanded="open" @click="open = !open">
+          Comments ({{ thread.comments.length }})<span class="sr-only"> on {{ stepTitle }}</span>
+        </button>
+      </h3>
       <button v-if="ownerMode" type="button" class="link fold" :aria-expanded="open" @click="open = !open">
         {{ open ? 'Hide' : thread.comments.length ? 'Show' : 'Open' }}<span class="sr-only"> comments on {{ stepTitle }}</span>
       </button>
@@ -178,6 +188,7 @@ onMounted(refresh);
 .comment-thread { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; min-width: 0; }
 .comment-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
 .comment-head h3 { font-size: var(--text-ui); margin: 0; }
+.client-fold { margin: 0; min-height: 44px; }
 .comment-head .fold { margin: 0 auto 0 0; padding: .25rem 0; min-height: 0; font-size: var(--text-caption); }
 .switch { display: flex; align-items: center; gap: 8px; font-size: var(--text-caption); }
 .switch input { width: auto; min-height: auto; margin: 0; }

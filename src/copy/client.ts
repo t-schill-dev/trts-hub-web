@@ -90,14 +90,14 @@ export const copy = {
   ownerWorking: `${owner} is working on it`,
   linkComing: `${owner} will add the link here.`,
   itemsComing: `You can upload your documents at any time. ${owner} can add a list of what is needed, and each item shows Received once it is here.`,
-  uploadInFiles: `This step is yours. Documents are asked for under Actions and uploaded in Files.`,
   uploadAnytime: 'Upload any document here, or on the Files page, at any time.',
   sendItems: (email: string) =>
     `Upload each item here. If you prefer, email it to ${email} and ${owner} marks it Received.`,
   approverOnly: 'This step is for your named approver.',
   approverNext: 'This step is for your named approver. It is here so you can see where things stand. Nothing needs you for it.',
   waitingOnApprover: 'Waiting on your approver',
-  nothingElse: 'Nothing else right now.',
+  nothingElse: 'Only your next step, shown above.',
+  stepsBelow: (n: number) => (n === 1 ? 'You have one step waiting. It is listed under Where things stand.' : `You have ${n} steps waiting. They are listed under Where things stand.`),
   wrappedUp: `Your project is wrapped up. Thank you for working with ${owner}. You can still reach ${owner} with the contact details here.`,
   loadProblem: 'We could not load your project just now. Nothing you did caused this.',
   reviewWaiting: 'Your course material is being reviewed. It shows as Done here when the review is finished. You do not need to do anything.',
@@ -133,7 +133,7 @@ export const DELIVERABLE_STATE = {
 
 /** Requirement statuses in words (never colour alone). Wording stays calm: nothing is "rejected". */
 export const REQUIREMENT_STATUS: Record<'new' | 'small' | 'in_scope' | 'change_request' | 'done', { word: string; tone: 'done' | 'waiting' | 'working' | 'later'; help: string }> = {
-  new: { word: 'New', tone: 'later', help: `${site.ownerFirstName} has not looked at this yet.` },
+  new: { word: 'New', tone: 'later', help: `${site.ownerFirstName} will read this soon.` },
   small: { word: 'Small', tone: 'working', help: 'A small change that is part of the work.' },
   in_scope: { word: 'In scope', tone: 'working', help: 'Already part of what was agreed.' },
   change_request: { word: 'Change request', tone: 'waiting', help: 'Needs your approver to approve it before the work starts.' },
