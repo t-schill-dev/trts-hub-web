@@ -2,6 +2,7 @@
 // Your project: the design document first, then each module, in order. A deliverable starts after
 // the one before it is approved. The named approver approves or asks for changes; everyone on the
 // team can comment on the round. What has been approved is listed at the bottom.
+import ClientInvoices from '../../components/ClientInvoices.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import PortalIcon from '../../components/PortalIcon.vue';
 import DiscussionThread from '../../components/DiscussionThread.vue';
@@ -218,5 +219,6 @@ const doneCount = computed(() => (project.value?.deliverables ?? []).filter((d) 
         </ul>
       </section>
     </template>
+    <ClientInvoices />
   </template>
 </template>

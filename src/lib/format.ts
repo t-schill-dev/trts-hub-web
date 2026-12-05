@@ -16,6 +16,15 @@ const dateTimeFmt = new Intl.DateTimeFormat('en-US', {
   minute: '2-digit',
 });
 
+/** Money as "CAD 1,250.00": the code is always shown, so US and Canadian dollars are never mixed up. */
+export const formatInvoiceAmount = (cents: number, currency: string) =>
+  new Intl.NumberFormat('en-US', { style: 'currency', currency, currencyDisplay: 'code' }).format(cents / 100).replace(/\u00a0/g, ' ');
+/** "1,250.50" or "1250" to whole cents; null when it is not a plain amount. */
+export const parseAmountCents = (text: string): number | null => {
+  const t = text.trim().replace(/,/g, '');
+  return /^\d{1,9}(\.\d{1,2})?$/.test(t) && Number(t) > 0 ? Math.round(Number(t) * 100) : null;
+};
+
 export const formatDate = (iso: string | null) => (iso ? dateFmt.format(new Date(iso)) : 'Never');
 // A date with no time of day ("2026-12-14", a due date) is a calendar day, not a moment: formatting it
 // in the portal's time zone would show the day before. Format it as the same day everywhere.
