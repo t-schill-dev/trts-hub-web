@@ -145,5 +145,5 @@ function submit() {
 <style scoped>
 .auto-form fieldset { margin: 1rem 0; }
 .auto-form select, .auto-form input { min-height: 44px; }
-.auto-preview { margin: 1rem 0; padding: .75rem 1rem; border-left: 4px solid var(--navy); background: var(--sand-bg); }
+.auto-preview { margin: 1rem 0; padding: .75rem 1rem; border: 1px solid var(--sand-edge); border-radius: var(--radius-panel); background: var(--sand-bg); }
 </style>

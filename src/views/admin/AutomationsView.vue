@@ -213,7 +213,7 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
 .auto-form { margin: 1rem 0; }
 .auto-form textarea, .auto-form input { width: 100%; }
 .auto-flash { position: sticky; top: 0; z-index: 2; }
-.auto-flash > p { margin: .5rem 0; box-shadow: 0 1px 4px rgb(0 0 0 / .15); }
+.auto-flash > p { margin: .5rem 0; box-shadow: 0 2px 6px color-mix(in srgb, var(--navy) 18%, transparent); }
 .auto-form h3:focus { outline: none; }
 .auto-pause p { margin: .25rem 0 .75rem; }
 </style>
