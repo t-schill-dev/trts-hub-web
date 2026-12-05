@@ -16,8 +16,9 @@ This replaces the working name **trts-business-hub** (2 December 2026) and the s
   1. **Two repositories stay.** Names: `trts-hub-web` and `trts-hub-service`.
   2. **A hard cutover, not a gradual move.** Everything is on UAT today, so there is no live client to protect. The old combined address is not kept and nothing redirects from it. The owner signs in on `hub.`. Every client needs an **invitation** to `portal.`; there are no existing client sign-ins to carry over. "Hard reset" here means the cutover only: no data is wiped by it.
   3. **Display name:** "TRTS Hub" in the page title and the staff menu. Clients see the business brand as today, not "TRTS Hub".
-- Still assumed, to confirm: the business domain stays `traumaresponsive-trainingsolutions.com`, so the addresses are `hub.traumaresponsive-trainingsolutions.com` and `portal.traumaresponsive-trainingsolutions.com`.
-- Still open: what a person sees when they open the wrong address. Default until you say otherwise: each address shows only its own side, and the wrong one shows a short page that names the right address (no error screen, no automatic redirect).
+- **Domain confirmed (owner, 5 December 2026): it stays `traumaresponsive-trainingsolutions.com`.** The addresses are `hub.traumaresponsive-trainingsolutions.com` and `portal.traumaresponsive-trainingsolutions.com`.
+- **No data reset (owner, 5 December 2026).** The hard cutover changes addresses and names only. The production database is a second, new Supabase project that is being built anyway (Phase 8); UAT data is not touched by this.
+- **The wrong address:** no special page or redirect is built. Each address serves only its own side, and a page that belongs to the other side is the normal "not found" page. The one exception is the sign-in screen: if an email that belongs to the other side is entered, the message says which address to use ("Staff sign in at hub.", "Clients sign in at portal."). It is a one-line message, not a feature, and it only appears when someone actually makes the mistake.
 
 ## What it touches (checked in the docs on 5 December 2026; none of it done)
 
