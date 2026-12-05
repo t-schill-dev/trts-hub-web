@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: d184d683563842f8bedee5ad0e1c7f1b56920150c409136612da85ec320f0357
+// Do not edit here: change the API's contract, then sync. sha256: eef2877fc8e39655b3609173ed8c2a2f1c97007a2484e8c1d96a82abb2bf8e0e
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -464,8 +464,9 @@ export const defaultStepsResponse = z.object({
       body: z.string(),
       link: z.string().nullable(),
       linkSlot: z.enum(LINK_SLOTS).nullable(),
-      reminderDaysBefore: z.number().int().nullable(),
-      startsOff: z.boolean(),
+      // Tolerant of a database that has not had 0058 applied yet (then: 2 days, not off).
+      reminderDaysBefore: z.number().int().nullable().default(2),
+      startsOff: z.boolean().default(false),
     }),
   ),
 });
