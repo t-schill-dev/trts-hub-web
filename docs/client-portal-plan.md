@@ -1,4 +1,4 @@
-# Client Portal Plan (master)
+# trts-business-hub: client portal plan (master)
 
 **This file is the master plan for the client portal.** It moved here from the Google Doc "Client Portal Plan (Combined, November 2026)" on November 16, 2026, and that doc is no longer updated. On November 18, 2026 it moved from Drive into the web repo, together with the screen design, the architecture doc and the e-signing comparison.
 
@@ -44,7 +44,7 @@ Build one branded portal at portal.traumaresponsive-trainingsolutions.com, with 
 
 - **Stack:** Vue 3 app and a separate API (two repos, decided November 12, see the addendum at the end), both on Cloudflare Workers, Supabase for login and data, Cloudflare R2 for files, Resend for emails. PandaDoc stays for signing, Cal.com for booking, Tally for intake.
 - **How it works inside:** every onboarding and project item is a "step" of one of five types (upload request, external link, acknowledge, approval, info). The client always sees one clear next step. This idea comes from Moxo.
-- **Running cost:** $0 a month while building and testing. For real clients, we recommend Supabase Pro at $25 a month (section 13). Everything else stays at $0 at your volume.
+- **Running cost:** $0 a month while building and testing. Both Supabase projects (uat and production) stay on the Free plan, with our keep-awake job and backups taken by hand (section 13, decision D1). Everything else stays at $0 at your volume.
 - **Direction change (24 November 2026):** the owner's sales work (contacts, pipeline, team messages with the assistant) is built inside this portal, replacing Macro. Section 2.4 has the decisions; the CRM phases are in `docs/phases/crm-phases-2026-11-24.md`.
 - **Build:** about 135 to 190 hours with the separate API (option B), mostly written by Claude, in 8 phases plus one later phase. Plan on about 25 to 35 hours of your own time for decisions, reviews and UAT testing. The estimate is higher than the first plan's 90 to 140 hours because security tests, a backup restore drill and an accessibility check are now full steps rather than extras.
 - **Most important rule:** the hard part is not the screens. It is keeping each client's data separate, controlling logins, protecting files and keeping approvals unchangeable. Those are built and tested first, before any client screens.
@@ -61,7 +61,7 @@ Build one branded portal at portal.traumaresponsive-trainingsolutions.com, with 
 | Access | Clients get their invitation only after the proposal is approved. |
 | Signing | Clients sign the Services Agreement in PandaDoc. You upload the signed PDF to the portal (about 1 minute). When PandaDoc Free's 5 documents for the month are used up, the agreement goes out from Documenso's free hosted plan instead (see the addendum "Backup signing provider"). |
 | Files | Stored in Cloudflare R2. Deliverables for review are shared as links (for example Review 360 or a demo link). |
-| Database cost | Supabase Free while building and testing, with a daily keep-awake job and a nightly backup. Decide on Pro before the first real client. |
+| Database cost | Supabase Free while building and testing, with a daily keep-awake job and a nightly backup. Production is a second Free project in the same repository; both stay on Free (D1, changed 5 December 2026). Backups and the restore drill are done by hand. |
 | Login | 6-digit code by email. No passwords, and no sign-in links (corporate email scanners use them up). |
 | People per client | Several people per client can sign in. One named approver approves deliverables and change requests. |
 | Comments | One comment thread per deliverable and per review round, with Approve and Request changes. Pinned comments on slides stay in Review 360. |
@@ -94,7 +94,7 @@ The independent plan listed 12 open questions. Most can be answered from what yo
 
 | # | Question | Needed by | Recommendation |
 | :---- | :---- | :---- | :---- |
-| D1 | DECIDED Nov 11: stay on Supabase Free through the whole build and UAT; decide Pro only at go-live. Move production to Pro ($25 a month) before the first real client? | Phase 8 (launch) | Yes. Reasons in section 13. |
+| D1 | DECIDED Nov 11, CHANGED 5 December 2026: both Supabase projects (uat and production) stay on the Free plan. There is no move to Pro before the first real client. Free has no automatic backups to rely on, so backups and the restore drill are done by hand (`scripts/manual-export.sh`, the nightly job, `docs/phases/rename-and-second-project-steps.md`). | Phase 8 (launch) | Decided: stay on Free. Reasons and the gaps this leaves are in section 13. |
 | D2 | How long to keep things after a project closes? | Phase 8 | Client uploads and deliverable links: 12 months after close, or deleted sooner on request. Signed agreements, approvals, change requests and invoice records: kept as long as your accountant or lawyer advises for business records. |
 | D3 | Default review time per round | Phase 5 | 5 business days, changeable per deliverable. |
 | D4 | Email sender and reply-to | Phase 1 | Sender [notifications@traumaresponsive-trainingsolutions.com](mailto:notifications@traumaresponsive-trainingsolutions.com), reply-to your business address. |
@@ -124,11 +124,11 @@ The full CRM plan, with its build phases, costs and open decisions (C1 to C7), i
 | Topic | First plan | Independent plan | Combined plan |
 | :---- | :---- | :---- | :---- |
 | Overall approach | Owner-facing, features borrowed from LaunchBay, ShareFile, Sydnee, Moxo | Security-first engineering plan with official docs | Both. Your features and decisions stay; the security, testing and launch detail is added. |
-| Supabase plan | Free plus keep-awake and own backup; decide Pro before first client | Pro required for production | Free for building and UAT. Strong recommendation for Pro before the first real client, kept as your decision (D1). |
+| Supabase plan | Free plus keep-awake and own backup | Pro required for production | Both projects stay on Free (D1, changed 5 December 2026). Backups and restore drills are done by hand. |
 | Server code | API inside the Cloudflare Worker | Supabase Edge Functions | Cloudflare Worker (one deploy, R2 keys stay at Cloudflare). |
 | Login limit | Limit on number of people per client | Treated as an open question about sign-in caps | Limit on people, plus visible counts (section 2.2). |
 | Code cap of 10 a day | In the app | Must be enforced server-side | Enforced server-side through Supabase's email hook (Proof first, section 12.2). |
-| 30-minute sign-out | In the app | In the app plus server-side | App sign-out plus short sessions; on Pro, Supabase's built-in inactivity timeout adds server enforcement (section 12.5). |
+| 30-minute sign-out | In the app | In the app plus server-side | App sign-out plus short sessions; Supabase's built-in inactivity timeout is not available on Free, so the app and cookie enforce it (section 12.5). |
 | File types | Broad list | Narrow list, check file content | Your eLearning list, checked by file content, no programs or scripts. |
 | 1 GB files | Promised | Test before promising | Promised after a Phase 4 test, with a 250 MB fallback. |
 | Phases | 6 phases, 90 to 140 hours | 9 phases, no hours | 8 phases plus a later one, about 110 to 155 hours, each with a UAT exit test. |
@@ -518,7 +518,7 @@ A database trigger refuses to insert or reactivate a person when the organizatio
 5. Deletion request from a client: remove access first so access stops at once, then decide with the owner whether to erase. Erasure needs the logs rule settled first.
 6. Never delete sign-in accounts or rows by hand in the Supabase dashboard. Changes go through the portal or a reviewed migration.
 - **30 minutes idle:** the app signs out and clears its data after 30 minutes without real interaction (clicks, typing, navigation; background checks don't count). Access tokens are kept short (for example 15 minutes), so an abandoned token stops working soon after.
-- **Server enforcement — Proof first:** on Supabase Pro, turn on the built-in session inactivity timeout (30 minutes). On Free this setting isn't available, which is one of the reasons for D1. Tested with an idle tab, a sleeping phone and a refresh after the deadline.
+- **Server enforcement — Proof first:** Supabase's built-in session inactivity timeout (30 minutes) is not available on the Free plan, which both projects use (D1). The 30 minutes are enforced by the app and by the API's own sliding cookie. Tested with an idle tab, a sleeping phone and a refresh after the deadline.
 
 ### 12.6 Admin two-step sign-in
 
@@ -621,7 +621,7 @@ Log: person, organization, event, time, result, a safe request ID. Never log: co
 
 | Item | Building and UAT | Production (recommended) | Notes |
 | :---- | :---- | :---- | :---- |
-| Supabase | $0 (Free) | $25 a month (Pro) | Free pauses after 7 idle days (our daily job prevents it) and has no backups (our nightly job covers it). Pro adds daily backups kept 7 days, no pausing, the session inactivity timeout and longer auth logs. |
+| Supabase | $0 (Free), both projects | not planned | Free pauses after 7 idle days (our daily job prevents it) and has no automatic backups (our nightly job and the manual export cover it). Pro would add daily backups, no pausing and the server inactivity timeout; we are not moving to it (D1). |
 | Cloudflare Workers | $0 | $0 | Free tier |
 | Cloudflare R2 | $0 | $0, then $0.015 per GB over 10 GB | Payment method required even on free |
 | Resend | $0 | $0 | 3,000 emails a month, 100 a day |
@@ -630,7 +630,7 @@ Log: person, organization, event, time, result, a safe request ID. Never log: co
 | Cal.com, domain | already have | already have | Subdomain is free |
 | **Total** | **$0** | **about $25 a month** (or $0 if you stay on Free, with the limits above) | Recheck all prices before launch |
 
-**Why we recommend Pro for real clients (D1):** the portal holds signed agreements. Pro gives backups you don't have to run yourself, removes the pause risk entirely, and makes the 30-minute sign-out enforceable on the server. Staying on Free works technically with our keep-awake and backup jobs, but leaves those gaps.
+**Why both projects stay on Free (D1, changed 5 December 2026):** the owner decided that neither project moves to Pro. That leaves three gaps we cover ourselves: no automatic backups (the nightly encrypted dump and the manual export, plus a restore drill done by hand before the first real client), the pause risk (the daily keep-awake job), and no server-side inactivity timeout (the app and cookie enforce the 30 minutes).
 
 Cost controls: files in R2, not Supabase Storage; only file details in the database; no constant polling; one email per event; monthly usage check; spending alerts on where the provider offers them.
 
@@ -755,12 +755,12 @@ Phase 1 is done when invite-only access, client separation, admin two-step sign-
 | :---- | :---- | :---- |
 | A gap in access rules | One client sees another's data | Default deny, two-client tests for every table, review of every migration |
 | Email hook or token hook behave differently than documented | Code cap or sign-in log weaker | Proof-first tests in Phase 1; named fallbacks |
-| Supabase Free pauses or loses data | Portal down or data lost | Keep-awake and nightly backup; Pro recommended before the first real client |
+| Supabase Free pauses or loses data | Portal down or data lost | Keep-awake and nightly backup; backups and the restore drill are done by hand (Free, D1) |
 | File link shared on | Someone else downloads within 5 minutes | Short links, membership check, private bucket, links never logged |
 | No virus scanning | A harmful file is uploaded | Narrow type list checked by content; you open files as you do today |
 | 1 GB uploads fail on phones | Frustrated client | Tested in Phase 4; 250 MB fallback with a clear message |
 | Code emails land in spam | Client can't sign in | Verified domain with SPF, DKIM, DMARC; you can resend the invitation; delivery failures shown to you |
-| Sign-out only in the browser | Token works a bit longer | Short tokens, live active checks; server timeout on Pro |
+| Sign-out only in the browser | Token works a bit longer | Short tokens, live active checks; no server timeout on Free |
 | "View as client" turns into signing in as the client | Privacy and audit problem | Read-only preview with a banner, logged, never uses their session |
 | Too many features | Hard for a solo practice to run | Five fixed step types, no branching, scope changes only with your OK |
 | Too many emails | Client stress | One email per event, no comment text, reminders can be turned off |
@@ -782,7 +782,7 @@ R1 to R27 keep their numbers from the agent brief so earlier references still wo
 - R6 Remove person = access ends on the next request (active flag checked by every access rule and Worker endpoint) and sessions signed out.
 - R7 Row-level security: a person reads only their own organization's rows; private notes in a separate table; tested with two test clients for read, insert, update and delete.
 - R8 Admin requires authenticator code (aal2) for all admin data and actions; sensitive admin actions ask again.
-- R9 Sign out after 30 minutes of inactivity in the app; short access tokens; server inactivity timeout if on Pro.
+- R9 Sign out after 30 minutes of inactivity in the app; short access tokens; server inactivity timeout is not available on Free (D1).
 - R10 Files in a private R2 bucket; 5-minute upload and download links after a membership check; max 1 GB (subject to the Phase 4 test); allow-listed types checked by content; random storage names.
 - R11 Signed documents read-only for clients; every download logged.
 - R12 Activity log (append-only) for uploads, approvals, status changes, access changes and first views of deliverables.
@@ -896,7 +896,7 @@ Moxo is a workflow platform for larger firms (from about $5,000 a year). An inde
 - **Supabase row-level security:** turn it on for every exposed table, grant only what is needed, keep helper functions in a private schema with a fixed empty search_path and schema-qualified names, and test allowed and refused cases.
 - **Supabase MFA:** TOTP factors; the token carries the assurance level (aal2) that access rules can require.
 - **Supabase auth hooks:** Send Email hook (take over sending auth emails) and Custom Access Token hook (runs when tokens are issued, can add claims or refuse). Basis of the Proof-first items.
-- **Supabase plans:** Free pauses after about 7 days of low activity and has no automatic backups; Pro from $25 a month, not paused, daily backups kept 7 days.
+- **Supabase plans:** Free pauses after about 7 days of low activity and has no automatic backups; Pro from $25 a month, not paused, daily backups kept 7 days (not planned, see D1).
 - **Cloudflare R2 presigned links:** GET, HEAD, PUT, DELETE; expiry from 1 second to 7 days; anyone holding the link can use it until it expires; they work on the R2 S3 endpoint, not a custom domain; they can't be revoked individually.
 - **OWASP file upload:** allow-list extensions, check real file type not just the browser's claim, generate storage names, limit size, check authorization, store files away from the app.
 - **OWASP session management:** log sign-in and session events, never raw session IDs or secrets.
@@ -1027,7 +1027,7 @@ The API repo's default branch was switched from main to uat on 12 November 2026,
 - [x] Resend account and sender domain verified (mail.traumaresponsive-trainingsolutions.com), connected to Supabase
 - [x] Cloudflare Workers created for the web app and the API, secrets added, routes set (portal address and /api)
 - [x] Pull-request preview builds turned on
-- [x] Decision: one Supabase project until launch; add a second test project (or Pro) at the start of Phase 8
+- [x] Decision: one Supabase project until launch; add the second (production) project, on Free, at the start of Phase 8
 - [x] Decision: Hyperdrive skipped for now; revisited at Phase 2 and still skipped (the API reaches the database through Supabase's REST interface with the service key)
 - [ ] R2 file bucket (needed in Phase 4)
 - [ ] Protect the main branch and keep uat undeletable, in both repos (Settings > Branches; needs GitHub Pro or a public repo, until then a rule we follow by hand)
@@ -1051,7 +1051,7 @@ The API repo's default branch was switched from main to uat on 12 November 2026,
 - [ ] Practice restoring a backup (Phase 8 drill)
 - [ ] Sign-in log for direct Supabase sign-ins (access-token hook); low priority, can be skipped
 - [ ] Send Email hook for a true 10-codes-a-day cap per person (parked to Phase 8)
-- [ ] Server-side idle timeout (only on Supabase Pro); until then the browser and cookie enforce the 30 minutes
+- [ ] Server-side idle timeout (not available on Supabase Free, which both projects use); the browser and cookie enforce the 30 minutes
 - [ ] Two-client data separation test (needs client data from Phases 2 and 3)
 
 ### Phase 2: Admin console (started and passed 12 November 2026)
@@ -1102,6 +1102,17 @@ The API repo's default branch was switched from main to uat on 12 November 2026,
 - [ ] Still open from the validation: post a real PDF as round 1 and run the approver screen (Approve, Request changes) and the owner's comment on an open round; check the 390 px phone layout; check "Round 3 (usual: 2)" once a third round exists
 - [ ] Decision pending: wording "Not needed" (client) against "Skipped" (owner) for a skipped step
 
+### Phases 6, 7, R38, 4b, 4c and 8: status on 5 December 2026 (written by the background run, no browser was used)
+
+Migrations 0001 to 0057 are applied on UAT (the owner's statement at the start of the run). Nothing below 0058 is applied by the run; the owner says "apply 00xx" and the main assistant applies it.
+
+- [x] **Phase 6, requirements, invoices and weekly note** (0052 invoices, 0053 requirements, 0054 weekly updates): built, merged and applied. Owner testing of each screen is not recorded in this file; tick it here when done.
+- [x] **Phase 7, notifications and reminders** (0055): built, merged and applied. The 5-minute cron sends the emails and reminders. The one open bug found later, a double owner email when an approver decides with a comment, is fixed in migration 0058 (service PR 98), not yet applied.
+- [x] **R38, approval record export** (0056): CSV built and applied. The owner-only PDF beside it is built (service PR 98, web side in the same stack), needs no migration of its own, and is not merged yet.
+- [~] **4b, Automations** (addendum A): built as drafts. Migration 0059 (service PR 99) holds the rules, emails, run log and the do-not-contact mark; the screen is web PR 159. Neither is merged or applied. Three starter rules exist and are all Off. Nothing is sent until the owner applies 0059, switches a rule on and `RESEND_API_KEY` is set. Not checked in a browser; look at it at 390 px.
+- [~] **4c, Optional intake form**: built as the optional "Intake form (optional)" step, off by default, reminder Off, with a Tally link set per client (or a default in Settings > Default steps). The existing "Project survey (optional)" step is reused when present. Migration 0058. Tally is the only intake form; there is no form inside the app.
+- [~] **Phase 8, hardening**: automated guard tests over every table added since migration 0043 (row security on, no policies, history tables guarded, no function open to everyone), a launch checklist (`docs/launch-checklist.md`), the migration status and manual export scripts, and the placeholder, em dash and noindex checks that already run in both repos. Still the owner's: create the production project, run the restore drill by hand, decide D2, and the pilot with a test client. Both Supabase projects stay on Free (D1).
+
 ### To do (portal)
 This checklist is also the owner's to-do list. The separate Drive file `portal-owner-todo-2026-11-12.md` was folded in here on 18 November 2026: its open items are under Phase 0, Phase 4, "Still to decide" and "At launch"; everything else on it was already done.
 
@@ -1118,7 +1129,7 @@ This checklist is also the owner's to-do list. The separate Drive file `portal-o
 - [x] Security tab (Settings, Sign-in security): list, add, name and remove authenticators, built 4 December 2026 on UAT (service + web PRs); sign-in and sensitive-action codes accept any confirmed authenticator. Not yet logged in the sign-in log (needs the migration with recovery codes)
 - [x] Recovery codes built 4 December 2026 (service + web PRs, migration 0042 written, applied only after owner approval): 8 one-time codes in Sign-in security, "I can't use my authenticator" on the admin code screen; a used code voids the set, removes authenticators, signs out everywhere and emails a notice; 5 wrong tries lock it for 15 minutes. Owner decision: no sign-in log entries for authenticator changes or recovery use
 - [ ] (old line, superseded) Admin backup sign-in and recovery (plan in section 12.6a: Security tab with add/switch authenticators first, then recovery codes; 14-21 h, one migration for the codes): owner answers the open questions there
-- [ ] D1 Supabase Pro at launch (recommended)
+- [x] D1 Supabase plan: both projects stay on Free (changed 5 December 2026). Backups and the restore drill are done by hand.
 - [ ] D2 how long files are kept
 - [ ] D3 review days per round
 - [ ] D5 sign-in link in the website footer
@@ -1127,7 +1138,7 @@ This checklist is also the owner's to-do list. The separate Drive file `portal-o
 ### At launch
 - [ ] Merge uat into main, switch default branch back to main, protect main
 - [ ] Switch the Cloudflare production branch from uat to main for both Workers
-- [ ] Add the second test project (or Pro), at the start of Phase 8. The free plan allows two active projects per owner; the slot was freed when ledgerline-books moved out. Set the new project up like the current one:
+- [ ] Add the second project (production), at the start of Phase 8; it stays on Free. The free plan allows two active projects per owner; the slot was freed when ledgerline-books moved out. Set the new project up like the current one:
   - [ ] Authentication > Sign In / Providers > Email: Email on, "Allow new users to sign up" off, email code length 6, expiry 600 seconds
   - [ ] Authentication > Emails: the sign-in template shows the code (`{{ .Token }}`) and has no link
   - [ ] Authentication > SMTP: Resend (host smtp.resend.com, port 465, user `resend`), sender at mail.traumaresponsive-trainingsolutions.com
@@ -1173,7 +1184,7 @@ Owner decision, 2 December 2026: the portal CRM is the one place for every clien
 Each step ends with a test on UAT and your go-ahead. A step marked **Migration** changes the database, and Claude asks with a decision card before it is applied. The Macro import writes real data, so it gets a decision card too. Secrets are always added by you in Cloudflare, GitHub or Supabase, never pasted in chat. Hours are estimates.
 
 **Owner answers of 2 December 2026 (20:48 UTC) now in the plan:**
-- **Macro import:** only production data, only into the production database, towards the end (after the second Supabase project or Pro exists). Not before.
+- **Macro import:** only production data, only into the production database, towards the end (after the second Supabase project exists). Not before.
 - **RFP tracker:** not built in the portal for now. A Claude scheduled job keeps adding RFP leads to Macro. Those RFP entries come across in the Macro import.
 - **Email:** later. If the integration needs Google Workspace, the move happens then.
 - **Books (Ledgerline):** a link from the hub to the Ledgerline platform. No Books pages, numbers or handoff in the hub.
@@ -1206,7 +1217,7 @@ Each step ends with a test on UAT and your go-ahead. A step marked **Migration**
 - [~] 1d. **Proposal value, Closed column and revenue** (owner, 3 December 2026; merged into uat 3 December: API #57, web #64; migration 0024 applied). **Your decision:** Lost cards stay on the board for 30 days today. Keep 30, or pick another number; a change is a one-line migration (decision card). The Proposal card's "Yes, sent" step now asks for the proposal value; the contact record has a "Proposal value" box and an optional link to the proposal file (Drive). The value stays on the deal when it is Won, so it is the client's contract value. Won and Lost share one small Closed column (Won above Lost; Lost shows for 30 days with its reason). The Funnel page shows revenue by month (Won and Lost) and what is still open. Not built: reading the value from your sent proposal emails (a scheduled Claude job later; it would only suggest a value, never save one)
 - [x] 2. **Macro stages cut down** (done 2 December 2026, owner approved the list). The Outreach pipeline now has 9 stages: New, Contacted, Call booked, Qualified, Proposal sent, Client, Past client, Nurture, Closed. All 98 entries kept (27 New, 43 Contacted, 3 Qualified, 1 Proposal sent, 1 Client, 19 Nurture, 4 Closed). On hold, No response and the two Partner entries went to Nurture (Partner entries start their Next step with "Partner / referral source."); Not a fit and Do not contact went to Closed. The RFPs pipeline is unchanged. Nothing in the portal changed
 - [ ] 3. **Portal Phases 4 to 8**, as in section 15 (files and audit, project and approvals, requirements and invoices, notifications, launch prep). Phase 4 brings the assistant's download logging (finishes CRM 4). You: R2 payment method, buckets and secrets for Phase 4; decisions D1 to D6. **Each phase has migrations** (decision card each)
-  - [ ] Second Supabase project, or Supabase Pro, at the start of Phase 8. You: create it and set it up from the "At launch" list above (45 to 60 minutes). This becomes the production database
+  - [ ] Second Supabase project (Free plan), at the start of Phase 8. You: create it and set it up from the "At launch" list above (45 to 60 minutes). This becomes the production database
 - [ ] 4. **Rename to trts-business-hub**, before launch and not during a build phase, with your go-ahead first (checklist under "CRM" above). About 2 to 3 build hours, 45 minutes of your time
 - [ ] 5. **Macro import into the production database** (one-time, towards the end): contacts, companies, 98 outreach entries and the RFP entries the scheduled job added. Import into a copy first, compare counts, duplicate check, spot-check list for you. About 4 to 6 build hours plus 2 to 3 hours of your time. You: export from Macro. Writes real data, so it gets a decision card
 - [ ] 6. **Close Macro** after one week of work in the CRM, with Macro kept read-only that week. Your decision
@@ -1232,7 +1243,7 @@ Each step ends with a test on UAT and your go-ahead. A step marked **Migration**
 3. Portal Phase 5, project and approvals: 22 to 32 h (1 h test). **Migration.**
 4. Portal Phase 6, requirements, invoices and weekly note: 9 to 14 h (30 min test). **Migration.**
 5. Portal Phase 7, notifications and polish: 10 to 15 h (30 min test). **Migration** likely (notifications table).
-6. Second Supabase project or Pro, then Phase 8 hardening and launch prep: 10 to 15 h (45 to 60 min setup). Migrations run on the new, empty project. Decision D1 (Pro) first.
+6. Second Supabase project (Free plan; D1: no Pro), then Phase 8 hardening and launch prep: 10 to 15 h (45 to 60 min setup). Migrations run on the new, empty project. Follow `docs/phases/rename-and-second-project-steps.md`.
 7. Rename to trts-business-hub: 2 to 3 h (45 min). No migration.
 8. Macro import into production, close Macro, go-live, then the summary and daily brief (steps 5 to 8 above). The import writes real data: decision card.
 

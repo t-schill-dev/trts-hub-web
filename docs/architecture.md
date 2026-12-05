@@ -1,4 +1,6 @@
-# Client Portal: architecture and dependencies
+# trts-business-hub: architecture and dependencies
+
+> Working name since 5 December 2026: **trts-business-hub** (CRM and client portal). Repository, Worker and hostname names keep the old `trts-client-portal-*` text until the owner renames them (see `docs/phases/rename-and-second-project-steps.md`).
 
 > **Source of truth:** this file in the trts-client-portal-web repo. It was moved from the Google Doc of the same name on 18 November 2026; the Google Doc is no longer updated. Change this file in the same pull request as the change it describes.
 
