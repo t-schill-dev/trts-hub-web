@@ -3,7 +3,7 @@
 import type { z } from 'zod';
 import { api, requestBody } from './api';
 import * as c from '../contract';
-import type { ReactionEmoji, ClientSummary, ForWhom, LinkSlot, NewClient, SigningProvider, StepItem, StepState, StepType } from '../contract';
+import type { ReactionEmoji, Step, ClientSummary, ForWhom, LinkSlot, NewClient, SigningProvider, StepItem, StepState, StepType } from '../contract';
 import { site } from '../config/site';
 
 // Every shape comes from the shared contract (src/contract), so the types
@@ -428,11 +428,23 @@ export const ACTIVITY_LABEL: Record<string, string> = {
 /** How a step stands, from the owner's side. */
 export const ADMIN_STATE_LABEL: Record<StepState, string> = {
   not_started: 'Waiting on the client',
-  waiting_on_owner: 'Waiting on you',
+  waiting_on_owner: 'Your turn',
   in_progress: 'In progress',
   locked: 'Can start after an earlier step',
   done: 'Done',
   skipped: 'Skipped',
 };
+
+/** The word and tint for a step's badge: "Your turn" and "Waiting on the client" each have their own tint. */
+export function stepBadge(s: Step): { word: string; tone: 'waiting' | 'working' | 'plain' } {
+  if (s.type === 'info') return { word: 'Shown to the client', tone: 'plain' };
+  // An acknowledge step the client has not seen is the owner's to move; an upload request the owner has not
+  // reviewed is the client's. The other types follow the state as it is.
+  if (s.type === 'acknowledge' && s.state === 'not_started') return { word: 'Your turn', tone: 'waiting' };
+  if (s.type === 'upload_request' && s.state === 'waiting_on_owner') return { word: 'Waiting on the client', tone: 'working' };
+  if (s.state === 'waiting_on_owner') return { word: 'Your turn', tone: 'waiting' };
+  if (s.state === 'not_started') return { word: 'Waiting on the client', tone: 'working' };
+  return { word: ADMIN_STATE_LABEL[s.state], tone: 'plain' };
+}
 
 export const PROVIDER_LABEL: Record<SigningProvider, string> = { pandadoc: 'PandaDoc', documenso: 'Documenso' };

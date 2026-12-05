@@ -184,7 +184,10 @@ const ownerName = site.ownerFirstName;
 const ownerInitial = ownerName[0]!.toUpperCase();
 /** The round the client is reviewing now; only the owner comments on it from here. */
 const openRoundOf = (d: Item): Round | null => (session.isOwner && d.state === 'in_review' ? d.rounds[d.rounds.length - 1] ?? null : null);
-const hasDiscussion = (d: Item) => !!openRoundOf(d) || d.rounds.some((r) => r.comments.length || r.decision);
+const commentCount = (d: Item) => d.rounds.reduce((n, r) => n + r.comments.length, 0);
+/** Due date and whether the client has looked, in words. */
+const roundLine = (r: Round) =>
+  `due ${formatCalendarDate(r.dueOn)} · ${r.firstViewedAt ? `first looked at ${formatDateTime(r.firstViewedAt)}` : r.frozen ? 'closed' : 'not opened yet'}`;
 async function sendReply(r: Round) {
   busy.value = true;
   notice.value = null;
@@ -234,19 +237,8 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
         <p class="hint">
           {{ d.reviewDays }} business days to review<template v-if="d.isFinal"> · Final delivery</template><template v-if="d.kind === 'design_document'"> · Design document</template>
         </p>
-        <ul v-if="d.rounds.length" class="round-history" :aria-label="`Rounds of ${d.title}`">
-          <li v-for="r in d.rounds" :key="r.id">
-            <strong>{{ roundLabelOwner(r, d) }}</strong>
-            · posted {{ formatDate(r.postedAt) }} · due {{ formatCalendarDate(r.dueOn) }}
-            · {{ r.firstViewedAt ? `first looked at ${formatDateTime(r.firstViewedAt)}` : r.frozen ? 'closed' : 'not opened yet' }}
-            <a v-if="r.linkUrl" :href="r.linkUrl" target="_blank" rel="noopener noreferrer">Open the link<span class="sr-only"> (opens in a new tab)</span></a>
-            <button v-else-if="r.document?.available" type="button" class="link" @click="openRoundFile(r)">{{ r.document.name }}</button>
-            <span v-else-if="r.document" class="hint">file no longer available</span>
-            <span v-if="r.note" class="hint block-note">{{ r.note }}</span>
-          </li>
-        </ul>
-        <section v-if="hasDiscussion(d)" class="discussion" :aria-labelledby="`disc-${d.id}`">
-          <h4 :id="`disc-${d.id}`">Discussion</h4>
+        <details class="discussion" :open="false">
+          <summary :id="`disc-${d.id}`">Discussion ({{ commentCount(d) }})</summary>
           <form v-if="openRoundOf(d)" class="composer" novalidate @submit.prevent="sendReply(openRoundOf(d)!)">
             <span class="avatar me" aria-hidden="true">{{ ownerInitial }}</span>
             <div class="composer-body">
@@ -255,8 +247,29 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
               <div class="row-actions"><button type="submit" class="secondary" :disabled="busy || !(reply[openRoundOf(d)!.id] ?? '').trim()">Send comment<span class="sr-only"> on {{ d.title }}</span></button></div>
             </div>
           </form>
+          <p v-else-if="session.isOwner" class="hint">You can add a comment while a round is with the client.</p>
+          <ul v-if="d.rounds.length" class="round-history" :aria-label="`Rounds of ${d.title}`">
+            <li v-for="(r, ri) in [...d.rounds].reverse()" :key="r.id">
+              <details v-if="ri > 0" class="past-round">
+                <summary><strong>{{ roundLabelOwner(r, d) }}</strong> · posted {{ formatDate(r.postedAt) }}</summary>
+                <p class="round-line">{{ roundLine(r) }}</p>
+                <a v-if="r.linkUrl" :href="r.linkUrl" target="_blank" rel="noopener noreferrer">Open the link<span class="sr-only"> (opens in a new tab)</span></a>
+                <button v-else-if="r.document?.available" type="button" class="link" @click="openRoundFile(r)">{{ r.document.name }}</button>
+                <span v-else-if="r.document" class="tag tag-later">File no longer available</span>
+                <span v-if="r.note" class="hint block-note">{{ r.note }}</span>
+              </details>
+              <template v-else>
+                <strong>{{ roundLabelOwner(r, d) }}</strong>
+                · posted {{ formatDate(r.postedAt) }} · {{ roundLine(r) }}
+                <a v-if="r.linkUrl" :href="r.linkUrl" target="_blank" rel="noopener noreferrer">Open the link<span class="sr-only"> (opens in a new tab)</span></a>
+                <button v-else-if="r.document?.available" type="button" class="link" @click="openRoundFile(r)">{{ r.document.name }}</button>
+                <span v-else-if="r.document" class="tag tag-later">File no longer available</span>
+                <span v-if="r.note" class="hint block-note">{{ r.note }}</span>
+              </template>
+            </li>
+          </ul>
           <DiscussionThread :rounds="d.rounds" :owner-name="ownerName" :label="`Discussion on ${d.title}`" />
-        </section>
+        </details>
         <form v-if="editing === d.id" class="confirm" novalidate @submit.prevent="saveEdit(d)">
           <label :for="`t-${d.id}`">Title</label>
           <input :id="`t-${d.id}`" v-model="edit.title" maxlength="200" />

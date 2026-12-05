@@ -4,7 +4,7 @@
 // was before, under the same route name, so every existing link still lands
 // in the right place. The header reads the CRM record; the tabs call
 // refreshRecord() after they change something the header shows.
-import { computed, provide, ref, watch } from 'vue';
+import { computed, provide, ref, watch, type Ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { adminApi } from '../../lib/adminApi';
 import type { CrmRecord } from '../../contract';
@@ -26,6 +26,9 @@ async function load() {
 }
 watch(() => props.id, load, { immediate: true });
 provide('refreshRecord', load);
+/** The client page reports its status here, so the subtitle carries it instead of a line of its own. */
+const portalStatus = ref<{ label: string; tone: string } | null>(null);
+provide<Ref<{ label: string; tone: string } | null>>('portalStatus', portalStatus);
 
 const org = computed(() => record.value?.organization ?? null);
 const portal = computed(() => record.value?.portal ?? null);
@@ -60,11 +63,12 @@ const portalLine = computed(() => {
           <span class="tag" :class="`tag-${category.replace('_', '-')}`">{{ CATEGORY_LABEL[category] }}</span>
           <span v-if="deal"> · Sales: {{ STAGE_LABEL[deal.stage] }}</span>
           <span v-if="portalLine"> · {{ portalLine }}</span>
+          <span v-if="onPortal && portalStatus"> · <span class="badge" :class="`stage-${portalStatus.tone}`">{{ portalStatus.label }}</span></span>
           <span v-if="org.source"> · {{ org.source }}</span>
           <span v-if="org.origin"> · {{ ORIGIN_SHORT[org.origin] }}</span>
         </p>
       </div>
-      <router-link v-if="hasPortal" class="button-link secondary" :to="{ name: 'admin-preview-client', query: { client: props.id } }">
+      <router-link v-if="hasPortal && !onPortal" class="button-link secondary" :to="{ name: 'admin-preview-client', query: { client: props.id } }">
         Preview as this client
       </router-link>
     </header>

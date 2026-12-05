@@ -42,6 +42,7 @@ function makeRouter() {
       { path: '/admin/clients/new', name: 'admin-new-client', component: Empty },
       { path: '/admin/clients/:id', name: 'admin-client', component: Empty },
       { path: '/admin/records/:id', name: 'admin-contact', component: Empty },
+      { path: '/admin/preview-client', name: 'admin-preview-client', component: Empty },
       { path: '/admin/steps', name: 'admin-steps', component: Empty },
       { path: '/admin/clients/:id/start-project', name: 'admin-start-project', component: Empty },
     ],
@@ -205,15 +206,18 @@ describe('Add client wizard', () => {
     expect(w.get('[role="alert"]').text()).toContain('already belongs to someone in the portal');
   });
 
-  it('jumps to any section from the list at the top, checking the ones it skips', async () => {
+  it('shows "Step n of 6" as a line, lists the sections, and links only the ones already done', async () => {
     mockApi({ 'GET /api/admin/templates/default': () => json(200, template) });
     const w = mountWith(AddClientView);
     await flushPromises();
-    const sectionLink = (label: string) => w.findAll('.wizard-progress button').find((b) => b.text() === label)!;
+    expect(w.get('h2').text()).toBe('Step 1 of 6: Client');
+    // Future sections are plain text, not links.
+    expect(w.findAll('.wizard-progress button')).toHaveLength(0);
+    expect(w.findAll('.wizard-progress li')).toHaveLength(6);
+    expect(w.get('.wizard-progress [aria-current="step"]').text()).toBe('1. Client');
 
-    // Skipping ahead with an empty client name stops on that problem, with a link back.
-    await sectionLink('5. Onboarding steps').trigger('click');
-    await flushPromises();
+    // Next stops on the problem and keeps the section.
+    await next(w);
     expect(w.find('#client-name').exists()).toBe(true);
     expect(w.get('[role="alert"]').text()).toContain('Please enter the client name.');
 
@@ -226,16 +230,16 @@ describe('Add client wizard', () => {
     await next(w);
     await next(w);
     await next(w);
-    expect(w.text()).toContain('6. Review and send');
+    expect(w.get('h2').text()).toBe('Step 6 of 6: Review and send');
+    const sectionLink = (label: string) => w.findAll('.wizard-progress button').find((b) => b.text() === label)!;
+    expect(w.findAll('.wizard-progress button')).toHaveLength(5);
 
     // Going back is one click, and nothing typed is lost.
     await sectionLink('1. Client').trigger('click');
     await flushPromises();
     expect((w.get('#client-name').element as HTMLInputElement).value).toBe('Harbor');
     expect(w.find('.wizard-progress [aria-current="step"] button').exists()).toBe(false);
-    await sectionLink('6. Review and send').trigger('click');
-    await flushPromises();
-    expect(w.text()).toContain('Dana, dana@harbor.example');
+    expect(w.findAll('.wizard-progress button')).toHaveLength(0);
   });
 });
 
@@ -279,6 +283,23 @@ describe('client page', () => {
     expect(s.text()).toContain('People 2 of 3');
     expect(s.text()).toContain('Named approver');
     expect(s.text()).toContain('2 / 1');
+  });
+
+  it('the overview opens with the next step and what it waits on, and the Sales pointer is a small hint below', async () => {
+    const open = { ...page.projects[0]!.steps[0]!, id: 's2', title: 'Sign the agreement', type: 'external_link' as const, forWhom: 'client_team' as const, status: 'open' as const, state: 'not_started' as const };
+    mockApi({ 'GET /api/admin/clients/org-1': () => json(200, { ...page, projects: [{ ...page.projects[0]!, steps: [...page.projects[0]!.steps, open] }] }) });
+    const w = await mountClientTab('overview');
+    await flushPromises();
+    const card = w.get('.next-step');
+    expect(card.get('h2').text()).toBe('Next step');
+    expect(card.text()).toContain('Sign the agreement');
+    expect(card.text()).toContain('Waiting on the client');
+    expect(card.get('a').attributes('href')).toContain('tab=start');
+    expect(w.get('.tab-pointer').classes()).toContain('hint');
+    mockApi({ 'GET /api/admin/clients/org-1': () => json(200, page) });
+    const quiet = await mountClientTab('overview');
+    await flushPromises();
+    expect(quiet.get('.next-step').text()).toContain('Nothing is waiting');
   });
 
   it('the assistant sees the portal tab read-only, with no change controls', async () => {

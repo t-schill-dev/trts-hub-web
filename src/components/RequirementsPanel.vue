@@ -115,6 +115,11 @@ const thread = (r: Req) => [{ id: r.id, roundNo: 0, frozen: false, decision: nul
 // ---- staff: triage
 const triage = ref<Record<string, { status: Status; note: string }>>({});
 const edit = (r: Req) => (triage.value[r.id] ??= { status: r.status, note: r.impactNote ?? '' });
+/** Save stays off until the status or the impact note differs from what is saved. */
+const changed = (r: Req) => {
+  const t = edit(r);
+  return t.status !== r.status || (t.status === 'change_request' && t.note.trim() !== (r.impactNote ?? '').trim());
+};
 const approvedLocked = (r: Req) => !!r.approvedAt;
 async function saveTriage(r: Req) {
   const t = edit(r);
@@ -199,11 +204,12 @@ const ownerName = site.ownerFirstName;
               <option v-for="s in choices" :key="s" :value="s">{{ words(s).word }}</option>
             </select>
           </label>
-          <label v-if="edit(r).status === 'change_request' || r.crNumber">Impact note (extra time and price)
-            <textarea v-model="edit(r).note" rows="3" maxlength="4000" :disabled="busy || approvedLocked(r)" placeholder="About 6 extra hours, USD 900. Moves the final delivery by one week."></textarea>
-          </label>
-          <p class="row-sub">A change request gets its number (CR-1, CR-2) the first time you set it. More than 2 hours of work, or anything that changes price or timeline, is a change request.</p>
-          <div class="button-row"><button type="button" class="secondary" :disabled="busy" @click="saveTriage(r)">Save</button></div>
+          <template v-if="edit(r).status === 'change_request'">
+            <label :for="`impact-${r.id}`">Impact note (extra time and price)</label>
+            <textarea :id="`impact-${r.id}`" v-model="edit(r).note" rows="3" maxlength="4000" :disabled="busy || approvedLocked(r)" :aria-describedby="`impact-hint-${r.id}`" placeholder="About 6 extra hours, USD 900. Moves the final delivery by one week."></textarea>
+            <p :id="`impact-hint-${r.id}`" class="row-sub">The client's named approver reads this before approving.</p>
+          </template>
+          <div class="button-row"><button type="button" class="secondary" :disabled="busy || !changed(r)" @click="saveTriage(r)">Save</button></div>
         </div>
 
         <details class="req-talk">

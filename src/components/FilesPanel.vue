@@ -169,18 +169,20 @@ defineExpose({ refresh });
   <div class="files-panel">
     <div v-if="canAdd" class="upload-box">
       <p class="hint">Accepted: {{ ACCEPTED }}. Up to {{ LIMIT }} each. Large files can take a while on a phone; keep this page open until it says the file was added.</p>
-      <label v-if="mode !== 'client' && !proposalOnly" class="field">
-        Add to
-        <select v-model="target" :disabled="uploading">
-          <option value="from_owner">Project files: any file</option>
-          <option value="invoice">Invoices: an invoice for the client</option>
-          <option value="signed">Additional agreements: an amendment or other signed or legal document</option>
-        </select>
-      </label>
-      <label class="button-link" :class="{ disabled: uploading }">
-        <span>{{ uploading ? 'Uploading…' : 'Choose a file to upload' }}</span>
-        <input class="sr-only" type="file" :disabled="uploading" @change="chosen" />
-      </label>
+      <div class="upload-row">
+        <label v-if="mode !== 'client' && !proposalOnly" class="field">
+          Add to
+          <select v-model="target" :disabled="uploading">
+            <option value="from_owner">Project files: any file</option>
+            <option value="invoice">Invoices: an invoice for the client</option>
+            <option value="signed">Additional agreements: an amendment or other signed or legal document</option>
+          </select>
+        </label>
+        <label class="button-link" :class="{ disabled: uploading }">
+          <span>{{ uploading ? 'Uploading…' : 'Choose a file to upload' }}</span>
+          <input class="sr-only" type="file" :disabled="uploading" @change="chosen" />
+        </label>
+      </div>
       <progress v-if="progress !== null" :value="progress" max="1" aria-label="Upload progress">{{ Math.round(progress * 100) }}%</progress>
     </div>
     <p v-if="uploadsWaiting" class="hint">Uploads open once your project is set up. Anything {{ ownerName }} shares with you, such as your proposal, is listed below.</p>
@@ -199,11 +201,11 @@ defineExpose({ refresh });
               <tr v-for="x in g.files" :key="x.id">
                 <td data-label="Name"><strong class="file-name">{{ x.name }}</strong></td>
                 <td data-label="Added by">{{ addedBy(x) }}</td>
-                <td data-label="Added">{{ x.addedAt ? formatDate(x.addedAt) : '' }}</td>
+                <td data-label="Added">{{ x.addedAt ? formatDate(x.addedAt) : 'Date not recorded' }}</td>
                 <td data-label="Size">{{ size(x.size) }}</td>
                 <td data-label="Actions" class="file-actions">
-                  <button type="button" class="secondary" :disabled="previewOnly" @click="open(x)">Download<span class="sr-only"> {{ x.name }}</span></button>
-                  <button v-if="canRemove(x)" type="button" class="link" @click="remove(x)">Remove<span class="sr-only"> {{ x.name }}</span></button>
+                  <button type="button" class="secondary compact" :disabled="previewOnly" @click="open(x)">Download<span class="sr-only"> {{ x.name }}</span></button>
+                  <button v-if="canRemove(x)" type="button" class="danger compact" @click="remove(x)">Remove<span class="sr-only"> {{ x.name }}</span></button>
                 </td>
               </tr>
             </tbody>
