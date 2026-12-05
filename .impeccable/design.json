@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-24T19:23:13.493Z",
-  "title": "Design System: trts-relationship-management",
+  "generatedAt": "2026-12-05T00:15:56.000Z",
+  "title": "Design System: trts-business-hub",
   "extensions": {
     "colorMeta": {
       "navy": {
@@ -467,6 +467,198 @@
           "#d5c7c5",
           "#f2edec"
         ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Ground",
+        "canonical": "#efeae1",
+        "oklch": "oklch(93.8% 0.013 82.4)",
+        "tonalRamp": [
+          "#0d0b07",
+          "#292621",
+          "#48453e",
+          "#6a655e",
+          "#8d8981",
+          "#b1ada7",
+          "#d7d4ce",
+          "#f1eee9"
+        ]
+      },
+      "sand-bg": {
+        "role": "secondary",
+        "displayName": "Sand",
+        "canonical": "#f8ecdc",
+        "oklch": "oklch(94.8% 0.025 75.3)",
+        "tonalRamp": [
+          "#0f0a04",
+          "#2c251c",
+          "#4c4438",
+          "#6f6457",
+          "#91887b",
+          "#b5aca1",
+          "#dbd3c9",
+          "#f4ede4"
+        ]
+      },
+      "sand-hover": {
+        "role": "secondary",
+        "displayName": "Sand Deep",
+        "canonical": "#f1dcc0",
+        "oklch": "oklch(90.4% 0.044 75.1)",
+        "tonalRamp": [
+          "#120900",
+          "#302412",
+          "#52422d",
+          "#75634a",
+          "#978670",
+          "#bbab97",
+          "#e0d2c0",
+          "#f9ecdc"
+        ]
+      },
+      "sand-edge": {
+        "role": "secondary",
+        "displayName": "Sand Edge",
+        "canonical": "#a9773f",
+        "oklch": "oklch(60.9% 0.096 67.4)",
+        "tonalRamp": [
+          "#1c0300",
+          "#3e1d00",
+          "#633a00",
+          "#8a5a21",
+          "#ac7f4f",
+          "#cea57b",
+          "#f1cda8",
+          "#ffe8c6"
+        ]
+      },
+      "caution-fg": {
+        "role": "status",
+        "displayName": "Caution Ink",
+        "canonical": "#5c4700",
+        "oklch": "oklch(40.9% 0.084 89.3)",
+        "tonalRamp": [
+          "#150800",
+          "#332400",
+          "#554208",
+          "#796328",
+          "#9b8754",
+          "#bead7f",
+          "#e3d3ab",
+          "#fceec9"
+        ]
+      },
+      "caution-bg": {
+        "role": "status",
+        "displayName": "Caution Ground",
+        "canonical": "#fbf0c2",
+        "oklch": "oklch(95.2% 0.061 96.1)",
+        "tonalRamp": [
+          "#100b00",
+          "#2d2607",
+          "#4e4521",
+          "#70663d",
+          "#928964",
+          "#b6ae8d",
+          "#dcd5b7",
+          "#f5efd4"
+        ]
+      },
+      "caution-hover": {
+        "role": "status",
+        "displayName": "Caution Hover",
+        "canonical": "#f7e6a6",
+        "oklch": "oklch(92.4% 0.084 95.0)",
+        "tonalRamp": [
+          "#130a00",
+          "#312500",
+          "#524409",
+          "#756528",
+          "#978954",
+          "#bbae7f",
+          "#dfd5ab",
+          "#f9efca"
+        ]
+      },
+      "caution-edge": {
+        "role": "status",
+        "displayName": "Caution Edge",
+        "canonical": "#a88a1c",
+        "oklch": "oklch(64.3% 0.124 92.2)",
+        "tonalRamp": [
+          "#180700",
+          "#372200",
+          "#5a4100",
+          "#7f6200",
+          "#a1872f",
+          "#c3ac64",
+          "#e7d395",
+          "#ffeeb6"
+        ]
+      },
+      "danger-fg": {
+        "role": "status",
+        "displayName": "Danger Ink",
+        "canonical": "#9b3b32",
+        "oklch": "oklch(48.4% 0.130 28.2)",
+        "tonalRamp": [
+          "#260000",
+          "#4d0504",
+          "#77241e",
+          "#a3433a",
+          "#c56c61",
+          "#e7958a",
+          "#ffbfb4",
+          "#ffdcd2"
+        ]
+      },
+      "danger-bg": {
+        "role": "status",
+        "displayName": "Danger Ground",
+        "canonical": "#f6deda",
+        "oklch": "oklch(91.9% 0.027 29.0)",
+        "tonalRamp": [
+          "#120807",
+          "#302320",
+          "#51403e",
+          "#75615d",
+          "#978481",
+          "#bba9a6",
+          "#e0d0cd",
+          "#f9ebe8"
+        ]
+      },
+      "danger-hover": {
+        "role": "status",
+        "displayName": "Danger Hover",
+        "canonical": "#f1cdc7",
+        "oklch": "oklch(87.7% 0.042 29.1)",
+        "tonalRamp": [
+          "#150705",
+          "#35201d",
+          "#583e39",
+          "#7c5d58",
+          "#9e817c",
+          "#c2a7a2",
+          "#e6ceca",
+          "#ffe9e5"
+        ]
+      },
+      "danger-edge": {
+        "role": "status",
+        "displayName": "Danger Edge",
+        "canonical": "#b46f65",
+        "oklch": "oklch(61.4% 0.090 28.8)",
+        "tonalRamp": [
+          "#1f0000",
+          "#431611",
+          "#6a322b",
+          "#925148",
+          "#b4776e",
+          "#d79e95",
+          "#f9c6be",
+          "#ffe2da"
+        ]
       }
     },
     "typographyMeta": {
@@ -511,7 +703,13 @@
         "purpose": "Uppercase eyebrow and sidebar group labels; phone tab labels. The floor: nothing smaller."
       }
     },
-    "shadows": [],
+    "shadows": [
+      {
+        "name": "timeline-ring",
+        "value": "0 0 0 3px var(--sea-soft)",
+        "purpose": "The only shadow: a 3px ring on the current timeline marker. No blur, no offset, never used for lift."
+      }
+    ],
     "focus": [
       {
         "name": "focus-light",
@@ -549,7 +747,7 @@
       {
         "name": "desktop",
         "value": "64rem",
-        "note": "Sidebar 248px; client Home gains its 280px side column."
+        "note": "Sidebar 248px (264px on staff screens); client Home gains its 280px side column."
       }
     ],
     "fontFiles": [
@@ -629,6 +827,30 @@
       "description": "Tinted panel, no edge. Problems say what to do in a sentence.",
       "html": "<p class=\"ds-notice ds-notice-problem\" role=\"alert\">That code has expired. Ask for a new code and try again.</p><p class=\"ds-notice ds-notice-ok\">Link saved.</p>",
       "css": ".ds-notice { font-family:var(--font-body); padding:.75rem 1rem; margin:0 0 .5rem; max-width:36rem; border-radius:var(--radius-panel); } .ds-notice-problem { color:var(--problem-fg); background:var(--problem-bg); } .ds-notice-ok { color:var(--done-fg); background:var(--done-bg); }"
+    },
+    {
+      "name": "Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Every on/off choice: filters, stage buttons. An oval means \"pick one\".",
+      "html": "<button class=\"ds-chip\" aria-pressed=\"false\">Leads <span class=\"ds-count\">12</span></button> <button class=\"ds-chip\" aria-pressed=\"true\">Clients <span class=\"ds-count\">4</span></button>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:.4rem;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--white);color:var(--navy);font:700 1rem var(--font-body);cursor:pointer}.ds-chip:hover{background:var(--sea-soft);border-color:var(--navy)}.ds-chip:focus-visible{outline:3px solid var(--navy);outline-offset:2px}.ds-chip[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:var(--white)}.ds-chip .ds-count{color:var(--muted);font-weight:400}.ds-chip[aria-pressed=true] .ds-count{color:inherit}"
+    },
+    {
+      "name": "Caution Button",
+      "kind": "button",
+      "refersTo": "button-caution",
+      "description": "Staff action that can be undone (Close project, Archive). Lives in the Danger zone card.",
+      "html": "<button class=\"ds-btn-caution\">Close project</button>",
+      "css": ".ds-btn-caution{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--caution-edge);background:var(--caution-bg);color:var(--caution-fg);font:700 1rem var(--font-body);cursor:pointer}.ds-btn-caution:hover{background:var(--caution-hover)}.ds-btn-caution:focus-visible{outline:3px solid var(--accent);outline-offset:2px}"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Staff action that cannot be undone (Delete). Lives in the Danger zone card.",
+      "html": "<button class=\"ds-btn-danger\">Delete client</button>",
+      "css": ".ds-btn-danger{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--danger-edge);background:var(--danger-bg);color:var(--danger-fg);font:700 1rem var(--font-body);cursor:pointer}.ds-btn-danger:hover{background:var(--danger-hover)}.ds-btn-danger:focus-visible{outline:3px solid var(--accent);outline-offset:2px}"
     }
   ],
   "narrative": {
@@ -669,8 +891,8 @@
         "section": "typography"
       },
       {
-        "name": "The Nine Steps Rule",
-        "body": "Font sizes come only from the nine `--text-*` tokens. A new size is a new token and a line in this section, or it is not used.",
+        "name": "The Eight Steps Rule",
+        "body": "Font sizes come only from the eight `--text-*` tokens (display, headline, title, subtitle, body, ui, caption, micro). A new size is a new token and a line in this section, or it is not used.",
         "section": "typography"
       },
       {
@@ -680,7 +902,7 @@
       },
       {
         "name": "The Flat Desk Rule",
-        "body": "Nothing floats. If something needs more attention, give it a stronger border or a soft tinted ground, never a shadow.",
+        "body": "Nothing floats, and no new shadow is added. If something needs more attention, give it a stronger border or a soft tinted ground, never a shadow.",
         "section": "elevation"
       }
     ],

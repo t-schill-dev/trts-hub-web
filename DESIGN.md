@@ -35,6 +35,14 @@ colors:
   problem-bg: "#fbf3ec"
   overdue-fg: "#9b3b32"
   overdue-bg: "#f6deda"
+  caution-fg: "#5c4700"
+  caution-bg: "#fbf0c2"
+  caution-hover: "#f7e6a6"
+  caution-edge: "#a88a1c"
+  danger-fg: "#9b3b32"
+  danger-bg: "#f6deda"
+  danger-hover: "#f1cdc7"
+  danger-edge: "#b46f65"
 typography:
   display:
     fontFamily: "Source Serif 4, Georgia, serif"
@@ -103,6 +111,7 @@ spacing:
   xxl: "40px"
   sidebar: "248px"
   sidebar-tablet: "216px"
+  sidebar-staff-wide: "264px"
   tabbar: "64px"
 components:
   sidebar:
@@ -150,6 +159,24 @@ components:
   button-secondary-hover:
     backgroundColor: "{colors.sand-hover}"
     textColor: "{colors.navy}"
+  button-caution:
+    backgroundColor: "{colors.caution-bg}"
+    textColor: "{colors.caution-fg}"
+    rounded: "{rounded.button}"
+    height: "44px"
+  button-danger:
+    backgroundColor: "{colors.danger-bg}"
+    textColor: "{colors.danger-fg}"
+    rounded: "{rounded.button}"
+    height: "44px"
+  chip:
+    backgroundColor: "{colors.white}"
+    textColor: "{colors.navy}"
+    rounded: "{rounded.pill}"
+    height: "40px"
+  chip-selected:
+    backgroundColor: "{colors.navy}"
+    textColor: "{colors.white}"
   card:
     backgroundColor: "{colors.white}"
     rounded: "{rounded.card}"
@@ -273,6 +300,8 @@ Each status is an ink (`-fg`) on its soft ground (`-bg`), and is always shown wi
 | Later | Later, Not started | `later-fg` on `later-bg` |
 | Problem | A plain sentence saying what to do | `problem-fg` on `problem-bg` |
 | Overdue | Overdue (staff screens only) | `overdue-fg` on `overdue-bg` |
+| Caution | Close project, Archive (staff, can be undone) | `caution-fg` on `caution-bg`, edge `caution-edge`, hover `caution-hover` |
+| Danger | Delete (staff, cannot be undone) | `danger-fg` on `danger-bg`, edge `danger-edge`, hover `danger-hover` |
 
 ### Named Rules
 **The Words Before Colour Rule.** Every status, phase, due date and badge carries a word. Colour only reinforces it. A screen that loses its colour must still say the same thing.
@@ -291,7 +320,7 @@ Each status is an ink (`-fg`) on its soft ground (`-bg`), and is always shown wi
 **Character:** A calm, considered serif for the things a person reads first, paired with a typeface designed for legibility for everything they read next. The serif gives warmth and authority; Atkinson makes sure nobody struggles.
 
 ### Hierarchy
-Every size is a `--text-*` token in `src/tokens.css`, set in rem so the reader's browser text size and zoom carry through. The root size is 100%, never a fixed pixel value. Nothing is smaller than micro (13px).
+Every size is one of eight `--text-*` tokens in `src/tokens.css`, set in rem so the reader's browser text size and zoom carry through. The root size is 100%, never a fixed pixel value. Nothing is smaller than micro (13px).
 
 - **Display** (Source Serif 4, 600, 36px, line height 1.2): the page title, one `h1` per page. 28px on phones (`--text-display` changes below 768px, so signed-out pages follow too).
 - **Headline** (Source Serif 4, 600, 26px, 1.25): the next-step card's title only ("Sign the Services Agreement").
@@ -308,14 +337,14 @@ Every size is a `--text-*` token in `src/tokens.css`, set in rem so the reader's
 ### Named Rules
 **The Two Faces Rule.** Source Serif 4 for `h1`, `h2`, the next-step title and the brand name. Atkinson for everything else, including `h3`. No third family; no Montserrat, Anton or Roboto. Load only the weights in use: Source Serif 4 600, Atkinson 400 and 700.
 
-**The Nine Steps Rule.** Font sizes come only from the nine `--text-*` tokens. A new size is a new token and a line in this section, or it is not used.
+**The Eight Steps Rule.** Font sizes come only from the eight `--text-*` tokens (display, headline, title, subtitle, body, ui, caption, micro). A new size is a new token and a line in this section, or it is not used.
 
 **The Plain Words Rule.** Headings and labels say what the thing is ("Your contact", "Where things stand"). Sentence case everywhere. Uppercase is reserved for the small eyebrow and sidebar group labels.
 
 ## Layout
 
 **The frame.** Every signed-in screen uses one frame: a fixed navy sidebar on the left and a linen content column on the right.
-- **Desktop, 1024px and up:** sidebar 248px, sticky and full height. Content padding 32px top and bottom, 40px left and right, up to 1100px wide.
+- **Desktop, 1024px and up:** sidebar 248px (264px on staff screens, so most of an email fits on the first line), sticky and full height. Content padding 32px top and bottom, 40px left and right, up to 1100px wide.
 - **Tablet, 768 to 1023px:** sidebar narrows to 216px; content padding 28px.
 - **Phone, below 768px:** the sidebar is replaced by a navy top bar (logo and name, 3px sea rule underneath) and a fixed 64px bottom tab bar with five labelled tabs. Content padding 16px, with room at the bottom for the tab bar. Navigation never hides behind a hamburger.
 
@@ -333,18 +362,18 @@ Every size is a `--text-*` token in `src/tokens.css`, set in rem so the reader's
 
 ## Elevation & Depth
 
-The system is flat. Depth comes only from tone and line: the navy sidebar against linen, white cards on linen, and 1px borders. There are no box shadows, no gradients, no blur and no translucency anywhere in the shipped code.
+The system is flat. Depth comes only from tone and line: the navy sidebar against linen, white cards on linen, and 1px borders. There are no gradients, no blur and no translucency anywhere in the shipped code, and one `box-shadow` only: the 3px Sea Wash ring on the current timeline marker (`0 0 0 3px`, no blur or offset), which is an outline drawn as a ring, not a lift.
 
 Emphasis is made with a heavier outline, not a lift. The next-step card is the one element with a 2px navy border. Focus is shown with a 3px outline offset by 2px.
 
 ### Named Rules
-**The Flat Desk Rule.** Nothing floats. If something needs more attention, give it a stronger border or a soft tinted ground, never a shadow.
+**The Flat Desk Rule.** Nothing floats, and no new shadow is added. If something needs more attention, give it a stronger border or a soft tinted ground, never a shadow.
 
 ## Shapes
 
 Gently rounded, never pill-shaped except for small tags. The radius grows with the size of the surface: inputs are crispest (6px), nav items 8px, buttons 10px, panels, tiles and fieldsets 12px, and cards are the softest (16px). Status tags, badges and avatars are fully round.
 
-Borders are 1px and quiet (`line` on cards, `pebble` on inputs, `row-line` between rows). The one heavier stroke is the next-step card's 2px navy outline. Nothing has a coloured edge on one side only: notices, callouts and list items are marked by a tinted ground and their words.
+Borders are 1px and quiet (`line` on cards, `pebble` on inputs, `row-line` between rows). The one heavier stroke is the next-step card's 2px navy outline. Nothing has a coloured edge on one side only: notices, callouts and list items are marked by a tinted ground and their words. The drawn chevrons (phone More rows, the next-step arrow) are two borders of a small rotated square; they are icons, not card edges.
 
 Icons are simple outline drawings on a 24px grid, 1.8px stroke with round caps and joins, drawn at 18 to 24px. The brand mark is the "click" icon from the website (a cursor with rays) on a sea tile. Icons are decoration only: each sits next to a word and is hidden from screen readers.
 
