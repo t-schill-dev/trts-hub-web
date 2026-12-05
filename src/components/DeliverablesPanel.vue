@@ -4,8 +4,9 @@
 // locked until the one before it is approved. The owner posts each round (a file, or a link on the final
 // delivery), sees when the client first looked at it, and reads the approver's decision and the comments.
 import { computed, onMounted, ref } from 'vue';
+import { site } from '../config/site';
 import { adminApi, explain } from '../lib/adminApi';
-import RoundConversation from './RoundConversation.vue';
+import DiscussionThread from './DiscussionThread.vue';
 import { adminFiles } from '../lib/filesApi';
 import { roundLabel } from '../copy/client';
 import { formatCalendarDate, formatDate, formatDateTime } from '../lib/format';
@@ -165,7 +166,11 @@ async function openRoundFile(r: Round) {
 
 // ---- comment on the open round
 const reply = ref<Record<string, string>>({});
-const canReply = (d: Item, r: Round) => session.isOwner && d.state === 'in_review' && !r.frozen;
+const ownerName = site.ownerFirstName;
+const ownerInitial = ownerName[0]!.toUpperCase();
+/** The round the client is reviewing now; only the owner comments on it from here. */
+const openRoundOf = (d: Item): Round | null => (session.isOwner && d.state === 'in_review' ? d.rounds[d.rounds.length - 1] ?? null : null);
+const hasDiscussion = (d: Item) => !!openRoundOf(d) || d.rounds.some((r) => r.comments.length || r.decision);
 async function sendReply(r: Round) {
   busy.value = true;
   notice.value = null;
@@ -218,14 +223,20 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
             <button v-else-if="r.document?.available" type="button" class="link" @click="openRoundFile(r)">{{ r.document.name }}</button>
             <span v-else-if="r.document" class="hint">file no longer available</span>
             <span v-if="r.note" class="hint block-note">{{ r.note }}</span>
-            <RoundConversation :comments="r.comments" :decision="r.decision" :label="`Comments on round ${r.roundNo}`" owner-name="You" />
-            <form v-if="canReply(d, r)" class="confirm" novalidate @submit.prevent="sendReply(r)">
-              <label :for="`rc-${r.id}`">Comment on round {{ r.roundNo }}</label>
-              <textarea :id="`rc-${r.id}`" v-model="reply[r.id]" rows="2" maxlength="4000"></textarea>
-              <div class="row-actions"><button type="submit" class="secondary" :disabled="busy || !(reply[r.id] ?? '').trim()">Send comment</button></div>
-            </form>
           </li>
         </ul>
+        <section v-if="hasDiscussion(d)" class="discussion" :aria-labelledby="`disc-${d.id}`">
+          <h4 :id="`disc-${d.id}`">Discussion</h4>
+          <form v-if="openRoundOf(d)" class="composer" novalidate @submit.prevent="sendReply(openRoundOf(d)!)">
+            <span class="avatar me" aria-hidden="true">{{ ownerInitial }}</span>
+            <div class="composer-body">
+              <label :for="`rc-${openRoundOf(d)!.id}`" class="sr-only">Comment on round {{ openRoundOf(d)!.roundNo }}</label>
+              <textarea :id="`rc-${openRoundOf(d)!.id}`" v-model="reply[openRoundOf(d)!.id]" rows="2" maxlength="4000" placeholder="Add a comment…"></textarea>
+              <div class="row-actions"><button type="submit" class="secondary" :disabled="busy || !(reply[openRoundOf(d)!.id] ?? '').trim()">Send comment<span class="sr-only"> on {{ d.title }}</span></button></div>
+            </div>
+          </form>
+          <DiscussionThread :rounds="d.rounds" :owner-name="ownerName" :label="`Discussion on ${d.title}`" />
+        </section>
         <form v-if="editing === d.id" class="confirm" novalidate @submit.prevent="saveEdit(d)">
           <label :for="`t-${d.id}`">Title</label>
           <input :id="`t-${d.id}`" v-model="edit.title" maxlength="200" />
