@@ -17,7 +17,7 @@
           "src/portal.css"
         ],
         "createdAt": "2026-12-04T12:28:05.963Z",
-        "reason": "Claude: L197 is the drawn disclosure chevron (two borders rotated 45deg on summary::before), not a card side stripe; recorded as a false positive in docs/design/ui-critique-2026-12-03.md"
+        "reason": "user confirmed: false positive. Line 196 draws the phone More-menu chevron from two borders of a rotated square; it is an icon, not a card edge."
       },
       {
         "rule": "side-tab",
