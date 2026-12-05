@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 6b2ec28b6617c8d365b79550976a62c4c9492e6bd94e4d7a5584e129e2fdfb2f
+// Do not edit here: change the API's contract, then sync. sha256: 4abae218d5832a0d22a904f2202cca4cfb195bd40b107e7a81d5627a8ef8d39c
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -1197,6 +1197,8 @@ export const decideRoundRequest = z.object({
 });
 /** POST /me/rounds/:id/comments and POST /admin/rounds/:id/comments (owner only). */
 export const addRoundCommentRequest = z.object({ body: requiredText(4000) });
+/** GET and POST /me/project-comments, GET and POST /admin/projects/:id/comments (POST owner only): the project conversation. */
+export const projectCommentsResponse = z.object({ comments: z.array(roundComment) });
 /** POST /admin/deliverables/:id/move (owner only). */
 export const moveDeliverableRequest = z.object({ direction: z.enum(['up', 'down']) });
 

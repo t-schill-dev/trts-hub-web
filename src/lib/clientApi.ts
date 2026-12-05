@@ -24,6 +24,9 @@ export const clientApi = {
     api(`/me/rounds/${roundId}/decision`, post({ outcome, comment }), c.clientDeliverablesResponse),
   commentRound: (roundId: string, body: string) =>
     api(`/me/rounds/${roundId}/comments`, post({ body }), c.clientDeliverablesResponse),
+  /** The project conversation: questions that belong to no deliverable. */
+  projectComments: () => api('/me/project-comments', {}, c.projectCommentsResponse),
+  addProjectComment: (body: string) => api('/me/project-comments', post({ body }), c.projectCommentsResponse),
   roundViewed: (roundId: string) => api(`/me/rounds/${roundId}/viewed`, post(), c.okResponse),
   /** The comment thread on a step. enabled is false while the owner has it off. */
   comments: (stepId: string) => api(`/me/steps/${stepId}/comments`, {}, c.commentsResponse),
