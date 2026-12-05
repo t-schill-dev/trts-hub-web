@@ -1,0 +1,39 @@
+/* Motion foundation (staff screens only; no client-side motion, decision B2 of 5 December 2026).
+   Rules: only transform and opacity move; 150 to 300 ms; never the only signal; nothing blocks a click.
+   One switch: with "reduce motion" on in the device, every duration below becomes 0 and the helpers do nothing.
+   Staff views add the classes below. Client views never do. */
+:root {
+  --motion-fast: 150ms;
+  --motion-base: 220ms;
+  --motion-slow: 300ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --lift-shadow: 0 6px 16px rgba(0, 0, 0, 0.16);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion-fast: 0ms; --motion-base: 0ms; --motion-slow: 0ms; }
+  .m-settle-in, .m-fade-in, .m-leave-active, .m-fill { animation: none !important; transition: none !important; }
+}
+
+@keyframes m-settle-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes m-fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* A card that lifts when picked up and settles with a small spring when dropped. */
+.m-card { transition: transform var(--motion-base) var(--ease-spring), box-shadow var(--motion-base) var(--ease-out); }
+.m-card.dragging { transform: scale(1.03) translateY(-2px); box-shadow: var(--lift-shadow); }
+/* A new or moved card eases in. */
+.m-settle-in { animation: m-settle-in var(--motion-base) var(--ease-out) both; }
+/* The column under the pointer opens up a little. */
+.m-column { transition: background-color var(--motion-base) var(--ease-out), transform var(--motion-base) var(--ease-out); }
+.m-column.drop-hot { transform: scale(1.01); }
+
+.m-fade-in { animation: m-fade-in var(--motion-slow) var(--ease-out) both; }
+
+/* Vue <TransitionGroup name="m"> : a finished item slides away, the rest close the gap. */
+.m-leave-active { transition: transform var(--motion-base) var(--ease-out), opacity var(--motion-base) var(--ease-out); position: relative; }
+.m-leave-to { opacity: 0; transform: translateX(24px); }
+.m-move { transition: transform var(--motion-base) var(--ease-out); }
+
+/* A bar that fills. The value is also written in words next to it. */
+.m-bar { height: 0.5rem; border-radius: 999px; background: var(--sand-edge, #ddd); overflow: hidden; }
+.m-fill { height: 100%; width: 100%; transform-origin: left center; background: var(--brand, #2c5f5d); transition: transform var(--motion-slow) var(--ease-out); }

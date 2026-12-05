@@ -7,6 +7,7 @@ import '@fontsource/atkinson-hyperlegible/400.css';
 import '@fontsource/atkinson-hyperlegible/700.css';
 import '@fontsource/source-serif-4/600.css';
 import './tokens.css';
+import './motion.css';
 import './style.css';
 import './portal.css';
 import './preview/preview.css'; // row lists, tags and Today grid used by live screens too

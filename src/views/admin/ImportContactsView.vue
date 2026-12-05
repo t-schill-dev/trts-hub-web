@@ -10,6 +10,8 @@ import {
   buildRows, guessMapping, parseCsv, toCsv, type FieldKey,
 } from '../../lib/csvImport';
 import { useSession } from '../../stores/session';
+import ImportProgress from '../../components/ImportProgress.vue';
+import { countUp } from '../../lib/motion';
 import '../../preview/preview.css';
 
 type Check = z.infer<typeof importContactsResponse>;
@@ -24,6 +26,9 @@ const extraTag = ref('');
 const result = ref<Check | null>(null);
 const outcome = ref<Check | null>(null);
 const busy = ref(false);
+// The "added" number ticks up on the Done screen (instant with reduced motion). The final number is also in the text.
+const counted = ref(0);
+let cancelCount: () => void = () => {};
 const problem = ref('');
 const batches = ref<Batch[]>([]);
 const undone = ref('');
@@ -90,6 +95,8 @@ async function runImport() {
   try {
     outcome.value = await adminApi.crmImport({ fileName: fileName.value, dryRun: false, rows: buildRows(table.value, mapping.value, extraTag.value) });
     step.value = 'done';
+    cancelCount();
+    cancelCount = countUp(0, outcome.value.summary.organizations, (n) => { counted.value = n; });
     await loadBatches();
   } catch (e) {
     problem.value = say(e, 'The import did not finish. Nothing partial is kept for the part that failed: check the list of imports below before trying again.');
@@ -212,11 +219,13 @@ const flagged = computed(() => (result.value?.rows ?? []).filter((r) => r.status
       <button v-if="result.summary.problem" type="button" class="secondary" @click="downloadProblems">Download the rows to fix</button>
       <button type="button" class="secondary" @click="step = 'match'">Change the column matches</button>
     </div>
+    <ImportProgress :running="busy && step === 'check'" :rows="result.summary.add" />
   </section>
 
   <section v-if="step === 'done' && outcome" class="card" aria-labelledby="imp-done">
     <h2 id="imp-done">Done</h2>
     <p role="status">
+      <strong class="m-fade-in"><span aria-hidden="true">{{ counted }}</span><span class="sr-only">{{ outcome.summary.organizations }}</span> added.</strong>
       Added {{ outcome.summary.organizations }} organizations and {{ outcome.summary.contacts }} people<template v-if="outcome.summary.deals">, with {{ outcome.summary.deals }} on the Pipeline</template>.
       <template v-if="outcome.summary.duplicate + outcome.summary.problem">Skipped {{ outcome.summary.duplicate + outcome.summary.problem }} rows.</template>
       No emails were sent and no automations ran.
