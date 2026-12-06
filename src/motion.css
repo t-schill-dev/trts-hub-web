@@ -12,10 +12,12 @@
 }
 @media (prefers-reduced-motion: reduce) {
   :root { --motion-fast: 0ms; --motion-base: 0ms; --motion-slow: 0ms; }
-  .m-settle-in, .m-fade-in, .m-leave-active, .m-fill { animation: none !important; transition: none !important; }
+  .m-settle-in, .m-from-left, .m-from-right, .m-fade-in, .m-leave-active, .m-fill { animation: none !important; transition: none !important; }
 }
 
 @keyframes m-settle-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes m-from-left { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
+@keyframes m-from-right { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
 @keyframes m-fade-in { from { opacity: 0; } to { opacity: 1; } }
 
 /* A card that lifts when picked up and settles with a small spring when dropped. */
@@ -23,6 +25,9 @@
 .m-card.dragging { transform: scale(1.03) translateY(-2px); box-shadow: var(--lift-shadow); }
 /* A new or moved card eases in. */
 .m-settle-in { animation: m-settle-in var(--motion-base) var(--ease-out) both; }
+/* A card that was just moved arrives from the side it came from (see Pipeline). Same speed both ways. */
+.m-settle-in.m-from-left { animation-name: m-from-left; }
+.m-settle-in.m-from-right { animation-name: m-from-right; }
 /* The column under the pointer opens up a little. */
 .m-column { transition: background-color var(--motion-base) var(--ease-out), transform var(--motion-base) var(--ease-out); }
 .m-column.drop-hot { transform: scale(1.01); }

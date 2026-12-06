@@ -4,7 +4,7 @@ import BaseInput from '../../ui/BaseInput.vue';
 import BaseSelect from '../../ui/BaseSelect.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 import { useFormCheck } from '../../lib/formCheck';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { CrmBoardCard, CrmStage, QuietLead } from '../../contract';
@@ -152,10 +152,25 @@ const phoneStage = computed<CrmStage>(() => phonePick.value ?? phoneStages.value
 const nurtureCard = ref<CrmBoardCard | null>(null);
 const nurtureDate = ref('');
 const archiveReason = ref<string>(LOST_REASONS[0]);
+// A moved card arrives from the side it came from: from the left when it moves on, from the right when it goes
+// back, so a step forward and a step back animate the same way. (Only transform and opacity; off with reduced motion.)
+const STAGE_RANK = computed(() => [...columns.value.map((c) => c.stage), 'won', 'lost'] as CrmStage[]);
+const arrived = ref<{ dealId: string; from: 'left' | 'right' } | null>(null);
+let arrivedTimer: ReturnType<typeof setTimeout> | undefined;
+function noteArrival(card: CrmBoardCard, stage: CrmStage) {
+  const rank = STAGE_RANK.value;
+  arrived.value = { dealId: card.dealId, from: rank.indexOf(stage) >= rank.indexOf(card.stage) ? 'left' : 'right' };
+  clearTimeout(arrivedTimer);
+  arrivedTimer = setTimeout(() => { arrived.value = null; }, 600);
+}
+const arrivalClass = (d: CrmBoardCard) => (arrived.value?.dealId === d.dealId ? `m-from-${arrived.value.from}` : undefined);
+onBeforeUnmount(() => clearTimeout(arrivedTimer));
+
 async function move(card: CrmBoardCard, stage: CrmStage, lostReason?: string) {
   problem.value = '';
   try {
     await adminApi.crmMoveStage(card.dealId, stage, lostReason);
+    noteArrival(card, stage);
     await load();
     if (stage === 'nurture') {
       nurtureCard.value = card;
@@ -289,7 +304,7 @@ async function moveQuiet() {
         <h2><span><span class="sr-only">{{ col.group }}: </span>{{ STAGE_LABEL[col.stage] }}</span><span>{{ col.cards.length }}<span v-if="LIMIT[col.stage]" :class="{ 'over-limit': overLimit(col.stage, col.cards.length) }"> / {{ LIMIT[col.stage] }}</span></span></h2>
         <p v-if="overLimit(col.stage, col.cards.length)" class="hint over-note">Over the limit of {{ LIMIT[col.stage] }}. Move some on, or to Nurture.</p>
         <article v-for="d in visibleCards(col.stage, col.cards)" :key="d.dealId" class="deal m-card m-settle-in"
-          :class="{ dragging: dragging?.dealId === d.dealId }" :draggable="session.isOwner"
+          :class="[{ dragging: dragging?.dealId === d.dealId }, arrivalClass(d)]" :draggable="session.isOwner"
           @dragstart="startDrag(d, $event)" @dragend="endDrag">
           <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
           <span class="row-sub">{{ [d.contactName && d.contactName !== d.organizationName ? d.contactName : d.contactName ? '' : 'No contact', d.source].filter(Boolean).join(' · ') }}</span>
@@ -318,8 +333,8 @@ async function moveQuiet() {
         <div class="closed-won" :class="{ 'drop-hot': hoverStage === 'won', 'phone-off': phoneStage === 'lost' }"
           @dragover="overColumn($event, 'won')" @dragleave="hoverStage = null" @drop.prevent="dropOn('won')">
           <h2><span>Won</span><span>{{ closedWon.length }}</span></h2>
-          <article v-for="d in closedWon" :key="d.dealId" class="deal deal-compact"
-            :class="{ dragging: dragging?.dealId === d.dealId }" :draggable="session.isOwner"
+          <article v-for="d in closedWon" :key="d.dealId" class="deal deal-compact m-settle-in"
+            :class="[{ dragging: dragging?.dealId === d.dealId }, arrivalClass(d)]" :draggable="session.isOwner"
             @dragstart="startDrag(d, $event)" @dragend="endDrag">
             <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
             <span v-if="d.valueEstimate !== null" class="row-sub">{{ formatMoney(d.valueEstimate) }}</span>
@@ -340,8 +355,8 @@ async function moveQuiet() {
             <BaseButton type="submit" icon="ban">Mark as Lost</BaseButton>
             <BaseButton type="button" variant="secondary" @click="lostCard = null" icon="close">Cancel</BaseButton>
           </form>
-          <article v-for="d in closedLost" :key="d.dealId" class="deal deal-compact"
-            :class="{ dragging: dragging?.dealId === d.dealId }" :draggable="session.isOwner"
+          <article v-for="d in closedLost" :key="d.dealId" class="deal deal-compact m-settle-in"
+            :class="[{ dragging: dragging?.dealId === d.dealId }, arrivalClass(d)]" :draggable="session.isOwner"
             @dragstart="startDrag(d, $event)" @dragend="endDrag">
             <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
             <span class="row-sub">{{ d.lostReason ?? 'No reason noted' }}{{ d.valueEstimate !== null ? ` · ${formatMoney(d.valueEstimate)}` : '' }}</span>

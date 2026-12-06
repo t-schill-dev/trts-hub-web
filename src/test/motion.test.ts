@@ -83,6 +83,29 @@ describe('staff screens use it; the client side does not', () => {
     expect(card.classes()).toEqual(expect.arrayContaining(['m-card', 'm-settle-in']));
     expect(card.find('select').exists()).toBe(true);
   });
+  it('Pipeline: a card moved on and a card moved back animate the same way, from opposite sides', async () => {
+    useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole: 'owner' };
+    let stage = 'contacted';
+    const card = () => ({ dealId: 'd1', organizationId: 'o1', organizationName: 'ZZ Test', stage, contactName: null, contactEmail: null, proposalSentAt: null, valueEstimate: null, lostReason: null, source: null, followUpOn: null, nextStep: null, lifecycle: 'lead', portalStage: null });
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
+      const p = String(url);
+      if (p === '/api/admin/crm/board') return json({ cards: [card()] });
+      if (p === '/api/admin/crm/today') return json({ tasks: [], followUps: [], calls: [], clientSteps: [] });
+      if (p.endsWith('/stage') || (init?.method === 'POST' && p.includes('/crm/'))) { stage = JSON.parse(String(init?.body)).stage; return json({ ok: true }); }
+      return json({ leads: [] });
+    });
+    const w = mount(CrmPipelineView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
+    await flushPromises();
+    const select = () => w.find('article.deal select');
+    await select().setValue('proposal_sent');
+    await flushPromises();
+    expect(w.find('article.deal').classes()).toEqual(expect.arrayContaining(['m-settle-in', 'm-from-left']));
+    await select().setValue('to_contact');
+    await flushPromises();
+    expect(w.find('article.deal').classes()).toEqual(expect.arrayContaining(['m-settle-in', 'm-from-right']));
+    expect(css).toMatch(/\.m-from-left\s*\{\s*animation-name: m-from-left/);
+    expect(css).toMatch(/\.m-from-right\s*\{\s*animation-name: m-from-right/);
+  });
   it('Today shows a calm all-clear and uses the slide-away list', async () => {
     useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole: 'owner' };
     vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
