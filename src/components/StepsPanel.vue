@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PortalIcon from './PortalIcon.vue';
 import BaseInput from '../ui/BaseInput.vue';
 import BaseButton from '../ui/BaseButton.vue';
 // Steps on the admin client page (Phase 3): status in words, Mark done
@@ -290,7 +291,7 @@ const suggestionText = computed(() => {
           <p v-if="invoiceHow[s.id] === 'link'" class="hint">Use Add link below, then send it as an action.</p>
           <p v-if="invoiceHow[s.id] === 'file'">
             <label class="button-link" :class="{ disabled: busy }">
-              <span>{{ invoiceUploading === s.id ? 'Uploading…' : 'Choose the file to upload and send' }}</span>
+              <PortalIcon name="upload" /><span>{{ invoiceUploading === s.id ? 'Uploading…' : 'Choose the file to upload and send' }}</span>
               <input class="sr-only" type="file" :disabled="busy" @change="invoiceFileChosen(s, $event)" />
             </label>
           </p>

@@ -104,7 +104,7 @@ const phaseWord = (i: number) =>
                 <StepLinkButton :step="{ ...next, link: next.link }" @opened="load" />
               </template>
               <router-link v-else class="main-button" :to="{ name: 'getting-started', hash: `#step-${next.id}` }">
-                {{ next.type === 'upload_request' ? 'See the documents needed' : 'Open this step' }}
+                <PortalIcon :name="next.type === 'upload_request' ? 'eye' : 'external'" />{{ next.type === 'upload_request' ? 'See the documents needed' : 'Open this step' }}
               </router-link>
             </template>
             <template v-else-if="approverStep && !closed">
