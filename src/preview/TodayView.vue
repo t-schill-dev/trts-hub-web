@@ -40,7 +40,7 @@ const open = board.reduce((n, c) => (c.stage === 'Won' ? n : n + c.cards.length)
         <h2 id="calls">Today's calls</h2>
         <p><strong>2:00 pm</strong> · Intro call, 30 min <span class="hint">(from Cal.com)</span></p>
         <p class="row-sub">Jordan P. · Youth camp nonprofit (sample)</p>
-        <router-link class="button-link" :to="{ name: 'preview-contact' }">Open record</router-link>
+        <router-link class="button-link" :to="{ name: 'preview-contact' }"><PortalIcon name="folder" />Open record</router-link>
       </section>
 
       <section class="panel" aria-labelledby="new">

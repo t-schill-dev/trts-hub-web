@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PortalIcon from './PortalIcon.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
 import BaseButton from '../ui/BaseButton.vue';
 import '../preview/preview.css';
@@ -71,7 +72,7 @@ onMounted(async () => {
     <h1 id="clients-heading">All clients</h1>
     <div class="row-actions">
       <router-link :to="{ name: 'admin-steps' }">Default onboarding steps</router-link>
-      <router-link class="button-link" :to="{ name: 'admin-new-client' }">Add client</router-link>
+      <router-link class="button-link" :to="{ name: 'admin-new-client' }"><PortalIcon name="plus" />Add client</router-link>
     </div>
   </div>
   <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
@@ -97,7 +98,7 @@ onMounted(async () => {
           <span class="row-sub">{{ p.contactName ?? 'No contact' }}{{ p.source ? ` · ${p.source}` : '' }}</span>
         </span>
         <router-link v-if="session.isOwner" class="button-link" :to="{ name: 'admin-invite', params: { leadId: p.organizationId } }">
-          Add client<span class="sr-only"> {{ p.organizationName }}</span>
+          <PortalIcon name="plus" />Add client<span class="sr-only"> {{ p.organizationName }}</span>
         </router-link>
         <span v-else class="tag tag-waiting">Pending: owner adds client</span>
       </li>

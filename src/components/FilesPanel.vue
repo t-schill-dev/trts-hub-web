@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PortalIcon from './PortalIcon.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
 import BaseButton from '../ui/BaseButton.vue';
 // Files for one client: one list with who added each file, upload, download. The same panel
@@ -182,7 +183,7 @@ defineExpose({ refresh });
           </BaseSelect>
         </label>
         <label class="button-link" :class="{ disabled: uploading }">
-          <span>{{ uploading ? 'Uploading…' : 'Choose a file to upload' }}</span>
+          <PortalIcon name="upload" /><span>{{ uploading ? 'Uploading…' : 'Choose a file to upload' }}</span>
           <input class="sr-only" type="file" :disabled="uploading" @change="chosen" />
         </label>
       </div>

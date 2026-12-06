@@ -25,7 +25,7 @@ const phases = [
   <p class="env-banner" role="note">Preview with sample data. Nothing here is saved.</p>
   <div class="client-banner" style="margin:12px">
     <span><strong>Previewing as a client:</strong> Youth camp nonprofit (sample). This is what they see.</span>
-    <router-link class="button-link" :to="{ name: 'preview-today' }">Exit preview</router-link>
+    <router-link class="button-link" :to="{ name: 'preview-today' }"><PortalIcon name="close" />Exit preview</router-link>
   </div>
   <div class="portal">
     <div class="sidebar-col">

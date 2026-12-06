@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PortalIcon from '../../components/PortalIcon.vue';
 import BaseSelect from '../../ui/BaseSelect.vue';
 // Preview client view: Home and Getting started as one person of a client sees
 // them, with that client's real data. Read only: nothing here can be pressed
@@ -119,7 +120,7 @@ const phaseWord = (i: number) =>
           <strong>Previewing as {{ viewer?.name ?? viewer?.email ?? 'this client' }}</strong> at {{ preview.organizationName }}.
           This is what they see. Buttons are turned off here.
         </span>
-        <router-link class="button-link" :to="{ name: 'admin-client', params: { id: clientId } }">Exit preview</router-link>
+        <router-link class="button-link" :to="{ name: 'admin-client', params: { id: clientId } }"><PortalIcon name="close" />Exit preview</router-link>
       </div>
 
       <p v-if="!preview.personId" class="note">This client has no one with portal access yet, so there is nothing to preview.</p>

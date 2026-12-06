@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PortalIcon from '../../components/PortalIcon.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 import '../../preview/preview.css';
 // Project stages: every open client project, grouped by the phase the client
@@ -64,7 +65,7 @@ const ballTone = (c: ClientSummary) => (!c.phase ? 'later' : c.overdueSteps ? 'o
               <span v-if="g.key !== 'draft'"><span class="tag" :class="`tag-${ballTone(c)}`">{{ portalStageText(c) }}</span></span>
             </span>
             <span class="row-actions">
-              <router-link class="button-link" :to="{ name: 'admin-client', params: { id: c.id } }">Steps<span class="sr-only"> for {{ c.name }}</span></router-link>
+              <router-link class="button-link" :to="{ name: 'admin-client', params: { id: c.id } }"><PortalIcon name="list" />Steps<span class="sr-only"> for {{ c.name }}</span></router-link>
               <BaseButton type="button" variant="link" :aria-expanded="!!opened[c.id]" @click="opened[c.id] = !opened[c.id]">
                 {{ opened[c.id] ? 'Hide' : 'What they see' }}<span class="sr-only"> for {{ c.name }}</span>
               </BaseButton>

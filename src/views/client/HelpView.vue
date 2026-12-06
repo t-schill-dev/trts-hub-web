@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PortalIcon from '../../components/PortalIcon.vue';
 // Help and contact: in the same place on every page (WCAG 2.2 Consistent help).
 import { onMounted } from 'vue';
 import { useOverview } from '../../stores/overview';
@@ -18,7 +19,7 @@ onMounted(() => {
       <p class="contact-name">{{ overview.data.contact.name }}</p>
       <p>{{ overview.data.contact.title }}</p>
       <p><a :href="`mailto:${overview.data.contact.email}`">{{ overview.data.contact.email }}</a></p>
-      <p><a class="button-link" :href="`mailto:${overview.data.contact.email}`">Email {{ site.ownerFirstName }}</a></p>
+      <p><a class="button-link" :href="`mailto:${overview.data.contact.email}`"><PortalIcon name="mail" />Email {{ site.ownerFirstName }}</a></p>
     </template>
     <p v-else>{{ site.ownerName }}</p>
     <p>{{ site.replyPromise }}</p>

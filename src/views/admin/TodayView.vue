@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PortalIcon from '../../components/PortalIcon.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 // Today: what needs the owner now, read only. Every row links to the record
 // where the change is made. Follow-ups come from the pipeline (open deals with
@@ -249,7 +250,7 @@ const comingUp = computed(() => {
               <span v-if="r.sub" class="row-sub">{{ r.sub }}</span>
             </span>
             <span class="row-end">
-              <router-link v-if="i === 0" class="button-link secondary" :to="r.to">Open record<span class="sr-only">: {{ r.title }}</span></router-link>
+              <router-link v-if="i === 0" class="button-link secondary" :to="r.to"><PortalIcon name="folder" />Open record<span class="sr-only">: {{ r.title }}</span></router-link>
               <router-link v-else class="quiet-link" :to="r.to">Open record<span class="sr-only">: {{ r.title }}</span></router-link>
             </span>
           </li>
@@ -267,7 +268,7 @@ const comingUp = computed(() => {
               <strong>{{ c.name }}</strong>
               <span class="row-sub">{{ [c.contactName !== c.name ? c.contactName : null, c.source].filter(Boolean).join(' · ') || 'Inbound lead' }}</span>
             </span>
-            <router-link class="button-link secondary" :to="{ name: 'admin-contact', params: { id: c.organizationId } }">Review lead<span class="sr-only">: {{ c.name }}</span></router-link>
+            <router-link class="button-link secondary" :to="{ name: 'admin-contact', params: { id: c.organizationId } }"><PortalIcon name="eye" />Review lead<span class="sr-only">: {{ c.name }}</span></router-link>
           </li>
         </ul>
       </section>
