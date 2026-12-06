@@ -46,3 +46,8 @@ label.check { display: flex; align-items: center; gap: .6rem; }
 button.icon-only, .button-link.icon-only { width: 44px; min-width: 44px; padding: 0; justify-content: center; gap: 0; }
 .icon-actions { display: inline-flex; align-items: center; gap: .5rem; flex: none; }
 .icon-actions button { margin-top: 0 !important; }
+
+/* Phones: stand-alone links in lists, tables and headers get a 44 px tall tap area (matches the buttons) */
+@media (max-width: 767px) {
+  .row-main > a, .panel-head > a, .back a, td > a:first-child { display: inline-flex; align-items: center; min-height: 44px; }
+}
