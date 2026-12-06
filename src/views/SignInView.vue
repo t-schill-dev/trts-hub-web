@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseInput from '../ui/BaseInput.vue';
 import BaseButton from '../ui/BaseButton.vue';
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -120,14 +121,14 @@ function back() {
     <form v-if="step === 'email'" novalidate @submit.prevent="sendCode">
       <p>Enter the email address we invited. We will send you a 6-digit code. There is no password.</p>
       <label for="email">Email address</label>
-      <input id="email" v-model="email" type="email" autocomplete="email" inputmode="email" required />
+      <BaseInput id="email" v-model="email" type="email" autocomplete="email" inputmode="email" required />
       <BaseButton type="submit" :disabled="busy">Send my code</BaseButton>
     </form>
 
     <form v-else novalidate @submit.prevent="checkCode">
       <p id="sent" class="ok-note" role="status"><PortalIcon name="check" /> {{ message }}</p>
       <label for="code">6-digit code</label>
-      <input
+      <BaseInput
         id="code"
         ref="codeInput"
         v-model="code"
@@ -155,7 +156,7 @@ function back() {
     </p>
     <form novalidate @submit.prevent="testSignIn">
       <label for="test-email">Email of an admin or client in the portal</label>
-      <input id="test-email" v-model="testEmail" type="email" autocomplete="off" inputmode="email" required />
+      <BaseInput id="test-email" v-model="testEmail" type="email" autocomplete="off" inputmode="email" required />
       <BaseButton type="submit" :disabled="busy">Sign in for testing</BaseButton>
     </form>
     <p v-if="testProblem" class="problem" role="alert">{{ testProblem }}</p>

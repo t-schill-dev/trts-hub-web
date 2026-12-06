@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseSelect from '../ui/BaseSelect.vue';
 import BaseButton from '../ui/BaseButton.vue';
 import '../preview/preview.css';
 import { computed, onMounted, ref } from 'vue';
@@ -81,10 +82,10 @@ onMounted(async () => {
   <div v-if="clients !== null && clients.length > 0" class="late-controls" role="group" aria-label="Late items">
     <label class="archive-toggle"><input v-model="onlyLate" type="checkbox" /> Only clients with late items ({{ lateClients }})</label>
     <label for="client-sort">Sort by</label>
-    <select id="client-sort" v-model="sortBy">
+    <BaseSelect id="client-sort" v-model="sortBy">
       <option value="late">Most late items first</option>
       <option value="name">Order of the list</option>
-    </select>
+    </BaseSelect>
   </div>
   <section v-if="pending.length" class="card pending-clients" aria-labelledby="pending-heading">
     <h2 id="pending-heading">Won, waiting to be added as a client <span class="row-sub">{{ pending.length }}</span></h2>

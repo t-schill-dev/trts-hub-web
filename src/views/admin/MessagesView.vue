@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseInput from '../../ui/BaseInput.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 import { useFormCheck } from '../../lib/formCheck';
 import '../../preview/preview.css';
@@ -88,7 +89,7 @@ const archive = () => run(async () => {
           <BaseButton v-if="mode !== 'new'" type="button" variant="secondary" @click="start('new')">New channel</BaseButton>
           <form v-else class="channel-form" novalidate @submit.prevent="check.need('new-channel', !!nameDraft.trim(), 'Type a name for the channel.', 'new-channel') && create()">
             <label for="new-channel">Channel name</label>
-            <input id="new-channel" v-model="nameDraft" maxlength="40" :disabled="busy" autocomplete="off" />
+            <BaseInput id="new-channel" v-model="nameDraft" maxlength="40" :disabled="busy" autocomplete="off" />
             <div class="form-actions">
               <BaseButton type="submit" :disabled="busy">Create channel</BaseButton>
               <BaseButton type="button" variant="secondary" :disabled="busy" @click="mode = 'none'">Cancel</BaseButton>
@@ -109,7 +110,7 @@ const archive = () => run(async () => {
         <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
         <form v-if="mode === 'rename'" class="channel-form" novalidate @submit.prevent="check.need('rename-channel', !!nameDraft.trim(), 'Type the new name.', 'rename-channel') && rename()">
           <label for="rename-channel">New name</label>
-          <input id="rename-channel" v-model="nameDraft" maxlength="40" :disabled="busy" autocomplete="off" />
+          <BaseInput id="rename-channel" v-model="nameDraft" maxlength="40" :disabled="busy" autocomplete="off" />
           <div class="form-actions">
             <BaseButton type="submit" :disabled="busy">Save name</BaseButton>
             <BaseButton type="button" variant="secondary" :disabled="busy" @click="mode = 'none'">Cancel</BaseButton>

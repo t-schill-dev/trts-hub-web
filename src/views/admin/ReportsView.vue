@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseInput from '../../ui/BaseInput.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 import { reactive, ref } from 'vue';
 import { explain } from '../../lib/adminApi';
@@ -93,13 +94,13 @@ async function download(card: Card) {
           <div v-if="c.range" class="report-range">
             <span class="range-label">{{ c.range }} (optional)</span>
             <label :for="`rf-${c.name}`" class="sr-only">{{ c.title }}: first date</label>
-            <input :id="`rf-${c.name}`" v-model="form[c.name]!.from" type="date" />
+            <BaseInput :id="`rf-${c.name}`" v-model="form[c.name]!.from" type="date" />
             <label :for="`rt-${c.name}`" class="sr-only">{{ c.title }}: last date</label>
-            <input :id="`rt-${c.name}`" v-model="form[c.name]!.to" type="date" />
+            <BaseInput :id="`rt-${c.name}`" v-model="form[c.name]!.to" type="date" />
           </div>
           <div v-if="c.days" class="report-range">
             <label :for="`rd-${c.name}`">Quiet for at least (days)</label>
-            <input :id="`rd-${c.name}`" v-model.number="form[c.name]!.days" type="number" min="1" max="3650" />
+            <BaseInput :id="`rd-${c.name}`" v-model.number="form[c.name]!.days" type="number" min="1" max="3650" />
           </div>
           <BaseButton type="submit" :disabled="busy === c.name">{{ busy === c.name ? 'Building…' : 'Download CSV' }}<span class="sr-only"> for {{ c.title }}</span></BaseButton>
         </form>

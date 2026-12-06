@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseInput from '../ui/BaseInput.vue';
 import BaseButton from '../ui/BaseButton.vue';
 // Quick edit from the Contacts list: correct a record's stage, follow-up and
 // next step without opening it. The list rows do not carry the deal, so the
@@ -79,8 +80,8 @@ const groupOf = (s: CrmStage) => BOARD_GROUPS.find((g) => g.stages.includes(s));
             <p class="hint">Click a stage to move there. For a lead, the category follows: the label before each group (Lead, Opportunity, Client, Later) is the category it gives.</p>
           </div>
           <form novalidate class="qe-follow" @submit.prevent="check.need('follow', !!followOn || !!nextStep.trim(), 'Choose a date or type the next step.', `${fid}-on`) && saveFollow()">
-            <div><label :for="`${fid}-on`">Follow up on</label><input :id="`${fid}-on`" v-model="followOn" type="date" /></div>
-            <div><label :for="`${fid}-ns`">Next step</label><input :id="`${fid}-ns`" v-model="nextStep" maxlength="300" /></div>
+            <div><label :for="`${fid}-on`">Follow up on</label><BaseInput :id="`${fid}-on`" v-model="followOn" type="date" /></div>
+            <div><label :for="`${fid}-ns`">Next step</label><BaseInput :id="`${fid}-ns`" v-model="nextStep" maxlength="300" /></div>
             <div class="row-actions"><BaseButton type="submit" variant="secondary" :disabled="busy">Save follow-up</BaseButton></div>
             <p v-if="check.missingFor('follow')" class="problem" role="alert">{{ check.missingFor('follow') }}</p>
           </form>

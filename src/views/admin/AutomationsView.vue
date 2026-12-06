@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseInput from '../../ui/BaseInput.vue';
+import BaseTextarea from '../../ui/BaseTextarea.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 // Settings > Automations. Simple WHEN / THEN rules, the emails they send, and a run log.
 // Everyone on staff can read this page; only the owner can change anything (the API checks it too).
@@ -161,11 +163,11 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
         <form v-if="tpl" class="auto-form" novalidate @submit.prevent="saveTemplate">
           <h3 id="auto-tpl-form-h" tabindex="-1">{{ tpl.id ? 'Edit email' : 'New email' }}</h3>
           <label for="auto-tpl-name">Name (only you see this)</label>
-          <input id="auto-tpl-name" v-model="tpl.name" maxlength="120" autocomplete="off" />
+          <BaseInput id="auto-tpl-name" v-model="tpl.name" maxlength="120" autocomplete="off" />
           <label for="auto-tpl-subject">Subject</label>
-          <input id="auto-tpl-subject" v-model="tpl.subject" maxlength="200" autocomplete="off" />
+          <BaseInput id="auto-tpl-subject" v-model="tpl.subject" maxlength="200" autocomplete="off" />
           <label for="auto-tpl-body">Text</label>
-          <textarea id="auto-tpl-body" v-model="tpl.body" rows="12" maxlength="4000" />
+          <BaseTextarea id="auto-tpl-body" v-model="tpl.body" rows="12" maxlength="4000" />
           <p v-if="tplProblem" class="problem" role="alert">{{ tplProblem }}</p>
           <div class="row-actions">
             <BaseButton type="submit" :disabled="busy">Save email</BaseButton>

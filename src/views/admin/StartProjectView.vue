@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseInput from '../../ui/BaseInput.vue';
+import BaseSelect from '../../ui/BaseSelect.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 // Start a project for a client that has none open: a restored client, or one that
 // never came through the pipeline. Same steps and links as the Add client wizard.
@@ -25,7 +27,7 @@ const form = reactive({
 });
 
 const people = computed(() => page.value?.people.filter((p) => p.active) ?? []);
-const slots = computed(() => {
+const linkSlots = computed(() => {
   const used = new Set(steps.value.map((s) => s.linkSlot).filter(Boolean) as LinkSlot[]);
   return (Object.keys(LINK_SLOT_LABEL) as LinkSlot[]).filter((s) => used.has(s));
 });
@@ -57,12 +59,12 @@ async function submit() {
   problem.value = '';
   if (!form.projectName.trim()) return void (problem.value = 'Please enter the project name.');
   if (!form.approverPersonId) return void (problem.value = explain('approver_required'));
-  for (const s of slots.value) if (!isHttps(form.links[s])) return void (problem.value = `${LINK_SLOT_LABEL[s]} must start with https://`);
+  for (const s of linkSlots.value) if (!isHttps(form.links[s])) return void (problem.value = `${LINK_SLOT_LABEL[s]} must start with https://`);
   if (steps.value.length === 0) return void (problem.value = 'Keep at least one onboarding step.');
   busy.value = true;
   try {
     const links: Partial<Record<LinkSlot, string>> = {};
-    for (const s of slots.value) if (form.links[s].trim()) links[s] = form.links[s].trim();
+    for (const s of linkSlots.value) if (form.links[s].trim()) links[s] = form.links[s].trim();
     await adminApi.startProject(props.id, {
       project: { name: form.projectName.trim() },
       approverPersonId: form.approverPersonId,
@@ -86,23 +88,23 @@ async function submit() {
     <p v-if="!page && !problem" role="status">Loading…</p>
     <form v-if="page" class="card" novalidate @submit.prevent="submit">
       <label for="sp-name">Project name</label>
-      <input id="sp-name" v-model="form.projectName" maxlength="200" />
+      <BaseInput id="sp-name" v-model="form.projectName" maxlength="200" />
 
       <label for="sp-approver">Named approver</label>
-      <select id="sp-approver" v-model="form.approverPersonId">
+      <BaseSelect id="sp-approver" v-model="form.approverPersonId">
         <option value="" disabled>Choose a person</option>
         <option v-for="p in people" :key="p.id" :value="p.id">{{ p.displayName || p.email }}</option>
-      </select>
+      </BaseSelect>
       <p v-if="!people.length" class="hint">No one has portal access. Add a person on the client page first.</p>
 
-      <template v-if="slots.length">
+      <template v-if="linkSlots.length">
         <h2>Links</h2>
         <p class="hint">These fill the matching steps. You can leave one empty and add it later.</p>
-        <div v-for="s in slots" :key="s">
+        <div v-for="s in linkSlots" :key="s">
           <label :for="`sp-link-${s}`">{{ LINK_SLOT_LABEL[s] }}</label>
-          <input :id="`sp-link-${s}`" v-model="form.links[s]" type="url" inputmode="url" placeholder="https://" />
+          <BaseInput :id="`sp-link-${s}`" v-model="form.links[s]" type="url" inputmode="url" />
         </div>
-        <fieldset v-if="slots.includes('agreement')" class="choice-group">
+        <fieldset v-if="linkSlots.includes('agreement')" class="choice-group">
           <legend>Signing tool for the agreement</legend>
           <label v-for="(label, key) in PROVIDER_LABEL" :key="key">
             <input v-model="form.signingProvider" type="radio" name="sp-provider" :value="key" /> {{ label }}

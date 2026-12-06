@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseInput from '../../ui/BaseInput.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 import { useFormCheck } from '../../lib/formCheck';
 // Settings, Team and roles: who has staff access. The owner can add the
@@ -114,7 +115,7 @@ const status = (s: StaffMember) =>
       <p class="hint hint-key">They can see everything you see, except your private notes, and change nothing except team messages. Get a confidentiality agreement signed before you add them.</p>
       <form novalidate @submit.prevent="check.need('assistant', newEmail.trim().includes('@'), 'Type their email address.', 'assistant-email') && askAdd()">
         <label for="assistant-email">Their email</label>
-        <input id="assistant-email" v-model="newEmail" type="email" autocomplete="off" maxlength="254" />
+        <BaseInput id="assistant-email" v-model="newEmail" type="email" autocomplete="off" maxlength="254" />
         <BaseButton type="submit" :disabled="busy">Add assistant</BaseButton>
         <p v-if="check.missingFor('assistant')" class="problem" role="alert">{{ check.missingFor('assistant') }}</p>
       </form>

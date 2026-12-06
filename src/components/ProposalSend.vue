@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseInput from '../ui/BaseInput.vue';
 import BaseButton from '../ui/BaseButton.vue';
 // SEND for a proposal: opens the owner's own mail with the draft filled in. The portal
 // cannot see whether the email really went out, so it asks afterwards, and only a Yes
@@ -75,7 +76,7 @@ async function mark(sent: boolean) {
     <div v-else class="proposal-ask" role="group" :aria-label="`Did you send the proposal to ${organizationName}?`">
       <p class="row-sub">Attach the proposal in the email. Did you send it?</p>
       <label :for="`ps-${dealId}`">Proposal value ($)</label>
-      <input :id="`ps-${dealId}`" v-model="amount" inputmode="decimal" autocomplete="off" />
+      <BaseInput :id="`ps-${dealId}`" v-model="amount" inputmode="decimal" autocomplete="off" />
       <div class="row-actions">
         <BaseButton type="button" :disabled="busy" @click="mark(true)">Yes, sent</BaseButton>
         <BaseButton type="button" variant="secondary" :disabled="busy" @click="asking = false">Not yet</BaseButton>

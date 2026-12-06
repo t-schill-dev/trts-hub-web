@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseInput from '../ui/BaseInput.vue';
+import BaseTextarea from '../ui/BaseTextarea.vue';
 import BaseButton from '../ui/BaseButton.vue';
 // Deliverables on the admin client page (Phase 5a): the design document first, then each module.
 // The owner adds, renames, reorders and removes them; the assistant only reads. A deliverable is
@@ -244,7 +246,7 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
             <span class="avatar me" aria-hidden="true">{{ ownerInitial }}</span>
             <div class="composer-body">
               <label :for="`rc-${openRoundOf(d)!.id}`" class="sr-only">Comment on round {{ openRoundOf(d)!.roundNo }}</label>
-              <textarea :id="`rc-${openRoundOf(d)!.id}`" v-model="reply[openRoundOf(d)!.id]" rows="2" maxlength="4000" placeholder="Add a comment…"></textarea>
+              <BaseTextarea :id="`rc-${openRoundOf(d)!.id}`" v-model="reply[openRoundOf(d)!.id]" rows="2" maxlength="4000" placeholder="Add a comment…"></BaseTextarea>
               <div class="row-actions"><BaseButton type="submit" variant="secondary" :disabled="busy || !(reply[openRoundOf(d)!.id] ?? '').trim()">Send comment<span class="sr-only"> on {{ d.title }}</span></BaseButton></div>
             </div>
           </form>
@@ -273,9 +275,9 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
         </details>
         <form v-if="editing === d.id" class="confirm" novalidate @submit.prevent="saveEdit(d)">
           <label :for="`t-${d.id}`">Title</label>
-          <input :id="`t-${d.id}`" v-model="edit.title" maxlength="200" />
+          <BaseInput :id="`t-${d.id}`" v-model="edit.title" maxlength="200" />
           <label :for="`r-${d.id}`">Business days to review</label>
-          <input :id="`r-${d.id}`" v-model.number="edit.reviewDays" type="number" min="1" max="30" />
+          <BaseInput :id="`r-${d.id}`" v-model.number="edit.reviewDays" type="number" min="1" max="30" />
           <label v-if="d.kind !== 'design_document'" class="check"><input v-model="edit.isFinal" type="checkbox" /> This is the final delivery (can be a link)</label>
           <p v-if="missing" class="problem" role="alert">{{ missing }}</p>
           <div class="row-actions">
@@ -304,10 +306,10 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
           </template>
           <template v-else>
             <label :for="`l-${d.id}`">Link (https)</label>
-            <input :id="`l-${d.id}`" v-model="round.link" type="url" maxlength="500" />
+            <BaseInput :id="`l-${d.id}`" v-model="round.link" type="url" maxlength="500" />
           </template>
           <label :for="`n-${d.id}`">Note for the client (optional)</label>
-          <textarea :id="`n-${d.id}`" v-model="round.note" rows="3" maxlength="2000"></textarea>
+          <BaseTextarea :id="`n-${d.id}`" v-model="round.note" rows="3" maxlength="2000"></BaseTextarea>
           <p v-if="missing" class="problem" role="alert">{{ missing }}</p>
           <p v-if="postProblem" class="problem" role="alert">{{ postProblem }}</p>
           <p v-if="uploading" role="status">Uploading…</p>
@@ -330,9 +332,9 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
       <BaseButton v-if="!adding" type="button" variant="secondary" @click="adding = true">Add a deliverable</BaseButton>
       <form v-else class="confirm" novalidate @submit.prevent="add">
         <label for="new-deliverable">Title</label>
-        <input id="new-deliverable" v-model="form.title" maxlength="200" />
+        <BaseInput id="new-deliverable" v-model="form.title" maxlength="200" />
         <label for="new-review">Business days to review</label>
-        <input id="new-review" v-model.number="form.reviewDays" type="number" min="1" max="30" />
+        <BaseInput id="new-review" v-model.number="form.reviewDays" type="number" min="1" max="30" />
         <label class="check"><input v-model="form.isFinal" type="checkbox" /> This is the final delivery (can be a link)</label>
         <p v-if="missing" class="problem" role="alert">{{ missing }}</p>
         <div class="row-actions">

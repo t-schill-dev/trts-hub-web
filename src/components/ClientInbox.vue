@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseTextarea from '../ui/BaseTextarea.vue';
 import BaseButton from '../ui/BaseButton.vue';
 // Client messages: everything the client team wrote, in one list. They write in four places (Messages, a step,
 // a part of the project, a requirement); each stays where it was written, and this list gathers them. Open a
@@ -114,7 +115,7 @@ async function send() {
         </ol>
         <form v-if="thread.projectId" class="inbox-reply" novalidate @submit.prevent="send">
           <label for="inbox-reply">Reply in Messages (the client sees this)</label>
-          <textarea id="inbox-reply" v-model="reply" rows="3" maxlength="4000" />
+          <BaseTextarea id="inbox-reply" v-model="reply" rows="3" maxlength="4000" />
           <div class="row-actions"><BaseButton type="submit" :disabled="busy">Send reply</BaseButton></div>
         </form>
         <p v-else class="hint">This client has no open project, so there is nowhere to reply. Start a project from the client page first.</p>

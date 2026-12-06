@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import BaseInput from '../ui/BaseInput.vue';
+import BaseSelect from '../ui/BaseSelect.vue';
+import BaseTextarea from '../ui/BaseTextarea.vue';
 import BaseButton from '../ui/BaseButton.vue';
 // Edits a list of onboarding steps: used by the Add client wizard (this
 // client's copy) and by the default step list. Plain form controls, every
@@ -76,33 +79,33 @@ function add() {
       <fieldset v-show="isOpen(i)" :id="`${idPrefix}-body-${i}`">
         <legend class="sr-only">Step {{ i + 1 }}<span v-if="step.title">: {{ step.title }}</span></legend>
         <label :for="`${idPrefix}-title-${i}`">Title</label>
-        <input :id="`${idPrefix}-title-${i}`" :value="step.title" maxlength="200" required
+        <BaseInput :id="`${idPrefix}-title-${i}`" :value="step.title" maxlength="200" required
           @input="set(i, { title: ($event.target as HTMLInputElement).value })" />
 
         <div class="two-col">
           <div>
             <label :for="`${idPrefix}-type-${i}`">Kind of step</label>
-            <select :id="`${idPrefix}-type-${i}`" :value="step.type"
+            <BaseSelect :id="`${idPrefix}-type-${i}`" :value="step.type"
               @change="set(i, { type: ($event.target as HTMLSelectElement).value as StepType })">
               <option v-for="t in types" :key="t" :value="t">{{ STEP_TYPE_LABEL[t] }}</option>
-            </select>
+            </BaseSelect>
           </div>
           <div>
             <label :for="`${idPrefix}-whom-${i}`">Who it is for</label>
-            <select :id="`${idPrefix}-whom-${i}`" :value="step.forWhom"
+            <BaseSelect :id="`${idPrefix}-whom-${i}`" :value="step.forWhom"
               @change="set(i, { forWhom: ($event.target as HTMLSelectElement).value as ForWhom })">
               <option v-for="w in whom" :key="w" :value="w">{{ FOR_WHOM_LABEL[w] }}</option>
-            </select>
+            </BaseSelect>
           </div>
         </div>
 
         <label :for="`${idPrefix}-body-${i}`">What the client reads</label>
-        <textarea :id="`${idPrefix}-body-${i}`" :value="step.body" maxlength="4000" rows="3"
+        <BaseTextarea :id="`${idPrefix}-body-${i}`" :value="step.body" maxlength="4000" rows="3"
           @input="set(i, { body: ($event.target as HTMLTextAreaElement).value })" />
 
         <template v-if="showLinks && step.type === 'external_link'">
           <label :for="`${idPrefix}-link-${i}`">Link (https://)</label>
-          <input :id="`${idPrefix}-link-${i}`" type="url" inputmode="url" :value="step.link ?? ''"
+          <BaseInput :id="`${idPrefix}-link-${i}`" type="url" inputmode="url" :value="step.link ?? ''"
             :aria-describedby="step.linkSlot ? `${idPrefix}-slot-${i}` : undefined"
             @input="set(i, { link: ($event.target as HTMLInputElement).value || null })" />
           <p v-if="step.linkSlot" :id="`${idPrefix}-slot-${i}`" class="hint">
@@ -111,11 +114,11 @@ function add() {
         </template>
 
         <label :for="`${idPrefix}-reminder-${i}`">Reminder email before the due date</label>
-        <select :id="`${idPrefix}-reminder-${i}`" :value="reminderValue(step)"
+        <BaseSelect :id="`${idPrefix}-reminder-${i}`" :value="reminderValue(step)"
           @change="set(i, { reminderDaysBefore: ($event.target as HTMLSelectElement).value === 'off' ? null : Number(($event.target as HTMLSelectElement).value) })">
           <option value="off">Off</option>
           <option v-for="d in choices(step)" :key="d" :value="String(d)">{{ d }} {{ d === 1 ? 'day' : 'days' }} before</option>
-        </select>
+        </BaseSelect>
 
         <template v-if="template">
           <label class="check-row" :for="`${idPrefix}-off-${i}`">

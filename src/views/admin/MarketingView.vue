@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseInput from '../../ui/BaseInput.vue';
+import BaseTextarea from '../../ui/BaseTextarea.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 import { computed, nextTick, onMounted, reactive, ref } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
@@ -110,13 +112,13 @@ async function remove(a: MarketingAccount) {
         </template>
         <form v-if="editing === s.platform" class="mk-form" @submit.prevent="save(s.platform, forSlot(s.platform)?.id ?? null)">
           <label for="mk-handle">Handle or name</label>
-          <input id="mk-handle" v-model="f.handle" maxlength="100" />
+          <BaseInput id="mk-handle" v-model="f.handle" maxlength="100" />
           <label for="mk-url">Link (https://)</label>
-          <input id="mk-url" v-model="f.url" type="url" maxlength="500" inputmode="url" />
+          <BaseInput id="mk-url" v-model="f.url" type="url" maxlength="500" inputmode="url" />
           <label for="mk-manager">Managed by</label>
-          <input id="mk-manager" v-model="f.manager" maxlength="100" />
+          <BaseInput id="mk-manager" v-model="f.manager" maxlength="100" />
           <label for="mk-note">Note</label>
-          <textarea id="mk-note" v-model="f.note" maxlength="1000" rows="3" />
+          <BaseTextarea id="mk-note" v-model="f.note" maxlength="1000" rows="3" />
           <div class="row-actions">
             <BaseButton type="submit" :disabled="busy">{{ busy ? 'Saving…' : 'Save' }}</BaseButton>
             <BaseButton type="button" variant="secondary" @click="editing = ''">Cancel</BaseButton>
@@ -140,15 +142,15 @@ async function remove(a: MarketingAccount) {
         </template>
         <form v-else class="mk-form" @submit.prevent="save('other', a.id)">
           <label for="mk-name">Account name</label>
-          <input id="mk-name" v-model="f.name" maxlength="80" required />
+          <BaseInput id="mk-name" v-model="f.name" maxlength="80" required />
           <label for="mk-handle">Handle</label>
-          <input id="mk-handle" v-model="f.handle" maxlength="100" />
+          <BaseInput id="mk-handle" v-model="f.handle" maxlength="100" />
           <label for="mk-url">Link (https://)</label>
-          <input id="mk-url" v-model="f.url" type="url" maxlength="500" inputmode="url" />
+          <BaseInput id="mk-url" v-model="f.url" type="url" maxlength="500" inputmode="url" />
           <label for="mk-manager">Managed by</label>
-          <input id="mk-manager" v-model="f.manager" maxlength="100" />
+          <BaseInput id="mk-manager" v-model="f.manager" maxlength="100" />
           <label for="mk-note">Note</label>
-          <textarea id="mk-note" v-model="f.note" maxlength="1000" rows="3" />
+          <BaseTextarea id="mk-note" v-model="f.note" maxlength="1000" rows="3" />
           <div class="row-actions">
             <BaseButton type="submit" :disabled="busy">{{ busy ? 'Saving…' : 'Save' }}</BaseButton>
             <BaseButton type="button" variant="secondary" @click="editing = ''">Cancel</BaseButton>
@@ -164,15 +166,15 @@ async function remove(a: MarketingAccount) {
         </template>
         <form v-else class="mk-form" @submit.prevent="save('other', null)">
           <label for="mk-name">Account name</label>
-          <input id="mk-name" v-model="f.name" maxlength="80" required />
+          <BaseInput id="mk-name" v-model="f.name" maxlength="80" required />
           <label for="mk-handle">Handle</label>
-          <input id="mk-handle" v-model="f.handle" maxlength="100" />
+          <BaseInput id="mk-handle" v-model="f.handle" maxlength="100" />
           <label for="mk-url">Link (https://)</label>
-          <input id="mk-url" v-model="f.url" type="url" maxlength="500" inputmode="url" />
+          <BaseInput id="mk-url" v-model="f.url" type="url" maxlength="500" inputmode="url" />
           <label for="mk-manager">Managed by</label>
-          <input id="mk-manager" v-model="f.manager" maxlength="100" />
+          <BaseInput id="mk-manager" v-model="f.manager" maxlength="100" />
           <label for="mk-note">Note</label>
-          <textarea id="mk-note" v-model="f.note" maxlength="1000" rows="3" />
+          <BaseTextarea id="mk-note" v-model="f.note" maxlength="1000" rows="3" />
           <div class="row-actions">
             <BaseButton type="submit" :disabled="busy">{{ busy ? 'Saving…' : 'Save' }}</BaseButton>
             <BaseButton type="button" variant="secondary" @click="editing = ''">Cancel</BaseButton>

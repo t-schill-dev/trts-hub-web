@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseInput from '../ui/BaseInput.vue';
+import BaseSelect from '../ui/BaseSelect.vue';
 import BaseButton from '../ui/BaseButton.vue';
 import { computed, ref } from 'vue';
 import { contacts, toneOf, type Lifecycle } from './sample';
@@ -42,11 +44,11 @@ const sourceOptions = [...new Set(contacts.map((c) => c.source))];
   </div>
 
   <div class="filter-bar">
-    <div><label for="q">Search</label><input id="q" v-model="q" type="search" /></div>
+    <div><label for="q">Search</label><BaseInput id="q" v-model="q" type="search" /></div>
     <div><label for="st">Stage</label>
-      <select id="st" v-model="stage"><option value="">Any stage</option><option v-for="s in stageOptions" :key="s">{{ s }}</option></select></div>
+      <BaseSelect id="st" v-model="stage"><option value="">Any stage</option><option v-for="s in stageOptions" :key="s">{{ s }}</option></BaseSelect></div>
     <div><label for="so">Source</label>
-      <select id="so" v-model="source"><option value="">Any source</option><option v-for="s in sourceOptions" :key="s">{{ s }}</option></select></div>
+      <BaseSelect id="so" v-model="source"><option value="">Any source</option><option v-for="s in sourceOptions" :key="s">{{ s }}</option></BaseSelect></div>
   </div>
 
   <section class="card wide-card">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseTextarea from '../../ui/BaseTextarea.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 // Your project: the design document first, then each module, in order. A deliverable starts after
 // the one before it is approved. The named approver approves or asks for changes; everyone on the
@@ -187,7 +188,7 @@ const doneCount = computed(() => (project.value?.deliverables ?? []).filter((d) 
               <span class="avatar me" aria-hidden="true">{{ myInitial }}</span>
               <div class="composer-body">
                 <label :for="`c-${openRound(d)!.id}`" class="sr-only">{{ project.isApprover ? 'Your comments' : 'Add a comment' }}</label>
-                <textarea :id="`c-${openRound(d)!.id}`" v-model="comment[openRound(d)!.id]" rows="2" maxlength="4000" placeholder="Add a comment…"></textarea>
+                <BaseTextarea :id="`c-${openRound(d)!.id}`" v-model="comment[openRound(d)!.id]" rows="2" maxlength="4000" placeholder="Add a comment…"></BaseTextarea>
                 <div class="row-actions">
                   <BaseButton type="button" variant="secondary" :disabled="busy || !(comment[openRound(d)!.id] ?? '').trim()" @click="sendComment(openRound(d)!)">Send comment<span class="sr-only"> on {{ d.title }}</span></BaseButton>
                   <template v-if="project.isApprover">

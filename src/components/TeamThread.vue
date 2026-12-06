@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseTextarea from '../ui/BaseTextarea.vue';
 import BaseButton from '../ui/BaseButton.vue';
 // One team conversation: a channel (channelId; none = General) or the
 // comments on one contact's record. Staff only. The open thread checks for new
@@ -159,8 +160,8 @@ async function send() {
     <form class="compose" novalidate @submit.prevent="send">
       <label :for="fieldId" class="sr-only">Message</label>
       <div class="compose-box">
-        <textarea :id="fieldId" v-model="draft" rows="2" maxlength="4000" :disabled="busy" placeholder="Write a message"
-          @keydown.enter.exact.prevent="send"></textarea>
+        <BaseTextarea :id="fieldId" v-model="draft" rows="2" maxlength="4000" :disabled="busy" placeholder="Write a message"
+          @keydown.enter.exact.prevent="send"></BaseTextarea>
         <BaseButton type="submit" class="send" :disabled="busy">Send</BaseButton>
       </div>
       <p v-if="missing" class="problem" role="alert">{{ missing }}</p>

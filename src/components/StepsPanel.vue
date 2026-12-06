@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseInput from '../ui/BaseInput.vue';
 import BaseButton from '../ui/BaseButton.vue';
 // Steps on the admin client page (Phase 3): status in words, Mark done
 // (Mark paid on the deposit), Skip, Reopen, Edit link with the signing tool
@@ -231,7 +232,7 @@ const suggestionText = computed(() => {
           <p v-if="s.clientOpenedAt && s.status === 'open'" class="hint">The client opened it on {{ formatDateTime(s.clientOpenedAt) }}.</p>
           <form v-if="editing?.id === s.id" class="confirm" novalidate @submit.prevent="saveLink">
             <label :for="`link-${s.id}`">Link (https://)</label>
-            <input :id="`link-${s.id}`" v-model="editing.link" type="url" inputmode="url" placeholder="https://" />
+            <BaseInput :id="`link-${s.id}`" v-model="editing.link" type="url" inputmode="url" />
             <fieldset v-if="editing.agreement">
               <legend>Signing tool</legend>
               <label v-for="p in (['pandadoc', 'documenso'] as const)" :key="p" class="radio">
@@ -252,7 +253,7 @@ const suggestionText = computed(() => {
             <p>Documents to ask for, one per line item. Renaming keeps an item's Received status.</p>
             <div v-for="(it, i) in itemDrafts[s.id]" :key="i" class="item-row">
               <label :for="`item-${s.id}-${i}`">Document {{ i + 1 }}</label>
-              <input :id="`item-${s.id}-${i}`" v-model="it.label" maxlength="200" />
+              <BaseInput :id="`item-${s.id}-${i}`" v-model="it.label" maxlength="200" />
               <BaseButton type="button" variant="secondary" @click="itemDrafts[s.id]!.splice(i, 1)">
                 Remove<span class="sr-only"> document {{ i + 1 }}</span>
               </BaseButton>

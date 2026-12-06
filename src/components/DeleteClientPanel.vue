@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseInput from '../ui/BaseInput.vue';
 import BaseButton from '../ui/BaseButton.vue';
 // Delete a client or contact for good. Shows what goes, asks for the name typed
 // again, then the authenticator code. The owner only; archive is the gentler option.
@@ -62,7 +63,7 @@ async function confirm(code: string) {
       </ul>
       <p class="hint">One line stays in the activity log saying a client was deleted, with no details.</p>
       <label for="delete-name">Type the name to confirm: <strong>{{ name }}</strong></label>
-      <input id="delete-name" v-model="typed" autocomplete="off" />
+      <BaseInput id="delete-name" v-model="typed" autocomplete="off" />
       <AuthenticatorConfirm v-if="nameMatches()" action="Enter your authenticator code to delete for good." :busy="busy" :problem="problem"
         @confirm="confirm" @cancel="open = false" />
       <div v-else class="row-actions">

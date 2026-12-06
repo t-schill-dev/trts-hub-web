@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseInput from '../../ui/BaseInput.vue';
+import BaseSelect from '../../ui/BaseSelect.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
@@ -225,46 +227,46 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
       </BaseButton>
     </div>
     <div class="filter-bar">
-      <div><label for="q">Search</label><input id="q" v-model="q" type="search" aria-describedby="q-hint" /><span id="q-hint" class="hint">Name, company or email</span></div>
+      <div><label for="q">Search</label><BaseInput id="q" v-model="q" type="search" aria-describedby="q-hint" /><span id="q-hint" class="hint">Name, company or email</span></div>
       <div><label for="source-filter">Source</label>
-        <select id="source-filter" v-model="sourceFilter">
+        <BaseSelect id="source-filter" v-model="sourceFilter">
           <option value="">All sources</option>
           <option v-for="s2 in sources" :key="s2" :value="s2">{{ s2 }}</option>
-        </select>
+        </BaseSelect>
       </div>
       <div><label for="follow-filter">Next follow-up</label>
-        <select id="follow-filter" v-model="followFilter">
+        <BaseSelect id="follow-filter" v-model="followFilter">
           <option value="">Any</option>
           <option value="overdue">Overdue</option>
           <option value="today">Today</option>
           <option value="soon">Coming up</option>
-        </select>
+        </BaseSelect>
       </div>
       <div><label for="board-filter">On the pipeline</label>
-        <select id="board-filter" v-model="boardFilter">
+        <BaseSelect id="board-filter" v-model="boardFilter">
           <option value="">Everyone</option>
           <option value="off">Not on the pipeline</option>
           <option value="on">On the pipeline</option>
-        </select>
+        </BaseSelect>
       </div>
       <div><label for="email-filter">Email</label>
-        <select id="email-filter" v-model="emailFilter">
+        <BaseSelect id="email-filter" v-model="emailFilter">
           <option value="">Any</option>
           <option value="has">Has an email</option>
           <option value="none">No email (contact form only)</option>
-        </select>
+        </BaseSelect>
       </div>
       <div v-if="tags.length"><label for="tag-filter">Tag</label>
-        <select id="tag-filter" v-model="tagFilter">
+        <BaseSelect id="tag-filter" v-model="tagFilter">
           <option value="">All tags</option>
           <option v-for="t in tags" :key="t" :value="t">{{ t }}</option>
-        </select>
+        </BaseSelect>
       </div>
       <div><label for="stage-filter">Stage</label>
-        <select id="stage-filter" v-model="stageFilter">
+        <BaseSelect id="stage-filter" v-model="stageFilter">
           <option value="">All stages</option>
           <option v-for="[key, label] in stageOptions" :key="key" :value="key">{{ label }}</option>
-        </select>
+        </BaseSelect>
       </div>
       <div v-if="filtering" class="filter-clear"><BaseButton type="button" variant="secondary" class="compact" @click="clearFilters">Clear filters</BaseButton></div>
     </div>
@@ -278,9 +280,9 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
         <template v-if="pickedCount">
           <strong>{{ pickedCount }} selected</strong>
           <label for="add-stage" class="sr-only">Add them as</label>
-          <select id="add-stage" v-model="addStage">
+          <BaseSelect id="add-stage" v-model="addStage">
             <option v-for="s2 in PIPELINE_ENTRY_STAGES" :key="s2" :value="s2">{{ STAGE_LABEL[s2] }}</option>
-          </select>
+          </BaseSelect>
           <BaseButton type="button" :disabled="adding2" @click="addToPipeline(false)">{{ adding2 ? 'Adding…' : 'Add to pipeline' }}</BaseButton>
           <BaseButton type="button" variant="secondary" @click="picked = new Set(); confirmAdd = null">Clear</BaseButton>
         </template>

@@ -7,6 +7,8 @@ import { ref, useAttrs } from 'vue';
 const [model, modifiers] = defineModel<string | number | undefined>();
 const attrs = useAttrs();
 const el = ref<HTMLInputElement | null>(null);
+// A literal "https://" in a template trips the type checker (the // reads as a comment), so url fields get it here.
+const urlHint = ['https:', '', ''].join('/');
 
 function onInput(e: Event) {
   const raw = (e.target as HTMLInputElement).value;
@@ -21,5 +23,5 @@ defineExpose({ focus: () => el.value?.focus(), select: () => el.value?.select(),
 </script>
 
 <template>
-  <input ref="el" :value="model ?? ''" @input="onInput" />
+  <input ref="el" :value="model ?? ''" :placeholder="attrs.placeholder as string | undefined ?? (attrs.type === 'url' ? urlHint : undefined)" @input="onInput" />
 </template>

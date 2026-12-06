@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseInput from '../../ui/BaseInput.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 import { useFormCheck } from '../../lib/formCheck';
 // Calendar: each staff member's own calendars, read in by a private iCal link.
@@ -150,7 +151,7 @@ const removeLink = (c: CalendarLink) =>
       <form class="link-row" @submit.prevent="check.need('cal-link', !!pasted.trim(), 'Paste the calendar link first.', 'cal-link') && addLink()">
         <div class="link-field">
           <label for="cal-link">Calendar link</label>
-          <input id="cal-link" v-model="pasted" type="password" autocomplete="off" spellcheck="false" maxlength="2000" />
+          <BaseInput id="cal-link" v-model="pasted" type="password" autocomplete="off" spellcheck="false" maxlength="2000" />
         </div>
         <BaseButton type="submit" :disabled="busy">Check and link</BaseButton>
       </form>

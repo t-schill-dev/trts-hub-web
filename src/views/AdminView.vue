@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseInput from '../ui/BaseInput.vue';
 import BaseButton from '../ui/BaseButton.vue';
 import { nextTick, onMounted, ref } from 'vue';
 import { api, ApiError, requestBody } from '../lib/api';
@@ -125,7 +126,7 @@ async function useRecovery() {
       </template>
       <p v-else>Enter the 6-digit code from your authenticator app.</p>
       <label for="mfa-code">6-digit code</label>
-      <input
+      <BaseInput
         id="mfa-code"
         ref="codeInput"
         v-model="code"
@@ -147,7 +148,7 @@ async function useRecovery() {
         new one at your next sign-in.
       </p>
       <label for="recovery-code">Recovery code</label>
-      <input id="recovery-code" v-model="recoveryCode" autocomplete="off" autocapitalize="characters" spellcheck="false"
+      <BaseInput id="recovery-code" v-model="recoveryCode" autocomplete="off" autocapitalize="characters" spellcheck="false"
         maxlength="20" placeholder="XXXXX-XXXXX" required />
       <BaseButton type="submit" :disabled="busy">Use recovery code</BaseButton>
       <p class="hint"><BaseButton type="button" variant="link" @click="problem = ''; stage = 'code'">Back to my authenticator code</BaseButton></p>

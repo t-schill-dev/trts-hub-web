@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseInput from '../../ui/BaseInput.vue';
+import BaseSelect from '../../ui/BaseSelect.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 import { useFormCheck } from '../../lib/formCheck';
 import { computed, onMounted, ref } from 'vue';
@@ -258,10 +260,10 @@ async function moveQuiet() {
     <div v-if="sources.length" class="filter-bar single">
       <div>
         <label for="src">Source</label>
-        <select id="src" v-model="source">
+        <BaseSelect id="src" v-model="source">
           <option value="">All sources</option>
           <option v-for="s in sources" :key="s">{{ s }}</option>
-        </select>
+        </BaseSelect>
       </div>
     </div>
     <p v-if="!cards.length" class="note">No leads yet. {{ session.isOwner ? 'Open Contacts, tick the people you want, and choose Add to pipeline.' : 'Leads the owner adds show here.' }}</p>
@@ -331,9 +333,9 @@ async function moveQuiet() {
           <h2><span>Lost</span><span>{{ closedLost.length }}</span></h2>
           <form v-if="lostCard" class="lost-reason" @submit.prevent="confirmLost" @keydown.esc="lostCard = null">
             <label for="lost-pick">Why is {{ lostCard.organizationName }} lost?</label>
-            <select id="lost-pick" v-model="lostPick">
+            <BaseSelect id="lost-pick" v-model="lostPick">
               <option v-for="r in LOST_REASONS" :key="r">{{ r }}</option>
-            </select>
+            </BaseSelect>
             <BaseButton type="submit">Mark as Lost</BaseButton>
             <BaseButton type="button" variant="secondary" @click="lostCard = null">Cancel</BaseButton>
           </form>
@@ -363,15 +365,15 @@ async function moveQuiet() {
       <h2 id="nurture-title">{{ nurtureCard.organizationName }} is in Nurture</h2>
       <div class="nurture-row">
         <label for="nurture-date">Follow up on</label>
-        <input id="nurture-date" v-model="nurtureDate" type="date" />
+        <BaseInput id="nurture-date" v-model="nurtureDate" type="date" />
         <BaseButton type="button" @click="check.need('nurture-date', !!nurtureDate, 'Choose the follow-up date first.', 'nurture-date') && saveNurtureFollowUp()">Set follow-up</BaseButton>
       </div>
       <p v-if="check.missingFor('nurture-date')" class="problem" role="alert">{{ check.missingFor('nurture-date') }}</p>
       <div class="nurture-row">
         <label for="nurture-reason">Or archive, reason</label>
-        <select id="nurture-reason" v-model="archiveReason">
+        <BaseSelect id="nurture-reason" v-model="archiveReason">
           <option v-for="r in LOST_REASONS" :key="r">{{ r }}</option>
-        </select>
+        </BaseSelect>
         <BaseButton type="button" variant="secondary" @click="archiveNurture">Archive</BaseButton>
       </div>
       <div class="row-actions">

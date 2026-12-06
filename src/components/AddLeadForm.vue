@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseInput from '../ui/BaseInput.vue';
+import BaseSelect from '../ui/BaseSelect.vue';
 import BaseButton from '../ui/BaseButton.vue';
 import { reactive, ref } from 'vue';
 import { adminApi, explain } from '../lib/adminApi';
@@ -38,17 +40,17 @@ async function save() {
   <form class="card" style="margin-bottom:24px" @submit.prevent="save">
     <h2 style="margin-top:0">Add contact</h2>
     <div class="two-col">
-      <div><label for="al-org">Organization</label><input id="al-org" v-model="f.organizationName" required maxlength="200" /></div>
-      <div><label for="al-contact">Main contact</label><input id="al-contact" v-model="f.contactName" required maxlength="200" /></div>
-      <div><label for="al-email">Email (optional)</label><input id="al-email" v-model="f.email" type="email" autocomplete="off" /></div>
-      <div><label for="al-title">Their role (optional)</label><input id="al-title" v-model="f.title" maxlength="200" /></div>
+      <div><label for="al-org">Organization</label><BaseInput id="al-org" v-model="f.organizationName" required maxlength="200" /></div>
+      <div><label for="al-contact">Main contact</label><BaseInput id="al-contact" v-model="f.contactName" required maxlength="200" /></div>
+      <div><label for="al-email">Email (optional)</label><BaseInput id="al-email" v-model="f.email" type="email" autocomplete="off" /></div>
+      <div><label for="al-title">Their role (optional)</label><BaseInput id="al-title" v-model="f.title" maxlength="200" /></div>
       <div>
         <label for="al-source">Source</label>
-        <select id="al-source" v-model="f.source">
+        <BaseSelect id="al-source" v-model="f.source">
           <option value="">Not sure</option>
           <option>Website form</option><option>Cal.com</option><option>Referral</option>
           <option>LinkedIn</option><option>Event</option><option>Newsletter</option>
-        </select>
+        </BaseSelect>
       </div>
       <fieldset class="choice-group">
         <legend>Who reached out first?</legend>
@@ -59,11 +61,11 @@ async function save() {
     <label class="check"><input v-model="f.onBoard" type="checkbox" /> Also put them on the pipeline (New)</label>
     <p class="hint">Left off, the person stays in Contacts only. You can add them to the pipeline later, together with others.</p>
     <template v-if="f.onBoard">
-      <div><label for="al-follow">Follow up on (optional)</label><input id="al-follow" v-model="f.followUpOn" type="date" /></div>
+      <div><label for="al-follow">Follow up on (optional)</label><BaseInput id="al-follow" v-model="f.followUpOn" type="date" /></div>
       <label for="al-need">What they need (optional)</label>
-      <input id="al-need" v-model="f.need" maxlength="1000" />
+      <BaseInput id="al-need" v-model="f.need" maxlength="1000" />
       <label for="al-next">Next step (optional)</label>
-      <input id="al-next" v-model="f.nextStep" maxlength="300" />
+      <BaseInput id="al-next" v-model="f.nextStep" maxlength="300" />
     </template>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <div class="row-actions">

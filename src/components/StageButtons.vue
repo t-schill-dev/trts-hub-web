@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseInput from '../ui/BaseInput.vue';
+import BaseSelect from '../ui/BaseSelect.vue';
 import BaseButton from '../ui/BaseButton.vue';
 // The stages as buttons: click one to move the deal there. The current stage is
 // filled; Lost asks for a reason first (Not a fit, No reply, and so on). The
@@ -59,13 +61,13 @@ function saveLost() {
     </ol>
     <form v-if="asking" class="lost-reason" novalidate @submit.prevent="saveLost">
       <label :for="`lr-${id}`">Why is it lost?</label>
-      <select :id="`lr-${id}`" v-model="reason">
+      <BaseSelect :id="`lr-${id}`" v-model="reason">
         <option v-for="r in LOST_REASONS" :key="r">{{ r }}</option>
         <option>Other</option>
-      </select>
+      </BaseSelect>
       <template v-if="reason === 'Other'">
         <label :for="`lro-${id}`">Reason</label>
-        <input :id="`lro-${id}`" v-model="other" maxlength="500" />
+        <BaseInput :id="`lro-${id}`" v-model="other" maxlength="500" />
       </template>
       <div class="row-actions">
         <BaseButton type="submit" :disabled="disabled">Mark as Lost</BaseButton>

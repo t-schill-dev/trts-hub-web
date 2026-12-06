@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseInput from '../ui/BaseInput.vue';
+import BaseSelect from '../ui/BaseSelect.vue';
 import BaseButton from '../ui/BaseButton.vue';
 // Invoices for staff. On the client page it is one client's list with "Add an invoice"; on Finance >
 // Invoices it is every client's, filtered. Amounts are typed in dollars and kept as cents with a
@@ -111,7 +113,7 @@ async function add() {
           <BaseButton v-if="i.status === 'sent'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'paid')">Mark paid</BaseButton>
           <BaseButton v-if="i.status === 'paid'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'sent')">Mark unpaid</BaseButton>
           <label v-if="i.status === 'sent'" class="inline-field">Follow up
-            <input type="date" :value="i.followUpOn ?? ''" :disabled="busy" @change="setFollowUp(i, ($event.target as HTMLInputElement).value)" />
+            <BaseInput type="date" :value="i.followUpOn ?? ''" :disabled="busy" @change="setFollowUp(i, ($event.target as HTMLInputElement).value)" />
           </label>
           <BaseButton v-if="i.status === 'draft'" type="button" variant="secondary" :disabled="busy" @click="remove(i)">Remove draft</BaseButton>
         </span>
@@ -122,15 +124,15 @@ async function add() {
       <BaseButton v-if="!adding" type="button" variant="secondary" @click="adding = true">Add an invoice</BaseButton>
       <form v-else class="invoice-form" novalidate @submit.prevent="add">
         <p class="hint">Saved as a draft. Add a payment link, then mark it sent when you have sent it to the client. To send an invoice file, add it in Files under Invoices first.</p>
-        <label>Label<input v-model="form.label" type="text" maxlength="120" placeholder="Deposit (25%)" /></label>
+        <label>Label<BaseInput v-model="form.label" type="text" maxlength="120" placeholder="Deposit (25%)" /></label>
         <div class="field-pair-row">
-          <label>Amount<input v-model="form.amount" type="text" inputmode="decimal" placeholder="1250.00" /></label>
+          <label>Amount<BaseInput v-model="form.amount" type="text" inputmode="decimal" placeholder="1250.00" /></label>
           <label>Currency
-            <select v-model="form.currency"><option value="USD">US dollars (USD)</option><option value="CAD">Canadian dollars (CAD)</option></select>
+            <BaseSelect v-model="form.currency"><option value="USD">US dollars (USD)</option><option value="CAD">Canadian dollars (CAD)</option></BaseSelect>
           </label>
         </div>
-        <label>Payment link (optional)<input v-model="form.link" type="url" placeholder="https://" /></label>
-        <label>Follow up on (optional)<input v-model="form.followUpOn" type="date" /></label>
+        <label>Payment link (optional)<BaseInput v-model="form.link" type="url" /></label>
+        <label>Follow up on (optional)<BaseInput v-model="form.followUpOn" type="date" /></label>
         <p v-if="formProblem" class="problem" role="alert">{{ formProblem }}</p>
         <div class="button-row">
           <BaseButton type="submit" :disabled="busy">Save draft</BaseButton>

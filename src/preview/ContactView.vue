@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseTextarea from '../ui/BaseTextarea.vue';
 import BaseButton from '../ui/BaseButton.vue';
 import { ref } from 'vue';
 import { timeline, comments, stages, OWNER } from './sample';
@@ -73,7 +74,7 @@ function send() {
         <p style="margin:.25rem 0 0">{{ c.text }}</p>
       </div>
       <label for="cm">Write a comment</label>
-      <textarea id="cm" v-model="draft" rows="2"></textarea>
+      <BaseTextarea id="cm" v-model="draft" rows="2"></BaseTextarea>
       <BaseButton type="button" @click="send">Send</BaseButton>
       <p class="hint">Preview only: comments are not saved.</p>
     </section>

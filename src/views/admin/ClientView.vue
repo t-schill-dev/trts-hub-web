@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import BaseInput from '../../ui/BaseInput.vue';
+import BaseSelect from '../../ui/BaseSelect.vue';
+import BaseTextarea from '../../ui/BaseTextarea.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 import { useFormCheck } from '../../lib/formCheck';
 import ClientStageMirror from '../../components/ClientStageMirror.vue';
@@ -364,7 +367,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       </div>
       <form v-if="renaming" class="confirm" novalidate @submit.prevent="check.need('rename', !!newName.trim(), 'Type the client name.', 'rename') && rename()">
         <label for="rename">Client name</label>
-        <input id="rename" v-model="newName" maxlength="200" />
+        <BaseInput id="rename" v-model="newName" maxlength="200" />
         <div class="row-actions">
           <BaseButton type="submit" :disabled="busy">Save name</BaseButton>
           <BaseButton type="button" variant="secondary" @click="(renaming = false), check.clear('rename')">Cancel</BaseButton>
@@ -402,7 +405,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       <p class="hint">Only you and your assistant see these. They are never shown to the client.</p>
       <form v-if="session.isOwner" novalidate @submit.prevent="check.need('note', !!noteDraft.trim(), 'Write the note first.', 'note') && addNote()">
         <label for="note">New note</label>
-        <textarea id="note" v-model="noteDraft" rows="3" maxlength="10000" />
+        <BaseTextarea id="note" v-model="noteDraft" rows="3" maxlength="10000" />
         <BaseButton type="submit" :disabled="busy">Save note</BaseButton>
         <p v-if="check.missingFor('note')" class="problem" role="alert">{{ check.missingFor('note') }}</p>
       </form>
@@ -410,7 +413,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
         <li v-for="n in page.notes" :key="n.id">
           <form v-if="editing?.id === n.id && session.isOwner" novalidate @submit.prevent="check.need('edit-note', !!editing.body.trim(), 'The note is empty. Write something, or use Delete.', `note-${n.id}`) && saveNote()">
             <label :for="`note-${n.id}`">Edit note</label>
-            <textarea :id="`note-${n.id}`" v-model="editing.body" rows="3" maxlength="10000" />
+            <BaseTextarea :id="`note-${n.id}`" v-model="editing.body" rows="3" maxlength="10000" />
             <div class="row-actions">
               <BaseButton type="submit" :disabled="busy">Save</BaseButton>
               <BaseButton type="button" variant="secondary" @click="(editing = null), check.clear('edit-note')">Cancel</BaseButton>
@@ -566,13 +569,13 @@ watch(editing, (v) => { if (v) fold.notes = true; });
         @submit.prevent="check.need('edit-person', !!personEdit.name.trim(), 'Type their name first.', 'pe-name') && savePortalPerson()">
         <h3>Edit {{ personEdit.name || personEdit.email }}</h3>
         <div class="two-col">
-          <div><label for="pe-name">Name</label><input id="pe-name" v-model="personEdit.name" maxlength="120" /></div>
+          <div><label for="pe-name">Name</label><BaseInput id="pe-name" v-model="personEdit.name" maxlength="120" /></div>
           <div>
-            <label for="pe-email">Email</label><input id="pe-email" :value="personEdit.email" readonly aria-describedby="pe-email-hint" />
+            <label for="pe-email">Email</label><BaseInput id="pe-email" :value="personEdit.email" readonly aria-describedby="pe-email-hint" />
             <span id="pe-email-hint" class="hint">They sign in with this email. To use a new one, remove their access and add them again.</span>
           </div>
-          <div><label for="pe-title">Role (optional)</label><input id="pe-title" v-model="personEdit.title" maxlength="200" /></div>
-          <div><label for="pe-phone">Phone (optional)</label><input id="pe-phone" v-model="personEdit.phone" maxlength="60" /></div>
+          <div><label for="pe-title">Role (optional)</label><BaseInput id="pe-title" v-model="personEdit.title" maxlength="200" /></div>
+          <div><label for="pe-phone">Phone (optional)</label><BaseInput id="pe-phone" v-model="personEdit.phone" maxlength="60" /></div>
         </div>
         <label class="radio"><input v-model="personEdit.isMain" type="checkbox" /> Main contact</label>
         <p class="hint">The same details show on the Sales tab. Only one person is the main contact.</p>
@@ -595,11 +598,11 @@ watch(editing, (v) => { if (v) fold.notes = true; });
         <div class="two-col">
           <div>
             <label for="new-name">Name</label>
-            <input id="new-name" v-model="newPerson.displayName" maxlength="120" autocomplete="off" />
+            <BaseInput id="new-name" v-model="newPerson.displayName" maxlength="120" autocomplete="off" />
           </div>
           <div>
             <label for="new-email">Email</label>
-            <input id="new-email" v-model="newPerson.email" type="email" inputmode="email" autocomplete="off" />
+            <BaseInput id="new-email" v-model="newPerson.email" type="email" inputmode="email" autocomplete="off" />
           </div>
         </div>
         <label class="radio"><input v-model="newPerson.send" type="checkbox" /> Send the invitation now</label>
@@ -615,12 +618,12 @@ watch(editing, (v) => { if (v) fold.notes = true; });
           <h3>Named approver</h3>
           <p>Now: <strong>{{ project.approverPersonId ? personName(project.approverPersonId) : 'nobody yet' }}</strong></p>
           <label for="approver">Change to</label>
-          <select id="approver" v-model="approverChoice">
+          <BaseSelect id="approver" v-model="approverChoice">
             <option value="" disabled>Choose a person</option>
             <option v-for="p in activePeople.filter((x) => x.id !== project!.approverPersonId)" :key="p.id" :value="p.id">
               {{ p.displayName || p.email }}
             </option>
-          </select>
+          </BaseSelect>
           <BaseButton type="submit" :disabled="busy">Change approver</BaseButton>
           <p v-if="check.missingFor('approver')" class="problem" role="alert">{{ check.missingFor('approver') }}</p>
         </form>
@@ -628,7 +631,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
           <h3>People limit</h3>
           <p>Now: <strong>{{ page.organization.peopleLimit }}</strong> ({{ activePeople.length }} with access)</p>
           <label for="limit">New limit</label>
-          <input id="limit" v-model.number="limitChoice" type="number" :min="Math.max(1, activePeople.length)" max="50" />
+          <BaseInput id="limit" v-model.number="limitChoice" type="number" :min="Math.max(1, activePeople.length)" max="50" />
           <BaseButton type="submit" :disabled="busy">Change limit</BaseButton>
           <p v-if="check.missingFor('limit')" class="problem" role="alert">{{ check.missingFor('limit') }}</p>
         </form>

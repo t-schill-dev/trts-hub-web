@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseInput from '../../ui/BaseInput.vue';
+import BaseSelect from '../../ui/BaseSelect.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
@@ -162,10 +164,10 @@ const flagged = computed(() => (result.value?.rows ?? []).filter((r) => r.status
             <td data-label="Example" class="hint">{{ sample(i) }}</td>
             <td data-label="Goes to">
               <label :for="`map-${i}`" class="sr-only">Where {{ h }} goes</label>
-              <select :id="`map-${i}`" v-model="mapping[i]">
+              <BaseSelect :id="`map-${i}`" v-model="mapping[i]">
                 <option value="">Ignore</option>
                 <option v-for="f in FIELDS" :key="f.key" :value="f.key">{{ f.label }}</option>
-              </select>
+              </BaseSelect>
             </td>
           </tr>
         </tbody>
@@ -173,7 +175,7 @@ const flagged = computed(() => (result.value?.rows ?? []).filter((r) => r.status
     </div>
     <div style="margin-top:16px">
       <label for="imp-tag">Add a tag to every row (optional)</label>
-      <input id="imp-tag" v-model="extraTag" maxlength="40" aria-describedby="imp-tag-hint" />
+      <BaseInput id="imp-tag" v-model="extraTag" maxlength="40" aria-describedby="imp-tag-hint" />
       <span id="imp-tag-hint" class="hint">For example RFP, so you can find this batch in Contacts.</span>
     </div>
     <p v-if="!hasName" class="problem" role="alert">Choose a column for Organization or Contact name. Each person needs one of them.</p>

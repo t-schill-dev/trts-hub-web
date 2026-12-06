@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseInput from '../../ui/BaseInput.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 // Security tab: the admin's authenticators. Add another one (a new QR code each
 // time, shown once), name it, and remove an old one. The last one cannot be
@@ -202,7 +203,7 @@ async function remove(id: string) {
       </div>
       <form v-else-if="stage === 'name'" novalidate @submit.prevent="createFactor">
         <label for="sec-name">Name (so you can tell them apart)</label>
-        <input id="sec-name" ref="nameInput" v-model="name" maxlength="40" placeholder="Passwords app" required />
+        <BaseInput id="sec-name" ref="nameInput" v-model="name" maxlength="40" placeholder="Passwords app" required />
         <div class="row-actions">
           <BaseButton type="submit" :disabled="busy">Continue</BaseButton>
           <BaseButton type="button" variant="secondary" @click="cancelAdd">Cancel</BaseButton>
@@ -216,7 +217,7 @@ async function remove(id: string) {
           <code>{{ secret }}</code>
         </p>
         <label for="sec-code">6-digit code from the new app</label>
-        <input id="sec-code" ref="codeInput" v-model="code" inputmode="numeric" autocomplete="one-time-code"
+        <BaseInput id="sec-code" ref="codeInput" v-model="code" inputmode="numeric" autocomplete="one-time-code"
           maxlength="6" pattern="[0-9]{6}" required />
         <div class="row-actions">
           <BaseButton type="submit" :disabled="busy">Confirm</BaseButton>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseTextarea from '../ui/BaseTextarea.vue';
 import BaseButton from '../ui/BaseButton.vue';
 // One comment thread on a step. The client sees it only when the owner has it
 // on (the component renders nothing for a client while it is off). The owner
@@ -168,7 +169,7 @@ onMounted(refresh);
       </BaseButton>
       <form v-else class="compose" novalidate @submit.prevent="send" @keydown.esc="closeCompose">
         <label :for="fieldId">Add a comment</label>
-        <textarea :id="fieldId" ref="field" v-model="draft" maxlength="2000" :disabled="busy"></textarea>
+        <BaseTextarea :id="fieldId" ref="field" v-model="draft" maxlength="2000" :disabled="busy"></BaseTextarea>
         <p class="hint">
           {{ ownerMode ? 'Visible to the client on this step.' : 'Comments can’t approve or sign off this step.' }}
         </p>

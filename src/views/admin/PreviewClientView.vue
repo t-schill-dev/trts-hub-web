@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseSelect from '../../ui/BaseSelect.vue';
 // Preview client view: Home and Getting started as one person of a client sees
 // them, with that client's real data. Read only: nothing here can be pressed
 // or changed, and nothing is logged as the client. Staff only (the API checks).
@@ -95,16 +96,16 @@ const phaseWord = (i: number) =>
     <form class="two-col" @submit.prevent>
       <div>
         <label for="pv-client">Client</label>
-        <select id="pv-client" :value="clientId" @change="pick(($event.target as HTMLSelectElement).value)">
+        <BaseSelect id="pv-client" :value="clientId" @change="pick(($event.target as HTMLSelectElement).value)">
           <option value="">Choose a client</option>
           <option v-for="c in clients" :key="c.id" :value="c.id">{{ c.name }}</option>
-        </select>
+        </BaseSelect>
       </div>
       <div v-if="preview && preview.people.length > 1">
         <label for="pv-person">See it as</label>
-        <select id="pv-person" :value="preview.personId ?? ''" @change="pick(clientId, ($event.target as HTMLSelectElement).value)">
+        <BaseSelect id="pv-person" :value="preview.personId ?? ''" @change="pick(clientId, ($event.target as HTMLSelectElement).value)">
           <option v-for="p in preview.people" :key="p.id" :value="p.id">{{ p.name ?? p.email }}</option>
-        </select>
+        </BaseSelect>
       </div>
     </form>
 

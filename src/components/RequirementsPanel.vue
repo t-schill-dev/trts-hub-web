@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import BaseInput from '../ui/BaseInput.vue';
+import BaseSelect from '../ui/BaseSelect.vue';
+import BaseTextarea from '../ui/BaseTextarea.vue';
 import BaseButton from '../ui/BaseButton.vue';
 // Requirements and change requests, for both sides.
 // Client: add a requirement (text and an optional https link), read each one's status in words, join its
@@ -159,16 +162,16 @@ const ownerName = site.ownerFirstName;
     <form v-if="!staff && !closed && adding" id="req-add-form" class="req-form" novalidate @submit.prevent="add">
       <h2 id="req-add-h">Add a requirement</h2>
       <label>What would you like?
-        <textarea ref="addField" v-model="form.body" rows="3" maxlength="4000" :disabled="busy"></textarea>
+        <BaseTextarea ref="addField" v-model="form.body" rows="3" maxlength="4000" :disabled="busy"></BaseTextarea>
       </label>
       <label>A link to an example (optional)
-        <input v-model="form.link" type="url" placeholder="https://" :disabled="busy" />
+        <BaseInput v-model="form.link" type="url" :disabled="busy" />
       </label>
       <label v-if="parts.length">Which part is this about? (optional)
-        <select v-model="form.deliverableId" :disabled="busy">
+        <BaseSelect v-model="form.deliverableId" :disabled="busy">
           <option value="">Not about one part</option>
           <option v-for="p in parts" :key="p.id" :value="p.id">{{ p.title }}</option>
-        </select>
+        </BaseSelect>
       </label>
       <p v-if="formProblem" class="problem" role="alert">{{ formProblem }}</p>
       <div class="button-row">
@@ -215,13 +218,13 @@ const ownerName = site.ownerFirstName;
 
         <div v-if="staff && canWriteNow" class="triage">
           <label>Status
-            <select v-model="edit(r).status" :disabled="busy">
+            <BaseSelect v-model="edit(r).status" :disabled="busy">
               <option v-for="s in choices" :key="s" :value="s">{{ words(s).word }}</option>
-            </select>
+            </BaseSelect>
           </label>
           <template v-if="edit(r).status === 'change_request'">
             <label :for="`impact-${r.id}`">Impact note (extra time and price)</label>
-            <textarea :id="`impact-${r.id}`" v-model="edit(r).note" rows="3" maxlength="4000" :disabled="busy || approvedLocked(r)" :aria-describedby="`impact-hint-${r.id}`" placeholder="About 6 extra hours, USD 900. Moves the final delivery by one week."></textarea>
+            <BaseTextarea :id="`impact-${r.id}`" v-model="edit(r).note" rows="3" maxlength="4000" :disabled="busy || approvedLocked(r)" :aria-describedby="`impact-hint-${r.id}`" placeholder="About 6 extra hours, USD 900. Moves the final delivery by one week."></BaseTextarea>
             <p :id="`impact-hint-${r.id}`" class="row-sub">The client's named approver reads this before approving.</p>
           </template>
           <div class="button-row"><BaseButton type="button" variant="secondary" :disabled="busy || !changed(r)" @click="saveTriage(r)">Save</BaseButton></div>
@@ -231,7 +234,7 @@ const ownerName = site.ownerFirstName;
           <summary>Discussion ({{ r.comments.length }})</summary>
           <form v-if="canWriteNow && !closed" class="req-composer" novalidate @submit.prevent="comment(r)">
             <label class="sr-only" :for="`c-${r.id}`">Write a message</label>
-            <textarea :id="`c-${r.id}`" v-model="drafts[r.id]" rows="2" maxlength="4000" placeholder="Write a message…" :disabled="busy"></textarea>
+            <BaseTextarea :id="`c-${r.id}`" v-model="drafts[r.id]" rows="2" maxlength="4000" placeholder="Write a message…" :disabled="busy"></BaseTextarea>
             <div class="button-row"><BaseButton type="submit" variant="secondary" :disabled="busy">Send message</BaseButton></div>
           </form>
           <p v-if="!r.comments.length" class="hint">No messages yet.</p>

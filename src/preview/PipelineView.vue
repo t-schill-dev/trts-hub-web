@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseSelect from '../ui/BaseSelect.vue';
 import BaseButton from '../ui/BaseButton.vue';
 import { computed, ref } from 'vue';
 import { board, toneOf, stages } from './sample';
@@ -23,10 +24,10 @@ const cols = computed(() =>
   <div class="filter-bar single">
     <div>
       <label for="src">Source</label>
-      <select id="src" v-model="source">
+      <BaseSelect id="src" v-model="source">
         <option value="">All sources</option>
         <option v-for="s in sources" :key="s">{{ s }}</option>
-      </select>
+      </BaseSelect>
     </div>
   </div>
 
@@ -39,9 +40,9 @@ const cols = computed(() =>
         <span><span class="tag" :class="`tag-${toneOf(d.due)}`">{{ d.due }}</span></span>
         <template v-if="!preview.readOnly">
           <label class="sr-only" :for="`mv-${d.org}`">Move {{ d.org }} to</label>
-          <select :id="`mv-${d.org}`" :value="c.stage">
+          <BaseSelect :id="`mv-${d.org}`" :value="c.stage">
             <option v-for="s in stages" :key="s">{{ s }}</option>
-          </select>
+          </BaseSelect>
         </template>
       </article>
       <p v-if="!c.cards.length && c.stage !== 'Won'" class="empty-note">Nothing here.</p>

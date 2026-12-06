@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseTextarea from '../ui/BaseTextarea.vue';
 import BaseButton from '../ui/BaseButton.vue';
 // The project conversation: one running thread per project for questions that belong to no deliverable.
 // Composer on top, then the cards (DiscussionThread). Refreshes quietly while the page is open.
@@ -73,7 +74,7 @@ const fieldId = `conv-${Math.random().toString(36).slice(2, 8)}`;
       <span class="avatar me" aria-hidden="true">{{ initial }}</span>
       <div class="composer-body">
         <label :for="fieldId" class="sr-only">Write a message</label>
-        <textarea :id="fieldId" v-model="draft" rows="2" maxlength="4000" placeholder="Write a message…" :disabled="busy"></textarea>
+        <BaseTextarea :id="fieldId" v-model="draft" rows="2" maxlength="4000" placeholder="Write a message…" :disabled="busy"></BaseTextarea>
         <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
         <div class="row-actions"><BaseButton type="submit" :disabled="busy">Send message</BaseButton></div>
       </div>

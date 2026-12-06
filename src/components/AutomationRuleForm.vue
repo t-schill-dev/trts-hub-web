@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseInput from '../ui/BaseInput.vue';
+import BaseSelect from '../ui/BaseSelect.vue';
 import BaseButton from '../ui/BaseButton.vue';
 // "New rule" / "Edit rule": the sentence is built from dropdowns, so there is nothing to type except a name,
 // a source or tag to match, and the title of a task. The sentence under the form updates as you choose.
@@ -72,19 +74,19 @@ function submit() {
     <h3 id="auto-rule-form-h" tabindex="-1">{{ rule ? 'Change this rule' : 'Set up a new rule' }}</h3>
     <p class="auto-preview" aria-live="polite"><strong>This rule says:</strong> {{ preview }}</p>
     <label for="auto-name">Name of the rule</label>
-    <input id="auto-name" v-model="f.name" maxlength="120" autocomplete="off" />
+    <BaseInput id="auto-name" v-model="f.name" maxlength="120" autocomplete="off" />
 
     <fieldset>
       <legend><h3>When</h3></legend>
       <label for="auto-trigger">This happens</label>
-      <select id="auto-trigger" v-model="f.trigger">
+      <BaseSelect id="auto-trigger" v-model="f.trigger">
         <option v-for="t in triggers" :key="t" :value="t">{{ TRIGGER_LABEL[t] }}</option>
-      </select>
+      </BaseSelect>
       <template v-if="f.trigger === 'lead_stage'">
         <label for="auto-trigger-stage">The stage it moves to</label>
-        <select id="auto-trigger-stage" v-model="f.triggerStage">
+        <BaseSelect id="auto-trigger-stage" v-model="f.triggerStage">
           <option v-for="s in STAGES" :key="s" :value="s">{{ STAGE_WORDS[s] }}</option>
-        </select>
+        </BaseSelect>
       </template>
     </fieldset>
 
@@ -93,20 +95,20 @@ function submit() {
       <fieldset>
       <legend><h3>Only if</h3></legend>
       <label for="auto-life">The contact is a</label>
-      <select id="auto-life" v-model="f.condLifecycle">
+      <BaseSelect id="auto-life" v-model="f.condLifecycle">
         <option value="">Lead or client</option>
         <option value="lead">Lead</option>
         <option value="client">Client</option>
-      </select>
+      </BaseSelect>
       <label for="auto-stage">Their stage is</label>
-      <select id="auto-stage" v-model="f.condStage">
+      <BaseSelect id="auto-stage" v-model="f.condStage">
         <option value="">Any stage</option>
         <option v-for="s in STAGES" :key="s" :value="s">{{ STAGE_WORDS[s] }}</option>
-      </select>
+      </BaseSelect>
       <label for="auto-source">The source is</label>
-      <input id="auto-source" v-model="f.condSource" maxlength="60" autocomplete="off" placeholder="Any source" />
+      <BaseInput id="auto-source" v-model="f.condSource" maxlength="60" autocomplete="off" placeholder="Any source" />
       <label for="auto-tag">The tag is</label>
-      <input id="auto-tag" v-model="f.condTag" maxlength="60" autocomplete="off" placeholder="Any tag" />
+      <BaseInput id="auto-tag" v-model="f.condTag" maxlength="60" autocomplete="off" placeholder="Any tag" />
       <p class="hint">An email is never sent to a contact you marked do not contact. That check is always on.</p>
       </fieldset>
     </details>
@@ -114,26 +116,26 @@ function submit() {
     <fieldset>
       <legend><h3>Wait</h3></legend>
       <label for="auto-wait">Days to wait</label>
-      <input id="auto-wait" v-model.number="f.waitDays" type="number" min="0" max="60" inputmode="numeric" />
+      <BaseInput id="auto-wait" v-model.number="f.waitDays" type="number" min="0" max="60" inputmode="numeric" />
       <p class="hint">0 means right away. For a booked call the days count from the call itself, so 1 means the day after the call.</p>
     </fieldset>
 
     <fieldset>
       <legend><h3>Then</h3></legend>
       <label for="auto-action">Do this</label>
-      <select id="auto-action" v-model="f.action">
+      <BaseSelect id="auto-action" v-model="f.action">
         <option v-for="a in actions" :key="a" :value="a">{{ ACTION_LABEL[a] }}</option>
-      </select>
+      </BaseSelect>
       <template v-if="f.action === 'send_email'">
         <label for="auto-template">Which email</label>
-        <select id="auto-template" v-model="f.templateId">
+        <BaseSelect id="auto-template" v-model="f.templateId">
           <option v-if="templates.length === 0" value="">No emails yet</option>
           <option v-for="t in templates" :key="t.id" :value="t.id">{{ t.name }}</option>
-        </select>
+        </BaseSelect>
       </template>
       <template v-if="f.action === 'create_task'">
         <label for="auto-task">The task</label>
-        <input id="auto-task" v-model="f.taskTitle" maxlength="200" autocomplete="off" />
+        <BaseInput id="auto-task" v-model="f.taskTitle" maxlength="200" autocomplete="off" />
         <p class="hint">It appears on Today, due that day. You can use {organization} for the contact's name.</p>
       </template>
     </fieldset>

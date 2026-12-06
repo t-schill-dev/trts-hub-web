@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseSelect from '../ui/BaseSelect.vue';
 import BaseButton from '../ui/BaseButton.vue';
 // Files for one client: one list with who added each file, upload, download. The same panel
 // serves the client (Files page) and the owner (client page). The owner can also add signed
@@ -174,11 +175,11 @@ defineExpose({ refresh });
       <div class="upload-row">
         <label v-if="mode !== 'client' && !proposalOnly" class="field">
           Add to
-          <select v-model="target" :disabled="uploading">
+          <BaseSelect v-model="target" :disabled="uploading">
             <option value="from_owner">Project files: any file</option>
             <option value="invoice">Invoices: an invoice for the client</option>
             <option value="signed">Additional agreements: an amendment or other signed or legal document</option>
-          </select>
+          </BaseSelect>
         </label>
         <label class="button-link" :class="{ disabled: uploading }">
           <span>{{ uploading ? 'Uploading…' : 'Choose a file to upload' }}</span>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseInput from '../ui/BaseInput.vue';
 import BaseButton from '../ui/BaseButton.vue';
 // The proposal's value. The value stays on the deal when it is Won, so it becomes the client's
 // contract value and feeds revenue. Owner only. The proposal itself is sent by email, so there
@@ -42,7 +43,7 @@ async function save() {
   <form class="proposal-value" @submit.prevent="save">
     <label :for="`pv-${dealId}`">Proposal value ($)</label>
     <div class="pv-row">
-      <input :id="`pv-${dealId}`" v-model="amount" inputmode="decimal" autocomplete="off" />
+      <BaseInput :id="`pv-${dealId}`" v-model="amount" inputmode="decimal" autocomplete="off" />
       <BaseButton type="submit" variant="secondary" :disabled="busy">Save proposal value</BaseButton>
       <span v-if="saved" class="row-sub" role="status">Saved.</span>
     </div>
