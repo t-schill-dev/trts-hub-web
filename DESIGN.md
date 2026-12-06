@@ -96,10 +96,10 @@ typography:
     lineHeight: 1.3
     letterSpacing: "0.08em"
 rounded:
-  input: "6px"
-  nav: "8px"
+  input: "10px"
+  nav: "10px"
   button: "10px"
-  panel: "12px"
+  panel: "16px"
   card: "16px"
   pill: "999px"
 spacing:
@@ -371,23 +371,28 @@ Emphasis is made with a heavier outline, not a lift. The next-step card is the o
 
 ## Shapes
 
-Gently rounded, never pill-shaped except for small tags. The radius grows with the size of the surface: inputs are crispest (6px), nav items 8px, buttons 10px, panels, tiles and fieldsets 12px, and cards are the softest (16px). Status tags, badges and avatars are fully round.
+Gently rounded, never pill-shaped except for small tags. **Two radii for the whole app (6 December 2026):** controls (buttons, fields, selects, nav items) are 10px; containers (cards, panels, tiles, fieldsets) are 16px. Checkboxes are 6px, radios and status tags, badges and avatars are fully round.
 
 Borders are 1px and quiet (`line` on cards, `pebble` on inputs, `row-line` between rows). The one heavier stroke is the next-step card's 2px navy outline. Nothing has a coloured edge on one side only: notices, callouts and list items are marked by a tinted ground and their words. The drawn chevrons (phone More rows, the next-step arrow) are two borders of a small rotated square; they are icons, not card edges.
 
-Icons are simple outline drawings on a 24px grid, 1.8px stroke with round caps and joins, drawn at 18 to 24px. The brand mark is the "click" icon from the website (a cursor with rays) on a sea tile. Icons are decoration only: each sits next to a word and is hidden from screen readers.
+Icons are simple outline drawings on a 24px grid, 1.8px stroke with round caps and joins, drawn at 18 to 24px. The brand mark is the "click" icon from the website (a cursor with rays) on a sea tile. Icons are decoration only and hidden from screen readers; the button or link they sit in always keeps its name for screen readers (visible text, or a hidden label on an icon-only button).
 
 ## Components
 
 ### Buttons
 Plain and sure: solid fills, a clear verb, no effects.
-- **Shape:** gently rounded (10px), at least 44px tall, 18px side padding, text and an optional icon with an 8px gap.
+- **Shape:** gently rounded (10px), exactly 44px tall for every button and button link, 18px side padding, text and an optional icon with an 8px gap. A button, a link button and a secondary button next to each other always line up on one baseline and one height.
 - **Primary:** navy fill, white bold text, 1px navy border. The default button everywhere, client and staff.
-- **Hover:** Navy Hover fill. **Focus:** 3px dark-copper outline, offset 2px. **Disabled:** 60% opacity with a not-allowed cursor.
+- **Hover:** Navy Hover fill, and on mouse devices a 1px lift; pressing sinks it 1px with a tiny shrink. Both are transform only, and off under reduced motion. **Focus:** 3px dark-copper outline, offset 2px. **Disabled:** 60% opacity with a not-allowed cursor.
 - **Secondary:** Sand fill (`sand-bg`, #f8ecdc), navy text, a copper edge (`sand-edge`, #a9773f). Hover deepens to `sand-hover` (#f1dcc0). Sand is the palette's one warm family: next to the navy primary it reads as "also possible" without competing. Toggles (filter tabs, stage chips) stay white so their filled navy state reads.
 - **Chip (`.chip`):** every on/off choice: the Contacts filters, the stage buttons on a record and in quick edit, the phone Pipeline stages. A white oval (999px radius, 40px tall, 44px on touch screens) with a line edge; navy fill when selected; counts in muted regular weight. The shape carries the meaning: an oval is "pick one", a rounded rectangle is "do something".
 - **Link button:** no fill or border, underlined, inherits the text colour; hover turns dark copper.
-- **Copy:** a specific verb ("Open the agreement in PandaDoc", "Post comment"), never "Go" or "Submit".
+- **Icons:** every button that names an action carries an icon before its label, chosen by the action (see Icon vocabulary below).
+- **Icon-only buttons:** a 44 by 44px square, used for repeated row actions where the meaning is obvious: move up, move down, edit, remove. They sit at the right of the card or row. The name stays in the page for screen readers.
+- **Copy:** short, a verb plus at most one object ("Resend invite", "Add step", "Save"); drop "the", "my", "a" and any second clause. Client-facing words stay warm and plain; confirmations that undo something keep the longer "Yes, ..." wording so they are never read as a normal action. Never "Go" or "Submit".
+
+### Icon vocabulary
+One icon per kind of action, so a person learns them once: pencil = edit or change; trash = remove or delete; plus = add or create; check = save, confirm, approve, mark done; X = cancel or close; paper plane = send, post, publish, invite; arrow up / arrow down = move up / move down; left arrow = back (every Back link and button); open-in-new = open; eye = view, preview, see; upload / download = upload, import / download, export; undo arrow = restore, undo, try again; archive box = archive; ban = mark as lost; link = copy link. All icons live in one component, `PortalIcon`.
 
 ### Tags and badges
 - **Status tag:** a pill with the status word in bold at caption size (14px), ink on its soft ground (see Colors). Never colour alone.
@@ -409,10 +414,10 @@ The one prominent card on a client screen. White, 2px navy outline, 16px radius,
 "Where we are" as a row of tiles, not a progress bar. Each tile is a 12px-radius linen panel with the phase name in bold and its state in words underneath ("Done", "Now", "Later"). The current tile turns Sea Wash with the word in navy; done tiles show the word in `done-fg`. Tiles wrap at a minimum of 160px each.
 
 ### Inputs / Fields
-- **Style:** white background, 1px pebble border, 6px radius, at least 44px tall, 8px by 12px padding. Labels sit above the field in bold and never disappear.
+- **Style:** white background, 1px pebble border, 10px radius, at least 44px tall, 8px by 12px padding. Labels sit above the field in bold and never disappear.
 - **Focus:** 3px navy outline, offset 2px.
 - **Error:** a problem notice with a plain sentence; the typed value is kept.
-- **Radios and checkboxes:** native controls at their own size, label beside them in regular weight.
+- **Radios and checkboxes:** still native inputs (keyboard, screen readers and forms work as the browser gives them) but drawn in one look: 22px, a 2px navy edge on white, filled navy when on (a white check for a checkbox, a white-ringed dot for a radio), grey when disabled, a soft sea halo on hover with a mouse. The label sits beside them at 10px gap.
 
 ### Grouped fields and destructive actions
 - **Fieldsets and nested form blocks** inside a card (step editors, "Add a person") are inset panels: the ground tint, a 1px Card Line edge and a white legend chip. They never read as a second card.
@@ -447,7 +452,7 @@ A tinted panel with the 12px panel radius and 12px by 16px padding, with no bord
 - **Do** mark sample data "(sample)" in mockups and screenshots.
 
 ### Don't:
-- **Don't** add shadows, gradients, blur, glass or dot-grid backgrounds to any surface.
+- **Don't** add shadows, gradients, blur, glass or dot-grid backgrounds to any surface. (The one exception is the lift of a card being dragged on the Pipeline.)
 - **Don't** mark a notice, card or list item with a coloured edge on one side; use the tinted ground and a word.
 - **Don't** use dark copper as a fill, a band or body text.
 - **Don't** use red for anything a client sees; `overdue-fg` is for the word "Overdue" on staff screens only.
@@ -456,3 +461,25 @@ A tinted panel with the 12px panel radius and 12px by 16px padding, with no bord
 - **Don't** show charts, gauges, countdowns or revenue tiles to clients.
 - **Don't** hide navigation behind a hamburger on phones.
 - **Don't** show staff items, team messages or private notes in the client frame.
+
+## UI library and interaction decisions (6 December 2026)
+
+Decided with the owner while building the "UI revamp" (web PRs #191 to #196). They apply to every screen.
+
+**One component library, one look.** The hub uses Reka UI (headless Vue components) wrapped in our own shared components in `src/ui/`: `BaseButton`, `BaseProgress`, `BaseInput`, `BaseTextarea` and `BaseSelect`, styled by `src/ui/ui.css` and the tokens. Text fields, areas and selects stay native elements inside our wrappers (best on phones and for accessibility); the library supplies the button and progress bar. Tests fail if a plain `<button>`, `<textarea>`, `<select>` or text `<input>` is added outside `src/ui/`. Checkboxes, radios, file and hidden inputs stay native.
+
+**Uniform controls.** One control height (44px) for every button, button link and field. A row of buttons and links shares one centre line and one gap. A button right after a field gets 1rem above it so it never crowds the input. Primary and secondary buttons are the same size.
+
+**Progress.** Every progress bar (onboarding, file uploads, import, the vertical step timeline) uses the same 8px sand track with a navy fill. The timeline fill only runs through steps done in order.
+
+**Fewer, shorter calls to action.** Labels are short (verb plus one object). Repeated row actions become icon-only squares at the right of the card: move up and down (arrows), edit (pencil), remove (trash). Step rows hold all four in the row header, so there is no second row of buttons.
+
+**Back arrows.** Every back link and back button starts with a left arrow.
+
+**Phones.** Stand-alone links in lists, tables and headers get a 44px tap area below 768px, the same as buttons.
+
+**Motion (staff screens only).** Transform and opacity only, 150 to 300ms, off under reduced motion. On the Pipeline a card that moves to another stage arrives from the side it came from: from the left when it moves on, from the right when it goes back, same speed both ways (also in the Won and Lost column). Buttons lift 1px on hover (mouse only) and sink on press.
+
+**Admin accessibility.** The admin (internal) hub is not optimised for screen readers; do not add extra hidden labels or markup there. Hidden labels that already exist stay. The client pages keep full WCAG 2.2 AA and screen-reader support.
+
+**Not used on purpose.** Toasts (the 144 status messages sit beside the action that caused them, steadier and harder to miss), tabs and tooltips (the app has none), and modal dialogs (the three pop-ups are inline confirmations or non-modal panels so cards can still be dragged).
