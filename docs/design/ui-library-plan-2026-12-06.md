@@ -1,6 +1,6 @@
 # Hub UI library plan
 
-Status: 6 December 2026. Steps 1 and 2 built on feature/ui-library-spike (PR #189): shared Button and Progress on Reka UI, every button in the app converted, one size and one spacing rule for button rows. Not built yet: dialog, form fields, toasts, tabs, tooltips. The pipeline pop-ups are non-modal panels with their own layout, so the dialog swap is a separate, careful step.
+Status: 6 December 2026. Built on feature/ui-revamp: shared Button (with optional icon), Progress, Input, Textarea and Select on Reka UI; every button, text field, text area and drop-down in the app uses them (guard tests enforce it); one 44px control size, one centre line for button rows, two radii (16 and 10), hover and press state, icons on key actions. Not built yet: dialog (the two pipeline pop-ups are non-modal panels with their own layout, so that swap is a careful separate step), toasts, tabs, tooltips, checkboxes and radios (still native), a spacing scale.
 Repo: trts-client-portal-web, branch uat.
 
 ## What the audit found
