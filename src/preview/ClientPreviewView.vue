@@ -56,7 +56,7 @@ const phases = [
               <h2 id="ns">Your next step</h2>
               <h3>Share your current onboarding materials</h3>
               <p>Upload what you use today: slides, handouts, any videos. Rough drafts are welcome. There are no wrong files here.</p>
-              <span class="main-button">Upload files</span>
+              <span class="main-button"><PortalIcon name="upload" />Upload files</span>
               <p class="hint">Suggested by Fri 4 Dec. Need more time? Just tell {{ site.ownerFirstName }}.</p>
             </section>
             <section class="panel" aria-labelledby="where">
@@ -77,7 +77,7 @@ const phases = [
               <h2 id="wk">This week</h2>
               <p>Thanks for signing the agreement. Our kickoff call is booked for Tue 8 Dec.</p>
               <p class="contact-name">{{ site.ownerFirstName }}</p>
-              <span class="main-button">Send {{ site.ownerFirstName }} a message</span>
+              <span class="main-button"><PortalIcon name="message" />Send {{ site.ownerFirstName }} a message</span>
             </section>
           </aside>
         </div>

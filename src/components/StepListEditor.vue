@@ -72,9 +72,12 @@ function add() {
       <div class="step-row">
         <span class="step-row-title"><strong>Step {{ i + 1 }}<span v-if="step.title">: {{ step.title }}</span></strong>
           <span class="hint">{{ STEP_TYPE_LABEL[step.type] }}, {{ FOR_WHOM_LABEL[step.forWhom] }}</span></span>
-        <BaseButton type="button" variant="secondary" class="compact" :aria-expanded="isOpen(i)" :aria-controls="`${idPrefix}-body-${i}`" @click="toggle(i)" icon="pencil">
-          {{ isOpen(i) ? 'Close' : 'Edit' }}<span class="sr-only"> step {{ i + 1 }}</span>
-        </BaseButton>
+        <span class="icon-actions">
+          <BaseButton type="button" variant="secondary" icon-only icon="arrowUp" :disabled="i === 0" @click="move(i, -1)">Move up step {{ i + 1 }}</BaseButton>
+          <BaseButton type="button" variant="secondary" icon-only icon="arrowDown" :disabled="i === modelValue.length - 1" @click="move(i, 1)">Move down step {{ i + 1 }}</BaseButton>
+          <BaseButton type="button" variant="secondary" icon-only :icon="isOpen(i) ? 'close' : 'pencil'" :aria-expanded="isOpen(i)" :aria-controls="`${idPrefix}-body-${i}`" @click="toggle(i)">{{ isOpen(i) ? 'Close' : 'Edit' }} step {{ i + 1 }}</BaseButton>
+          <BaseButton type="button" variant="danger" icon-only icon="trash" :disabled="modelValue.length === 1" @click="remove(i)">Remove step {{ i + 1 }}</BaseButton>
+        </span>
       </div>
       <fieldset v-show="isOpen(i)" :id="`${idPrefix}-body-${i}`">
         <legend class="sr-only">Step {{ i + 1 }}<span v-if="step.title">: {{ step.title }}</span></legend>
@@ -128,17 +131,6 @@ function add() {
           </label>
         </template>
 
-        <div class="row-actions">
-          <BaseButton type="button" variant="secondary" class="compact" :disabled="i === 0" @click="move(i, -1)" icon="arrowUp">
-            Move up<span class="sr-only"> step {{ i + 1 }}</span>
-          </BaseButton>
-          <BaseButton type="button" variant="secondary" class="compact" :disabled="i === modelValue.length - 1" @click="move(i, 1)" icon="arrowDown">
-            Move down<span class="sr-only"> step {{ i + 1 }}</span>
-          </BaseButton>
-          <BaseButton type="button" variant="danger" class="compact" :disabled="modelValue.length === 1" @click="remove(i)" icon="trash">
-            Remove<span class="sr-only"> step {{ i + 1 }}</span>
-          </BaseButton>
-        </div>
       </fieldset>
     </li>
   </ol>

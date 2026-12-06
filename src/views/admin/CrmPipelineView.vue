@@ -324,7 +324,7 @@ async function moveQuiet() {
             <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
             <span v-if="d.valueEstimate !== null" class="row-sub">{{ formatMoney(d.valueEstimate) }}</span>
             <router-link v-if="session.isOwner && d.lifecycle === 'lead'" draggable="false" class="button-link"
-              :to="{ name: 'admin-invite', params: { leadId: d.organizationId } }">Invite<span class="sr-only"> for {{ d.organizationName }}</span></router-link>
+              :to="{ name: 'admin-invite', params: { leadId: d.organizationId } }"><PortalIcon name="send" />Invite<span class="sr-only"> for {{ d.organizationName }}</span></router-link>
             <MoveStage v-if="session.isOwner" :id="d.dealId" :stage="d.stage" :name="d.organizationName" @move="(s, r) => move(d, s, r)" />
           </article>
           <p v-if="!closedWon.length" class="empty-note">Nothing here.</p>

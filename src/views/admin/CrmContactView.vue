@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PortalIcon from '../../components/PortalIcon.vue';
 import BaseInput from '../../ui/BaseInput.vue';
 import BaseSelect from '../../ui/BaseSelect.vue';
 import BaseTextarea from '../../ui/BaseTextarea.vue';
@@ -139,7 +140,7 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
     <p v-if="!record && !problem" role="status">Loading…</p>
     <template v-if="record">
       <p v-if="record.organization.lifecycle === 'lead' && !hasPortal && session.isOwner" class="row-actions">
-        <router-link class="button-link" :class="{ secondary: record.deals[0]?.stage !== 'won' }" :to="{ name: 'admin-invite', params: { leadId: record.organization.id } }">Invite</router-link>
+        <router-link class="button-link" :class="{ secondary: record.deals[0]?.stage !== 'won' }" :to="{ name: 'admin-invite', params: { leadId: record.organization.id } }"><PortalIcon name="send" />Invite</router-link>
       </p>
       <div v-if="session.isOwner" class="details-edit">
         <BaseButton v-if="!details.open" type="button" variant="link" @click="editDetails">Edit details</BaseButton>
@@ -219,8 +220,8 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
                 <td data-label="Portal">{{ portalStatus(c.email) }}</td>
                 <td class="actions-cell">
                   <div v-if="session.isOwner" class="row-actions">
-                    <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="editPerson(c)" icon="pencil">Edit<span class="sr-only"> {{ c.name }}</span></BaseButton>
-                    <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="removePerson(c.id)" icon="trash">Remove<span class="sr-only"> {{ c.name }}</span></BaseButton>
+                    <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="editPerson(c)" icon="pencil" icon-only>Edit<span class="sr-only"> {{ c.name }}</span></BaseButton>
+                    <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="removePerson(c.id)" icon="trash" icon-only>Remove<span class="sr-only"> {{ c.name }}</span></BaseButton>
                   </div>
                 </td>
               </tr>

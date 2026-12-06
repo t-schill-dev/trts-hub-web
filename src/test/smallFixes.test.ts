@@ -167,7 +167,7 @@ describe('reminder switch and the optional intake form step', () => {
     expect(w.findAll('.hint').filter((h) => h.text().startsWith('Reminder emails')).length).toBe(1);
     expect(w.text().match(/Only used when this step has a due date/g)).toBeNull();
     const edit = w.findAll('button').find((b) => b.text().startsWith('Edit'))!;
-    expect(edit.classes()).toEqual(expect.arrayContaining(['secondary', 'compact']));
+    expect(edit.classes()).toEqual(expect.arrayContaining(['secondary', 'icon-only']));
     expect(w.get('#s-body-0').isVisible()).toBe(false);
     await edit.trigger('click');
     expect(w.get('#s-body-0').isVisible()).toBe(true);
