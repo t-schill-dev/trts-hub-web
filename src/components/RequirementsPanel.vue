@@ -157,7 +157,7 @@ const ownerName = site.ownerFirstName;
 <template>
   <div class="requirements">
     <div v-if="!staff && !closed && !adding" class="button-row">
-      <BaseButton type="button" class="main-button req-add-open" aria-controls="req-add-form" aria-expanded="false" @click="openAdd">Add a requirement</BaseButton>
+      <BaseButton type="button" class="main-button req-add-open" aria-controls="req-add-form" aria-expanded="false" @click="openAdd" icon="plus">Add a requirement</BaseButton>
     </div>
     <form v-if="!staff && !closed && adding" id="req-add-form" class="req-form" novalidate @submit.prevent="add">
       <h2 id="req-add-h">Add a requirement</h2>
@@ -175,8 +175,8 @@ const ownerName = site.ownerFirstName;
       </label>
       <p v-if="formProblem" class="problem" role="alert">{{ formProblem }}</p>
       <div class="button-row">
-        <BaseButton type="submit" :disabled="busy">Add requirement</BaseButton>
-        <BaseButton type="button" variant="secondary" :disabled="busy" @click="adding = false">Cancel</BaseButton>
+        <BaseButton type="submit" :disabled="busy" icon="plus">Add requirement</BaseButton>
+        <BaseButton type="button" variant="secondary" :disabled="busy" @click="adding = false" icon="close">Cancel</BaseButton>
       </div>
     </form>
 
@@ -211,7 +211,7 @@ const ownerName = site.ownerFirstName;
           <p v-if="r.approvedAt" class="row-sub">Approved by {{ r.approvedByName ?? 'the approver' }} on {{ formatDate(r.approvedAt) }}. The work is authorized.</p>
           <template v-else-if="r.awaitingApprover">
             <p class="row-sub"><strong v-if="staff">Waiting for the client's named approver</strong><strong v-else>Waiting for your approver</strong></p>
-            <BaseButton v-if="!staff && isApprover" type="button" :disabled="busy" @click="approve(r)">Approve {{ r.crLabel }}</BaseButton>
+            <BaseButton v-if="!staff && isApprover" type="button" :disabled="busy" @click="approve(r)" icon="check">Approve {{ r.crLabel }}</BaseButton>
             <p v-else-if="!staff" class="row-sub">Only the person named to approve changes can approve this. You can still add your thoughts below.</p>
           </template>
         </div>
@@ -227,7 +227,7 @@ const ownerName = site.ownerFirstName;
             <BaseTextarea :id="`impact-${r.id}`" v-model="edit(r).note" rows="3" maxlength="4000" :disabled="busy || approvedLocked(r)" :aria-describedby="`impact-hint-${r.id}`" placeholder="About 6 extra hours, USD 900. Moves the final delivery by one week."></BaseTextarea>
             <p :id="`impact-hint-${r.id}`" class="row-sub">The client's named approver reads this before approving.</p>
           </template>
-          <div class="button-row"><BaseButton type="button" variant="secondary" :disabled="busy || !changed(r)" @click="saveTriage(r)">Save</BaseButton></div>
+          <div class="button-row"><BaseButton type="button" variant="secondary" :disabled="busy || !changed(r)" @click="saveTriage(r)" icon="check">Save</BaseButton></div>
         </div>
 
         <details class="req-talk">

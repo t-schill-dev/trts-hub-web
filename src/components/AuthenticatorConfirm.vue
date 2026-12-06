@@ -32,8 +32,8 @@ onMounted(() => input.value?.focus());
     <p v-if="missing" class="problem" role="alert">{{ missing }}</p>
     <p v-else-if="props.problem" class="problem" role="alert">{{ props.problem }}</p>
     <div class="row-actions">
-      <BaseButton type="submit" :disabled="props.busy">Confirm</BaseButton>
-      <BaseButton type="button" variant="secondary" @click="emit('cancel')">Cancel</BaseButton>
+      <BaseButton type="submit" :disabled="props.busy" icon="check">Confirm</BaseButton>
+      <BaseButton type="button" variant="secondary" @click="emit('cancel')" icon="close">Cancel</BaseButton>
     </div>
   </form>
 </template>

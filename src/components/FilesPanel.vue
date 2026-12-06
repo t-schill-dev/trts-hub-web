@@ -209,8 +209,8 @@ defineExpose({ refresh });
                 <td data-label="Added" class="file-col">{{ x.addedAt ? formatDate(x.addedAt) : 'Date not recorded' }}</td>
                 <td data-label="Size" class="file-col">{{ size(x.size) }}</td>
                 <td data-label="Actions" class="file-actions">
-                  <BaseButton type="button" variant="secondary" class="compact" :disabled="previewOnly" @click="open(x)">Download<span class="sr-only"> {{ x.name }}</span></BaseButton>
-                  <BaseButton v-if="canRemove(x)" type="button" variant="danger" class="compact" @click="remove(x)">Remove<span class="sr-only"> {{ x.name }}</span></BaseButton>
+                  <BaseButton type="button" variant="secondary" class="compact" :disabled="previewOnly" @click="open(x)" icon="download">Download<span class="sr-only"> {{ x.name }}</span></BaseButton>
+                  <BaseButton v-if="canRemove(x)" type="button" variant="danger" class="compact" @click="remove(x)" icon="trash">Remove<span class="sr-only"> {{ x.name }}</span></BaseButton>
                 </td>
               </tr>
             </tbody>
@@ -232,7 +232,7 @@ defineExpose({ refresh });
             <span class="file-name">{{ x.name }}</span>
             <span class="file-meta hint">{{ size(x.size) }} · added by {{ addedBy(x) }}<template v-if="x.addedAt"> on {{ formatDate(x.addedAt) }}</template><template v-if="x.expiresAt"> · available until {{ formatDate(x.expiresAt) }}</template></span>
             <span class="file-actions">
-              <BaseButton type="button" variant="secondary" :disabled="previewOnly" @click="open(x)">Download<span class="sr-only"> {{ x.name }}</span></BaseButton>
+              <BaseButton type="button" variant="secondary" :disabled="previewOnly" @click="open(x)" icon="download">Download<span class="sr-only"> {{ x.name }}</span></BaseButton>
               <BaseButton v-if="canRemove(x)" type="button" variant="link" @click="remove(x)">Remove<span class="sr-only"> {{ x.name }}</span></BaseButton>
             </span>
           </li>

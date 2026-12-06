@@ -167,8 +167,8 @@ const doneCount = computed(() => (project.value?.deliverables ?? []).filter((d) 
             <p>Please review by <strong>{{ formatCalendarDate(openRound(d)!.dueOn) }}</strong>.</p>
             <p v-if="openRound(d)!.note" class="hint block-note">{{ openRound(d)!.note }}</p>
             <p>
-              <a v-if="openRound(d)!.linkUrl" class="button-link" :href="openRound(d)!.linkUrl!" target="_blank" rel="noopener noreferrer">Open the delivery<span class="sr-only"> (opens in a new tab)</span></a>
-              <BaseButton v-else-if="openRound(d)!.document?.available" type="button" @click="openFile(openRound(d)!)">Open {{ openRound(d)!.document!.name }}</BaseButton>
+              <a v-if="openRound(d)!.linkUrl" class="button-link" :href="openRound(d)!.linkUrl!" target="_blank" rel="noopener noreferrer"><PortalIcon name="external" />Open the delivery<span class="sr-only"> (opens in a new tab)</span></a>
+              <BaseButton v-else-if="openRound(d)!.document?.available" type="button" @click="openFile(openRound(d)!)" icon="external">Open {{ openRound(d)!.document!.name }}</BaseButton>
               <span v-else class="hint">This file is no longer available. Please ask {{ owner }}.</span>
             </p>
           </div>
@@ -190,9 +190,9 @@ const doneCount = computed(() => (project.value?.deliverables ?? []).filter((d) 
                 <label :for="`c-${openRound(d)!.id}`" class="sr-only">{{ project.isApprover ? 'Your comments' : 'Add a comment' }}</label>
                 <BaseTextarea :id="`c-${openRound(d)!.id}`" v-model="comment[openRound(d)!.id]" rows="2" maxlength="4000" placeholder="Add a comment…"></BaseTextarea>
                 <div class="row-actions">
-                  <BaseButton type="button" variant="secondary" :disabled="busy || !(comment[openRound(d)!.id] ?? '').trim()" @click="sendComment(openRound(d)!)">Send comment<span class="sr-only"> on {{ d.title }}</span></BaseButton>
+                  <BaseButton type="button" variant="secondary" :disabled="busy || !(comment[openRound(d)!.id] ?? '').trim()" @click="sendComment(openRound(d)!)" icon="send">Send comment<span class="sr-only"> on {{ d.title }}</span></BaseButton>
                   <template v-if="project.isApprover">
-                    <BaseButton type="button" :disabled="busy" @click="deciding = { roundId: openRound(d)!.id, mode: 'approve' }">Approve<span class="sr-only"> {{ d.title }}</span></BaseButton>
+                    <BaseButton type="button" :disabled="busy" @click="deciding = { roundId: openRound(d)!.id, mode: 'approve' }" icon="check">Approve<span class="sr-only"> {{ d.title }}</span></BaseButton>
                     <BaseButton type="button" variant="secondary" :disabled="busy" @click="askChanges(openRound(d)!)">Request changes<span class="sr-only"> to {{ d.title }}</span></BaseButton>
                   </template>
                 </div>
@@ -201,8 +201,8 @@ const doneCount = computed(() => (project.value?.deliverables ?? []).filter((d) 
                 <div v-if="deciding?.roundId === openRound(d)!.id" class="confirm" role="group" :aria-label="`Approve ${d.title}`">
               <p><strong>Approve "{{ d.title }}"?</strong> This closes the review and cannot be undone.<template v-if="i + 1 < project.deliverables.length"> The next part opens.</template></p>
               <div class="row-actions">
-                <BaseButton type="button" :disabled="busy" @click="decide(openRound(d)!, 'approved')">Yes, approve</BaseButton>
-                <BaseButton type="button" variant="secondary" :disabled="busy" @click="deciding = null">Not yet</BaseButton>
+                <BaseButton type="button" :disabled="busy" @click="decide(openRound(d)!, 'approved')" icon="check">Yes, approve</BaseButton>
+                <BaseButton type="button" variant="secondary" :disabled="busy" @click="deciding = null" icon="undo">Not yet</BaseButton>
               </div>
             </div>
               </div>

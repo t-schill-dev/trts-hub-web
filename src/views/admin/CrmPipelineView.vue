@@ -241,7 +241,7 @@ async function moveQuiet() {
   <section v-if="session.isOwner && quiet.length" class="quiet-prompt" aria-labelledby="quiet-title">
     <h2 id="quiet-title">{{ quiet.length }} {{ quiet.length === 1 ? 'lead has' : 'leads have' }} been quiet for 21 days</h2>
     <p>Nothing has happened on them in three weeks. Moving them to Nurture makes room on the board. Nothing moves until you say so.</p>
-    <BaseButton v-if="!quietOpen" type="button" @click="quietOpen = true">Review the list</BaseButton>
+    <BaseButton v-if="!quietOpen" type="button" @click="quietOpen = true" icon="eye">Review the list</BaseButton>
     <template v-else>
       <ul class="quiet-list">
         <li v-for="q in quiet" :key="q.dealId">
@@ -250,8 +250,8 @@ async function moveQuiet() {
         </li>
       </ul>
       <div class="row-actions">
-        <BaseButton type="button" :disabled="quietBusy || !quietPicked.length" @click="moveQuiet">Move {{ quietPicked.length }} to Nurture</BaseButton>
-        <BaseButton type="button" variant="secondary" @click="quietOpen = false">Not now</BaseButton>
+        <BaseButton type="button" :disabled="quietBusy || !quietPicked.length" @click="moveQuiet" icon="arrowRight">Move {{ quietPicked.length }} to Nurture</BaseButton>
+        <BaseButton type="button" variant="secondary" @click="quietOpen = false" icon="close">Not now</BaseButton>
       </div>
     </template>
   </section>
@@ -302,7 +302,7 @@ async function moveQuiet() {
             <summary>More<span class="sr-only"> for {{ d.organizationName }}</span></summary>
             <div v-if="d.stage === 'in_conversation'" class="project-call">
               <a :href="site.projectCallUrl" target="_blank" rel="noopener" draggable="false">Project details call<span class="sr-only"> (opens in a new tab)</span></a>
-              <BaseButton type="button" variant="secondary" @click="copyProjectCall(d.dealId)">{{ copied === d.dealId ? 'Link copied' : 'Copy link' }}</BaseButton>
+              <BaseButton type="button" variant="secondary" @click="copyProjectCall(d.dealId)" icon="link">{{ copied === d.dealId ? 'Link copied' : 'Copy link' }}</BaseButton>
             </div>
             <ProposalSend v-else :deal-id="d.dealId" :organization-name="d.organizationName" hide-state
               :contact-name="d.contactName" :contact-email="d.contactEmail" :proposal-sent-at="d.proposalSentAt" :value="d.valueEstimate" @changed="load" />
@@ -337,8 +337,8 @@ async function moveQuiet() {
             <BaseSelect id="lost-pick" v-model="lostPick">
               <option v-for="r in LOST_REASONS" :key="r">{{ r }}</option>
             </BaseSelect>
-            <BaseButton type="submit">Mark as Lost</BaseButton>
-            <BaseButton type="button" variant="secondary" @click="lostCard = null">Cancel</BaseButton>
+            <BaseButton type="submit" icon="ban">Mark as Lost</BaseButton>
+            <BaseButton type="button" variant="secondary" @click="lostCard = null" icon="close">Cancel</BaseButton>
           </form>
           <article v-for="d in closedLost" :key="d.dealId" class="deal deal-compact"
             :class="{ dragging: dragging?.dealId === d.dealId }" :draggable="session.isOwner"
@@ -367,7 +367,7 @@ async function moveQuiet() {
       <div class="nurture-row">
         <label for="nurture-date">Follow up on</label>
         <BaseInput id="nurture-date" v-model="nurtureDate" type="date" />
-        <BaseButton type="button" @click="check.need('nurture-date', !!nurtureDate, 'Choose the follow-up date first.', 'nurture-date') && saveNurtureFollowUp()">Set follow-up</BaseButton>
+        <BaseButton type="button" @click="check.need('nurture-date', !!nurtureDate, 'Choose the follow-up date first.', 'nurture-date') && saveNurtureFollowUp()" icon="plus">Set follow-up</BaseButton>
       </div>
       <p v-if="check.missingFor('nurture-date')" class="problem" role="alert">{{ check.missingFor('nurture-date') }}</p>
       <div class="nurture-row">
@@ -378,7 +378,7 @@ async function moveQuiet() {
         <BaseButton type="button" variant="secondary" @click="archiveNurture" icon="archive">Archive</BaseButton>
       </div>
       <div class="row-actions">
-        <BaseButton v-if="nurtureCard.stage !== 'lost' && nurtureCard.stage !== 'nurture'" type="button" variant="secondary" @click="undoNurture">
+        <BaseButton v-if="nurtureCard.stage !== 'lost' && nurtureCard.stage !== 'nurture'" type="button" variant="secondary" @click="undoNurture" icon="undo">
           Undo, move back to {{ STAGE_LABEL[nurtureCard.stage] }}
         </BaseButton>
         <BaseButton type="button" variant="secondary" @click="nurtureCard = null" icon="close">Close</BaseButton>

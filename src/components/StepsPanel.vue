@@ -215,7 +215,7 @@ const suggestionText = computed(() => {
           </h3>
           <span class="step-head-end">
             <span class="badge" :class="stepBadge(s).tone === 'plain' ? '' : `tag-${stepBadge(s).tone}`">{{ stepBadge(s).word }}</span>
-            <BaseButton v-if="closedStep(s) && session.isOwner" type="button" variant="secondary" class="compact" :disabled="busy" @click="setStatus(s, 'open')">Reopen<span class="sr-only">: {{ s.title }}</span></BaseButton>
+            <BaseButton v-if="closedStep(s) && session.isOwner" type="button" variant="secondary" class="compact" :disabled="busy" @click="setStatus(s, 'open')" icon="undo">Reopen<span class="sr-only">: {{ s.title }}</span></BaseButton>
           </span>
         </div>
         <div v-if="!closedStep(s) || shown[s.id]" :id="`step-body-${s.id}`" class="step-body">
@@ -242,8 +242,8 @@ const suggestionText = computed(() => {
             </fieldset>
             <p v-if="notice && !notice.ok" class="problem" role="alert">{{ notice.text }}</p>
             <div class="row-actions">
-              <BaseButton type="submit" :disabled="busy">Save link</BaseButton>
-              <BaseButton type="button" variant="secondary" @click="editing = null">Cancel</BaseButton>
+              <BaseButton type="submit" :disabled="busy" icon="check">Save link</BaseButton>
+              <BaseButton type="button" variant="secondary" @click="editing = null" icon="close">Cancel</BaseButton>
             </div>
           </form>
         </template>
@@ -254,14 +254,14 @@ const suggestionText = computed(() => {
             <div v-for="(it, i) in itemDrafts[s.id]" :key="i" class="item-row">
               <label :for="`item-${s.id}-${i}`">Document {{ i + 1 }}</label>
               <BaseInput :id="`item-${s.id}-${i}`" v-model="it.label" maxlength="200" />
-              <BaseButton type="button" variant="secondary" @click="itemDrafts[s.id]!.splice(i, 1)">
+              <BaseButton type="button" variant="secondary" @click="itemDrafts[s.id]!.splice(i, 1)" icon="trash">
                 Remove<span class="sr-only"> document {{ i + 1 }}</span>
               </BaseButton>
             </div>
             <div class="row-actions">
-              <BaseButton type="button" variant="secondary" @click="itemDrafts[s.id]!.push({ label: '' })">Add a document</BaseButton>
-              <BaseButton type="submit" :disabled="busy">Save list</BaseButton>
-              <BaseButton type="button" variant="secondary" @click="delete itemDrafts[s.id]">Cancel</BaseButton>
+              <BaseButton type="button" variant="secondary" @click="itemDrafts[s.id]!.push({ label: '' })" icon="plus">Add a document</BaseButton>
+              <BaseButton type="submit" :disabled="busy" icon="check">Save list</BaseButton>
+              <BaseButton type="button" variant="secondary" @click="delete itemDrafts[s.id]" icon="close">Cancel</BaseButton>
             </div>
           </form>
           <template v-else>
@@ -270,7 +270,7 @@ const suggestionText = computed(() => {
               <li v-for="it in s.items" :key="it.id" class="row-actions">
                 <span>{{ it.label }}: <strong>{{ it.status === 'received' ? 'Received' : 'Still needed' }}</strong></span>
                 <BaseButton v-if="session.isOwner && it.status !== 'received'" type="button" variant="secondary" :disabled="busy"
-                  @click="markItem(it.id, true, it.label)">Mark received<span class="sr-only">: {{ it.label }}</span></BaseButton>
+                  @click="markItem(it.id, true, it.label)" icon="check">Mark received<span class="sr-only">: {{ it.label }}</span></BaseButton>
                 <BaseButton v-else-if="session.isOwner" type="button" variant="link" :disabled="busy"
                   @click="markItem(it.id, false, it.label)">Undo<span class="sr-only">: {{ it.label }} back to still needed</span></BaseButton>
               </li>
@@ -280,7 +280,7 @@ const suggestionText = computed(() => {
 
         <p v-if="s.linkSlot === 'deposit_invoice' && sent[s.id]?.fileName" class="row-actions">
           <span>Invoice file: <strong>{{ sent[s.id]!.fileName }}</strong> (in Files, Invoices)</span>
-          <BaseButton type="button" variant="secondary" @click="openInvoiceFile(sent[s.id]!.documentId!)">Download<span class="sr-only"> {{ sent[s.id]!.fileName }}</span></BaseButton>
+          <BaseButton type="button" variant="secondary" @click="openInvoiceFile(sent[s.id]!.documentId!)" icon="download">Download<span class="sr-only"> {{ sent[s.id]!.fileName }}</span></BaseButton>
           <BaseButton v-if="session.isOwner" type="button" variant="link" :disabled="busy" @click="removeInvoiceFile(s, sent[s.id]!.documentId!)">Remove<span class="sr-only"> {{ sent[s.id]!.fileName }}</span></BaseButton>
         </p>
         <fieldset v-if="needsInvoiceChoice(s) && session.isOwner" class="invoice-how">
@@ -299,9 +299,9 @@ const suggestionText = computed(() => {
         <div v-if="s.type !== 'info' && session.isOwner" class="row-actions step-actions">
           <template v-if="s.status === 'open'">
             <BaseButton type="button" :disabled="busy" @click="setStatus(s, 'done')">{{ doneLabel(s) }}<span class="sr-only">: {{ s.title }}</span></BaseButton>
-            <BaseButton type="button" variant="secondary" :disabled="busy" @click="setStatus(s, 'skipped')">Skip<span class="sr-only">: {{ s.title }}</span></BaseButton>
+            <BaseButton type="button" variant="secondary" :disabled="busy" @click="setStatus(s, 'skipped')" icon="arrowRight">Skip<span class="sr-only">: {{ s.title }}</span></BaseButton>
           </template>
-          <BaseButton v-else type="button" variant="secondary" :disabled="busy" @click="setStatus(s, 'open')">Reopen<span class="sr-only">: {{ s.title }}</span></BaseButton>
+          <BaseButton v-else type="button" variant="secondary" :disabled="busy" @click="setStatus(s, 'open')" icon="undo">Reopen<span class="sr-only">: {{ s.title }}</span></BaseButton>
           <BaseButton v-if="s.type === 'external_link' && editing?.id !== s.id" type="button" :class="s.link ? 'link push' : 'secondary'" @click="editLink(s)">
             {{ s.link ? 'Edit link' : 'Add link' }}<span class="sr-only">: {{ s.title }}</span>
           </BaseButton>
@@ -310,7 +310,7 @@ const suggestionText = computed(() => {
               <span class="badge">Sent to the client as an action</span>
               <BaseButton type="button" variant="link" :disabled="busy" @click="cancelAction(s)">Cancel action<span class="sr-only">: {{ s.title }}</span></BaseButton>
             </template>
-            <BaseButton v-else-if="!needsInvoiceChoice(s)" type="button" variant="secondary" :disabled="busy || (s.type === 'external_link' && !s.link && !sent[s.id]?.fileName)" @click="sendToClient(s)">
+            <BaseButton v-else-if="!needsInvoiceChoice(s)" type="button" variant="secondary" :disabled="busy || (s.type === 'external_link' && !s.link && !sent[s.id]?.fileName)" @click="sendToClient(s)" icon="send">
               Send to client as action<span class="sr-only">: {{ s.title }}</span>
             </BaseButton>
           </template>
@@ -335,7 +335,7 @@ const suggestionText = computed(() => {
     <div v-if="project.phase === 'onboarding' && session.isOwner" class="note">
       <template v-if="allFinished">
         <p>Every step is done or skipped. Move the project on when you are ready; the client then sees the Project phase.</p>
-        <BaseButton type="button" :disabled="busy" @click="moveToProject">Move to Project phase</BaseButton>
+        <BaseButton type="button" :disabled="busy" @click="moveToProject" icon="arrowRight">Move to Project phase</BaseButton>
       </template>
       <p v-else>When every step is done or skipped, you can move this project to the Project phase here.</p>
     </div>

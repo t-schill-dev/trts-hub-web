@@ -114,7 +114,7 @@ const removeLink = (c: CalendarLink) =>
         {{ loading ? 'Loading…' : hasCalendars ? 'Your calendars and booked calls, next 30 days.' : 'No calendar linked yet.' }}
       </p>
     </div>
-    <BaseButton v-if="hasCalendars" type="button" class="add-top" :disabled="busy" @click="setupOpen = !setupOpen">
+    <BaseButton v-if="hasCalendars" type="button" class="add-top" :disabled="busy" @click="setupOpen = !setupOpen" icon="plus">
       {{ setupOpen ? 'Close' : 'Add another calendar' }}
     </BaseButton>
   </div>
@@ -153,7 +153,7 @@ const removeLink = (c: CalendarLink) =>
           <label for="cal-link">Calendar link</label>
           <BaseInput id="cal-link" v-model="pasted" type="password" autocomplete="off" spellcheck="false" maxlength="2000" />
         </div>
-        <BaseButton type="submit" :disabled="busy">Check and link</BaseButton>
+        <BaseButton type="submit" :disabled="busy" icon="check">Check and link</BaseButton>
       </form>
       <p v-if="check.missingFor('cal-link')" class="problem" role="alert">{{ check.missingFor('cal-link') }}</p>
     </section>
@@ -173,10 +173,10 @@ const removeLink = (c: CalendarLink) =>
               </span>
             </label>
             <span v-if="confirmRemoveId !== c.id" class="row-actions">
-              <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="confirmRemoveId = c.id">Remove<span class="sr-only"> {{ c.name }}</span></BaseButton>
+              <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="confirmRemoveId = c.id" icon="trash">Remove<span class="sr-only"> {{ c.name }}</span></BaseButton>
             </span>
             <span v-else class="row-actions">
-              <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="removeLink(c)">Yes, remove {{ c.name }}</BaseButton>
+              <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="removeLink(c)" icon="trash">Yes, remove {{ c.name }}</BaseButton>
               <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="confirmRemoveId = null">Keep it</BaseButton>
             </span>
           </li>
@@ -184,7 +184,7 @@ const removeLink = (c: CalendarLink) =>
         <p v-if="unreadable.length" class="problem" role="alert">
           We could not read these calendars: {{ unreadable.join(', ') }}. Remove one and link it again with a fresh link.
         </p>
-        <BaseButton type="button" class="add-bottom" :disabled="busy" @click="setupOpen = !setupOpen">
+        <BaseButton type="button" class="add-bottom" :disabled="busy" @click="setupOpen = !setupOpen" icon="plus">
           {{ setupOpen ? 'Close' : 'Add another calendar' }}
         </BaseButton>
       </section>

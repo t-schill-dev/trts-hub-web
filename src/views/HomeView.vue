@@ -75,7 +75,7 @@ const phaseWord = (i: number) =>
   <h1>Home</h1>
   <div v-if="overview.failed" class="panel load-problem" role="status">
     <p>{{ copy.loadProblem }}</p>
-    <BaseButton type="button" class="main-button" :disabled="loading" @click="load">
+    <BaseButton type="button" class="main-button" :disabled="loading" @click="load" icon="undo">
       {{ loading ? 'Trying again…' : 'Try again' }}
     </BaseButton>
     <p class="hint">If it keeps happening, <router-link :to="{ name: 'help' }">Help and contact</router-link> has other ways to reach {{ copy.owner }}.</p>

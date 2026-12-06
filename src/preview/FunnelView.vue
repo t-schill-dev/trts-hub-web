@@ -47,7 +47,7 @@ const shade = ['var(--sea)', '#4a7676', 'var(--navy-hover)', 'var(--navy)'];
       <p>Subscribers: [#] · Last open rate: [%] · Became leads: [#]</p>
       <p class="hint">Opt-in only. People sign up on your website and can unsubscribe in one click. Sent through Resend.</p>
       <div v-if="!preview.readOnly" class="inline-actions">
-        <BaseButton type="button" icon="pencil">Write newsletter</BaseButton><BaseButton type="button" variant="secondary">See subscribers</BaseButton>
+        <BaseButton type="button" icon="pencil">Write newsletter</BaseButton><BaseButton type="button" variant="secondary" icon="eye">See subscribers</BaseButton>
       </div>
     </section>
     <section class="panel" aria-labelledby="tl">

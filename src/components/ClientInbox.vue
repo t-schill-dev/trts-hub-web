@@ -85,7 +85,7 @@ async function send() {
               <td data-label="Message" class="inbox-line">{{ c.last?.body }}</td>
               <td data-label="When">{{ formatDateTime(c.lastAt) }}</td>
               <td data-label="Status"><span class="tag" :class="c.unread ? 'tag-today' : 'tag-later'">{{ c.unread ? `${c.unread} unread` : 'Read' }}</span></td>
-              <td data-label="Actions" class="inbox-actions"><BaseButton type="button" variant="secondary" class="compact inbox-open" @click="open(c.organizationId)">Open<span class="sr-only"> messages from {{ c.name }}</span></BaseButton></td>
+              <td data-label="Actions" class="inbox-actions"><BaseButton type="button" variant="secondary" class="compact inbox-open" @click="open(c.organizationId)" icon="external">Open<span class="sr-only"> messages from {{ c.name }}</span></BaseButton></td>
             </tr>
           </tbody>
         </table>

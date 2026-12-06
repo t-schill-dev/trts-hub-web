@@ -247,7 +247,7 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
             <div class="composer-body">
               <label :for="`rc-${openRoundOf(d)!.id}`" class="sr-only">Comment on round {{ openRoundOf(d)!.roundNo }}</label>
               <BaseTextarea :id="`rc-${openRoundOf(d)!.id}`" v-model="reply[openRoundOf(d)!.id]" rows="2" maxlength="4000" placeholder="Add a comment…"></BaseTextarea>
-              <div class="row-actions"><BaseButton type="submit" variant="secondary" :disabled="busy || !(reply[openRoundOf(d)!.id] ?? '').trim()">Send comment<span class="sr-only"> on {{ d.title }}</span></BaseButton></div>
+              <div class="row-actions"><BaseButton type="submit" variant="secondary" :disabled="busy || !(reply[openRoundOf(d)!.id] ?? '').trim()" icon="send">Send comment<span class="sr-only"> on {{ d.title }}</span></BaseButton></div>
             </div>
           </form>
           <p v-else-if="session.isOwner" class="hint">You can add a comment while a round is with the client.</p>
@@ -281,16 +281,16 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
           <label v-if="d.kind !== 'design_document'" class="check"><input v-model="edit.isFinal" type="checkbox" /> This is the final delivery (can be a link)</label>
           <p v-if="missing" class="problem" role="alert">{{ missing }}</p>
           <div class="row-actions">
-            <BaseButton type="submit" :disabled="busy">Save</BaseButton>
-            <BaseButton type="button" variant="secondary" @click="(editing = null), (missing = '')">Cancel</BaseButton>
+            <BaseButton type="submit" :disabled="busy" icon="check">Save</BaseButton>
+            <BaseButton type="button" variant="secondary" @click="(editing = null), (missing = '')" icon="close">Cancel</BaseButton>
           </div>
         </form>
         <div v-else-if="session.isOwner && d.state !== 'approved'" class="row-actions">
-          <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="startEdit(d)">Edit<span class="sr-only">: {{ d.title }}</span></BaseButton>
-          <BaseButton type="button" variant="secondary" class="compact" :disabled="busy || !canMoveUp(i)" @click="move(d, 'up')">Move up<span class="sr-only">: {{ d.title }}</span></BaseButton>
-          <BaseButton type="button" variant="secondary" class="compact" :disabled="busy || !canMoveDown(i)" @click="move(d, 'down')">Move down<span class="sr-only">: {{ d.title }}</span></BaseButton>
-          <BaseButton v-if="canPost(d) && posting !== d.id" type="button" :disabled="busy" @click="startPost(d)">Post round {{ d.rounds.length + 1 }}<span class="sr-only">: {{ d.title }}</span></BaseButton>
-          <BaseButton v-if="canRemove(d) && removing !== d.id" type="button" variant="secondary" class="compact" :disabled="busy" @click="removing = d.id">Remove<span class="sr-only">: {{ d.title }}</span></BaseButton>
+          <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="startEdit(d)" icon="pencil">Edit<span class="sr-only">: {{ d.title }}</span></BaseButton>
+          <BaseButton type="button" variant="secondary" class="compact" :disabled="busy || !canMoveUp(i)" @click="move(d, 'up')" icon="arrowUp">Move up<span class="sr-only">: {{ d.title }}</span></BaseButton>
+          <BaseButton type="button" variant="secondary" class="compact" :disabled="busy || !canMoveDown(i)" @click="move(d, 'down')" icon="arrowDown">Move down<span class="sr-only">: {{ d.title }}</span></BaseButton>
+          <BaseButton v-if="canPost(d) && posting !== d.id" type="button" :disabled="busy" @click="startPost(d)" icon="send">Post round {{ d.rounds.length + 1 }}<span class="sr-only">: {{ d.title }}</span></BaseButton>
+          <BaseButton v-if="canRemove(d) && removing !== d.id" type="button" variant="secondary" class="compact" :disabled="busy" @click="removing = d.id" icon="trash">Remove<span class="sr-only">: {{ d.title }}</span></BaseButton>
         </div>
         <form v-if="posting === d.id" class="confirm" novalidate @submit.prevent="postRound(d)">
           <p><strong>Post round {{ d.rounds.length + 1 }}</strong>: the client has {{ d.reviewDays }} business days to review it<template v-if="d.rounds.length >= d.includedRounds"> (more than the usual {{ d.includedRounds }}, in case you charge for it)</template>.</p>
@@ -314,14 +314,14 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
           <p v-if="postProblem" class="problem" role="alert">{{ postProblem }}</p>
           <p v-if="uploading" role="status">Uploading…</p>
           <div class="row-actions">
-            <BaseButton type="submit" :disabled="busy">Post round</BaseButton>
-            <BaseButton type="button" variant="secondary" :disabled="busy" @click="(posting = null), (missing = '')">Cancel</BaseButton>
+            <BaseButton type="submit" :disabled="busy" icon="send">Post round</BaseButton>
+            <BaseButton type="button" variant="secondary" :disabled="busy" @click="(posting = null), (missing = '')" icon="close">Cancel</BaseButton>
           </div>
         </form>
         <div v-if="removing === d.id" class="confirm" role="group" :aria-label="`Remove ${d.title}`">
           <p>Remove "{{ d.title }}"? The client will no longer see it.</p>
           <div class="row-actions">
-            <BaseButton type="button" variant="caution" :disabled="busy" @click="remove(d)">Yes, remove it</BaseButton>
+            <BaseButton type="button" variant="caution" :disabled="busy" @click="remove(d)" icon="trash">Yes, remove it</BaseButton>
             <BaseButton type="button" variant="secondary" @click="removing = null">Keep it</BaseButton>
           </div>
         </div>
@@ -329,7 +329,7 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
       </li>
     </ol>
     <template v-if="canAdd">
-      <BaseButton v-if="!adding" type="button" variant="secondary" @click="adding = true">Add a deliverable</BaseButton>
+      <BaseButton v-if="!adding" type="button" variant="secondary" @click="adding = true" icon="plus">Add a deliverable</BaseButton>
       <form v-else class="confirm" novalidate @submit.prevent="add">
         <label for="new-deliverable">Title</label>
         <BaseInput id="new-deliverable" v-model="form.title" maxlength="200" />
@@ -338,8 +338,8 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
         <label class="check"><input v-model="form.isFinal" type="checkbox" /> This is the final delivery (can be a link)</label>
         <p v-if="missing" class="problem" role="alert">{{ missing }}</p>
         <div class="row-actions">
-          <BaseButton type="submit" :disabled="busy">Add deliverable</BaseButton>
-          <BaseButton type="button" variant="secondary" @click="(adding = false), (missing = '')">Cancel</BaseButton>
+          <BaseButton type="submit" :disabled="busy" icon="plus">Add deliverable</BaseButton>
+          <BaseButton type="button" variant="secondary" @click="(adding = false), (missing = '')" icon="close">Cancel</BaseButton>
         </div>
       </form>
     </template>

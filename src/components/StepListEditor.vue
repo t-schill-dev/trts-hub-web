@@ -72,7 +72,7 @@ function add() {
       <div class="step-row">
         <span class="step-row-title"><strong>Step {{ i + 1 }}<span v-if="step.title">: {{ step.title }}</span></strong>
           <span class="hint">{{ STEP_TYPE_LABEL[step.type] }}, {{ FOR_WHOM_LABEL[step.forWhom] }}</span></span>
-        <BaseButton type="button" variant="secondary" class="compact" :aria-expanded="isOpen(i)" :aria-controls="`${idPrefix}-body-${i}`" @click="toggle(i)">
+        <BaseButton type="button" variant="secondary" class="compact" :aria-expanded="isOpen(i)" :aria-controls="`${idPrefix}-body-${i}`" @click="toggle(i)" icon="pencil">
           {{ isOpen(i) ? 'Close' : 'Edit' }}<span class="sr-only"> step {{ i + 1 }}</span>
         </BaseButton>
       </div>
@@ -129,20 +129,20 @@ function add() {
         </template>
 
         <div class="row-actions">
-          <BaseButton type="button" variant="secondary" class="compact" :disabled="i === 0" @click="move(i, -1)">
+          <BaseButton type="button" variant="secondary" class="compact" :disabled="i === 0" @click="move(i, -1)" icon="arrowUp">
             Move up<span class="sr-only"> step {{ i + 1 }}</span>
           </BaseButton>
-          <BaseButton type="button" variant="secondary" class="compact" :disabled="i === modelValue.length - 1" @click="move(i, 1)">
+          <BaseButton type="button" variant="secondary" class="compact" :disabled="i === modelValue.length - 1" @click="move(i, 1)" icon="arrowDown">
             Move down<span class="sr-only"> step {{ i + 1 }}</span>
           </BaseButton>
-          <BaseButton type="button" variant="danger" class="compact" :disabled="modelValue.length === 1" @click="remove(i)">
+          <BaseButton type="button" variant="danger" class="compact" :disabled="modelValue.length === 1" @click="remove(i)" icon="trash">
             Remove<span class="sr-only"> step {{ i + 1 }}</span>
           </BaseButton>
         </div>
       </fieldset>
     </li>
   </ol>
-  <BaseButton type="button" variant="secondary" @click="add">Add a step</BaseButton>
+  <BaseButton type="button" variant="secondary" @click="add" icon="plus">Add a step</BaseButton>
 </template>
 
 <style scoped>

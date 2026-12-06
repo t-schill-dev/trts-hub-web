@@ -33,7 +33,7 @@ const sourceOptions = [...new Set(contacts.map((c) => c.source))];
       <p class="lead-line">Leads, opportunities and clients in one list (sample).</p>
     </div>
     <div v-if="!preview.readOnly" class="head-actions">
-      <BaseButton type="button" variant="secondary">Export CSV</BaseButton>
+      <BaseButton type="button" variant="secondary" icon="download">Export CSV</BaseButton>
       <BaseButton type="button" icon="plus">Add contact</BaseButton>
     </div>
   </div>

@@ -26,7 +26,7 @@ function send() {
         </div>
       </div>
       <div v-if="!preview.readOnly" class="head-actions">
-        <BaseButton type="button" variant="secondary">Add note</BaseButton>
+        <BaseButton type="button" variant="secondary" icon="plus">Add note</BaseButton>
         <BaseButton type="button" icon="mail">Invite to portal</BaseButton>
       </div>
     </div>

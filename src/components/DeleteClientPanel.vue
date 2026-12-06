@@ -49,7 +49,7 @@ async function confirm(code: string) {
 
 <template>
   <div class="delete-client">
-    <BaseButton v-if="!open" type="button" variant="danger" @click="start">Delete for good…</BaseButton>
+    <BaseButton v-if="!open" type="button" variant="danger" @click="start" icon="trash">Delete for good…</BaseButton>
     <p v-if="problem && !open" class="problem" role="alert">{{ problem }}</p>
     <div v-if="open && summary" class="confirm" role="group" aria-label="Delete for good">
       <p><strong>Delete {{ summary.name }} for good?</strong> This cannot be undone. Archive instead if you may want them back.</p>
@@ -67,7 +67,7 @@ async function confirm(code: string) {
       <AuthenticatorConfirm v-if="nameMatches()" action="Enter your authenticator code to delete for good." :busy="busy" :problem="problem"
         @confirm="confirm" @cancel="open = false" />
       <div v-else class="row-actions">
-        <BaseButton type="button" variant="secondary" @click="open = false">Cancel</BaseButton>
+        <BaseButton type="button" variant="secondary" @click="open = false" icon="close">Cancel</BaseButton>
       </div>
     </div>
   </div>

@@ -164,7 +164,7 @@ onMounted(refresh);
         :aria-controls="fieldId"
         aria-expanded="false"
         @click="openCompose"
-      >
+       icon="plus">
         Add a comment<span class="sr-only"> on {{ stepTitle }}</span>
       </BaseButton>
       <form v-else class="compose" novalidate @submit.prevent="send" @keydown.esc="closeCompose">
@@ -174,8 +174,8 @@ onMounted(refresh);
           {{ ownerMode ? 'Visible to the client on this step.' : 'Comments can’t approve or sign off this step.' }}
         </p>
         <div class="actions">
-          <BaseButton type="submit" class="main-button" :disabled="busy">Post comment</BaseButton>
-          <BaseButton type="button" variant="secondary" :disabled="busy" @click="closeCompose">Cancel</BaseButton>
+          <BaseButton type="submit" class="main-button" :disabled="busy" icon="send">Post comment</BaseButton>
+          <BaseButton type="button" variant="secondary" :disabled="busy" @click="closeCompose" icon="close">Cancel</BaseButton>
         </div>
       </form>
     </template>

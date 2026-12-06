@@ -141,8 +141,8 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
                 <td data-label="Last ran">{{ r.lastRunAt ? formatDateTime(r.lastRunAt) : 'Not yet' }}</td>
                 <td data-label="Actions" class="auto-actions">
                   <template v-if="canEdit">
-                    <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="openRuleForm(r.id)">Edit<span class="sr-only"> {{ r.name }}</span></BaseButton>
-                    <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="removeRule(r)">Remove<span class="sr-only"> {{ r.name }}</span></BaseButton>
+                    <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="openRuleForm(r.id)" icon="pencil">Edit<span class="sr-only"> {{ r.name }}</span></BaseButton>
+                    <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="removeRule(r)" icon="trash">Remove<span class="sr-only"> {{ r.name }}</span></BaseButton>
                     <label class="auto-switch" :class="{ 'is-on': r.enabled }" :for="`auto-on-${r.id}`">
                       <input :id="`auto-on-${r.id}`" type="checkbox" role="switch" :checked="r.enabled" :disabled="busy" @change="toggleRule(r, $event)" />
                       <span>{{ r.enabled ? 'On' : 'Off' }}<span class="sr-only"> {{ r.name }}</span></span>
@@ -170,8 +170,8 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
           <BaseTextarea id="auto-tpl-body" v-model="tpl.body" rows="12" maxlength="4000" />
           <p v-if="tplProblem" class="problem" role="alert">{{ tplProblem }}</p>
           <div class="row-actions">
-            <BaseButton type="submit" :disabled="busy">Save email</BaseButton>
-            <BaseButton type="button" variant="secondary" @click="tpl = null">Cancel</BaseButton>
+            <BaseButton type="submit" :disabled="busy" icon="check">Save email</BaseButton>
+            <BaseButton type="button" variant="secondary" @click="tpl = null" icon="close">Cancel</BaseButton>
           </div>
         </form>
         <p v-if="data.templates.length === 0 && !tpl">No emails yet.</p>
@@ -188,8 +188,8 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
                 <td data-label="Used by">{{ t.usedBy === 0 ? 'No rule' : `${t.usedBy} ${t.usedBy === 1 ? 'rule' : 'rules'}` }}</td>
                 <td data-label="Actions" class="auto-actions">
                   <template v-if="canEdit">
-                    <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="editTemplate(t)">Edit<span class="sr-only"> {{ t.name }}</span></BaseButton>
-                    <BaseButton type="button" variant="danger" class="compact" :disabled="busy || t.usedBy > 0" :title="t.usedBy > 0 ? 'A rule uses this email. Change the rule first.' : undefined" @click="removeTemplate(t)">Remove<span class="sr-only"> {{ t.name }}</span></BaseButton>
+                    <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="editTemplate(t)" icon="pencil">Edit<span class="sr-only"> {{ t.name }}</span></BaseButton>
+                    <BaseButton type="button" variant="danger" class="compact" :disabled="busy || t.usedBy > 0" :title="t.usedBy > 0 ? 'A rule uses this email. Change the rule first.' : undefined" @click="removeTemplate(t)" icon="trash">Remove<span class="sr-only"> {{ t.name }}</span></BaseButton>
                   </template>
                 </td>
               </tr>

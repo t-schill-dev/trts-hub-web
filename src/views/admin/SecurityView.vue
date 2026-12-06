@@ -177,11 +177,11 @@ async function remove(id: string) {
           </p>
           <div v-if="confirmRemove === a.id" class="row-actions">
             <p>Remove "{{ a.name }}"? You will not be able to sign in with it any more.</p>
-            <BaseButton type="button" :disabled="busy" @click="remove(a.id)">Yes, remove it</BaseButton>
+            <BaseButton type="button" :disabled="busy" @click="remove(a.id)" icon="trash">Yes, remove it</BaseButton>
             <BaseButton type="button" variant="secondary" @click="confirmRemove = ''">Keep it</BaseButton>
           </div>
           <BaseButton v-else type="button" variant="secondary" :disabled="busy || items.length < 2"
-            :aria-describedby="items.length < 2 ? 'sec-last' : undefined" @click="confirmRemove = a.id">
+            :aria-describedby="items.length < 2 ? 'sec-last' : undefined" @click="confirmRemove = a.id" icon="trash">
             Remove {{ a.name }}
           </BaseButton>
         </li>
@@ -199,14 +199,14 @@ async function remove(id: string) {
           Use this to move to a passwords app (such as Apple Passwords, 1Password or Bitwarden) or to add a
           spare phone. The picture is shown once, so scan it right away.
         </p>
-        <BaseButton type="button" @click="startAdd">Add an authenticator</BaseButton>
+        <BaseButton type="button" @click="startAdd" icon="plus">Add an authenticator</BaseButton>
       </div>
       <form v-else-if="stage === 'name'" novalidate @submit.prevent="createFactor">
         <label for="sec-name">Name (so you can tell them apart)</label>
         <BaseInput id="sec-name" ref="nameInput" v-model="name" maxlength="40" placeholder="Passwords app" required />
         <div class="row-actions">
-          <BaseButton type="submit" :disabled="busy">Continue</BaseButton>
-          <BaseButton type="button" variant="secondary" @click="cancelAdd">Cancel</BaseButton>
+          <BaseButton type="submit" :disabled="busy" icon="arrowRight">Continue</BaseButton>
+          <BaseButton type="button" variant="secondary" @click="cancelAdd" icon="close">Cancel</BaseButton>
         </div>
       </form>
       <form v-else novalidate @submit.prevent="confirmFactor">
@@ -220,8 +220,8 @@ async function remove(id: string) {
         <BaseInput id="sec-code" ref="codeInput" v-model="code" inputmode="numeric" autocomplete="one-time-code"
           maxlength="6" pattern="[0-9]{6}" required />
         <div class="row-actions">
-          <BaseButton type="submit" :disabled="busy">Confirm</BaseButton>
-          <BaseButton type="button" variant="secondary" @click="cancelAdd">Cancel</BaseButton>
+          <BaseButton type="submit" :disabled="busy" icon="check">Confirm</BaseButton>
+          <BaseButton type="button" variant="secondary" @click="cancelAdd" icon="close">Cancel</BaseButton>
         </div>
       </form>
     </section>
@@ -243,13 +243,13 @@ async function remove(id: string) {
         <ul class="plain-list codes"><li v-for="c in newCodes" :key="c"><code>{{ c }}</code></li></ul>
         <div class="row-actions">
           <BaseButton type="button" variant="secondary" @click="print" icon="printer">Print</BaseButton>
-          <BaseButton type="button" @click="newCodes = []">I have saved them</BaseButton>
+          <BaseButton type="button" @click="newCodes = []" icon="check">I have saved them</BaseButton>
         </div>
       </div>
       <div v-else-if="confirmReplace" class="row-actions">
         <p>Make a new set? The old codes stop working.</p>
-        <BaseButton type="button" :disabled="busy" @click="makeCodes">Yes, make new codes</BaseButton>
-        <BaseButton type="button" variant="secondary" @click="confirmReplace = false">Cancel</BaseButton>
+        <BaseButton type="button" :disabled="busy" @click="makeCodes" icon="check">Yes, make new codes</BaseButton>
+        <BaseButton type="button" variant="secondary" @click="confirmReplace = false" icon="close">Cancel</BaseButton>
       </div>
       <BaseButton v-else type="button" :disabled="busy || !recovery"
         @click="recovery && recovery.remaining > 0 ? (confirmReplace = true) : makeCodes()">

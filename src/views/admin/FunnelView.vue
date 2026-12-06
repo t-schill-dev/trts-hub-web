@@ -179,7 +179,7 @@ const widest = computed(() => Math.max(1, ...steps.value.map((s) => s.n)));
             </span>
             <span class="row-actions">
               <span>{{ l.leads }} {{ l.leads === 1 ? 'lead' : 'leads' }}</span>
-              <BaseButton type="button" variant="secondary" @click="copy(l)">{{ copied === l.id ? 'Copied' : 'Copy link' }}<span class="sr-only"> for {{ l.label }}</span></BaseButton>
+              <BaseButton type="button" variant="secondary" @click="copy(l)" icon="link">{{ copied === l.id ? 'Copied' : 'Copy link' }}<span class="sr-only"> for {{ l.label }}</span></BaseButton>
             </span>
           </li>
         </ul>

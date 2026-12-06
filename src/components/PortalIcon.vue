@@ -42,6 +42,10 @@ export const PATHS = {
   undo: ['M9 7 4 12l5 5', 'M4 12h10a6 6 0 0 1 0 12'],
   link: ['M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7L12 6.3', 'M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'],
   archive: ['M3 5h18v4H3z', 'M5 9v10h14V9', 'M10 13h4'],
+  arrowUp: ['M12 19V5', 'm6 11 6-6 6 6'],
+  arrowDown: ['M12 5v14', 'm6 13 6 6 6-6'],
+  arrowLeft: ['M19 12H5', 'm11 6-6 6 6 6'],
+  arrowRight: ['M5 12h14', 'm13 6 6 6-6 6'],
   ban: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M5.6 5.6l12.8 12.8'],
   /** The click icon from the websites: a cursor with rays (decision D17; DESIGN.md: Shapes). */
   click: ['M10 10l9.5 3.6-4.2 1.6-1.6 4.2z', 'M7 3.5v3', 'M3.5 7h3', 'M4.4 4.4l2.1 2.1', 'M10.5 4.8l-1 1.7', 'M4.8 10.5l1.7-1'],

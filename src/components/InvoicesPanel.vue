@@ -109,9 +109,9 @@ async function add() {
         <span class="invoice-money"><strong>{{ formatInvoiceAmount(i.amountCents, i.currency) }}</strong></span>
         <span :class="['tag', `tag-${tone(i)}`]">{{ i.overdue ? 'Overdue' : statusWord(i) }}</span>
         <span v-if="canWrite" class="invoice-actions">
-          <BaseButton v-if="i.status === 'draft'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'sent')">Mark sent</BaseButton>
+          <BaseButton v-if="i.status === 'draft'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'sent')" icon="send">Mark sent</BaseButton>
           <BaseButton v-if="i.status === 'sent'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'paid')" icon="check">Mark paid</BaseButton>
-          <BaseButton v-if="i.status === 'paid'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'sent')">Mark unpaid</BaseButton>
+          <BaseButton v-if="i.status === 'paid'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'sent')" icon="undo">Mark unpaid</BaseButton>
           <label v-if="i.status === 'sent'" class="inline-field">Follow up
             <BaseInput type="date" :value="i.followUpOn ?? ''" :disabled="busy" @change="setFollowUp(i, ($event.target as HTMLInputElement).value)" />
           </label>
@@ -121,7 +121,7 @@ async function add() {
     </ul>
 
     <template v-if="canWrite && project">
-      <BaseButton v-if="!adding" type="button" variant="secondary" @click="adding = true">Add an invoice</BaseButton>
+      <BaseButton v-if="!adding" type="button" variant="secondary" @click="adding = true" icon="plus">Add an invoice</BaseButton>
       <form v-else class="invoice-form" novalidate @submit.prevent="add">
         <p class="hint">Saved as a draft. Add a payment link, then mark it sent when you have sent it to the client. To send an invoice file, add it in Files under Invoices first.</p>
         <label>Label<BaseInput v-model="form.label" type="text" maxlength="120" placeholder="Deposit (25%)" /></label>
@@ -135,8 +135,8 @@ async function add() {
         <label>Follow up on (optional)<BaseInput v-model="form.followUpOn" type="date" /></label>
         <p v-if="formProblem" class="problem" role="alert">{{ formProblem }}</p>
         <div class="button-row">
-          <BaseButton type="submit" :disabled="busy">Save draft</BaseButton>
-          <BaseButton type="button" variant="secondary" :disabled="busy" @click="adding = false">Cancel</BaseButton>
+          <BaseButton type="submit" :disabled="busy" icon="check">Save draft</BaseButton>
+          <BaseButton type="button" variant="secondary" :disabled="busy" @click="adding = false" icon="close">Cancel</BaseButton>
         </div>
       </form>
     </template>

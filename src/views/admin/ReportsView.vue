@@ -102,7 +102,7 @@ async function download(card: Card) {
             <label :for="`rd-${c.name}`">Quiet for at least (days)</label>
             <BaseInput :id="`rd-${c.name}`" v-model.number="form[c.name]!.days" type="number" min="1" max="3650" />
           </div>
-          <BaseButton type="submit" :disabled="busy === c.name">{{ busy === c.name ? 'Building…' : 'Download CSV' }}<span class="sr-only"> for {{ c.title }}</span></BaseButton>
+          <BaseButton type="submit" :disabled="busy === c.name" icon="download">{{ busy === c.name ? 'Building…' : 'Download CSV' }}<span class="sr-only"> for {{ c.title }}</span></BaseButton>
         </form>
       </div>
     </section>

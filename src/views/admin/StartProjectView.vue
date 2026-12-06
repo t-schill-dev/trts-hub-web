@@ -119,7 +119,7 @@ async function submit() {
 
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
       <div class="row-actions">
-        <BaseButton type="submit" :disabled="busy">{{ busy ? 'Starting…' : 'Start project' }}</BaseButton>
+        <BaseButton type="submit" :disabled="busy" icon="arrowRight">{{ busy ? 'Starting…' : 'Start project' }}</BaseButton>
         <router-link class="button-link secondary" :to="{ name: 'admin-client', params: { id: props.id } }">Cancel</router-link>
       </div>
     </form>

@@ -55,7 +55,7 @@ async function publish() {
       <label>Decisions needed from the client (optional)
         <BaseTextarea v-model="form.decisionsNeeded" rows="2" maxlength="2000" :disabled="busy"></BaseTextarea>
       </label>
-      <div class="button-row"><BaseButton type="submit" :disabled="busy">Publish note</BaseButton></div>
+      <div class="button-row"><BaseButton type="submit" :disabled="busy" icon="send">Publish note</BaseButton></div>
     </form>
     <p v-else class="hint">Only the owner can publish a note. You can read the earlier ones here.</p>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>

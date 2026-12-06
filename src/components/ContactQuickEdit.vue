@@ -82,7 +82,7 @@ const groupOf = (s: CrmStage) => BOARD_GROUPS.find((g) => g.stages.includes(s));
           <form novalidate class="qe-follow" @submit.prevent="check.need('follow', !!followOn || !!nextStep.trim(), 'Choose a date or type the next step.', `${fid}-on`) && saveFollow()">
             <div><label :for="`${fid}-on`">Follow up on</label><BaseInput :id="`${fid}-on`" v-model="followOn" type="date" /></div>
             <div><label :for="`${fid}-ns`">Next step</label><BaseInput :id="`${fid}-ns`" v-model="nextStep" maxlength="300" /></div>
-            <div class="row-actions"><BaseButton type="submit" variant="secondary" :disabled="busy">Save follow-up</BaseButton></div>
+            <div class="row-actions"><BaseButton type="submit" variant="secondary" :disabled="busy" icon="check">Save follow-up</BaseButton></div>
             <p v-if="check.missingFor('follow')" class="problem" role="alert">{{ check.missingFor('follow') }}</p>
           </form>
         </div>

@@ -208,7 +208,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
       <p class="lead-line">Everyone in one list: leads, opportunities, clients and past clients.</p>
     </div>
     <div v-if="session.isOwner" class="head-actions">
-      <BaseButton type="button" @click="adding = !adding">{{ adding ? 'Close' : 'Add contact' }}</BaseButton>
+      <BaseButton type="button" @click="adding = !adding" icon="plus">{{ adding ? 'Close' : 'Add contact' }}</BaseButton>
       <router-link class="button-link secondary" :to="{ name: 'admin-import' }"><PortalIcon name="upload" />Import contacts</router-link>
     </div>
   </div>
@@ -269,7 +269,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
           <option v-for="[key, label] in stageOptions" :key="key" :value="key">{{ label }}</option>
         </BaseSelect>
       </div>
-      <div v-if="filtering" class="filter-clear"><BaseButton type="button" variant="secondary" class="compact" @click="clearFilters">Clear filters</BaseButton></div>
+      <div v-if="filtering" class="filter-clear"><BaseButton type="button" variant="secondary" class="compact" @click="clearFilters" icon="close">Clear filters</BaseButton></div>
     </div>
     <section class="card wide-card">
       <p class="hint" role="status">{{ shown.length }} contacts. Select a name to open the record.</p>
@@ -284,8 +284,8 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
           <BaseSelect id="add-stage" v-model="addStage">
             <option v-for="s2 in PIPELINE_ENTRY_STAGES" :key="s2" :value="s2">{{ STAGE_LABEL[s2] }}</option>
           </BaseSelect>
-          <BaseButton type="button" :disabled="adding2" @click="addToPipeline(false)">{{ adding2 ? 'Adding…' : 'Add to pipeline' }}</BaseButton>
-          <BaseButton type="button" variant="secondary" @click="picked = new Set(); confirmAdd = null">Clear</BaseButton>
+          <BaseButton type="button" :disabled="adding2" @click="addToPipeline(false)" icon="plus">{{ adding2 ? 'Adding…' : 'Add to pipeline' }}</BaseButton>
+          <BaseButton type="button" variant="secondary" @click="picked = new Set(); confirmAdd = null" icon="close">Clear</BaseButton>
         </template>
         <BaseButton v-if="allEligible.length > pageEligible.length" type="button" variant="secondary" @click="pickAllMatching">
           Select all {{ Math.min(allEligible.length, MAX_ADD) }} who can be added{{ allEligible.length > MAX_ADD ? ` (the first ${MAX_ADD})` : '' }}
@@ -293,8 +293,8 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
         <div v-if="confirmAdd" class="confirm-limit" role="alertdialog" aria-labelledby="limit-title" @keydown.esc="confirmAdd = null">
           <p id="limit-title"><strong>{{ STAGE_LABEL[addStage] }} would hold {{ confirmAdd.current + confirmAdd.adding }}, and the limit is {{ confirmAdd.limit }}.</strong>
             It holds {{ confirmAdd.current }} now. Adding {{ confirmAdd.adding }} more keeps the board long. Add them anyway?</p>
-          <BaseButton type="button" :disabled="adding2" @click="addToPipeline(true)">Add anyway</BaseButton>
-          <BaseButton type="button" variant="secondary" @click="confirmAdd = null">Cancel</BaseButton>
+          <BaseButton type="button" :disabled="adding2" @click="addToPipeline(true)" icon="plus">Add anyway</BaseButton>
+          <BaseButton type="button" variant="secondary" @click="confirmAdd = null" icon="close">Cancel</BaseButton>
         </div>
       </div>
       <div class="table-wrap">
@@ -320,11 +320,11 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
               <td class="nowrap" data-label="Next follow-up"><span v-if="r.followUpOn" class="tag" :class="`tag-${tone(r)}`">{{ followUp(r.followUpOn).text }}</span><span v-else class="hint">None</span></td>
               <td class="hide-phone nowrap" data-label="Last activity">{{ r.lastActivityAt ? formatDateShort(r.lastActivityAt) : '' }}</td>
               <td v-if="tab === 'past_client'" data-label="Restore">
-                <BaseButton type="button" variant="secondary" class="compact" :disabled="restoring === r.organizationId" @click="restore(r)">Restore<span class="sr-only"> {{ r.name }}</span></BaseButton>
+                <BaseButton type="button" variant="secondary" class="compact" :disabled="restoring === r.organizationId" @click="restore(r)" icon="undo">Restore<span class="sr-only"> {{ r.name }}</span></BaseButton>
               </td>
               <td v-else-if="session.isOwner" class="hide-phone" data-label="Edit">
                 <BaseButton type="button" variant="secondary" class="compact" :aria-expanded="editing === r.organizationId"
-                  @click="editing = editing === r.organizationId ? '' : r.organizationId">
+                  @click="editing = editing === r.organizationId ? '' : r.organizationId" icon="check">
                   {{ editing === r.organizationId ? 'Done' : 'Edit' }}<span class="sr-only"> stage and follow-up for {{ r.name }}</span>
                 </BaseButton>
               </td>
@@ -339,9 +339,9 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
         </table>
       </div>
       <nav v-if="pages > 1" class="pager" aria-label="Pages of contacts">
-        <BaseButton type="button" variant="secondary" class="compact" :disabled="page <= 1" @click="page--">Previous<span class="sr-only"> page</span></BaseButton>
+        <BaseButton type="button" variant="secondary" class="compact" :disabled="page <= 1" @click="page--" icon="arrowLeft">Previous<span class="sr-only"> page</span></BaseButton>
         <span role="status">Page {{ page }} of {{ pages }}</span>
-        <BaseButton type="button" variant="secondary" class="compact" :disabled="page >= pages" @click="page++">Next<span class="sr-only"> page</span></BaseButton>
+        <BaseButton type="button" variant="secondary" class="compact" :disabled="page >= pages" @click="page++" icon="arrowRight">Next<span class="sr-only"> page</span></BaseButton>
       </nav>
       <p v-if="!shown.length" class="note">Nothing here yet.</p>
     </section>

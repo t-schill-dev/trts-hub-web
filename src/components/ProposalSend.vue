@@ -67,19 +67,19 @@ async function mark(sent: boolean) {
       <template v-else>Proposal not sent yet</template>
     </p>
     <div v-if="!asking" class="row-actions">
-      <BaseButton type="button" :class="proposalSentAt ? 'secondary' : ''" @click="send">
+      <BaseButton type="button" :class="proposalSentAt ? 'secondary' : ''" @click="send" icon="send">
         {{ proposalSentAt ? 'Send again' : 'Send' }}<span class="sr-only"> to {{ organizationName }} (opens your email in a new tab)</span>
       </BaseButton>
       <BaseButton v-if="proposalSentAt" type="button" variant="secondary" :disabled="busy" @click="mark(false)" icon="undo">Undo</BaseButton>
-      <BaseButton v-else type="button" variant="secondary" :disabled="busy" @click="mark(true)">Mark sent</BaseButton>
+      <BaseButton v-else type="button" variant="secondary" :disabled="busy" @click="mark(true)" icon="send">Mark sent</BaseButton>
     </div>
     <div v-else class="proposal-ask" role="group" :aria-label="`Did you send the proposal to ${organizationName}?`">
       <p class="row-sub">Attach the proposal in the email. Did you send it?</p>
       <label :for="`ps-${dealId}`">Proposal value ($)</label>
       <BaseInput :id="`ps-${dealId}`" v-model="amount" inputmode="decimal" autocomplete="off" />
       <div class="row-actions">
-        <BaseButton type="button" :disabled="busy" @click="mark(true)">Yes, sent</BaseButton>
-        <BaseButton type="button" variant="secondary" :disabled="busy" @click="asking = false">Not yet</BaseButton>
+        <BaseButton type="button" :disabled="busy" @click="mark(true)" icon="send">Yes, sent</BaseButton>
+        <BaseButton type="button" variant="secondary" :disabled="busy" @click="asking = false" icon="undo">Not yet</BaseButton>
         <a :href="fallback()" draggable="false">Use my default mail app instead</a>
       </div>
     </div>

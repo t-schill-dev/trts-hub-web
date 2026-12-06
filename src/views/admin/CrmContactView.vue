@@ -160,8 +160,8 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
           </div>
           <p class="hint">To change the category, move the stage below. Lead, client and past client change through Invite to portal, Archive and Restore.</p>
           <div class="row-actions">
-            <BaseButton type="submit" :disabled="busy">Save details</BaseButton>
-            <BaseButton type="button" variant="secondary" @click="(details.open = false), check.clear('details')">Cancel</BaseButton>
+            <BaseButton type="submit" :disabled="busy" icon="check">Save details</BaseButton>
+            <BaseButton type="button" variant="secondary" @click="(details.open = false), check.clear('details')" icon="close">Cancel</BaseButton>
           </div>
           <p v-if="check.missingFor('details')" class="problem" role="alert">{{ check.missingFor('details') }}</p>
         </form>
@@ -190,7 +190,7 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         <form v-if="session.isOwner" class="two-col" @submit.prevent="saveFollow(d.id)">
           <div><label for="fo">Follow up on</label><BaseInput id="fo" v-model="followOn" type="date" /></div>
           <div><label for="ns">Next step</label><BaseInput id="ns" v-model="nextStep" maxlength="300" /></div>
-          <div><BaseButton type="submit" variant="secondary" :disabled="busy">Save follow-up</BaseButton></div>
+          <div><BaseButton type="submit" variant="secondary" :disabled="busy" icon="check">Save follow-up</BaseButton></div>
         </form>
       </section>
 
@@ -219,8 +219,8 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
                 <td data-label="Portal">{{ portalStatus(c.email) }}</td>
                 <td class="actions-cell">
                   <div v-if="session.isOwner" class="row-actions">
-                    <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="editPerson(c)">Edit<span class="sr-only"> {{ c.name }}</span></BaseButton>
-                    <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="removePerson(c.id)">Remove<span class="sr-only"> {{ c.name }}</span></BaseButton>
+                    <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="editPerson(c)" icon="pencil">Edit<span class="sr-only"> {{ c.name }}</span></BaseButton>
+                    <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="removePerson(c.id)" icon="trash">Remove<span class="sr-only"> {{ c.name }}</span></BaseButton>
                   </div>
                 </td>
               </tr>
@@ -259,8 +259,8 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
           <label class="radio"><input v-model="personForm.isMain" type="checkbox" /> Main contact</label>
           <p class="hint">Only one person is the main contact. Ticking it here moves it from whoever has it now.</p>
           <div class="row-actions">
-            <BaseButton type="submit" :disabled="busy">Save person</BaseButton>
-            <BaseButton type="button" variant="secondary" @click="(personForm.open = false), check.clear('person')">Cancel</BaseButton>
+            <BaseButton type="submit" :disabled="busy" icon="check">Save person</BaseButton>
+            <BaseButton type="button" variant="secondary" @click="(personForm.open = false), check.clear('person')" icon="close">Cancel</BaseButton>
           </div>
           <p v-if="check.missingFor('person')" class="problem" role="alert">{{ check.missingFor('person') }}</p>
         </form>
@@ -299,7 +299,7 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         <form v-if="session.isOwner" @submit.prevent="check.need('note', !!note.trim(), 'Write the note first.', 'note') && addNote()">
           <label for="note">Add a sales note</label>
           <BaseTextarea id="note" v-model="note" rows="2" maxlength="4000"></BaseTextarea>
-          <BaseButton type="submit" :disabled="busy">Save note</BaseButton>
+          <BaseButton type="submit" :disabled="busy" icon="check">Save note</BaseButton>
           <p v-if="check.missingFor('note')" class="problem" role="alert">{{ check.missingFor('note') }}</p>
         </form>
       </section>

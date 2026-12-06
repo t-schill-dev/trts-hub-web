@@ -51,8 +51,8 @@ function saveLost() {
         <BaseInput :id="`lro-${id}`" v-model="other" maxlength="500" required />
       </template>
       <div class="row-actions">
-        <BaseButton type="submit" :disabled="disabled">Mark as Lost</BaseButton>
-        <BaseButton type="button" variant="secondary" @click="asking = false">Cancel</BaseButton>
+        <BaseButton type="submit" :disabled="disabled" icon="ban">Mark as Lost</BaseButton>
+        <BaseButton type="button" variant="secondary" @click="asking = false" icon="close">Cancel</BaseButton>
       </div>
     </form>
   </div>

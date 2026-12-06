@@ -206,7 +206,7 @@ const comingUp = computed(() => {
             <span class="row-sub">{{ o.organizationName }} · due {{ formatCalendarDate(o.dueOn) }}</span>
           </span>
           <span class="row-end">
-            <router-link v-if="i === 0" class="button-link secondary" :to="{ name: 'admin-client', params: { id: o.organizationId } }">Open client<span class="sr-only">: {{ o.title }}</span></router-link>
+            <router-link v-if="i === 0" class="button-link secondary" :to="{ name: 'admin-client', params: { id: o.organizationId } }"><PortalIcon name="external" />Open client<span class="sr-only">: {{ o.title }}</span></router-link>
             <router-link v-else class="quiet-link" :to="{ name: 'admin-client', params: { id: o.organizationId } }">Open client<span class="sr-only">: {{ o.title }}</span></router-link>
           </span>
         </li>
@@ -225,14 +225,14 @@ const comingUp = computed(() => {
             <span class="row-sub">{{ [i.contactName, i.source].filter(Boolean).join(' · ') }}</span>
           </span>
           <span v-if="session.isOwner" class="row-end">
-            <BaseButton type="button" variant="secondary" :disabled="fewBusy === i.organizationId" @click="addFew(i)">Add to New<span class="sr-only">: {{ i.name }}</span></BaseButton>
+            <BaseButton type="button" variant="secondary" :disabled="fewBusy === i.organizationId" @click="addFew(i)" icon="plus">Add to New<span class="sr-only">: {{ i.name }}</span></BaseButton>
           </span>
         </li>
       </ul>
       <div v-if="fewConfirm" class="confirm-limit" role="alertdialog" aria-labelledby="few-limit" @keydown.esc="fewConfirm = null">
         <p id="few-limit"><strong>New already holds {{ fewConfirm.current }} and the limit is {{ fewConfirm.limit }}.</strong> Add {{ fewConfirm.name }} anyway?</p>
-        <BaseButton type="button" @click="addFew(few.find((x) => x.organizationId === fewConfirm!.id)!, true)">Add anyway</BaseButton>
-        <BaseButton type="button" variant="secondary" @click="fewConfirm = null">Cancel</BaseButton>
+        <BaseButton type="button" @click="addFew(few.find((x) => x.organizationId === fewConfirm!.id)!, true)" icon="plus">Add anyway</BaseButton>
+        <BaseButton type="button" variant="secondary" @click="fewConfirm = null" icon="close">Cancel</BaseButton>
       </div>
     </section>
 

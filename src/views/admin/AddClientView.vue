@@ -245,7 +245,7 @@ async function submit(send: boolean) {
     <template v-if="result">
       <h1 ref="heading" tabindex="-1">{{ form.name }} is set up</h1>
       <p :class="result.ok ? 'ok' : 'problem'" role="status">{{ result.message }}</p>
-      <BaseButton type="button" @click="router.push({ name: 'admin-client', params: { id: result.organizationId } })">
+      <BaseButton type="button" @click="router.push({ name: 'admin-client', params: { id: result.organizationId } })" icon="external">
         Open the client page
       </BaseButton>
     </template>
@@ -292,11 +292,11 @@ async function submit(send: boolean) {
               <input v-model="form.approverIndex" type="radio" name="approver" :value="i" />
               Named approver (the only person who can approve or request changes)
             </label>
-            <BaseButton v-if="form.contacts.length > 1" type="button" variant="secondary" @click="removeContact(i)">
+            <BaseButton v-if="form.contacts.length > 1" type="button" variant="secondary" @click="removeContact(i)" icon="trash">
               Remove contact {{ i + 1 }}
             </BaseButton>
           </fieldset>
-          <BaseButton type="button" variant="secondary" :disabled="form.contacts.length >= form.peopleLimit" @click="addContact">
+          <BaseButton type="button" variant="secondary" :disabled="form.contacts.length >= form.peopleLimit" @click="addContact" icon="plus">
             Add another contact
           </BaseButton>
         </div>
@@ -359,11 +359,11 @@ async function submit(send: boolean) {
         </p>
 
         <div class="row-actions">
-          <BaseButton v-if="current > 0" type="button" variant="secondary" @click="go(current - 1)">Back</BaseButton>
-          <BaseButton v-if="current < sections.length - 1" type="submit">Next</BaseButton>
+          <BaseButton v-if="current > 0" type="button" variant="secondary" @click="go(current - 1)" icon="arrowLeft">Back</BaseButton>
+          <BaseButton v-if="current < sections.length - 1" type="submit" icon="arrowRight">Next</BaseButton>
           <template v-else>
             <BaseButton type="button" :disabled="busy" @click="submit(true)" icon="send">Send invitations</BaseButton>
-            <BaseButton type="button" variant="secondary" :disabled="busy" @click="submit(false)">Save draft</BaseButton>
+            <BaseButton type="button" variant="secondary" :disabled="busy" @click="submit(false)" icon="check">Save draft</BaseButton>
           </template>
         </div>
       </form>

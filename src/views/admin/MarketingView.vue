@@ -102,13 +102,13 @@ async function remove(a: MarketingAccount) {
             <div v-if="forSlot(s.platform)!.note"><dt>Note</dt><dd>{{ forSlot(s.platform)!.note }}</dd></div>
           </dl>
           <div v-if="session.isOwner" class="row-actions">
-            <BaseButton type="button" variant="secondary" @click="edit(s.platform, forSlot(s.platform))">Edit<span class="sr-only"> {{ s.title }}</span></BaseButton>
-            <BaseButton type="button" variant="secondary" :disabled="busy" @click="remove(forSlot(s.platform)!)">Remove<span class="sr-only"> {{ s.title }}</span></BaseButton>
+            <BaseButton type="button" variant="secondary" @click="edit(s.platform, forSlot(s.platform))" icon="pencil">Edit<span class="sr-only"> {{ s.title }}</span></BaseButton>
+            <BaseButton type="button" variant="secondary" :disabled="busy" @click="remove(forSlot(s.platform)!)" icon="trash">Remove<span class="sr-only"> {{ s.title }}</span></BaseButton>
           </div>
         </template>
         <template v-else-if="editing !== s.platform">
           <p class="hint">{{ s.hint }} Not added yet.</p>
-          <BaseButton v-if="session.isOwner" type="button" @click="edit(s.platform, null)">Add {{ s.title }}</BaseButton>
+          <BaseButton v-if="session.isOwner" type="button" @click="edit(s.platform, null)" icon="plus">Add {{ s.title }}</BaseButton>
         </template>
         <form v-if="editing === s.platform" class="mk-form" @submit.prevent="save(s.platform, forSlot(s.platform)?.id ?? null)">
           <label for="mk-handle">Handle or name</label>
@@ -120,8 +120,8 @@ async function remove(a: MarketingAccount) {
           <label for="mk-note">Note</label>
           <BaseTextarea id="mk-note" v-model="f.note" maxlength="1000" rows="3" />
           <div class="row-actions">
-            <BaseButton type="submit" :disabled="busy">{{ busy ? 'Saving…' : 'Save' }}</BaseButton>
-            <BaseButton type="button" variant="secondary" @click="editing = ''">Cancel</BaseButton>
+            <BaseButton type="submit" :disabled="busy" icon="check">{{ busy ? 'Saving…' : 'Save' }}</BaseButton>
+            <BaseButton type="button" variant="secondary" @click="editing = ''" icon="close">Cancel</BaseButton>
           </div>
         </form>
       </li>
@@ -136,8 +136,8 @@ async function remove(a: MarketingAccount) {
             <div v-if="a.note"><dt>Note</dt><dd>{{ a.note }}</dd></div>
           </dl>
           <div v-if="session.isOwner" class="row-actions">
-            <BaseButton type="button" variant="secondary" @click="edit(`other:${a.id}`, a)">Edit<span class="sr-only"> {{ a.name }}</span></BaseButton>
-            <BaseButton type="button" variant="secondary" :disabled="busy" @click="remove(a)">Remove<span class="sr-only"> {{ a.name }}</span></BaseButton>
+            <BaseButton type="button" variant="secondary" @click="edit(`other:${a.id}`, a)" icon="pencil">Edit<span class="sr-only"> {{ a.name }}</span></BaseButton>
+            <BaseButton type="button" variant="secondary" :disabled="busy" @click="remove(a)" icon="trash">Remove<span class="sr-only"> {{ a.name }}</span></BaseButton>
           </div>
         </template>
         <form v-else class="mk-form" @submit.prevent="save('other', a.id)">
@@ -152,8 +152,8 @@ async function remove(a: MarketingAccount) {
           <label for="mk-note">Note</label>
           <BaseTextarea id="mk-note" v-model="f.note" maxlength="1000" rows="3" />
           <div class="row-actions">
-            <BaseButton type="submit" :disabled="busy">{{ busy ? 'Saving…' : 'Save' }}</BaseButton>
-            <BaseButton type="button" variant="secondary" @click="editing = ''">Cancel</BaseButton>
+            <BaseButton type="submit" :disabled="busy" icon="check">{{ busy ? 'Saving…' : 'Save' }}</BaseButton>
+            <BaseButton type="button" variant="secondary" @click="editing = ''" icon="close">Cancel</BaseButton>
           </div>
         </form>
       </li>
@@ -162,7 +162,7 @@ async function remove(a: MarketingAccount) {
         <div class="mk-head"><h3>Other account</h3></div>
         <template v-if="editing !== 'other:new'">
           <p class="hint">YouTube, TikTok, a podcast or any other link.</p>
-          <BaseButton type="button" @click="edit('other:new', null)">Add another account</BaseButton>
+          <BaseButton type="button" @click="edit('other:new', null)" icon="plus">Add another account</BaseButton>
         </template>
         <form v-else class="mk-form" @submit.prevent="save('other', null)">
           <label for="mk-name">Account name</label>
@@ -176,8 +176,8 @@ async function remove(a: MarketingAccount) {
           <label for="mk-note">Note</label>
           <BaseTextarea id="mk-note" v-model="f.note" maxlength="1000" rows="3" />
           <div class="row-actions">
-            <BaseButton type="submit" :disabled="busy">{{ busy ? 'Saving…' : 'Save' }}</BaseButton>
-            <BaseButton type="button" variant="secondary" @click="editing = ''">Cancel</BaseButton>
+            <BaseButton type="submit" :disabled="busy" icon="check">{{ busy ? 'Saving…' : 'Save' }}</BaseButton>
+            <BaseButton type="button" variant="secondary" @click="editing = ''" icon="close">Cancel</BaseButton>
           </div>
         </form>
       </li>

@@ -119,7 +119,7 @@ onMounted(async () => {
         <router-link v-if="!c.archivedAt" class="button-link secondary" :to="{ name: 'admin-client', params: { id: c.id } }">
           Open<span class="sr-only"> {{ c.name }}</span>
         </router-link>
-        <BaseButton v-else type="button" variant="secondary" :disabled="busy" @click="setArchived(c, false)">
+        <BaseButton v-else type="button" variant="secondary" :disabled="busy" @click="setArchived(c, false)" icon="undo">
           Restore<span class="sr-only"> {{ c.name }}</span>
         </BaseButton>
       </div>

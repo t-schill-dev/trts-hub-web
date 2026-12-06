@@ -91,8 +91,8 @@ const archive = () => run(async () => {
             <label for="new-channel">Channel name</label>
             <BaseInput id="new-channel" v-model="nameDraft" maxlength="40" :disabled="busy" autocomplete="off" />
             <div class="form-actions">
-              <BaseButton type="submit" :disabled="busy">Create channel</BaseButton>
-              <BaseButton type="button" variant="secondary" :disabled="busy" @click="mode = 'none'">Cancel</BaseButton>
+              <BaseButton type="submit" :disabled="busy" icon="plus">Create channel</BaseButton>
+              <BaseButton type="button" variant="secondary" :disabled="busy" @click="mode = 'none'" icon="close">Cancel</BaseButton>
             </div>
             <p v-if="check.missingFor('new-channel')" class="problem" role="alert">{{ check.missingFor('new-channel') }}</p>
           </form>
@@ -112,15 +112,15 @@ const archive = () => run(async () => {
           <label for="rename-channel">New name</label>
           <BaseInput id="rename-channel" v-model="nameDraft" maxlength="40" :disabled="busy" autocomplete="off" />
           <div class="form-actions">
-            <BaseButton type="submit" :disabled="busy">Save name</BaseButton>
-            <BaseButton type="button" variant="secondary" :disabled="busy" @click="mode = 'none'">Cancel</BaseButton>
+            <BaseButton type="submit" :disabled="busy" icon="check">Save name</BaseButton>
+            <BaseButton type="button" variant="secondary" :disabled="busy" @click="mode = 'none'" icon="close">Cancel</BaseButton>
           </div>
           <p v-if="check.missingFor('rename-channel')" class="problem" role="alert">{{ check.missingFor('rename-channel') }}</p>
         </form>
         <div v-if="mode === 'archive'" class="channel-form" role="group" aria-label="Archive this channel">
           <p>Archive “{{ current?.name }}”? It leaves the list and stops counting as unread. Its messages are kept.</p>
           <div class="form-actions">
-            <BaseButton type="button" :disabled="busy" @click="archive">Yes, archive it</BaseButton>
+            <BaseButton type="button" :disabled="busy" @click="archive" icon="archive">Yes, archive it</BaseButton>
             <BaseButton type="button" variant="secondary" :disabled="busy" @click="mode = 'none'">Keep it</BaseButton>
           </div>
         </div>
