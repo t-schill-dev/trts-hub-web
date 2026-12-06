@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../../ui/BaseButton.vue';
 // Security tab: the admin's authenticators. Add another one (a new QR code each
 // time, shown once), name it, and remove an old one. The last one cannot be
 // removed, so nobody can lock themselves out by accident. The API needs the
@@ -175,13 +176,13 @@ async function remove(id: string) {
           </p>
           <div v-if="confirmRemove === a.id" class="row-actions">
             <p>Remove "{{ a.name }}"? You will not be able to sign in with it any more.</p>
-            <button type="button" :disabled="busy" @click="remove(a.id)">Yes, remove it</button>
-            <button type="button" class="secondary" @click="confirmRemove = ''">Keep it</button>
+            <BaseButton type="button" :disabled="busy" @click="remove(a.id)">Yes, remove it</BaseButton>
+            <BaseButton type="button" variant="secondary" @click="confirmRemove = ''">Keep it</BaseButton>
           </div>
-          <button v-else type="button" class="secondary" :disabled="busy || items.length < 2"
+          <BaseButton v-else type="button" variant="secondary" :disabled="busy || items.length < 2"
             :aria-describedby="items.length < 2 ? 'sec-last' : undefined" @click="confirmRemove = a.id">
             Remove {{ a.name }}
-          </button>
+          </BaseButton>
         </li>
       </ul>
       <p v-if="!loading && items.length === 1" id="sec-last" class="hint hint-key">
@@ -197,14 +198,14 @@ async function remove(id: string) {
           Use this to move to a passwords app (such as Apple Passwords, 1Password or Bitwarden) or to add a
           spare phone. The picture is shown once, so scan it right away.
         </p>
-        <button type="button" @click="startAdd">Add an authenticator</button>
+        <BaseButton type="button" @click="startAdd">Add an authenticator</BaseButton>
       </div>
       <form v-else-if="stage === 'name'" novalidate @submit.prevent="createFactor">
         <label for="sec-name">Name (so you can tell them apart)</label>
         <input id="sec-name" ref="nameInput" v-model="name" maxlength="40" placeholder="Passwords app" required />
         <div class="row-actions">
-          <button type="submit" :disabled="busy">Continue</button>
-          <button type="button" class="secondary" @click="cancelAdd">Cancel</button>
+          <BaseButton type="submit" :disabled="busy">Continue</BaseButton>
+          <BaseButton type="button" variant="secondary" @click="cancelAdd">Cancel</BaseButton>
         </div>
       </form>
       <form v-else novalidate @submit.prevent="confirmFactor">
@@ -218,8 +219,8 @@ async function remove(id: string) {
         <input id="sec-code" ref="codeInput" v-model="code" inputmode="numeric" autocomplete="one-time-code"
           maxlength="6" pattern="[0-9]{6}" required />
         <div class="row-actions">
-          <button type="submit" :disabled="busy">Confirm</button>
-          <button type="button" class="secondary" @click="cancelAdd">Cancel</button>
+          <BaseButton type="submit" :disabled="busy">Confirm</BaseButton>
+          <BaseButton type="button" variant="secondary" @click="cancelAdd">Cancel</BaseButton>
         </div>
       </form>
     </section>
@@ -240,19 +241,19 @@ async function remove(id: string) {
         <p>These are shown once. Save them now. The old set no longer works.</p>
         <ul class="plain-list codes"><li v-for="c in newCodes" :key="c"><code>{{ c }}</code></li></ul>
         <div class="row-actions">
-          <button type="button" class="secondary" @click="print">Print</button>
-          <button type="button" @click="newCodes = []">I have saved them</button>
+          <BaseButton type="button" variant="secondary" @click="print">Print</BaseButton>
+          <BaseButton type="button" @click="newCodes = []">I have saved them</BaseButton>
         </div>
       </div>
       <div v-else-if="confirmReplace" class="row-actions">
         <p>Make a new set? The old codes stop working.</p>
-        <button type="button" :disabled="busy" @click="makeCodes">Yes, make new codes</button>
-        <button type="button" class="secondary" @click="confirmReplace = false">Cancel</button>
+        <BaseButton type="button" :disabled="busy" @click="makeCodes">Yes, make new codes</BaseButton>
+        <BaseButton type="button" variant="secondary" @click="confirmReplace = false">Cancel</BaseButton>
       </div>
-      <button v-else type="button" :disabled="busy || !recovery"
+      <BaseButton v-else type="button" :disabled="busy || !recovery"
         @click="recovery && recovery.remaining > 0 ? (confirmReplace = true) : makeCodes()">
         {{ recovery && recovery.remaining > 0 ? 'Make new codes' : 'Make recovery codes' }}
-      </button>
+      </BaseButton>
     </section>
 
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>

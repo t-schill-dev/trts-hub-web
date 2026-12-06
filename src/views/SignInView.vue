@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../ui/BaseButton.vue';
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ApiError } from '../lib/api';
@@ -120,7 +121,7 @@ function back() {
       <p>Enter the email address we invited. We will send you a 6-digit code. There is no password.</p>
       <label for="email">Email address</label>
       <input id="email" v-model="email" type="email" autocomplete="email" inputmode="email" required />
-      <button type="submit" :disabled="busy">Send my code</button>
+      <BaseButton type="submit" :disabled="busy">Send my code</BaseButton>
     </form>
 
     <form v-else novalidate @submit.prevent="checkCode">
@@ -138,8 +139,8 @@ function back() {
         required
       />
       <div class="row-actions">
-        <button type="submit" :disabled="busy">Sign in</button>
-        <button type="button" class="link small-link" @click="back">Use a different email</button>
+        <BaseButton type="submit" :disabled="busy">Sign in</BaseButton>
+        <BaseButton type="button" variant="link" class="small-link" @click="back">Use a different email</BaseButton>
       </div>
     </form>
 
@@ -155,7 +156,7 @@ function back() {
     <form novalidate @submit.prevent="testSignIn">
       <label for="test-email">Email of an admin or client in the portal</label>
       <input id="test-email" v-model="testEmail" type="email" autocomplete="off" inputmode="email" required />
-      <button type="submit" :disabled="busy">Sign in for testing</button>
+      <BaseButton type="submit" :disabled="busy">Sign in for testing</BaseButton>
     </form>
     <p v-if="testProblem" class="problem" role="alert">{{ testProblem }}</p>
   </section>

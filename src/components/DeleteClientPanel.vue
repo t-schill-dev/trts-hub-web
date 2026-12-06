@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../ui/BaseButton.vue';
 // Delete a client or contact for good. Shows what goes, asks for the name typed
 // again, then the authenticator code. The owner only; archive is the gentler option.
 import { ref } from 'vue';
@@ -47,7 +48,7 @@ async function confirm(code: string) {
 
 <template>
   <div class="delete-client">
-    <button v-if="!open" type="button" class="danger" @click="start">Delete for good…</button>
+    <BaseButton v-if="!open" type="button" variant="danger" @click="start">Delete for good…</BaseButton>
     <p v-if="problem && !open" class="problem" role="alert">{{ problem }}</p>
     <div v-if="open && summary" class="confirm" role="group" aria-label="Delete for good">
       <p><strong>Delete {{ summary.name }} for good?</strong> This cannot be undone. Archive instead if you may want them back.</p>
@@ -65,7 +66,7 @@ async function confirm(code: string) {
       <AuthenticatorConfirm v-if="nameMatches()" action="Enter your authenticator code to delete for good." :busy="busy" :problem="problem"
         @confirm="confirm" @cancel="open = false" />
       <div v-else class="row-actions">
-        <button type="button" class="secondary" @click="open = false">Cancel</button>
+        <BaseButton type="button" variant="secondary" @click="open = false">Cancel</BaseButton>
       </div>
     </div>
   </div>

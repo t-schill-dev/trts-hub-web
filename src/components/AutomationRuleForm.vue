@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../ui/BaseButton.vue';
 // "New rule" / "Edit rule": the sentence is built from dropdowns, so there is nothing to type except a name,
 // a source or tag to match, and the title of a task. The sentence under the form updates as you choose.
 import { computed, reactive, ref } from 'vue';
@@ -139,8 +140,8 @@ function submit() {
 
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <div class="row-actions">
-      <button type="submit" :disabled="busy">{{ rule ? 'Save changes' : 'Save rule' }}</button>
-      <button type="button" class="secondary" @click="emit('cancel')">Cancel</button>
+      <BaseButton type="submit" :disabled="busy">{{ rule ? 'Save changes' : 'Save rule' }}</BaseButton>
+      <BaseButton type="button" variant="secondary" @click="emit('cancel')">Cancel</BaseButton>
     </div>
     <p v-if="!rule" class="hint">A new rule starts Off. Switch it on from the list when you are ready.</p>
   </form>

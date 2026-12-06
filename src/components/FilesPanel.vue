@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../ui/BaseButton.vue';
 // Files for one client: one list with who added each file, upload, download. The same panel
 // serves the client (Files page) and the owner (client page). The owner can also add signed
 // documents, which are read-only for clients.
@@ -206,8 +207,8 @@ defineExpose({ refresh });
                 <td data-label="Added" class="file-col">{{ x.addedAt ? formatDate(x.addedAt) : 'Date not recorded' }}</td>
                 <td data-label="Size" class="file-col">{{ size(x.size) }}</td>
                 <td data-label="Actions" class="file-actions">
-                  <button type="button" class="secondary compact" :disabled="previewOnly" @click="open(x)">Download<span class="sr-only"> {{ x.name }}</span></button>
-                  <button v-if="canRemove(x)" type="button" class="danger compact" @click="remove(x)">Remove<span class="sr-only"> {{ x.name }}</span></button>
+                  <BaseButton type="button" variant="secondary" class="compact" :disabled="previewOnly" @click="open(x)">Download<span class="sr-only"> {{ x.name }}</span></BaseButton>
+                  <BaseButton v-if="canRemove(x)" type="button" variant="danger" class="compact" @click="remove(x)">Remove<span class="sr-only"> {{ x.name }}</span></BaseButton>
                 </td>
               </tr>
             </tbody>
@@ -229,8 +230,8 @@ defineExpose({ refresh });
             <span class="file-name">{{ x.name }}</span>
             <span class="file-meta hint">{{ size(x.size) }} · added by {{ addedBy(x) }}<template v-if="x.addedAt"> on {{ formatDate(x.addedAt) }}</template><template v-if="x.expiresAt"> · available until {{ formatDate(x.expiresAt) }}</template></span>
             <span class="file-actions">
-              <button type="button" class="secondary" :disabled="previewOnly" @click="open(x)">Download<span class="sr-only"> {{ x.name }}</span></button>
-              <button v-if="canRemove(x)" type="button" class="link" @click="remove(x)">Remove<span class="sr-only"> {{ x.name }}</span></button>
+              <BaseButton type="button" variant="secondary" :disabled="previewOnly" @click="open(x)">Download<span class="sr-only"> {{ x.name }}</span></BaseButton>
+              <BaseButton v-if="canRemove(x)" type="button" variant="link" @click="remove(x)">Remove<span class="sr-only"> {{ x.name }}</span></BaseButton>
             </span>
           </li>
         </ul>

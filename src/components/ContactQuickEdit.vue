@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../ui/BaseButton.vue';
 // Quick edit from the Contacts list: correct a record's stage, follow-up and
 // next step without opening it. The list rows do not carry the deal, so the
 // record is read when the panel opens. Category follows the stage (for a lead);
@@ -80,7 +81,7 @@ const groupOf = (s: CrmStage) => BOARD_GROUPS.find((g) => g.stages.includes(s));
           <form novalidate class="qe-follow" @submit.prevent="check.need('follow', !!followOn || !!nextStep.trim(), 'Choose a date or type the next step.', `${fid}-on`) && saveFollow()">
             <div><label :for="`${fid}-on`">Follow up on</label><input :id="`${fid}-on`" v-model="followOn" type="date" /></div>
             <div><label :for="`${fid}-ns`">Next step</label><input :id="`${fid}-ns`" v-model="nextStep" maxlength="300" /></div>
-            <div class="row-actions"><button type="submit" class="secondary" :disabled="busy">Save follow-up</button></div>
+            <div class="row-actions"><BaseButton type="submit" variant="secondary" :disabled="busy">Save follow-up</BaseButton></div>
             <p v-if="check.missingFor('follow')" class="problem" role="alert">{{ check.missingFor('follow') }}</p>
           </form>
         </div>
@@ -90,7 +91,7 @@ const groupOf = (s: CrmStage) => BOARD_GROUPS.find((g) => g.stages.includes(s));
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <p class="row-actions qe-close">
       <router-link :to="{ name: 'admin-contact', params: { id: organizationId } }">Open the full record</router-link>
-      <button type="button" class="link" @click="emit('close')">Close<span class="sr-only"> editing {{ name }}</span></button>
+      <BaseButton type="button" variant="link" @click="emit('close')">Close<span class="sr-only"> editing {{ name }}</span></BaseButton>
     </p>
   </div>
 </template>

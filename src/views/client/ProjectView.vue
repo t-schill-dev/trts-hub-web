@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../../ui/BaseButton.vue';
 // Your project: the design document first, then each module, in order. A deliverable starts after
 // the one before it is approved. The named approver approves or asks for changes; everyone on the
 // team can comment on the round. What has been approved is listed at the bottom.
@@ -149,10 +150,10 @@ const doneCount = computed(() => (project.value?.deliverables ?? []).filter((d) 
         <li v-for="(d, i) in project.deliverables" :key="d.id" class="card deliverable" :class="{ 'is-locked': d.state === 'locked' }">
           <div class="deliverable-head">
             <h2>
-              <button type="button" class="fold-btn" :aria-expanded="isOpen(d)" :aria-controls="`dbody-${d.id}`" @click="toggle(d)">
+              <BaseButton type="button" class="fold-btn" :aria-expanded="isOpen(d)" :aria-controls="`dbody-${d.id}`" @click="toggle(d)">
                 <PortalIcon name="chevron" class="fold-chev" :class="{ 'is-open': isOpen(d) }" />
                 <span class="deliverable-no">{{ i + 1 }}.</span> {{ d.title }}
-              </button>
+              </BaseButton>
             </h2>
             <span class="tag" :class="stateOf(d).tag">
               <PortalIcon v-if="d.state === 'approved'" name="check" /> {{ stateWords(d) }}
@@ -166,7 +167,7 @@ const doneCount = computed(() => (project.value?.deliverables ?? []).filter((d) 
             <p v-if="openRound(d)!.note" class="hint block-note">{{ openRound(d)!.note }}</p>
             <p>
               <a v-if="openRound(d)!.linkUrl" class="button-link" :href="openRound(d)!.linkUrl!" target="_blank" rel="noopener noreferrer">Open the delivery<span class="sr-only"> (opens in a new tab)</span></a>
-              <button v-else-if="openRound(d)!.document?.available" type="button" @click="openFile(openRound(d)!)">Open {{ openRound(d)!.document!.name }}</button>
+              <BaseButton v-else-if="openRound(d)!.document?.available" type="button" @click="openFile(openRound(d)!)">Open {{ openRound(d)!.document!.name }}</BaseButton>
               <span v-else class="hint">This file is no longer available. Please ask {{ owner }}.</span>
             </p>
           </div>
@@ -176,7 +177,7 @@ const doneCount = computed(() => (project.value?.deliverables ?? []).filter((d) 
               <li v-for="r in earlier(d)" :key="r.id">
                 <strong>{{ roundLabel(r) }}</strong>, sent {{ formatDate(r.postedAt) }}.
                 <a v-if="r.linkUrl" :href="r.linkUrl" target="_blank" rel="noopener noreferrer">Open the delivery<span class="sr-only"> (opens in a new tab)</span></a>
-                <button v-else-if="r.document?.available" type="button" class="link" @click="openFile(r)">Open {{ r.document.name }}</button>
+                <BaseButton v-else-if="r.document?.available" type="button" variant="link" @click="openFile(r)">Open {{ r.document.name }}</BaseButton>
               </li>
             </ul>
           </details>
@@ -188,10 +189,10 @@ const doneCount = computed(() => (project.value?.deliverables ?? []).filter((d) 
                 <label :for="`c-${openRound(d)!.id}`" class="sr-only">{{ project.isApprover ? 'Your comments' : 'Add a comment' }}</label>
                 <textarea :id="`c-${openRound(d)!.id}`" v-model="comment[openRound(d)!.id]" rows="2" maxlength="4000" placeholder="Add a comment…"></textarea>
                 <div class="row-actions">
-                  <button type="button" class="secondary" :disabled="busy || !(comment[openRound(d)!.id] ?? '').trim()" @click="sendComment(openRound(d)!)">Send comment<span class="sr-only"> on {{ d.title }}</span></button>
+                  <BaseButton type="button" variant="secondary" :disabled="busy || !(comment[openRound(d)!.id] ?? '').trim()" @click="sendComment(openRound(d)!)">Send comment<span class="sr-only"> on {{ d.title }}</span></BaseButton>
                   <template v-if="project.isApprover">
-                    <button type="button" :disabled="busy" @click="deciding = { roundId: openRound(d)!.id, mode: 'approve' }">Approve<span class="sr-only"> {{ d.title }}</span></button>
-                    <button type="button" class="secondary" :disabled="busy" @click="askChanges(openRound(d)!)">Request changes<span class="sr-only"> to {{ d.title }}</span></button>
+                    <BaseButton type="button" :disabled="busy" @click="deciding = { roundId: openRound(d)!.id, mode: 'approve' }">Approve<span class="sr-only"> {{ d.title }}</span></BaseButton>
+                    <BaseButton type="button" variant="secondary" :disabled="busy" @click="askChanges(openRound(d)!)">Request changes<span class="sr-only"> to {{ d.title }}</span></BaseButton>
                   </template>
                 </div>
                 <p v-if="project.isApprover" class="hint">To ask for changes, write what should change above, then choose Request changes. {{ owner }} gets your comments with it.</p>
@@ -199,8 +200,8 @@ const doneCount = computed(() => (project.value?.deliverables ?? []).filter((d) 
                 <div v-if="deciding?.roundId === openRound(d)!.id" class="confirm" role="group" :aria-label="`Approve ${d.title}`">
               <p><strong>Approve "{{ d.title }}"?</strong> This closes the review and cannot be undone.<template v-if="i + 1 < project.deliverables.length"> The next part opens.</template></p>
               <div class="row-actions">
-                <button type="button" :disabled="busy" @click="decide(openRound(d)!, 'approved')">Yes, approve</button>
-                <button type="button" class="secondary" :disabled="busy" @click="deciding = null">Not yet</button>
+                <BaseButton type="button" :disabled="busy" @click="decide(openRound(d)!, 'approved')">Yes, approve</BaseButton>
+                <BaseButton type="button" variant="secondary" :disabled="busy" @click="deciding = null">Not yet</BaseButton>
               </div>
             </div>
               </div>

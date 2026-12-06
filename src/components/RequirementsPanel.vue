@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../ui/BaseButton.vue';
 // Requirements and change requests, for both sides.
 // Client: add a requirement (text and an optional https link), read each one's status in words, join its
 // discussion, and (only the named approver) approve a change request.
@@ -153,7 +154,7 @@ const ownerName = site.ownerFirstName;
 <template>
   <div class="requirements">
     <div v-if="!staff && !closed && !adding" class="button-row">
-      <button type="button" class="main-button req-add-open" aria-controls="req-add-form" aria-expanded="false" @click="openAdd">Add a requirement</button>
+      <BaseButton type="button" class="main-button req-add-open" aria-controls="req-add-form" aria-expanded="false" @click="openAdd">Add a requirement</BaseButton>
     </div>
     <form v-if="!staff && !closed && adding" id="req-add-form" class="req-form" novalidate @submit.prevent="add">
       <h2 id="req-add-h">Add a requirement</h2>
@@ -171,8 +172,8 @@ const ownerName = site.ownerFirstName;
       </label>
       <p v-if="formProblem" class="problem" role="alert">{{ formProblem }}</p>
       <div class="button-row">
-        <button type="submit" :disabled="busy">Add requirement</button>
-        <button type="button" class="secondary" :disabled="busy" @click="adding = false">Cancel</button>
+        <BaseButton type="submit" :disabled="busy">Add requirement</BaseButton>
+        <BaseButton type="button" variant="secondary" :disabled="busy" @click="adding = false">Cancel</BaseButton>
       </div>
     </form>
 
@@ -195,7 +196,7 @@ const ownerName = site.ownerFirstName;
             <a v-if="a.link" :href="a.link" target="_blank" rel="noopener noreferrer">{{ a.link }}</a>
             <template v-else-if="a.document">
               <span v-if="staff">File: {{ a.document.name }} (in Files)</span>
-              <button v-else type="button" class="link-button" @click="openFile(a.document.id)">File: {{ a.document.name }}</button>
+              <BaseButton v-else type="button" class="link-button" @click="openFile(a.document.id)">File: {{ a.document.name }}</BaseButton>
             </template>
           </li>
         </ul>
@@ -207,7 +208,7 @@ const ownerName = site.ownerFirstName;
           <p v-if="r.approvedAt" class="row-sub">Approved by {{ r.approvedByName ?? 'the approver' }} on {{ formatDate(r.approvedAt) }}. The work is authorized.</p>
           <template v-else-if="r.awaitingApprover">
             <p class="row-sub"><strong v-if="staff">Waiting for the client's named approver</strong><strong v-else>Waiting for your approver</strong></p>
-            <button v-if="!staff && isApprover" type="button" :disabled="busy" @click="approve(r)">Approve {{ r.crLabel }}</button>
+            <BaseButton v-if="!staff && isApprover" type="button" :disabled="busy" @click="approve(r)">Approve {{ r.crLabel }}</BaseButton>
             <p v-else-if="!staff" class="row-sub">Only the person named to approve changes can approve this. You can still add your thoughts below.</p>
           </template>
         </div>
@@ -223,7 +224,7 @@ const ownerName = site.ownerFirstName;
             <textarea :id="`impact-${r.id}`" v-model="edit(r).note" rows="3" maxlength="4000" :disabled="busy || approvedLocked(r)" :aria-describedby="`impact-hint-${r.id}`" placeholder="About 6 extra hours, USD 900. Moves the final delivery by one week."></textarea>
             <p :id="`impact-hint-${r.id}`" class="row-sub">The client's named approver reads this before approving.</p>
           </template>
-          <div class="button-row"><button type="button" class="secondary" :disabled="busy || !changed(r)" @click="saveTriage(r)">Save</button></div>
+          <div class="button-row"><BaseButton type="button" variant="secondary" :disabled="busy || !changed(r)" @click="saveTriage(r)">Save</BaseButton></div>
         </div>
 
         <details class="req-talk">
@@ -231,7 +232,7 @@ const ownerName = site.ownerFirstName;
           <form v-if="canWriteNow && !closed" class="req-composer" novalidate @submit.prevent="comment(r)">
             <label class="sr-only" :for="`c-${r.id}`">Write a message</label>
             <textarea :id="`c-${r.id}`" v-model="drafts[r.id]" rows="2" maxlength="4000" placeholder="Write a message…" :disabled="busy"></textarea>
-            <div class="button-row"><button type="submit" class="secondary" :disabled="busy">Send message</button></div>
+            <div class="button-row"><BaseButton type="submit" variant="secondary" :disabled="busy">Send message</BaseButton></div>
           </form>
           <p v-if="!r.comments.length" class="hint">No messages yet.</p>
           <DiscussionThread :rounds="thread(r)" :owner-name="ownerName" :label="`Discussion about ${r.crLabel ?? 'this requirement'}`" />

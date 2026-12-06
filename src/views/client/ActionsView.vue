@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../../ui/BaseButton.vue';
 // Actions: what the owner has asked this client to do (send documents, pay an invoice, anything
 // else). Sent from the admin portal. The client can mark a documents or other action Done.
 import { computed, onMounted, ref } from 'vue';
@@ -82,9 +83,9 @@ async function markDone(a: Action) {
                 <a v-if="a.linkUrl" class="button-link" :href="a.linkUrl" target="_blank" rel="noopener noreferrer">{{ linkLabel(a) }}<span class="sr-only"> (opens in a new tab)</span></a>
                 <router-link v-if="a.kind === 'documents'" class="button-link secondary" :to="{ name: 'files' }">Go to Files</router-link>
                 <router-link v-else-if="a.kind === 'invoice' && !a.linkUrl" class="button-link" :to="{ name: 'files' }">Download the invoice</router-link>
-                <button v-if="clientCanClose(a)" type="button" class="secondary" :disabled="busy === a.id" @click="markDone(a)">
+                <BaseButton v-if="clientCanClose(a)" type="button" variant="secondary" :disabled="busy === a.id" @click="markDone(a)">
                   {{ a.kind === 'documents' ? 'I have sent everything' : 'Mark as done' }}<span class="sr-only">: {{ a.title }}</span>
-                </button>
+                </BaseButton>
                 
               </td>
             </tr>

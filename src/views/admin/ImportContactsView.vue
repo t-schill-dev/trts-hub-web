@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../../ui/BaseButton.vue';
 import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
@@ -145,7 +146,7 @@ const flagged = computed(() => (result.value?.rows ?? []).filter((r) => r.status
     <p>A CSV with the column names on the first line. Up to {{ MAX_ROWS.toLocaleString('en-US') }} rows and 1 MB. Column names from your Macro export work as they are: you match them on the next screen.</p>
     <label for="imp-input">CSV file</label>
     <input id="imp-input" type="file" accept=".csv,text/csv" @change="chosen" />
-    <p class="hint"><button type="button" class="secondary compact" @click="downloadTemplate">Download the template</button> A starting file with every column and one example row.</p>
+    <p class="hint"><BaseButton type="button" variant="secondary" class="compact" @click="downloadTemplate">Download the template</BaseButton> A starting file with every column and one example row.</p>
     <p class="hint">An organization with no Stage stays in Contacts and never appears in the Pipeline. Email is optional.</p>
   </section>
 
@@ -178,8 +179,8 @@ const flagged = computed(() => (result.value?.rows ?? []).filter((r) => r.status
     <p v-if="!hasName" class="problem" role="alert">Choose a column for Organization or Contact name. Each person needs one of them.</p>
     <p v-if="doubled.length" class="note" role="status">Two columns go to {{ doubled.join(', ') }}. Their values are joined.</p>
     <div class="actions" style="margin-top:16px">
-      <button type="button" :disabled="!hasName || busy" @click="runCheck">{{ busy ? 'Checking…' : 'Check the file' }}</button>
-      <button type="button" class="secondary" @click="restart">Choose another file</button>
+      <BaseButton type="button" :disabled="!hasName || busy" @click="runCheck">{{ busy ? 'Checking…' : 'Check the file' }}</BaseButton>
+      <BaseButton type="button" variant="secondary" @click="restart">Choose another file</BaseButton>
     </div>
   </section>
 
@@ -215,9 +216,9 @@ const flagged = computed(() => (result.value?.rows ?? []).filter((r) => r.status
       </table>
     </div>
     <div class="actions" style="margin-top:16px">
-      <button type="button" :disabled="busy || result.summary.add === 0" @click="runImport">{{ busy ? 'Importing…' : `Import ${result.summary.add} rows` }}</button>
-      <button v-if="result.summary.problem" type="button" class="secondary" @click="downloadProblems">Download the rows to fix</button>
-      <button type="button" class="secondary" @click="step = 'match'">Change the column matches</button>
+      <BaseButton type="button" :disabled="busy || result.summary.add === 0" @click="runImport">{{ busy ? 'Importing…' : `Import ${result.summary.add} rows` }}</BaseButton>
+      <BaseButton v-if="result.summary.problem" type="button" variant="secondary" @click="downloadProblems">Download the rows to fix</BaseButton>
+      <BaseButton type="button" variant="secondary" @click="step = 'match'">Change the column matches</BaseButton>
     </div>
     <ImportProgress :running="busy && step === 'check'" :rows="result.summary.add" />
   </section>
@@ -232,7 +233,7 @@ const flagged = computed(() => (result.value?.rows ?? []).filter((r) => r.status
     </p>
     <div class="actions">
       <router-link class="button-link" :to="{ name: 'admin-contacts' }">Open Contacts</router-link>
-      <button type="button" class="secondary" @click="restart">Import another file</button>
+      <BaseButton type="button" variant="secondary" @click="restart">Import another file</BaseButton>
     </div>
   </section>
 
@@ -250,7 +251,7 @@ const flagged = computed(() => (result.value?.rows ?? []).filter((r) => r.status
               <div v-if="b.undoneAt" class="row-sub">Undone: {{ b.organizationsRemoved }} removed</div>
             </td>
             <td data-label="Undo">
-              <button v-if="session.isOwner && b.canUndo" type="button" class="secondary compact" :disabled="busy" @click="undo(b)">Undo<span class="sr-only"> import of {{ b.fileName }}</span></button>
+              <BaseButton v-if="session.isOwner && b.canUndo" type="button" variant="secondary" class="compact" :disabled="busy" @click="undo(b)">Undo<span class="sr-only"> import of {{ b.fileName }}</span></BaseButton>
             </td>
           </tr>
         </tbody>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../ui/BaseButton.vue';
 // SEND for a proposal: opens the owner's own mail with the draft filled in. The portal
 // cannot see whether the email really went out, so it asks afterwards, and only a Yes
 // stores the sent date. Attaching the proposal file stays a manual step.
@@ -65,19 +66,19 @@ async function mark(sent: boolean) {
       <template v-else>Proposal not sent yet</template>
     </p>
     <div v-if="!asking" class="row-actions">
-      <button type="button" :class="proposalSentAt ? 'secondary' : ''" @click="send">
+      <BaseButton type="button" :class="proposalSentAt ? 'secondary' : ''" @click="send">
         {{ proposalSentAt ? 'Send again' : 'Send' }}<span class="sr-only"> to {{ organizationName }} (opens your email in a new tab)</span>
-      </button>
-      <button v-if="proposalSentAt" type="button" class="secondary" :disabled="busy" @click="mark(false)">Undo</button>
-      <button v-else type="button" class="secondary" :disabled="busy" @click="mark(true)">Mark sent</button>
+      </BaseButton>
+      <BaseButton v-if="proposalSentAt" type="button" variant="secondary" :disabled="busy" @click="mark(false)">Undo</BaseButton>
+      <BaseButton v-else type="button" variant="secondary" :disabled="busy" @click="mark(true)">Mark sent</BaseButton>
     </div>
     <div v-else class="proposal-ask" role="group" :aria-label="`Did you send the proposal to ${organizationName}?`">
       <p class="row-sub">Attach the proposal in the email. Did you send it?</p>
       <label :for="`ps-${dealId}`">Proposal value ($)</label>
       <input :id="`ps-${dealId}`" v-model="amount" inputmode="decimal" autocomplete="off" />
       <div class="row-actions">
-        <button type="button" :disabled="busy" @click="mark(true)">Yes, sent</button>
-        <button type="button" class="secondary" :disabled="busy" @click="asking = false">Not yet</button>
+        <BaseButton type="button" :disabled="busy" @click="mark(true)">Yes, sent</BaseButton>
+        <BaseButton type="button" variant="secondary" :disabled="busy" @click="asking = false">Not yet</BaseButton>
         <a :href="fallback()" draggable="false">Use my default mail app instead</a>
       </div>
     </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../ui/BaseButton.vue';
 import '../preview/preview.css';
 import { computed, onMounted, ref } from 'vue';
 import { adminApi, clientProgress, explain, formatDate, type ClientSummary } from '../lib/adminApi';
@@ -116,9 +117,9 @@ onMounted(async () => {
         <router-link v-if="!c.archivedAt" class="button-link secondary" :to="{ name: 'admin-client', params: { id: c.id } }">
           Open<span class="sr-only"> {{ c.name }}</span>
         </router-link>
-        <button v-else type="button" class="secondary" :disabled="busy" @click="setArchived(c, false)">
+        <BaseButton v-else type="button" variant="secondary" :disabled="busy" @click="setArchived(c, false)">
           Restore<span class="sr-only"> {{ c.name }}</span>
-        </button>
+        </BaseButton>
       </div>
       <ul class="facts">
         <li v-if="c.waitingOn"><span class="tag" :class="c.waitingOn === 'owner' ? 'tag-waiting' : 'tag-later'">{{ c.waitingOn === 'owner' ? 'Waiting on you' : 'Waiting on the client' }}</span></li>

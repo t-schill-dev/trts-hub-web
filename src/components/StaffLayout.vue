@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../ui/BaseButton.vue';
 // The staff frame (owner and assistant): the same navy sidebar as the client
 // portal, with a small "Staff" marker under the logo. The menu shows every
 // planned item (staffMenu.ts); items not built yet open a "Not built yet" page.
@@ -82,10 +83,10 @@ async function signOut() {
             </router-link>
           </li>
           <li>
-            <button type="button" class="nav-item nav-button" @click="signOut">
+            <BaseButton type="button" class="nav-item nav-button" @click="signOut">
               <PortalIcon name="signout" />
               <span>Sign out</span>
-            </button>
+            </BaseButton>
           </li>
         </ul>
         <div class="who">

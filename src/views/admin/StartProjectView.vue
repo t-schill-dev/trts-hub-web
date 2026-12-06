@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../../ui/BaseButton.vue';
 // Start a project for a client that has none open: a restored client, or one that
 // never came through the pipeline. Same steps and links as the Add client wizard.
 import { computed, onMounted, reactive, ref } from 'vue';
@@ -116,7 +117,7 @@ async function submit() {
 
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
       <div class="row-actions">
-        <button type="submit" :disabled="busy">{{ busy ? 'Starting…' : 'Start project' }}</button>
+        <BaseButton type="submit" :disabled="busy">{{ busy ? 'Starting…' : 'Start project' }}</BaseButton>
         <router-link class="button-link secondary" :to="{ name: 'admin-client', params: { id: props.id } }">Cancel</router-link>
       </div>
     </form>

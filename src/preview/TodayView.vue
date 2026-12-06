@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../ui/BaseButton.vue';
 import { followUps, stages, board, toneOf } from './sample';
 import { usePreview } from './usePreview';
 import { site } from '../config/site';
@@ -14,8 +15,8 @@ const open = board.reduce((n, c) => (c.stage === 'Won' ? n : n + c.cards.length)
       <p class="lead-line">Tuesday, 24 November (sample). 3 follow-ups due, 1 call today, 1 new lead from the website.</p>
     </div>
     <div v-if="!preview.readOnly" class="head-actions">
-      <button type="button" class="secondary">Add contact</button>
-      <button type="button">Add lead</button>
+      <BaseButton type="button" variant="secondary">Add contact</BaseButton>
+      <BaseButton type="button">Add lead</BaseButton>
     </div>
   </div>
 
@@ -47,7 +48,7 @@ const open = board.reduce((n, c) => (c.stage === 'Won' ? n : n + c.cards.length)
         <p class="row-sub">Casey M. · State housing services agency (sample) · Contact form, 8:12 am</p>
         <div v-if="!preview.readOnly" class="inline-actions">
           <router-link class="button-link" :to="{ name: 'preview-contact' }">Review lead</router-link>
-          <button type="button" class="secondary">Mark as spam</button>
+          <BaseButton type="button" variant="secondary">Mark as spam</BaseButton>
         </div>
       </section>
     </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../ui/BaseButton.vue';
 // Invoices for staff. On the client page it is one client's list with "Add an invoice"; on Finance >
 // Invoices it is every client's, filtered. Amounts are typed in dollars and kept as cents with a
 // currency (US or Canadian dollars), never converted. The owner writes; the assistant only reads.
@@ -106,19 +107,19 @@ async function add() {
         <span class="invoice-money"><strong>{{ formatInvoiceAmount(i.amountCents, i.currency) }}</strong></span>
         <span :class="['tag', `tag-${tone(i)}`]">{{ i.overdue ? 'Overdue' : statusWord(i) }}</span>
         <span v-if="canWrite" class="invoice-actions">
-          <button v-if="i.status === 'draft'" type="button" class="secondary" :disabled="busy" @click="setStatus(i, 'sent')">Mark sent</button>
-          <button v-if="i.status === 'sent'" type="button" class="secondary" :disabled="busy" @click="setStatus(i, 'paid')">Mark paid</button>
-          <button v-if="i.status === 'paid'" type="button" class="secondary" :disabled="busy" @click="setStatus(i, 'sent')">Mark unpaid</button>
+          <BaseButton v-if="i.status === 'draft'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'sent')">Mark sent</BaseButton>
+          <BaseButton v-if="i.status === 'sent'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'paid')">Mark paid</BaseButton>
+          <BaseButton v-if="i.status === 'paid'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'sent')">Mark unpaid</BaseButton>
           <label v-if="i.status === 'sent'" class="inline-field">Follow up
             <input type="date" :value="i.followUpOn ?? ''" :disabled="busy" @change="setFollowUp(i, ($event.target as HTMLInputElement).value)" />
           </label>
-          <button v-if="i.status === 'draft'" type="button" class="secondary" :disabled="busy" @click="remove(i)">Remove draft</button>
+          <BaseButton v-if="i.status === 'draft'" type="button" variant="secondary" :disabled="busy" @click="remove(i)">Remove draft</BaseButton>
         </span>
       </li>
     </ul>
 
     <template v-if="canWrite && project">
-      <button v-if="!adding" type="button" class="secondary" @click="adding = true">Add an invoice</button>
+      <BaseButton v-if="!adding" type="button" variant="secondary" @click="adding = true">Add an invoice</BaseButton>
       <form v-else class="invoice-form" novalidate @submit.prevent="add">
         <p class="hint">Saved as a draft. Add a payment link, then mark it sent when you have sent it to the client. To send an invoice file, add it in Files under Invoices first.</p>
         <label>Label<input v-model="form.label" type="text" maxlength="120" placeholder="Deposit (25%)" /></label>
@@ -132,8 +133,8 @@ async function add() {
         <label>Follow up on (optional)<input v-model="form.followUpOn" type="date" /></label>
         <p v-if="formProblem" class="problem" role="alert">{{ formProblem }}</p>
         <div class="button-row">
-          <button type="submit" :disabled="busy">Save draft</button>
-          <button type="button" class="secondary" :disabled="busy" @click="adding = false">Cancel</button>
+          <BaseButton type="submit" :disabled="busy">Save draft</BaseButton>
+          <BaseButton type="button" variant="secondary" :disabled="busy" @click="adding = false">Cancel</BaseButton>
         </div>
       </form>
     </template>

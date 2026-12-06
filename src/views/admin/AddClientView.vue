@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../../ui/BaseButton.vue';
 // Add client wizard (plan section 5, step 0). One section at a time, with
 // Back and Next, or a jump to any section from the list at the top. Nothing
 // is saved until the last screen: Save draft, or Send invitations.
@@ -243,9 +244,9 @@ async function submit(send: boolean) {
     <template v-if="result">
       <h1 ref="heading" tabindex="-1">{{ form.name }} is set up</h1>
       <p :class="result.ok ? 'ok' : 'problem'" role="status">{{ result.message }}</p>
-      <button type="button" @click="router.push({ name: 'admin-client', params: { id: result.organizationId } })">
+      <BaseButton type="button" @click="router.push({ name: 'admin-client', params: { id: result.organizationId } })">
         Open the client page
-      </button>
+      </BaseButton>
     </template>
 
     <template v-else>
@@ -254,7 +255,7 @@ async function submit(send: boolean) {
         <ol class="wizard-progress">
           <li v-for="(s, i) in sections" :key="s" :aria-current="i === current ? 'step' : undefined">
             <span v-if="i >= current">{{ i + 1 }}. {{ s }}</span>
-            <button v-else type="button" class="link" @click="go(i)">{{ i + 1 }}. {{ s }}</button>
+            <BaseButton v-else type="button" variant="link" @click="go(i)">{{ i + 1 }}. {{ s }}</BaseButton>
           </li>
         </ol>
       </nav>
@@ -290,13 +291,13 @@ async function submit(send: boolean) {
               <input v-model="form.approverIndex" type="radio" name="approver" :value="i" />
               Named approver (the only person who can approve or request changes)
             </label>
-            <button v-if="form.contacts.length > 1" type="button" class="secondary" @click="removeContact(i)">
+            <BaseButton v-if="form.contacts.length > 1" type="button" variant="secondary" @click="removeContact(i)">
               Remove contact {{ i + 1 }}
-            </button>
+            </BaseButton>
           </fieldset>
-          <button type="button" class="secondary" :disabled="form.contacts.length >= form.peopleLimit" @click="addContact">
+          <BaseButton type="button" variant="secondary" :disabled="form.contacts.length >= form.peopleLimit" @click="addContact">
             Add another contact
-          </button>
+          </BaseButton>
         </div>
 
         <div v-else-if="current === 3">
@@ -351,17 +352,17 @@ async function submit(send: boolean) {
 
         <p v-if="problem" class="problem" role="alert">
           {{ problem }}
-          <button v-if="fixAt !== null" type="button" class="link" @click="go(fixAt, true)">
+          <BaseButton v-if="fixAt !== null" type="button" variant="link" @click="go(fixAt, true)">
             Go to {{ fixAt + 1 }}. {{ sections[fixAt] }}
-          </button>
+          </BaseButton>
         </p>
 
         <div class="row-actions">
-          <button v-if="current > 0" type="button" class="secondary" @click="go(current - 1)">Back</button>
-          <button v-if="current < sections.length - 1" type="submit">Next</button>
+          <BaseButton v-if="current > 0" type="button" variant="secondary" @click="go(current - 1)">Back</BaseButton>
+          <BaseButton v-if="current < sections.length - 1" type="submit">Next</BaseButton>
           <template v-else>
-            <button type="button" :disabled="busy" @click="submit(true)">Send invitations</button>
-            <button type="button" class="secondary" :disabled="busy" @click="submit(false)">Save draft</button>
+            <BaseButton type="button" :disabled="busy" @click="submit(true)">Send invitations</BaseButton>
+            <BaseButton type="button" variant="secondary" :disabled="busy" @click="submit(false)">Save draft</BaseButton>
           </template>
         </div>
       </form>

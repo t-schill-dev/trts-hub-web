@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../../ui/BaseButton.vue';
 import { useFormCheck } from '../../lib/formCheck';
 import ClientStageMirror from '../../components/ClientStageMirror.vue';
 // Client page: people, approver, people limit, sign-in counts, invitations,
@@ -359,14 +360,14 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" :role="notice.ok ? 'status' : 'alert'">{{ notice.text }}</p>
       <div class="client-tools">
         <router-link class="button-link secondary compact" :to="{ name: 'admin-preview-client', query: { client: props.id } }">Preview as this client</router-link>
-        <button v-if="!renaming && session.isOwner" type="button" class="secondary compact" @click="(renaming = true), (newName = page.organization.name)">Rename client</button>
+        <BaseButton v-if="!renaming && session.isOwner" type="button" variant="secondary" class="compact" @click="(renaming = true), (newName = page.organization.name)">Rename client</BaseButton>
       </div>
       <form v-if="renaming" class="confirm" novalidate @submit.prevent="check.need('rename', !!newName.trim(), 'Type the client name.', 'rename') && rename()">
         <label for="rename">Client name</label>
         <input id="rename" v-model="newName" maxlength="200" />
         <div class="row-actions">
-          <button type="submit" :disabled="busy">Save name</button>
-          <button type="button" class="secondary" @click="(renaming = false), check.clear('rename')">Cancel</button>
+          <BaseButton type="submit" :disabled="busy">Save name</BaseButton>
+          <BaseButton type="button" variant="secondary" @click="(renaming = false), check.clear('rename')">Cancel</BaseButton>
         </div>
         <p v-if="check.missingFor('rename')" class="problem" role="alert">{{ check.missingFor('rename') }}</p>
       </form>
@@ -394,7 +395,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
           {{ notInvited.length }} {{ notInvited.length === 1 ? 'person has' : 'people have' }} not been invited yet,
           so they cannot sign in.
         </p>
-        <button type="button" :disabled="busy" @click="sendInvitations">Send invitations</button>
+        <BaseButton type="button" :disabled="busy" @click="sendInvitations">Send invitations</BaseButton>
       </div>
       <details class="card fold" id="fold-notes" :open="fold.notes" @toggle="onFold('notes', $event)">
       <summary id="notes-heading">Private notes <span class="hint">{{ page.notes.length }}</span></summary>
@@ -402,7 +403,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       <form v-if="session.isOwner" novalidate @submit.prevent="check.need('note', !!noteDraft.trim(), 'Write the note first.', 'note') && addNote()">
         <label for="note">New note</label>
         <textarea id="note" v-model="noteDraft" rows="3" maxlength="10000" />
-        <button type="submit" :disabled="busy">Save note</button>
+        <BaseButton type="submit" :disabled="busy">Save note</BaseButton>
         <p v-if="check.missingFor('note')" class="problem" role="alert">{{ check.missingFor('note') }}</p>
       </form>
       <ul class="client-list">
@@ -411,8 +412,8 @@ watch(editing, (v) => { if (v) fold.notes = true; });
             <label :for="`note-${n.id}`">Edit note</label>
             <textarea :id="`note-${n.id}`" v-model="editing.body" rows="3" maxlength="10000" />
             <div class="row-actions">
-              <button type="submit" :disabled="busy">Save</button>
-              <button type="button" class="secondary" @click="(editing = null), check.clear('edit-note')">Cancel</button>
+              <BaseButton type="submit" :disabled="busy">Save</BaseButton>
+              <BaseButton type="button" variant="secondary" @click="(editing = null), check.clear('edit-note')">Cancel</BaseButton>
             </div>
             <p v-if="check.missingFor('edit-note')" class="problem" role="alert">{{ check.missingFor('edit-note') }}</p>
           </form>
@@ -420,8 +421,8 @@ watch(editing, (v) => { if (v) fold.notes = true; });
             <p class="note-body">{{ n.body }}</p>
             <p class="hint">{{ formatDateTime(n.updatedAt) }}</p>
             <div v-if="session.isOwner" class="row-actions">
-              <button type="button" class="secondary compact" @click="editing = { id: n.id, body: n.body }">Edit<span class="sr-only"> note from {{ formatDateTime(n.updatedAt) }}</span></button>
-              <button type="button" class="secondary compact" :disabled="busy" @click="deleteNote(n.id)">Delete<span class="sr-only"> note from {{ formatDateTime(n.updatedAt) }}</span></button>
+              <BaseButton type="button" variant="secondary" class="compact" @click="editing = { id: n.id, body: n.body }">Edit<span class="sr-only"> note from {{ formatDateTime(n.updatedAt) }}</span></BaseButton>
+              <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="deleteNote(n.id)">Delete<span class="sr-only"> note from {{ formatDateTime(n.updatedAt) }}</span></BaseButton>
             </div>
           </template>
         </li>
@@ -540,20 +541,20 @@ watch(editing, (v) => { if (v) fold.notes = true; });
               </td>
               <td class="actions-cell">
                 <div v-if="p.active && session.isOwner" class="row-actions">
-                  <button type="button" class="secondary compact" :disabled="busy" @click="editPortalPerson(p)">
+                  <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="editPortalPerson(p)">
                     Edit<span class="sr-only"> {{ p.displayName || p.email }}</span>
-                  </button>
-                  <button type="button" class="secondary compact" :disabled="busy" @click="resend(p)">
+                  </BaseButton>
+                  <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="resend(p)">
                     {{ p.invitedAt ? 'Send invitation again' : 'Send invitation' }}<span class="sr-only"> to {{ p.displayName || p.email }}</span>
-                  </button>
-                  <button type="button" class="danger compact" :disabled="busy" @click="ask({ kind: 'remove', person: p })">
+                  </BaseButton>
+                  <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="ask({ kind: 'remove', person: p })">
                     Remove access<span class="sr-only"> for {{ p.displayName || p.email }}</span>
-                  </button>
+                  </BaseButton>
                 </div>
                 <div v-else-if="session.isOwner" class="row-actions">
-                  <button type="button" class="secondary compact" :disabled="busy" @click="ask({ kind: 'reactivate', person: p })">
+                  <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="ask({ kind: 'reactivate', person: p })">
                     Restore access<span class="sr-only"> for {{ p.displayName || p.email }}</span>
-                  </button>
+                  </BaseButton>
                 </div>
               </td>
             </tr>
@@ -576,8 +577,8 @@ watch(editing, (v) => { if (v) fold.notes = true; });
         <label class="radio"><input v-model="personEdit.isMain" type="checkbox" /> Main contact</label>
         <p class="hint">The same details show on the Sales tab. Only one person is the main contact.</p>
         <div class="row-actions">
-          <button type="submit" :disabled="busy">Save person</button>
-          <button type="button" class="secondary" @click="(personEdit.open = false), check.clear('edit-person')">Cancel</button>
+          <BaseButton type="submit" :disabled="busy">Save person</BaseButton>
+          <BaseButton type="button" variant="secondary" @click="(personEdit.open = false), check.clear('edit-person')">Cancel</BaseButton>
         </div>
         <p v-if="check.missingFor('edit-person')" class="problem" role="alert">{{ check.missingFor('edit-person') }}</p>
       </form>
@@ -585,7 +586,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       <AuthenticatorConfirm v-if="pending && session.isOwner" :action="pendingLabel" :busy="busy" :problem="confirmProblem"
         @confirm="confirm" @cancel="pending = null" />
 
-      <button v-if="session.isOwner && !addOpen" type="button" class="secondary" @click="addOpen = true">Add a person</button>
+      <BaseButton v-if="session.isOwner && !addOpen" type="button" variant="secondary" @click="addOpen = true">Add a person</BaseButton>
       <form v-if="session.isOwner && addOpen" class="confirm" novalidate @submit.prevent="check.need('person', !!newPerson.displayName.trim(), 'Type their name.', 'new-name') && check.need('person', newPerson.email.trim().includes('@'), 'Type their email address.', 'new-email') && addPerson()">
         <h3>Add a person</h3>
         <p v-if="activePeople.length >= page.organization.peopleLimit" class="hint">
@@ -603,8 +604,8 @@ watch(editing, (v) => { if (v) fold.notes = true; });
         </div>
         <label class="radio"><input v-model="newPerson.send" type="checkbox" /> Send the invitation now</label>
         <div class="row-actions">
-          <button type="submit" :disabled="busy">Add person</button>
-          <button type="button" class="secondary" @click="(addOpen = false), check.clear('person')">Cancel</button>
+          <BaseButton type="submit" :disabled="busy">Add person</BaseButton>
+          <BaseButton type="button" variant="secondary" @click="(addOpen = false), check.clear('person')">Cancel</BaseButton>
         </div>
         <p v-if="check.missingFor('person')" class="problem" role="alert">{{ check.missingFor('person') }}</p>
       </form>
@@ -620,7 +621,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
               {{ p.displayName || p.email }}
             </option>
           </select>
-          <button type="submit" :disabled="busy">Change approver</button>
+          <BaseButton type="submit" :disabled="busy">Change approver</BaseButton>
           <p v-if="check.missingFor('approver')" class="problem" role="alert">{{ check.missingFor('approver') }}</p>
         </form>
         <form novalidate @submit.prevent="check.need('limit', limitChoice !== page.organization.peopleLimit, 'That is already the limit. Type a different number.', 'limit') && ask({ kind: 'limit', limit: limitChoice })">
@@ -628,7 +629,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
           <p>Now: <strong>{{ page.organization.peopleLimit }}</strong> ({{ activePeople.length }} with access)</p>
           <label for="limit">New limit</label>
           <input id="limit" v-model.number="limitChoice" type="number" :min="Math.max(1, activePeople.length)" max="50" />
-          <button type="submit" :disabled="busy">Change limit</button>
+          <BaseButton type="submit" :disabled="busy">Change limit</BaseButton>
           <p v-if="check.missingFor('limit')" class="problem" role="alert">{{ check.missingFor('limit') }}</p>
         </form>
       </div>
@@ -643,22 +644,22 @@ watch(editing, (v) => { if (v) fold.notes = true; });
         <h2 id="closing-heading">Danger zone</h2>
         <p class="hint">Close the project when the work is finished. Archive ends portal access and keeps everything. Delete removes the client for good.</p>
         <div v-if="!archived && session.isOwner" class="row-actions">
-          <button v-if="project && project.phase !== 'closed'" type="button" class="caution" @click="closing = 'project'">Close project</button>
-          <button type="button" class="caution" @click="closing = 'archive'">Archive client</button>
+          <BaseButton v-if="project && project.phase !== 'closed'" type="button" variant="caution" @click="closing = 'project'">Close project</BaseButton>
+          <BaseButton type="button" variant="caution" @click="closing = 'archive'">Archive client</BaseButton>
         </div>
         <div v-if="closing === 'project' && session.isOwner" class="confirm" role="group" aria-label="Close this project">
           <p>Close “{{ project?.name }}”? The client keeps portal access. Their files for this project are removed 6 months after today.</p>
           <div class="row-actions">
-            <button type="button" class="caution" :disabled="busy" @click="closeProject">Yes, close the project</button>
-            <button type="button" class="secondary" @click="closing = ''">Cancel</button>
+            <BaseButton type="button" variant="caution" :disabled="busy" @click="closeProject">Yes, close the project</BaseButton>
+            <BaseButton type="button" variant="secondary" @click="closing = ''">Cancel</BaseButton>
           </div>
         </div>
         <div v-if="closing === 'archive' && session.isOwner" class="confirm" role="group" aria-label="Archive this client">
           <p>Archive {{ page.organization.name }}? They become a past client and <strong>lose portal access right away</strong>, including anyone signed in now. Nothing is deleted. You can restore them from Contacts, Past clients; access does not come back with it, so you would invite them again.</p>
           <p v-if="project && project.phase !== 'closed'" class="hint">Their project is still open. Close it first if the work is finished.</p>
           <div class="row-actions">
-            <button type="button" class="caution" :disabled="busy" @click="archiveClient">Yes, archive and end access</button>
-            <button type="button" class="secondary" @click="closing = ''">Cancel</button>
+            <BaseButton type="button" variant="caution" :disabled="busy" @click="archiveClient">Yes, archive and end access</BaseButton>
+            <BaseButton type="button" variant="secondary" @click="closing = ''">Cancel</BaseButton>
           </div>
         </div>
         <DeleteClientPanel v-if="session.isOwner" :organization-id="props.id" :name="page.organization.name"

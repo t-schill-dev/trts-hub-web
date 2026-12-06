@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../ui/BaseButton.vue';
 import { computed, ref } from 'vue';
 import { board, toneOf, stages } from './sample';
 import { usePreview } from './usePreview';
@@ -16,7 +17,7 @@ const cols = computed(() =>
       <h1>Pipeline</h1>
       <p class="lead-line">Every lead and where it stands (sample). Each move is logged on the record.</p>
     </div>
-    <div v-if="!preview.readOnly" class="head-actions"><button type="button">Add lead</button></div>
+    <div v-if="!preview.readOnly" class="head-actions"><BaseButton type="button">Add lead</BaseButton></div>
   </div>
 
   <div class="filter-bar single">
@@ -47,7 +48,7 @@ const cols = computed(() =>
       <div v-if="c.stage === 'Won'" class="invite-box">
         <strong>Behavioral health clinic (sample)</strong>
         <p class="row-sub">Won 18 Nov · Proposal signed</p>
-        <button v-if="!preview.readOnly" type="button">Invite to portal</button>
+        <BaseButton v-if="!preview.readOnly" type="button">Invite to portal</BaseButton>
         <p class="hint">Turns this lead into a client. Their details carry over.</p>
       </div>
     </section>

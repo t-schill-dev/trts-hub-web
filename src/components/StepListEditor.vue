@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../ui/BaseButton.vue';
 // Edits a list of onboarding steps: used by the Add client wizard (this
 // client's copy) and by the default step list. Plain form controls, every
 // field labelled, move up/down with buttons (no drag and drop needed).
@@ -68,9 +69,9 @@ function add() {
       <div class="step-row">
         <span class="step-row-title"><strong>Step {{ i + 1 }}<span v-if="step.title">: {{ step.title }}</span></strong>
           <span class="hint">{{ STEP_TYPE_LABEL[step.type] }}, {{ FOR_WHOM_LABEL[step.forWhom] }}</span></span>
-        <button type="button" class="secondary compact" :aria-expanded="isOpen(i)" :aria-controls="`${idPrefix}-body-${i}`" @click="toggle(i)">
+        <BaseButton type="button" variant="secondary" class="compact" :aria-expanded="isOpen(i)" :aria-controls="`${idPrefix}-body-${i}`" @click="toggle(i)">
           {{ isOpen(i) ? 'Close' : 'Edit' }}<span class="sr-only"> step {{ i + 1 }}</span>
-        </button>
+        </BaseButton>
       </div>
       <fieldset v-show="isOpen(i)" :id="`${idPrefix}-body-${i}`">
         <legend class="sr-only">Step {{ i + 1 }}<span v-if="step.title">: {{ step.title }}</span></legend>
@@ -125,20 +126,20 @@ function add() {
         </template>
 
         <div class="row-actions">
-          <button type="button" class="secondary compact" :disabled="i === 0" @click="move(i, -1)">
+          <BaseButton type="button" variant="secondary" class="compact" :disabled="i === 0" @click="move(i, -1)">
             Move up<span class="sr-only"> step {{ i + 1 }}</span>
-          </button>
-          <button type="button" class="secondary compact" :disabled="i === modelValue.length - 1" @click="move(i, 1)">
+          </BaseButton>
+          <BaseButton type="button" variant="secondary" class="compact" :disabled="i === modelValue.length - 1" @click="move(i, 1)">
             Move down<span class="sr-only"> step {{ i + 1 }}</span>
-          </button>
-          <button type="button" class="danger compact" :disabled="modelValue.length === 1" @click="remove(i)">
+          </BaseButton>
+          <BaseButton type="button" variant="danger" class="compact" :disabled="modelValue.length === 1" @click="remove(i)">
             Remove<span class="sr-only"> step {{ i + 1 }}</span>
-          </button>
+          </BaseButton>
         </div>
       </fieldset>
     </li>
   </ol>
-  <button type="button" class="secondary" @click="add">Add a step</button>
+  <BaseButton type="button" variant="secondary" @click="add">Add a step</BaseButton>
 </template>
 
 <style scoped>

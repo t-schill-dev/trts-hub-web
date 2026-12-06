@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../ui/BaseButton.vue';
 import { ref } from 'vue';
 import { timeline, comments, stages, OWNER } from './sample';
 import { usePreview } from './usePreview';
@@ -24,8 +25,8 @@ function send() {
         </div>
       </div>
       <div v-if="!preview.readOnly" class="head-actions">
-        <button type="button" class="secondary">Add note</button>
-        <button type="button">Invite to portal</button>
+        <BaseButton type="button" variant="secondary">Add note</BaseButton>
+        <BaseButton type="button">Invite to portal</BaseButton>
       </div>
     </div>
 
@@ -73,7 +74,7 @@ function send() {
       </div>
       <label for="cm">Write a comment</label>
       <textarea id="cm" v-model="draft" rows="2"></textarea>
-      <button type="button" @click="send">Send</button>
+      <BaseButton type="button" @click="send">Send</BaseButton>
       <p class="hint">Preview only: comments are not saved.</p>
     </section>
   </div>

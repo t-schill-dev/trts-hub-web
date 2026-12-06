@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../../ui/BaseButton.vue';
 // Today: what needs the owner now, read only. Every row links to the record
 // where the change is made. Follow-ups come from the pipeline (open deals with
 // a follow-up date); client steps, calls and calendar events are listed too.
@@ -223,14 +224,14 @@ const comingUp = computed(() => {
             <span class="row-sub">{{ [i.contactName, i.source].filter(Boolean).join(' · ') }}</span>
           </span>
           <span v-if="session.isOwner" class="row-end">
-            <button type="button" class="secondary" :disabled="fewBusy === i.organizationId" @click="addFew(i)">Add to New<span class="sr-only">: {{ i.name }}</span></button>
+            <BaseButton type="button" variant="secondary" :disabled="fewBusy === i.organizationId" @click="addFew(i)">Add to New<span class="sr-only">: {{ i.name }}</span></BaseButton>
           </span>
         </li>
       </ul>
       <div v-if="fewConfirm" class="confirm-limit" role="alertdialog" aria-labelledby="few-limit" @keydown.esc="fewConfirm = null">
         <p id="few-limit"><strong>New already holds {{ fewConfirm.current }} and the limit is {{ fewConfirm.limit }}.</strong> Add {{ fewConfirm.name }} anyway?</p>
-        <button type="button" @click="addFew(few.find((x) => x.organizationId === fewConfirm!.id)!, true)">Add anyway</button>
-        <button type="button" class="secondary" @click="fewConfirm = null">Cancel</button>
+        <BaseButton type="button" @click="addFew(few.find((x) => x.organizationId === fewConfirm!.id)!, true)">Add anyway</BaseButton>
+        <BaseButton type="button" variant="secondary" @click="fewConfirm = null">Cancel</BaseButton>
       </div>
     </section>
 

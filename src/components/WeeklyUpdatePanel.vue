@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../ui/BaseButton.vue';
 // Staff: write and publish the "This week" note for one project, and read the earlier ones.
 // The owner writes; the assistant only reads. Notes are never edited: a correction is a new note.
 import { onMounted, ref } from 'vue';
@@ -53,7 +54,7 @@ async function publish() {
       <label>Decisions needed from the client (optional)
         <textarea v-model="form.decisionsNeeded" rows="2" maxlength="2000" :disabled="busy"></textarea>
       </label>
-      <div class="button-row"><button type="submit" :disabled="busy">Publish note</button></div>
+      <div class="button-row"><BaseButton type="submit" :disabled="busy">Publish note</BaseButton></div>
     </form>
     <p v-else class="hint">Only the owner can publish a note. You can read the earlier ones here.</p>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>

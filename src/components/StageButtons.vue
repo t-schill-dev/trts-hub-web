@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../ui/BaseButton.vue';
 // The stages as buttons: click one to move the deal there. The current stage is
 // filled; Lost asks for a reason first (Not a fit, No reply, and so on). The
 // group label (Lead, Opportunity, Client, Later) sits on the first stage of each
@@ -46,14 +47,14 @@ function saveLost() {
           <span v-if="readOnly" class="chip" :aria-current="s === stage ? 'step' : undefined">
             <span v-if="s === g.stages[0]" class="group">{{ g.label }} ·</span> {{ STAGE_LABEL[s] }}
           </span>
-          <button v-else type="button" class="chip" :aria-pressed="s === stage" :disabled="disabled" @click="pick(s)">
+          <BaseButton v-else type="button" class="chip" :aria-pressed="s === stage" :disabled="disabled" @click="pick(s)">
             <span v-if="s === g.stages[0]" class="group">{{ g.label }} ·</span> {{ STAGE_LABEL[s] }}
-          </button>
+          </BaseButton>
         </li>
       </template>
       <li>
         <span v-if="readOnly" class="chip lost" :aria-current="stage === 'lost' ? 'step' : undefined">Lost</span>
-        <button v-else type="button" class="chip lost" :aria-pressed="stage === 'lost'" :aria-expanded="asking" :disabled="disabled" @click="pick('lost')">Lost…</button>
+        <BaseButton v-else type="button" class="chip lost" :aria-pressed="stage === 'lost'" :aria-expanded="asking" :disabled="disabled" @click="pick('lost')">Lost…</BaseButton>
       </li>
     </ol>
     <form v-if="asking" class="lost-reason" novalidate @submit.prevent="saveLost">
@@ -67,8 +68,8 @@ function saveLost() {
         <input :id="`lro-${id}`" v-model="other" maxlength="500" />
       </template>
       <div class="row-actions">
-        <button type="submit" :disabled="disabled">Mark as Lost</button>
-        <button type="button" class="secondary" @click="(asking = false), (problem = '')">Cancel</button>
+        <BaseButton type="submit" :disabled="disabled">Mark as Lost</BaseButton>
+        <BaseButton type="button" variant="secondary" @click="(asking = false), (problem = '')">Cancel</BaseButton>
       </div>
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     </form>

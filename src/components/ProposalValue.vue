@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../ui/BaseButton.vue';
 // The proposal's value. The value stays on the deal when it is Won, so it becomes the client's
 // contract value and feeds revenue. Owner only. The proposal itself is sent by email, so there
 // is no link field; a link saved earlier is passed back unchanged so it is never wiped.
@@ -42,7 +43,7 @@ async function save() {
     <label :for="`pv-${dealId}`">Proposal value ($)</label>
     <div class="pv-row">
       <input :id="`pv-${dealId}`" v-model="amount" inputmode="decimal" autocomplete="off" />
-      <button type="submit" class="secondary" :disabled="busy">Save proposal value</button>
+      <BaseButton type="submit" variant="secondary" :disabled="busy">Save proposal value</BaseButton>
       <span v-if="saved" class="row-sub" role="status">Saved.</span>
     </div>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>

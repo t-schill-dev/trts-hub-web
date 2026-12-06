@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../ui/BaseButton.vue';
 // The client's invoices, read only: label, amount with its currency, date, and Unpaid or Paid in words.
 // Shown only when the owner has sent at least one. Nothing here takes a payment; the link goes to the
 // owner's payment page, and a file is downloaded through Files.
@@ -46,7 +47,7 @@ async function open(id: string) {
         <span :class="['tag', i.status === 'paid' ? 'tag-done' : 'tag-waiting']">{{ i.status === 'paid' ? 'Paid' : 'Unpaid' }}</span>
         <span class="inv-open">
           <a v-if="i.link && i.status !== 'paid'" :href="i.link" target="_blank" rel="noopener noreferrer">Open invoice</a>
-          <button v-if="i.document" type="button" class="link-button" @click="open(i.document.id)">Download invoice<span class="sr-only">: {{ i.document.name }}</span></button>
+          <BaseButton v-if="i.document" type="button" class="link-button" @click="open(i.document.id)">Download invoice<span class="sr-only">: {{ i.document.name }}</span></BaseButton>
         </span>
       </li>
     </ul>

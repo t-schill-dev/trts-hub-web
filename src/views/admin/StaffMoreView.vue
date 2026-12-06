@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../../ui/BaseButton.vue';
 // Phones: the staff "More" tab lists the menu items that are not in the bottom bar.
 import { useRouter } from 'vue-router';
 import PortalIcon from '../../components/PortalIcon.vue';
@@ -21,6 +22,6 @@ async function signOut() {
     <li v-for="i in STAFF_MORE" :key="i.name">
       <router-link :to="{ name: i.name }"><PortalIcon :name="i.icon" /> {{ i.label }}</router-link>
     </li>
-    <li><button type="button" class="link" @click="signOut"><PortalIcon name="signout" /> Sign out</button></li>
+    <li><BaseButton type="button" variant="link" @click="signOut"><PortalIcon name="signout" /> Sign out</BaseButton></li>
   </ul>
 </template>

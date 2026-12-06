@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../../ui/BaseButton.vue';
 // The default onboarding step list. Each new client starts with a copy;
 // changing it never changes clients that already exist.
 import { onMounted, ref } from 'vue';
@@ -54,7 +55,7 @@ async function save() {
     <form v-if="items" novalidate @submit.prevent="save">
       <StepListEditor v-model="items" id-prefix="default-step" template />
       <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" role="status">{{ notice.text }}</p>
-      <button type="submit" :disabled="busy">Save the default steps</button>
+      <BaseButton type="submit" :disabled="busy">Save the default steps</BaseButton>
     </form>
     <p v-else-if="notice" class="problem" role="alert">{{ notice.text }}</p>
   </section>

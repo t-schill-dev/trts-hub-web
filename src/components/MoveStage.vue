@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../ui/BaseButton.vue';
 // "Move to" for one deal. Picking Lost asks for a reason first (Not a fit, No
 // reply, and so on); every other stage moves straight away.
 import { ref } from 'vue';
@@ -48,8 +49,8 @@ function saveLost() {
         <input :id="`lro-${id}`" v-model="other" maxlength="500" required />
       </template>
       <div class="row-actions">
-        <button type="submit" :disabled="disabled">Mark as Lost</button>
-        <button type="button" class="secondary" @click="asking = false">Cancel</button>
+        <BaseButton type="submit" :disabled="disabled">Mark as Lost</BaseButton>
+        <BaseButton type="button" variant="secondary" @click="asking = false">Cancel</BaseButton>
       </div>
     </form>
   </div>

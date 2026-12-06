@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../ui/BaseButton.vue';
 import { funnelSteps, bySource, trackedLinks } from './sample';
 import { usePreview } from './usePreview';
 const preview = usePreview();
@@ -46,7 +47,7 @@ const shade = ['var(--sea)', '#4a7676', 'var(--navy-hover)', 'var(--navy)'];
       <p>Subscribers: [#] · Last open rate: [%] · Became leads: [#]</p>
       <p class="hint">Opt-in only. People sign up on your website and can unsubscribe in one click. Sent through Resend.</p>
       <div v-if="!preview.readOnly" class="inline-actions">
-        <button type="button">Write newsletter</button><button type="button" class="secondary">See subscribers</button>
+        <BaseButton type="button">Write newsletter</BaseButton><BaseButton type="button" variant="secondary">See subscribers</BaseButton>
       </div>
     </section>
     <section class="panel" aria-labelledby="tl">
@@ -56,7 +57,7 @@ const shade = ['var(--sea)', '#4a7676', 'var(--navy-hover)', 'var(--navy)'];
           <span class="row-main"><code>{{ l.name }}</code><span class="row-sub">{{ l.where }}</span></span><span>{{ l.stats }}</span>
         </li>
       </ul>
-      <button v-if="!preview.readOnly" type="button" class="secondary">Create tracked link</button>
+      <BaseButton v-if="!preview.readOnly" type="button" variant="secondary">Create tracked link</BaseButton>
       <p class="hint">Paste the link into your post. Anyone who fills in the form or books a call through it is labeled with that post.</p>
     </section>
   </div>

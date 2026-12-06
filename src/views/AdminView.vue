@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../ui/BaseButton.vue';
 import { nextTick, onMounted, ref } from 'vue';
 import { api, ApiError, requestBody } from '../lib/api';
 import {
@@ -110,7 +111,7 @@ async function useRecovery() {
         Admin access needs a second step: a 6-digit code from an authenticator app on your phone. Set it
         up once, then use it every time you sign in.
       </p>
-      <button type="button" :disabled="busy" @click="startSetup">Set up my authenticator</button>
+      <BaseButton type="button" :disabled="busy" @click="startSetup">Set up my authenticator</BaseButton>
     </div>
 
     <form v-else-if="stage === 'scan' || stage === 'code'" novalidate @submit.prevent="checkCode">
@@ -134,9 +135,9 @@ async function useRecovery() {
         pattern="[0-9]{6}"
         required
       />
-      <button type="submit" :disabled="busy">Confirm</button>
+      <BaseButton type="submit" :disabled="busy">Confirm</BaseButton>
       <p v-if="stage === 'code'" class="hint">
-        <button type="button" class="link" @click="problem = ''; stage = 'recover'">I can't use my authenticator</button>
+        <BaseButton type="button" variant="link" @click="problem = ''; stage = 'recover'">I can't use my authenticator</BaseButton>
       </p>
     </form>
 
@@ -148,8 +149,8 @@ async function useRecovery() {
       <label for="recovery-code">Recovery code</label>
       <input id="recovery-code" v-model="recoveryCode" autocomplete="off" autocapitalize="characters" spellcheck="false"
         maxlength="20" placeholder="XXXXX-XXXXX" required />
-      <button type="submit" :disabled="busy">Use recovery code</button>
-      <p class="hint"><button type="button" class="link" @click="problem = ''; stage = 'code'">Back to my authenticator code</button></p>
+      <BaseButton type="submit" :disabled="busy">Use recovery code</BaseButton>
+      <p class="hint"><BaseButton type="button" variant="link" @click="problem = ''; stage = 'code'">Back to my authenticator code</BaseButton></p>
     </form>
 
     <div v-else-if="stage === 'recovered'" role="status">

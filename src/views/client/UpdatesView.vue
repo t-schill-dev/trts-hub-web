@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../../ui/BaseButton.vue';
 // Updates (the bell): what changed since the last visit, newest first. Each line says in words whether it
 // is new or already seen, and goes to the place it is about. Nothing here copies what anyone wrote.
 import { onMounted, ref } from 'vue';
@@ -46,7 +47,7 @@ async function mark(id?: string) {
     <p v-else-if="items && !items.length" class="hint">Nothing new yet. When something changes, you will see it here and get one email.</p>
     <template v-else-if="items">
       <p class="hint" role="status">{{ count.unread ? `${count.unread} not seen yet.` : 'You have seen everything.' }}</p>
-      <div v-if="count.unread" class="button-row"><button type="button" class="secondary" :disabled="busy" @click="mark()">Mark all as seen</button></div>
+      <div v-if="count.unread" class="button-row"><BaseButton type="button" variant="secondary" :disabled="busy" @click="mark()">Mark all as seen</BaseButton></div>
       <ul class="upd-list">
         <li v-for="n in items" :key="n.id">
           <span class="upd-main">

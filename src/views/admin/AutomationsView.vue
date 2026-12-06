@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../../ui/BaseButton.vue';
 // Settings > Automations. Simple WHEN / THEN rules, the emails they send, and a run log.
 // Everyone on staff can read this page; only the owner can change anything (the API checks it too).
 import { computed, nextTick, onMounted, ref } from 'vue';
@@ -117,13 +118,13 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
           <span class="tag" :class="data.paused ? 'tag-waiting' : 'tag-done'">{{ data.paused ? 'Paused' : 'Running' }}</span>
           {{ data.paused ? 'Nothing is sent or created. What happens while paused is not made up for later.' : 'Rules that are On will run on weekdays between 9:00 and 17:00 Eastern.' }}
         </p>
-        <button v-if="canEdit" type="button" class="secondary" :disabled="busy" @click="togglePause">{{ data.paused ? 'Resume automations' : 'Pause all automations' }}</button>
+        <BaseButton v-if="canEdit" type="button" variant="secondary" :disabled="busy" @click="togglePause">{{ data.paused ? 'Resume automations' : 'Pause all automations' }}</BaseButton>
       </section>
 
       <section class="card" aria-labelledby="auto-rules-h">
         <div class="page-head">
           <h2 id="auto-rules-h">Rules</h2>
-          <button v-if="canEdit && formFor === 'none'" type="button" @click="openRuleForm('new')">New rule</button>
+          <BaseButton v-if="canEdit && formFor === 'none'" type="button" @click="openRuleForm('new')">New rule</BaseButton>
         </div>
         <AutomationRuleForm v-if="formFor === 'new' || editingRule" :key="formFor" :rule="editingRule" :templates="data.templates" :busy="busy" @save="saveRule" @cancel="formFor = 'none'" />
         <p v-if="data.rules.length === 0 && formFor === 'none'">No rules yet. {{ canEdit ? 'Choose New rule to add the first one.' : '' }}</p>
@@ -138,8 +139,8 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
                 <td data-label="Last ran">{{ r.lastRunAt ? formatDateTime(r.lastRunAt) : 'Not yet' }}</td>
                 <td data-label="Actions" class="auto-actions">
                   <template v-if="canEdit">
-                    <button type="button" class="secondary compact" :disabled="busy" @click="openRuleForm(r.id)">Edit<span class="sr-only"> {{ r.name }}</span></button>
-                    <button type="button" class="danger compact" :disabled="busy" @click="removeRule(r)">Remove<span class="sr-only"> {{ r.name }}</span></button>
+                    <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="openRuleForm(r.id)">Edit<span class="sr-only"> {{ r.name }}</span></BaseButton>
+                    <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="removeRule(r)">Remove<span class="sr-only"> {{ r.name }}</span></BaseButton>
                     <label class="auto-switch" :class="{ 'is-on': r.enabled }" :for="`auto-on-${r.id}`">
                       <input :id="`auto-on-${r.id}`" type="checkbox" role="switch" :checked="r.enabled" :disabled="busy" @change="toggleRule(r, $event)" />
                       <span>{{ r.enabled ? 'On' : 'Off' }}<span class="sr-only"> {{ r.name }}</span></span>
@@ -155,7 +156,7 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
 
       <details class="card fold" :open="emailsOpen" @toggle="emailsOpen = ($event.target as HTMLDetailsElement).open">
         <summary><h2 id="auto-emails-h">Emails ({{ data.templates.length }})</h2></summary>
-        <div v-if="canEdit && !tpl" class="row-actions"><button type="button" class="secondary" @click="editTemplate(null)">New email</button></div>
+        <div v-if="canEdit && !tpl" class="row-actions"><BaseButton type="button" variant="secondary" @click="editTemplate(null)">New email</BaseButton></div>
         <p class="hint hint-key">Write in your own words. {firstName}, {organization} and {ownerName} are filled in for each person. Every email ends with a line that lets the person ask you to stop; you cannot remove it.</p>
         <form v-if="tpl" class="auto-form" novalidate @submit.prevent="saveTemplate">
           <h3 id="auto-tpl-form-h" tabindex="-1">{{ tpl.id ? 'Edit email' : 'New email' }}</h3>
@@ -167,8 +168,8 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
           <textarea id="auto-tpl-body" v-model="tpl.body" rows="12" maxlength="4000" />
           <p v-if="tplProblem" class="problem" role="alert">{{ tplProblem }}</p>
           <div class="row-actions">
-            <button type="submit" :disabled="busy">Save email</button>
-            <button type="button" class="secondary" @click="tpl = null">Cancel</button>
+            <BaseButton type="submit" :disabled="busy">Save email</BaseButton>
+            <BaseButton type="button" variant="secondary" @click="tpl = null">Cancel</BaseButton>
           </div>
         </form>
         <p v-if="data.templates.length === 0 && !tpl">No emails yet.</p>
@@ -185,8 +186,8 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
                 <td data-label="Used by">{{ t.usedBy === 0 ? 'No rule' : `${t.usedBy} ${t.usedBy === 1 ? 'rule' : 'rules'}` }}</td>
                 <td data-label="Actions" class="auto-actions">
                   <template v-if="canEdit">
-                    <button type="button" class="secondary compact" :disabled="busy" @click="editTemplate(t)">Edit<span class="sr-only"> {{ t.name }}</span></button>
-                    <button type="button" class="danger compact" :disabled="busy || t.usedBy > 0" :title="t.usedBy > 0 ? 'A rule uses this email. Change the rule first.' : undefined" @click="removeTemplate(t)">Remove<span class="sr-only"> {{ t.name }}</span></button>
+                    <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="editTemplate(t)">Edit<span class="sr-only"> {{ t.name }}</span></BaseButton>
+                    <BaseButton type="button" variant="danger" class="compact" :disabled="busy || t.usedBy > 0" :title="t.usedBy > 0 ? 'A rule uses this email. Change the rule first.' : undefined" @click="removeTemplate(t)">Remove<span class="sr-only"> {{ t.name }}</span></BaseButton>
                   </template>
                 </td>
               </tr>

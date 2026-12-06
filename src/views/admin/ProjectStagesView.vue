@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../../ui/BaseButton.vue';
 import '../../preview/preview.css';
 // Project stages: every open client project, grouped by the phase the client
 // sees in their portal (Onboarding, Project, Wrap-up), with who has the ball.
@@ -64,9 +65,9 @@ const ballTone = (c: ClientSummary) => (!c.phase ? 'later' : c.overdueSteps ? 'o
             </span>
             <span class="row-actions">
               <router-link class="button-link" :to="{ name: 'admin-client', params: { id: c.id } }">Steps<span class="sr-only"> for {{ c.name }}</span></router-link>
-              <button type="button" class="link" :aria-expanded="!!opened[c.id]" @click="opened[c.id] = !opened[c.id]">
+              <BaseButton type="button" variant="link" :aria-expanded="!!opened[c.id]" @click="opened[c.id] = !opened[c.id]">
                 {{ opened[c.id] ? 'Hide' : 'What they see' }}<span class="sr-only"> for {{ c.name }}</span>
-              </button>
+              </BaseButton>
             </span>
             <ClientStageMirror v-if="opened[c.id]" class="project-mirror" :organization-id="c.id" />
           </li>

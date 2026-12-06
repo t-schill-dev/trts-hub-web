@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../ui/BaseButton.vue';
 // Sensitive actions (remove a person, change the approver, change the people
 // limit) ask for the authenticator code again. The API checks it.
 import { onMounted, ref } from 'vue';
@@ -30,8 +31,8 @@ onMounted(() => input.value?.focus());
     <p v-if="missing" class="problem" role="alert">{{ missing }}</p>
     <p v-else-if="props.problem" class="problem" role="alert">{{ props.problem }}</p>
     <div class="row-actions">
-      <button type="submit" :disabled="props.busy">Confirm</button>
-      <button type="button" class="secondary" @click="emit('cancel')">Cancel</button>
+      <BaseButton type="submit" :disabled="props.busy">Confirm</BaseButton>
+      <BaseButton type="button" variant="secondary" @click="emit('cancel')">Cancel</BaseButton>
     </div>
   </form>
 </template>

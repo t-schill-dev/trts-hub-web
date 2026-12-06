@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../ui/BaseButton.vue';
 import { computed, ref } from 'vue';
 import { contacts, toneOf, type Lifecycle } from './sample';
 import { usePreview } from './usePreview';
@@ -30,14 +31,14 @@ const sourceOptions = [...new Set(contacts.map((c) => c.source))];
       <p class="lead-line">Leads, opportunities and clients in one list (sample).</p>
     </div>
     <div v-if="!preview.readOnly" class="head-actions">
-      <button type="button" class="secondary">Export CSV</button>
-      <button type="button">Add contact</button>
+      <BaseButton type="button" variant="secondary">Export CSV</BaseButton>
+      <BaseButton type="button">Add contact</BaseButton>
     </div>
   </div>
 
   <div class="seg" role="group" aria-label="Show">
-    <button v-for="t in tabs" :key="t.key" type="button" class="secondary" :aria-pressed="tab === t.key"
-      @click="tab = t.key">{{ t.label }} ({{ countOf(t.key) }})</button>
+    <BaseButton v-for="t in tabs" :key="t.key" type="button" variant="secondary" :aria-pressed="tab === t.key"
+      @click="tab = t.key">{{ t.label }} ({{ countOf(t.key) }})</BaseButton>
   </div>
 
   <div class="filter-bar">

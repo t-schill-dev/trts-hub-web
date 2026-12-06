@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../ui/BaseButton.vue';
 // Client messages: everything the client team wrote, in one list. They write in four places (Messages, a step,
 // a part of the project, a requirement); each stays where it was written, and this list gathers them. Open a
 // client to read the whole conversation and reply. Replies go to the project's Messages, which the client sees.
@@ -83,7 +84,7 @@ async function send() {
               <td data-label="Message" class="inbox-line">{{ c.last?.body }}</td>
               <td data-label="When">{{ formatDateTime(c.lastAt) }}</td>
               <td data-label="Status"><span class="tag" :class="c.unread ? 'tag-today' : 'tag-later'">{{ c.unread ? `${c.unread} unread` : 'Read' }}</span></td>
-              <td data-label="Actions" class="inbox-actions"><button type="button" class="secondary compact inbox-open" @click="open(c.organizationId)">Open<span class="sr-only"> messages from {{ c.name }}</span></button></td>
+              <td data-label="Actions" class="inbox-actions"><BaseButton type="button" variant="secondary" class="compact inbox-open" @click="open(c.organizationId)">Open<span class="sr-only"> messages from {{ c.name }}</span></BaseButton></td>
             </tr>
           </tbody>
         </table>
@@ -91,7 +92,7 @@ async function send() {
     </template>
 
     <template v-else>
-      <p class="back"><button type="button" class="link-button" @click="close">Back to all client messages</button></p>
+      <p class="back"><BaseButton type="button" class="link-button" @click="close">Back to all client messages</BaseButton></p>
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
       <p v-if="!thread && !problem" role="status">Loading…</p>
       <template v-if="thread">
@@ -114,7 +115,7 @@ async function send() {
         <form v-if="thread.projectId" class="inbox-reply" novalidate @submit.prevent="send">
           <label for="inbox-reply">Reply in Messages (the client sees this)</label>
           <textarea id="inbox-reply" v-model="reply" rows="3" maxlength="4000" />
-          <div class="row-actions"><button type="submit" :disabled="busy">Send reply</button></div>
+          <div class="row-actions"><BaseButton type="submit" :disabled="busy">Send reply</BaseButton></div>
         </form>
         <p v-else class="hint">This client has no open project, so there is nowhere to reply. Start a project from the client page first.</p>
       </template>

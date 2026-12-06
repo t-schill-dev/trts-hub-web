@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../../ui/BaseButton.vue';
 import { reactive, ref } from 'vue';
 import { explain } from '../../lib/adminApi';
 import { REPORT_NAMES, type ReportName } from '../../contract';
@@ -100,7 +101,7 @@ async function download(card: Card) {
             <label :for="`rd-${c.name}`">Quiet for at least (days)</label>
             <input :id="`rd-${c.name}`" v-model.number="form[c.name]!.days" type="number" min="1" max="3650" />
           </div>
-          <button type="submit" :disabled="busy === c.name">{{ busy === c.name ? 'Building…' : 'Download CSV' }}<span class="sr-only"> for {{ c.title }}</span></button>
+          <BaseButton type="submit" :disabled="busy === c.name">{{ busy === c.name ? 'Building…' : 'Download CSV' }}<span class="sr-only"> for {{ c.title }}</span></BaseButton>
         </form>
       </div>
     </section>
