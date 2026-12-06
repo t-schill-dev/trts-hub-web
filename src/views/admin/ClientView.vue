@@ -549,7 +549,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
                     Edit<span class="sr-only"> {{ p.displayName || p.email }}</span>
                   </BaseButton>
                   <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="resend(p)" icon="send">
-                    {{ p.invitedAt ? 'Send invitation again' : 'Send invitation' }}<span class="sr-only"> to {{ p.displayName || p.email }}</span>
+                    {{ p.invitedAt ? 'Resend invite' : 'Send invite' }}<span class="sr-only"> to {{ p.displayName || p.email }}</span>
                   </BaseButton>
                   <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="ask({ kind: 'remove', person: p })" icon="trash">
                     Remove access<span class="sr-only"> for {{ p.displayName || p.email }}</span>

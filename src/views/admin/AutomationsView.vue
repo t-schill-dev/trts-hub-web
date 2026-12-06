@@ -121,7 +121,7 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
           <span class="tag" :class="data.paused ? 'tag-waiting' : 'tag-done'">{{ data.paused ? 'Paused' : 'Running' }}</span>
           {{ data.paused ? 'Nothing is sent or created. What happens while paused is not made up for later.' : 'Rules that are On will run on weekdays between 9:00 and 17:00 Eastern.' }}
         </p>
-        <BaseButton v-if="canEdit" type="button" variant="secondary" :disabled="busy" @click="togglePause">{{ data.paused ? 'Resume automations' : 'Pause all automations' }}</BaseButton>
+        <BaseButton v-if="canEdit" type="button" variant="secondary" :disabled="busy" @click="togglePause">{{ data.paused ? 'Resume' : 'Pause all' }}</BaseButton>
       </section>
 
       <section class="card" aria-labelledby="auto-rules-h">

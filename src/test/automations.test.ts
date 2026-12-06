@@ -154,12 +154,12 @@ describe('the Automations screen (owner)', () => {
     mockApi({ 'POST /api/admin/automations/paused': (b) => json(200, screen({ paused: b.paused })) });
     const w = await mountView();
     expect(w.get('.auto-pause').text()).toContain('Running');
-    await w.findAll('button').find((b) => b.text() === 'Pause all automations')!.trigger('click');
+    await w.findAll('button').find((b) => b.text() === 'Pause all')!.trigger('click');
     await flushPromises();
     expect(calls.find((c) => c.method === 'POST')!.body).toEqual({ paused: true });
     expect(w.get('.auto-pause').text()).toContain('Paused');
     expect(w.text()).toContain('All automations are paused');
-    expect(w.findAll('button').some((b) => b.text() === 'Resume automations')).toBe(true);
+    expect(w.findAll('button').some((b) => b.text() === 'Resume')).toBe(true);
   });
 
   it('builds a rule from dropdowns, shows the sentence as it goes, and saves it Off', async () => {
@@ -219,7 +219,7 @@ describe('the Automations screen (owner)', () => {
   it('says plainly when something fails', async () => {
     mockApi({ 'POST /api/admin/automations/paused': () => json(500, { error: 'server_error' }) });
     const w = await mountView();
-    await w.findAll('button').find((b) => b.text() === 'Pause all automations')!.trigger('click');
+    await w.findAll('button').find((b) => b.text() === 'Pause all')!.trigger('click');
     await flushPromises();
     expect(w.get('[role="alert"]').text()).toContain('Something went wrong on our side');
   });
@@ -236,7 +236,7 @@ describe('the Automations screen (assistant)', () => {
     expect(w.find('input[role="switch"]').exists()).toBe(false);
     expect(w.findAll('.auto-actions .tag').map((t) => t.text())).toEqual(['On']);
     const labels = w.findAll('button').map((b) => b.text());
-    for (const gone of ['New rule', 'New email', 'Pause all automations', 'Resume automations']) expect(labels).not.toContain(gone);
+    for (const gone of ['New rule', 'New email', 'Pause all', 'Resume']) expect(labels).not.toContain(gone);
     expect(labels.some((l) => l.startsWith('Edit') || l.startsWith('Remove'))).toBe(false);
   });
 });

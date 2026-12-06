@@ -69,7 +69,7 @@ async function save() {
     </template>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <div class="row-actions">
-      <BaseButton type="submit" :disabled="busy" icon="check">{{ busy ? 'Saving…' : 'Save contact' }}</BaseButton>
+      <BaseButton type="submit" :disabled="busy" icon="check">{{ busy ? 'Saving…' : 'Save' }}</BaseButton>
       <BaseButton type="button" variant="secondary" @click="emit('cancel')" icon="close">Cancel</BaseButton>
     </div>
   </form>

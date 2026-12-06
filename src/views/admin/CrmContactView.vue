@@ -142,7 +142,7 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         <router-link class="button-link" :class="{ secondary: record.deals[0]?.stage !== 'won' }" :to="{ name: 'admin-invite', params: { leadId: record.organization.id } }">Invite to portal</router-link>
       </p>
       <div v-if="session.isOwner" class="details-edit">
-        <BaseButton v-if="!details.open" type="button" variant="link" @click="editDetails">Edit name, source and origin</BaseButton>
+        <BaseButton v-if="!details.open" type="button" variant="link" @click="editDetails">Edit details</BaseButton>
         <form v-else class="confirm" novalidate
           @submit.prevent="check.need('details', !!details.name.trim(), 'Type the organization name.', 'd-name') && saveDetails()">
           <h3>Edit details</h3>

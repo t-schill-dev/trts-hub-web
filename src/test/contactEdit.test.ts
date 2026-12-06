@@ -49,7 +49,7 @@ describe('editing a contact', () => {
   it('the Sales tab edits name, source and origin', async () => {
     const w = mount(CrmContactView, { props: { id: ORG }, global: { stubs } });
     await flushPromises();
-    await w.findAll('button').find((b) => b.text() === 'Edit name, source and origin')!.trigger('click');
+    await w.findAll('button').find((b) => b.text() === 'Edit details')!.trigger('click');
     await w.get('#d-name').setValue('');
     await w.get('.details-edit form').trigger('submit');
     await flushPromises();

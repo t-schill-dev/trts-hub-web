@@ -270,7 +270,7 @@ async function moveQuiet() {
     <p v-if="!cards.length" class="note">No leads yet. {{ session.isOwner ? 'Open Contacts, tick the people you want, and choose Add to pipeline.' : 'Leads the owner adds show here.' }}</p>
     <p v-if="nurtureHidden || showAllNurture" class="note">
       <BaseButton type="button" variant="secondary" :aria-pressed="showAllNurture" @click="showAllNurture = !showAllNurture">
-        {{ showAllNurture ? 'Show only relevant nurture leads' : `Show all nurture leads (${nurtureHidden} hidden)` }}
+        {{ showAllNurture ? 'Relevant only' : `Show all (${nurtureHidden} hidden)` }}
       </BaseButton>
     </p>
     <nav class="phone-stages" aria-label="Show one stage">

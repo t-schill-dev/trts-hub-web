@@ -96,7 +96,7 @@ describe('import screen', () => {
     const selects = w.findAll('select');
     expect(selects.map((s) => (s.element as HTMLSelectElement).value)).toEqual(['organization', 'contactName', 'stage']);
     await w.find('#imp-tag').setValue('RFP');
-    await w.findAll('button').find((b) => b.text() === 'Check the file')!.trigger('click');
+    await w.findAll('button').find((b) => b.text() === 'Check')!.trigger('click');
     await flushPromises();
     const dry = calls.find((c) => c.path === '/api/admin/crm/imports' && c.body)!;
     expect(dry.body).toMatchObject({ fileName: 'macro.csv', dryRun: true });
@@ -120,7 +120,7 @@ describe('import screen', () => {
     await flushPromises();
     await chooseFile(w, 'Phone\n555\n');
     expect(w.text()).toContain('Choose a column for Organization or Contact name');
-    expect((w.findAll('button').find((b) => b.text() === 'Check the file')!.element as HTMLButtonElement).disabled).toBe(true);
+    expect((w.findAll('button').find((b) => b.text() === 'Check')!.element as HTMLButtonElement).disabled).toBe(true);
     const w2 = mount(ImportContactsView, { global: { stubs } });
     await flushPromises();
     await chooseFile(w2, 'Company\n');

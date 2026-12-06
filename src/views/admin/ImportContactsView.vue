@@ -182,7 +182,7 @@ const flagged = computed(() => (result.value?.rows ?? []).filter((r) => r.status
     <p v-if="!hasName" class="problem" role="alert">Choose a column for Organization or Contact name. Each person needs one of them.</p>
     <p v-if="doubled.length" class="note" role="status">Two columns go to {{ doubled.join(', ') }}. Their values are joined.</p>
     <div class="actions" style="margin-top:16px">
-      <BaseButton type="button" :disabled="!hasName || busy" @click="runCheck" icon="check">{{ busy ? 'Checking…' : 'Check the file' }}</BaseButton>
+      <BaseButton type="button" :disabled="!hasName || busy" @click="runCheck" icon="check">{{ busy ? 'Checking…' : 'Check' }}</BaseButton>
       <BaseButton type="button" variant="secondary" @click="restart" icon="upload">Choose another file</BaseButton>
     </div>
   </section>
@@ -220,8 +220,8 @@ const flagged = computed(() => (result.value?.rows ?? []).filter((r) => r.status
     </div>
     <div class="actions" style="margin-top:16px">
       <BaseButton type="button" :disabled="busy || result.summary.add === 0" @click="runImport" icon="upload">{{ busy ? 'Importing…' : `Import ${result.summary.add} rows` }}</BaseButton>
-      <BaseButton v-if="result.summary.problem" type="button" variant="secondary" @click="downloadProblems" icon="download">Download the rows to fix</BaseButton>
-      <BaseButton type="button" variant="secondary" @click="step = 'match'" icon="pencil">Change the column matches</BaseButton>
+      <BaseButton v-if="result.summary.problem" type="button" variant="secondary" @click="downloadProblems" icon="download">Rows to fix</BaseButton>
+      <BaseButton type="button" variant="secondary" @click="step = 'match'" icon="pencil">Change columns</BaseButton>
     </div>
     <ImportProgress :running="busy && step === 'check'" :rows="result.summary.add" />
   </section>

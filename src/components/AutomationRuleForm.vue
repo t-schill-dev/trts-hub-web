@@ -142,7 +142,7 @@ function submit() {
 
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <div class="row-actions">
-      <BaseButton type="submit" :disabled="busy" icon="check">{{ rule ? 'Save changes' : 'Save rule' }}</BaseButton>
+      <BaseButton type="submit" :disabled="busy" icon="check">{{ rule ? 'Save' : 'Save' }}</BaseButton>
       <BaseButton type="button" variant="secondary" @click="emit('cancel')" icon="close">Cancel</BaseButton>
     </div>
     <p v-if="!rule" class="hint">A new rule starts Off. Switch it on from the list when you are ready.</p>

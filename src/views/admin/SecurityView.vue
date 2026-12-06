@@ -253,7 +253,7 @@ async function remove(id: string) {
       </div>
       <BaseButton v-else type="button" :disabled="busy || !recovery"
         @click="recovery && recovery.remaining > 0 ? (confirmReplace = true) : makeCodes()">
-        {{ recovery && recovery.remaining > 0 ? 'Make new codes' : 'Make recovery codes' }}
+        {{ recovery && recovery.remaining > 0 ? 'New codes' : 'Get codes' }}
       </BaseButton>
     </section>
 

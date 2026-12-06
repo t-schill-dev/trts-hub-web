@@ -540,10 +540,10 @@ describe('admin steps panel', () => {
 
   it('offers Move to Project phase only when every step is finished', async () => {
     let w = await mountPanel();
-    expect(w.findAll('button').some((b) => b.text() === 'Move to Project phase')).toBe(false);
+    expect(w.findAll('button').some((b) => b.text() === 'To Project phase')).toBe(false);
     w.unmount();
     w = await mountPanel(adminSteps().map((s) => ({ ...s, status: 'done' as const, state: 'done' as const })));
-    await w.findAll('button').find((b) => b.text() === 'Move to Project phase')!.trigger('click');
+    await w.findAll('button').find((b) => b.text() === 'To Project phase')!.trigger('click');
     await flushPromises();
     expect(calls.some((c) => c.path === '/api/admin/projects/proj-1/phase' && c.body.to === 'project')).toBe(true);
   });
