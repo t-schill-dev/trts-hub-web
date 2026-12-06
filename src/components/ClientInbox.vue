@@ -93,7 +93,7 @@ async function send() {
     </template>
 
     <template v-else>
-      <p class="back"><BaseButton type="button" class="link-button" @click="close">Back to all client messages</BaseButton></p>
+      <p class="back"><BaseButton type="button" class="link-button" @click="close"icon="arrowLeft">Back to all client messages</BaseButton></p>
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
       <p v-if="!thread && !problem" role="status">Loading…</p>
       <template v-if="thread">

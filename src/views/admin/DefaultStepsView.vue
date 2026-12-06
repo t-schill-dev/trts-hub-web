@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PortalIcon from '../../components/PortalIcon.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 // The default onboarding step list. Each new client starts with a copy;
 // changing it never changes clients that already exist.
@@ -46,7 +47,7 @@ async function save() {
 
 <template>
   <div class="record">
-    <p class="back"><router-link :to="{ name: 'admin-settings' }">Back to settings</router-link></p>
+    <p class="back"><router-link :to="{ name: 'admin-settings' }"><PortalIcon name="arrowLeft" />Back to settings</router-link></p>
     <h1>Default onboarding steps</h1>
     <p class="record-sub">Each new client starts with a copy of this list. Changing it does not change clients you already added.</p>
     <p v-if="updatedAt" class="hint">Last saved {{ formatDateTime(updatedAt) }}</p>

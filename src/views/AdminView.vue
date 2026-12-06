@@ -151,7 +151,7 @@ async function useRecovery() {
       <BaseInput id="recovery-code" v-model="recoveryCode" autocomplete="off" autocapitalize="characters" spellcheck="false"
         maxlength="20" placeholder="XXXXX-XXXXX" required />
       <BaseButton type="submit" :disabled="busy">Use recovery code</BaseButton>
-      <p class="hint"><BaseButton type="button" variant="link" @click="problem = ''; stage = 'code'">Back to my authenticator code</BaseButton></p>
+      <p class="hint"><BaseButton type="button" variant="link" @click="problem = ''; stage = 'code'"icon="arrowLeft">Back to my authenticator code</BaseButton></p>
     </form>
 
     <div v-else-if="stage === 'recovered'" role="status">

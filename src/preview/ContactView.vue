@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PortalIcon from '../components/PortalIcon.vue';
 import BaseTextarea from '../ui/BaseTextarea.vue';
 import BaseButton from '../ui/BaseButton.vue';
 import { ref } from 'vue';
@@ -17,7 +18,7 @@ function send() {
 
 <template>
   <div class="record">
-    <p class="back"><router-link :to="{ name: 'preview-contacts' }">Back to contacts</router-link></p>
+    <p class="back"><router-link :to="{ name: 'preview-contacts' }"><PortalIcon name="arrowLeft" />Back to contacts</router-link></p>
     <div class="page-head">
       <div>
         <h1>Youth camp nonprofit (sample)</h1>

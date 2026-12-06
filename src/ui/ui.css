@@ -16,3 +16,6 @@ button:not(.link):not(.nav-button):not(.chip):not(.th-sort):not(.fold-btn):not(.
   button:not(.link):not(.nav-button):not(.chip):not(.th-sort):not(.fold-btn):not(.reaction):not(:disabled):active,
   .button-link:active { transform: translateY(1px) scale(.985); }
 }
+
+/* Back links and buttons: arrow beside the text */
+.back a, .back button { display: inline-flex; align-items: center; gap: .4rem; }

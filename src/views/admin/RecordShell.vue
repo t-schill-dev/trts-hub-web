@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PortalIcon from '../../components/PortalIcon.vue';
 // One record per organization: a shared header and two tabs, Sales (the CRM
 // record) and Client portal (people, steps, files). Each tab is the page it
 // was before, under the same route name, so every existing link still lands
@@ -55,7 +56,7 @@ const portalLine = computed(() => {
 
 <template>
   <div class="record">
-    <p class="back"><router-link :to="back.to">{{ back.text }}</router-link></p>
+    <p class="back"><router-link :to="back.to"><PortalIcon name="arrowLeft" />{{ back.text }}</router-link></p>
     <header v-if="org" class="record-head">
       <div>
         <h1>{{ org.name }}</h1>

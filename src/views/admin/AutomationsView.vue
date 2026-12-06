@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PortalIcon from '../../components/PortalIcon.vue';
 import BaseInput from '../../ui/BaseInput.vue';
 import BaseTextarea from '../../ui/BaseTextarea.vue';
 import BaseButton from '../../ui/BaseButton.vue';
@@ -100,7 +101,7 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
 
 <template>
   <div class="record">
-    <p class="back"><router-link :to="{ name: 'admin-settings' }">Back to settings</router-link></p>
+    <p class="back"><router-link :to="{ name: 'admin-settings' }"><PortalIcon name="arrowLeft" />Back to settings</router-link></p>
     <h1>Automations</h1>
     <p class="record-sub">
       A rule reads like a sentence: when something happens, wait if you like, then do one thing. Every new rule starts Off.

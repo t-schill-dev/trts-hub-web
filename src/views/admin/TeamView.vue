@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PortalIcon from '../../components/PortalIcon.vue';
 import BaseInput from '../../ui/BaseInput.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 import { useFormCheck } from '../../lib/formCheck';
@@ -81,7 +82,7 @@ const status = (s: StaffMember) =>
 
 <template>
   <div class="record">
-    <p class="back"><router-link :to="{ name: 'admin-settings' }">Back to settings</router-link></p>
+    <p class="back"><router-link :to="{ name: 'admin-settings' }"><PortalIcon name="arrowLeft" />Back to settings</router-link></p>
     <div class="page-head">
       <div>
         <h1>Team and roles</h1>

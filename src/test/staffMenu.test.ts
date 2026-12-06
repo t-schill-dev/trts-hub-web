@@ -66,7 +66,7 @@ describe('settings', () => {
     expect(w.find('#settings-later').text()).toBe('Coming later');
     expect(w.text()).toContain('Not built yet');
     const steps = (await import('../views/admin/DefaultStepsView.vue?raw')).default;
-    expect(steps).toContain("name: 'admin-settings' }\">Back to settings");
+    expect(steps).toContain("name: 'admin-settings' }\"><PortalIcon name=\"arrowLeft\" />Back to settings");
     expect(steps).not.toContain('Back to all clients');
   });
 });
