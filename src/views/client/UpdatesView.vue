@@ -47,7 +47,7 @@ async function mark(id?: string) {
     <p v-else-if="items && !items.length" class="hint">Nothing new yet. When something changes, you will see it here and get one email.</p>
     <template v-else-if="items">
       <p class="hint" role="status">{{ count.unread ? `${count.unread} not seen yet.` : 'You have seen everything.' }}</p>
-      <div v-if="count.unread" class="button-row"><BaseButton type="button" variant="secondary" :disabled="busy" @click="mark()" icon="check">Mark all as seen</BaseButton></div>
+      <div v-if="count.unread" class="button-row"><BaseButton type="button" variant="secondary" :disabled="busy" @click="mark()" icon="check">Mark all seen</BaseButton></div>
       <ul class="upd-list">
         <li v-for="n in items" :key="n.id">
           <span class="upd-main">

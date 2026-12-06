@@ -44,7 +44,7 @@ async function save() {
     <label :for="`pv-${dealId}`">Proposal value ($)</label>
     <div class="pv-row">
       <BaseInput :id="`pv-${dealId}`" v-model="amount" inputmode="decimal" autocomplete="off" />
-      <BaseButton type="submit" variant="secondary" :disabled="busy" icon="check">Save proposal value</BaseButton>
+      <BaseButton type="submit" variant="secondary" :disabled="busy" icon="check">Save</BaseButton>
       <span v-if="saved" class="row-sub" role="status">Saved.</span>
     </div>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>

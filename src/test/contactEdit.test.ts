@@ -49,7 +49,7 @@ describe('editing a contact', () => {
   it('the Sales tab edits name, source and origin', async () => {
     const w = mount(CrmContactView, { props: { id: ORG }, global: { stubs } });
     await flushPromises();
-    await w.findAll('button').find((b) => b.text() === 'Edit name, source and origin')!.trigger('click');
+    await w.findAll('button').find((b) => b.text() === 'Edit details')!.trigger('click');
     await w.get('#d-name').setValue('');
     await w.get('.details-edit form').trigger('submit');
     await flushPromises();
@@ -88,7 +88,7 @@ describe('people on the Sales tab', () => {
       expect(posts).toEqual([{ path: `/api/admin/crm/contacts/${ORG}/people/c1`, body: { name: 'Jordan P.', email: 'jordan@camp.example', title: 'Director', phone: '', isMain: true } }]);
       // A new person is not main unless ticked.
       posts = [];
-      await w.findAll('button').find((b) => b.text() === 'Add a person')!.trigger('click');
+      await w.findAll('button').find((b) => b.text() === 'Add person')!.trigger('click');
       await w.get('#pf-name').setValue('Riley');
       await w.get('#person-form').trigger('submit');
       await flushPromises();

@@ -134,7 +134,7 @@ function add() {
       </fieldset>
     </li>
   </ol>
-  <BaseButton type="button" variant="secondary" @click="add" icon="plus">Add a step</BaseButton>
+  <BaseButton type="button" variant="secondary" @click="add" icon="plus">Add step</BaseButton>
 </template>
 
 <style scoped>

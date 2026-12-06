@@ -112,7 +112,7 @@ async function useRecovery() {
         Admin access needs a second step: a 6-digit code from an authenticator app on your phone. Set it
         up once, then use it every time you sign in.
       </p>
-      <BaseButton type="button" :disabled="busy" @click="startSetup" icon="plus">Set up my authenticator</BaseButton>
+      <BaseButton type="button" :disabled="busy" @click="startSetup" icon="plus">Set up authenticator</BaseButton>
     </div>
 
     <form v-else-if="stage === 'scan' || stage === 'code'" novalidate @submit.prevent="checkCode">
@@ -151,7 +151,7 @@ async function useRecovery() {
       <BaseInput id="recovery-code" v-model="recoveryCode" autocomplete="off" autocapitalize="characters" spellcheck="false"
         maxlength="20" placeholder="XXXXX-XXXXX" required />
       <BaseButton type="submit" :disabled="busy">Use recovery code</BaseButton>
-      <p class="hint"><BaseButton type="button" variant="link" @click="problem = ''; stage = 'code'"icon="arrowLeft">Back to my authenticator code</BaseButton></p>
+      <p class="hint"><BaseButton type="button" variant="link" @click="problem = ''; stage = 'code'"icon="arrowLeft">Back</BaseButton></p>
     </form>
 
     <div v-else-if="stage === 'recovered'" role="status">

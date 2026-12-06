@@ -363,7 +363,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       </p>
       <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" :role="notice.ok ? 'status' : 'alert'">{{ notice.text }}</p>
       <div class="client-tools">
-        <router-link class="button-link secondary compact" :to="{ name: 'admin-preview-client', query: { client: props.id } }"><PortalIcon name="eye" />Preview as this client</router-link>
+        <router-link class="button-link secondary compact" :to="{ name: 'admin-preview-client', query: { client: props.id } }"><PortalIcon name="eye" />Preview as client</router-link>
         <BaseButton v-if="!renaming && session.isOwner" type="button" variant="secondary" class="compact" @click="(renaming = true), (newName = page.organization.name)" icon="pencil">Rename client</BaseButton>
       </div>
       <form v-if="renaming" class="confirm" novalidate @submit.prevent="check.need('rename', !!newName.trim(), 'Type the client name.', 'rename') && rename()">
@@ -391,7 +391,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       <section v-if="canStartProject" class="card" aria-labelledby="start-heading">
         <h2 id="start-heading">No open project</h2>
         <p>{{ page.organization.name }} has no project in progress. Start one to give them a checklist and open file uploads.</p>
-        <router-link class="button-link" :to="{ name: 'admin-start-project', params: { id: props.id } }"><PortalIcon name="flag" />Start a project</router-link>
+        <router-link class="button-link" :to="{ name: 'admin-start-project', params: { id: props.id } }"><PortalIcon name="flag" />Start project</router-link>
       </section>
       <p v-if="archived" class="hint">Archived. Their portal access has ended. Restore them from Contacts, Past clients; restoring does not turn access back on, so invite them again afterwards.</p>
       <div v-if="notInvited.length > 0 && session.isOwner" class="note">
@@ -461,7 +461,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       <section v-if="project && session.isOwner" class="card" aria-labelledby="approvals-heading">
         <h2 id="approvals-heading">Approval record</h2>
         <p class="hint">One file with this client's approvals (who, what, when, round, the exact link or file shown, their note), the change requests with the impact note they saw, and the activity log. Each download is itself logged.</p>
-        <p><a class="button-link secondary" :href="`/api/admin/clients/${props.id}/approvals.csv`" download><PortalIcon name="download" />Download approval record (CSV)</a></p>
+        <p><a class="button-link secondary" :href="`/api/admin/clients/${props.id}/approvals.csv`" download><PortalIcon name="download" />Approval record (CSV)</a></p>
       </section>
       </template>
       <template v-if="tab === 'requirements'">
@@ -549,7 +549,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
                     Edit<span class="sr-only"> {{ p.displayName || p.email }}</span>
                   </BaseButton>
                   <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="resend(p)" icon="send">
-                    {{ p.invitedAt ? 'Send invitation again' : 'Send invitation' }}<span class="sr-only"> to {{ p.displayName || p.email }}</span>
+                    {{ p.invitedAt ? 'Resend invite' : 'Send invite' }}<span class="sr-only"> to {{ p.displayName || p.email }}</span>
                   </BaseButton>
                   <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="ask({ kind: 'remove', person: p })" icon="trash" icon-only>
                     Remove access<span class="sr-only"> for {{ p.displayName || p.email }}</span>
@@ -590,9 +590,9 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       <AuthenticatorConfirm v-if="pending && session.isOwner" :action="pendingLabel" :busy="busy" :problem="confirmProblem"
         @confirm="confirm" @cancel="pending = null" />
 
-      <BaseButton v-if="session.isOwner && !addOpen" type="button" variant="secondary" @click="addOpen = true" icon="plus">Add a person</BaseButton>
+      <BaseButton v-if="session.isOwner && !addOpen" type="button" variant="secondary" @click="addOpen = true" icon="plus">Add person</BaseButton>
       <form v-if="session.isOwner && addOpen" class="confirm" novalidate @submit.prevent="check.need('person', !!newPerson.displayName.trim(), 'Type their name.', 'new-name') && check.need('person', newPerson.email.trim().includes('@'), 'Type their email address.', 'new-email') && addPerson()">
-        <h3>Add a person</h3>
+        <h3>Add person</h3>
         <p v-if="activePeople.length >= page.organization.peopleLimit" class="hint">
           The people limit is reached. Raise the limit below before adding someone.
         </p>

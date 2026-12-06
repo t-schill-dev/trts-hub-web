@@ -30,7 +30,7 @@ describe('admin second step', () => {
     });
     const w = mountAdmin(true);
     await flushPromises();
-    expect(w.text()).toContain('Set up my authenticator');
+    expect(w.text()).toContain('Set up authenticator');
 
     await w.get('button').trigger('click');
     await flushPromises();

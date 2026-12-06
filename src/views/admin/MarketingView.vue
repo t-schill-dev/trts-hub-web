@@ -162,7 +162,7 @@ async function remove(a: MarketingAccount) {
         <div class="mk-head"><h3>Other account</h3></div>
         <template v-if="editing !== 'other:new'">
           <p class="hint">YouTube, TikTok, a podcast or any other link.</p>
-          <BaseButton type="button" @click="edit('other:new', null)" icon="plus">Add another account</BaseButton>
+          <BaseButton type="button" @click="edit('other:new', null)" icon="plus">Add account</BaseButton>
         </template>
         <form v-else class="mk-form" @submit.prevent="save('other', null)">
           <label for="mk-name">Account name</label>

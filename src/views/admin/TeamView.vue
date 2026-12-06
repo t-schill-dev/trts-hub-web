@@ -102,7 +102,7 @@ const status = (s: StaffMember) =>
             <span class="row-sub hint-key">{{ ROLE_LABEL[s.role] }} · {{ status(s) }}</span>
           </span>
           <BaseButton v-if="session.isOwner && s.role === 'assistant' && s.active" type="button" variant="secondary"
-            :disabled="busy" @click="askRemove(s)" icon="trash">Remove assistant access<span class="sr-only"> for {{ s.email }}</span></BaseButton>
+            :disabled="busy" @click="askRemove(s)" icon="trash">Remove access<span class="sr-only"> for {{ s.email }}</span></BaseButton>
         </li>
       </ul>
       <p class="hint hint-key">Everyone on the team signs in with an email code and an authenticator app.</p>

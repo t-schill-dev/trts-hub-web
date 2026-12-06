@@ -93,13 +93,13 @@ async function send() {
     </template>
 
     <template v-else>
-      <p class="back"><BaseButton type="button" class="link-button" @click="close"icon="arrowLeft">Back to all client messages</BaseButton></p>
+      <p class="back"><BaseButton type="button" class="link-button" @click="close"icon="arrowLeft">All messages</BaseButton></p>
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
       <p v-if="!thread && !problem" role="status">Loading…</p>
       <template v-if="thread">
         <h3 id="inbox-thread-h" tabindex="-1">{{ thread.name }}</h3>
         <p class="hint">
-          <router-link :to="{ name: 'admin-client', params: { id: thread.organizationId } }">Open the client page</router-link>
+          <router-link :to="{ name: 'admin-client', params: { id: thread.organizationId } }">Open client</router-link>
         </p>
         <ol class="inbox-thread" aria-label="Conversation, oldest first">
           <li v-for="m in thread.comments" :key="m.id" :class="{ 'from-client': m.fromClient }">

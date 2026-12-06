@@ -33,7 +33,7 @@ describe('Security tab', () => {
     });
     const w = mount(SecurityView);
     await flushPromises();
-    await w.findAll('button').find((b) => b.text() === 'Add an authenticator')!.trigger('click');
+    await w.findAll('button').find((b) => b.text() === 'Add authenticator')!.trigger('click');
     await w.get('#sec-name').setValue('Passwords app');
     await w.get('form').trigger('submit');
     await flushPromises();
@@ -77,7 +77,7 @@ describe('Recovery codes in the Security tab', () => {
     const w = mount(SecurityView);
     await flushPromises();
     expect(w.text()).toContain('8 unused recovery codes');
-    await w.findAll('button').find((b) => b.text() === 'Make new codes')!.trigger('click');
+    await w.findAll('button').find((b) => b.text() === 'New codes')!.trigger('click');
     expect(calls.some((c) => c.startsWith('POST'))).toBe(false);
     await w.findAll('button').find((b) => b.text() === 'Yes, make new codes')!.trigger('click');
     await flushPromises();

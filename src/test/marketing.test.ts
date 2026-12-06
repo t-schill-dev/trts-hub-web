@@ -59,7 +59,7 @@ describe('Marketing accounts', () => {
     as('owner');
     const w = mount(MarketingView);
     await flushPromises();
-    await w.findAll('button').find((b) => b.text() === 'Add another account')!.trigger('click');
+    await w.findAll('button').find((b) => b.text() === 'Add account')!.trigger('click');
     await w.find('#mk-name').setValue('');
     await w.find('form.mk-form').trigger('submit');
     expect(w.text()).toContain('Give the account a name');

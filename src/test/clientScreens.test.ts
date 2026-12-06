@@ -531,7 +531,7 @@ describe('admin steps panel', () => {
     const w = await mountPanel();
     await w.findAll('button').find((b) => b.text().startsWith('Add documents'))!.trigger('click');
     await w.get('#item-a5-0').setValue('Current slide deck');
-    await w.findAll('button').find((b) => b.text() === 'Add a document')!.trigger('click');
+    await w.findAll('button').find((b) => b.text() === 'Add document')!.trigger('click');
     await w.get('#item-a5-1').setValue('Brand guide');
     await w.findAll('button').find((b) => b.text() === 'Save list')!.trigger('click');
     await flushPromises();
@@ -540,10 +540,10 @@ describe('admin steps panel', () => {
 
   it('offers Move to Project phase only when every step is finished', async () => {
     let w = await mountPanel();
-    expect(w.findAll('button').some((b) => b.text() === 'Move to Project phase')).toBe(false);
+    expect(w.findAll('button').some((b) => b.text() === 'To Project phase')).toBe(false);
     w.unmount();
     w = await mountPanel(adminSteps().map((s) => ({ ...s, status: 'done' as const, state: 'done' as const })));
-    await w.findAll('button').find((b) => b.text() === 'Move to Project phase')!.trigger('click');
+    await w.findAll('button').find((b) => b.text() === 'To Project phase')!.trigger('click');
     await flushPromises();
     expect(calls.some((c) => c.path === '/api/admin/projects/proj-1/phase' && c.body.to === 'project')).toBe(true);
   });

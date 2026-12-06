@@ -140,10 +140,10 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
     <p v-if="!record && !problem" role="status">Loading…</p>
     <template v-if="record">
       <p v-if="record.organization.lifecycle === 'lead' && !hasPortal && session.isOwner" class="row-actions">
-        <router-link class="button-link" :class="{ secondary: record.deals[0]?.stage !== 'won' }" :to="{ name: 'admin-invite', params: { leadId: record.organization.id } }"><PortalIcon name="send" />Invite to portal</router-link>
+        <router-link class="button-link" :class="{ secondary: record.deals[0]?.stage !== 'won' }" :to="{ name: 'admin-invite', params: { leadId: record.organization.id } }"><PortalIcon name="send" />Invite</router-link>
       </p>
       <div v-if="session.isOwner" class="details-edit">
-        <BaseButton v-if="!details.open" type="button" variant="link" @click="editDetails">Edit name, source and origin</BaseButton>
+        <BaseButton v-if="!details.open" type="button" variant="link" @click="editDetails">Edit details</BaseButton>
         <form v-else class="confirm" novalidate
           @submit.prevent="check.need('details', !!details.name.trim(), 'Type the organization name.', 'd-name') && saveDetails()">
           <h3>Edit details</h3>
@@ -244,7 +244,7 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
           People with portal access only are managed on the
           <router-link :to="{ name: 'admin-client', params: { id: record.organization.id } }">Client portal tab</router-link>.
         </p>
-        <BaseButton v-if="session.isOwner && !personForm.open" type="button" variant="secondary" @click="editPerson()" icon="plus">Add a person</BaseButton>
+        <BaseButton v-if="session.isOwner && !personForm.open" type="button" variant="secondary" @click="editPerson()" icon="plus">Add person</BaseButton>
         <form v-if="personForm.open" id="person-form" class="confirm" novalidate @submit.prevent="check.need('person', !!personForm.name.trim(), 'Type their name first.', 'pf-name') && check.need('person', !!personForm.email.trim(), 'Type their email. It links them to the client portal.', 'pf-email') && savePerson()">
           <h3>{{ personForm.id ? 'Edit person' : 'Add a person' }}</h3>
           <div class="two-col">

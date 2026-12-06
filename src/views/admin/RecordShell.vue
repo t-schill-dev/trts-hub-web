@@ -70,7 +70,7 @@ const portalLine = computed(() => {
         </p>
       </div>
       <router-link v-if="hasPortal && !onPortal" class="button-link secondary" :to="{ name: 'admin-preview-client', query: { client: props.id } }">
-        <PortalIcon name="eye" />Preview as this client
+        <PortalIcon name="eye" />Preview as client
       </router-link>
     </header>
     <h1 v-else-if="failed" class="sr-only">Record</h1>

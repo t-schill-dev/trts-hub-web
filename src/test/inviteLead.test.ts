@@ -40,15 +40,15 @@ afterEach(() => vi.restoreAllMocks());
 
 const stubs = { RouterLink: { template: '<a><slot /></a>' } };
 
-describe('Invite to portal', () => {
+describe('Invite', () => {
   it('the owner sees the button on a lead, not on a client', async () => {
     const lead = mount(CrmContactView, { props: { id: ORG }, global: { stubs } });
     await flushPromises();
-    expect(lead.text()).toContain('Invite to portal');
+    expect(lead.text()).toContain('Invite');
     vi.mocked(fetch).mockImplementation(() => json(200, record('client')));
     const client = mount(CrmContactView, { props: { id: ORG }, global: { stubs } });
     await flushPromises();
-    expect(client.text()).not.toContain('Invite to portal');
+    expect(client.findAll('a,button').some((b) => b.text() === 'Invite')).toBe(false);
     // Portal details live on the Client portal tab; the Sales tab points there.
     expect(client.text()).toContain('Client portal tab');
     // A portal person who is not a sales contact is still listed, marked Portal access.
@@ -71,7 +71,7 @@ describe('Invite to portal', () => {
   it('the wizard starts from the lead and posts to the invite route', async () => {
     const w = mount(AddClientView, { props: { leadId: ORG }, global: { stubs } });
     await flushPromises();
-    expect(w.text()).toContain('Invite to portal');
+    expect(w.text()).toContain('Invite');
     expect((w.find('#client-name').element as HTMLInputElement).value).toBe('Youth camp nonprofit');
     expect((w.find('#client-name').element as HTMLInputElement).readOnly).toBe(true);
     for (let i = 0; i < 5; i++) {

@@ -85,7 +85,7 @@ async function submit() {
 <template>
   <div class="record">
     <p class="back"><router-link :to="{ name: 'admin-client', params: { id: props.id } }"><PortalIcon name="arrowLeft" />Back to the client</router-link></p>
-    <h1>Start a project<template v-if="page"> for {{ page.organization.name }}</template></h1>
+    <h1>Start project<template v-if="page"> for {{ page.organization.name }}</template></h1>
     <p v-if="!page && !problem" role="status">Loading…</p>
     <form v-if="page" class="card" novalidate @submit.prevent="submit">
       <label for="sp-name">Project name</label>

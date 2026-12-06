@@ -241,7 +241,7 @@ async function moveQuiet() {
   <section v-if="session.isOwner && quiet.length" class="quiet-prompt" aria-labelledby="quiet-title">
     <h2 id="quiet-title">{{ quiet.length }} {{ quiet.length === 1 ? 'lead has' : 'leads have' }} been quiet for 21 days</h2>
     <p>Nothing has happened on them in three weeks. Moving them to Nurture makes room on the board. Nothing moves until you say so.</p>
-    <BaseButton v-if="!quietOpen" type="button" @click="quietOpen = true" icon="eye">Review the list</BaseButton>
+    <BaseButton v-if="!quietOpen" type="button" @click="quietOpen = true" icon="eye">Review</BaseButton>
     <template v-else>
       <ul class="quiet-list">
         <li v-for="q in quiet" :key="q.dealId">
@@ -270,7 +270,7 @@ async function moveQuiet() {
     <p v-if="!cards.length" class="note">No leads yet. {{ session.isOwner ? 'Open Contacts, tick the people you want, and choose Add to pipeline.' : 'Leads the owner adds show here.' }}</p>
     <p v-if="nurtureHidden || showAllNurture" class="note">
       <BaseButton type="button" variant="secondary" :aria-pressed="showAllNurture" @click="showAllNurture = !showAllNurture">
-        {{ showAllNurture ? 'Show only relevant nurture leads' : `Show all nurture leads (${nurtureHidden} hidden)` }}
+        {{ showAllNurture ? 'Relevant only' : `Show all (${nurtureHidden} hidden)` }}
       </BaseButton>
     </p>
     <nav class="phone-stages" aria-label="Show one stage">
@@ -324,7 +324,7 @@ async function moveQuiet() {
             <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
             <span v-if="d.valueEstimate !== null" class="row-sub">{{ formatMoney(d.valueEstimate) }}</span>
             <router-link v-if="session.isOwner && d.lifecycle === 'lead'" draggable="false" class="button-link"
-              :to="{ name: 'admin-invite', params: { leadId: d.organizationId } }"><PortalIcon name="send" />Invite to portal<span class="sr-only"> for {{ d.organizationName }}</span></router-link>
+              :to="{ name: 'admin-invite', params: { leadId: d.organizationId } }"><PortalIcon name="send" />Invite<span class="sr-only"> for {{ d.organizationName }}</span></router-link>
             <MoveStage v-if="session.isOwner" :id="d.dealId" :stage="d.stage" :name="d.organizationName" @move="(s, r) => move(d, s, r)" />
           </article>
           <p v-if="!closedWon.length" class="empty-note">Nothing here.</p>

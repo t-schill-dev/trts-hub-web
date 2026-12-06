@@ -157,10 +157,10 @@ const ownerName = site.ownerFirstName;
 <template>
   <div class="requirements">
     <div v-if="!staff && !closed && !adding" class="button-row">
-      <BaseButton type="button" class="main-button req-add-open" aria-controls="req-add-form" aria-expanded="false" @click="openAdd" icon="plus">Add a requirement</BaseButton>
+      <BaseButton type="button" class="main-button req-add-open" aria-controls="req-add-form" aria-expanded="false" @click="openAdd" icon="plus">Add requirement</BaseButton>
     </div>
     <form v-if="!staff && !closed && adding" id="req-add-form" class="req-form" novalidate @submit.prevent="add">
-      <h2 id="req-add-h">Add a requirement</h2>
+      <h2 id="req-add-h">Add requirement</h2>
       <label>What would you like?
         <BaseTextarea ref="addField" v-model="form.body" rows="3" maxlength="4000" :disabled="busy"></BaseTextarea>
       </label>

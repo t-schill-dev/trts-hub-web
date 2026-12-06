@@ -49,7 +49,7 @@ const cols = computed(() =>
       <div v-if="c.stage === 'Won'" class="invite-box">
         <strong>Behavioral health clinic (sample)</strong>
         <p class="row-sub">Won 18 Nov · Proposal signed</p>
-        <BaseButton v-if="!preview.readOnly" type="button" icon="mail">Invite to portal</BaseButton>
+        <BaseButton v-if="!preview.readOnly" type="button" icon="mail">Invite</BaseButton>
         <p class="hint">Turns this lead into a client. Their details carry over.</p>
       </div>
     </section>
