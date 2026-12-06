@@ -39,7 +39,6 @@ input, select, textarea {
   border: 1px solid var(--pebble); border-radius: var(--radius-input); background: var(--white); color: var(--ink);
 }
 /* Radio buttons and checkboxes keep their normal size (the rule above would stretch them to the full width). */
-input[type='radio'], input[type='checkbox'] { width: 1.25rem; height: 1.25rem; min-height: 0; padding: 0; flex: none; }
 textarea { resize: vertical; }
 input:focus-visible, select:focus-visible, textarea:focus-visible, input[type='date']:focus-within { outline: 3px solid var(--navy); outline-offset: 2px; }
 button, .button-link {
@@ -116,10 +115,7 @@ th { font-weight: 700; font-size: var(--text-caption); color: var(--muted); }
 .step-list { padding-left: 0; list-style: none; }
 .contact { border: 1px solid var(--line); border-radius: var(--radius-panel); padding: .5rem 1rem 1rem; margin-bottom: 1rem; background: var(--ground); }
 .radio { display: flex; gap: .5rem; align-items: center; font-weight: 400; }
-.radio input { width: auto; min-height: auto; }
-.radio input[type='checkbox'] { width: 1.5rem; height: 1.5rem; }
 .archive-toggle { display: inline-flex; align-items: center; gap: .5rem; cursor: pointer; }
-.archive-toggle input { width: auto; min-height: auto; margin: 0; padding: 0; border: 0; }
 .wide { max-width: 100%; }
 .wide-card { max-width: none; }
 @media (max-width: 47.99rem) {
