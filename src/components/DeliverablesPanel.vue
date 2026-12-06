@@ -235,6 +235,10 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
             </BaseButton>
           </h3>
           <span class="tag" :class="TAG[d.state]">{{ STATE[d.state] }}</span>
+          <span v-if="session.isOwner && d.state !== 'approved'" class="icon-actions">
+            <BaseButton type="button" variant="secondary" icon-only icon="arrowUp" :disabled="busy || !canMoveUp(i)" @click="move(d, 'up')">Move up: {{ d.title }}</BaseButton>
+            <BaseButton type="button" variant="secondary" icon-only icon="arrowDown" :disabled="busy || !canMoveDown(i)" @click="move(d, 'down')">Move down: {{ d.title }}</BaseButton>
+          </span>
         </div>
         <div v-show="isOpen(d)" :id="`dbody-${d.id}`" class="deliverable-body">
         <p class="hint">
@@ -286,11 +290,9 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
           </div>
         </form>
         <div v-else-if="session.isOwner && d.state !== 'approved'" class="row-actions">
-          <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="startEdit(d)" icon="pencil">Edit<span class="sr-only">: {{ d.title }}</span></BaseButton>
-          <BaseButton type="button" variant="secondary" class="compact" :disabled="busy || !canMoveUp(i)" @click="move(d, 'up')" icon="arrowUp">Move up<span class="sr-only">: {{ d.title }}</span></BaseButton>
-          <BaseButton type="button" variant="secondary" class="compact" :disabled="busy || !canMoveDown(i)" @click="move(d, 'down')" icon="arrowDown">Move down<span class="sr-only">: {{ d.title }}</span></BaseButton>
+          <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="startEdit(d)" icon="pencil" icon-only>Edit<span class="sr-only">: {{ d.title }}</span></BaseButton>
           <BaseButton v-if="canPost(d) && posting !== d.id" type="button" :disabled="busy" @click="startPost(d)" icon="send">Post round {{ d.rounds.length + 1 }}<span class="sr-only">: {{ d.title }}</span></BaseButton>
-          <BaseButton v-if="canRemove(d) && removing !== d.id" type="button" variant="secondary" class="compact" :disabled="busy" @click="removing = d.id" icon="trash">Remove<span class="sr-only">: {{ d.title }}</span></BaseButton>
+          <BaseButton v-if="canRemove(d) && removing !== d.id" type="button" variant="secondary" class="compact" :disabled="busy" @click="removing = d.id" icon="trash" icon-only>Remove<span class="sr-only">: {{ d.title }}</span></BaseButton>
         </div>
         <form v-if="posting === d.id" class="confirm" novalidate @submit.prevent="postRound(d)">
           <p><strong>Post round {{ d.rounds.length + 1 }}</strong>: the client has {{ d.reviewDays }} business days to review it<template v-if="d.rounds.length >= d.includedRounds"> (more than the usual {{ d.includedRounds }}, in case you charge for it)</template>.</p>

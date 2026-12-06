@@ -166,7 +166,7 @@ describe('staff: Deliverables panel', () => {
     const rows = w.findAll('li.deliverable');
     const button = (row: number, text: string) => rows[row]!.findAll('button').find((b) => b.text().startsWith(text))!;
     // the design document can be edited and posted, but never moved or removed
-    expect(rows[0]!.findAll('button:not(.fold-btn)').map((b) => b.text().split(':')[0])).toEqual(['Edit', 'Move up', 'Move down', 'Post round 1']); // never Remove
+    expect(rows[0]!.findAll('button:not(.fold-btn)').map((b) => b.text().split(':')[0])).toEqual(['Move up', 'Move down', 'Edit', 'Post round 1']); // never Remove
     expect(button(0, 'Move up').attributes('disabled')).toBeDefined();
     expect(button(0, 'Move down').attributes('disabled')).toBeDefined();
     expect(button(1, 'Move up').attributes('disabled')).toBeDefined(); // would pass the design document
