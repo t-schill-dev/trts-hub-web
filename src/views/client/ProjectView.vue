@@ -178,7 +178,7 @@ const doneCount = computed(() => (project.value?.deliverables ?? []).filter((d) 
               <li v-for="r in earlier(d)" :key="r.id">
                 <strong>{{ roundLabel(r) }}</strong>, sent {{ formatDate(r.postedAt) }}.
                 <a v-if="r.linkUrl" :href="r.linkUrl" target="_blank" rel="noopener noreferrer">Open the delivery<span class="sr-only"> (opens in a new tab)</span></a>
-                <BaseButton v-else-if="r.document?.available" type="button" variant="link" @click="openFile(r)">Open {{ r.document.name }}</BaseButton>
+                <BaseButton v-else-if="r.document?.available" type="button" variant="link" icon="external" @click="openFile(r)">Open {{ r.document.name }}</BaseButton>
               </li>
             </ul>
           </details>
@@ -193,7 +193,7 @@ const doneCount = computed(() => (project.value?.deliverables ?? []).filter((d) 
                   <BaseButton type="button" variant="secondary" :disabled="busy || !(comment[openRound(d)!.id] ?? '').trim()" @click="sendComment(openRound(d)!)" icon="send">Send comment<span class="sr-only"> on {{ d.title }}</span></BaseButton>
                   <template v-if="project.isApprover">
                     <BaseButton type="button" :disabled="busy" @click="deciding = { roundId: openRound(d)!.id, mode: 'approve' }" icon="check">Approve<span class="sr-only"> {{ d.title }}</span></BaseButton>
-                    <BaseButton type="button" variant="secondary" :disabled="busy" @click="askChanges(openRound(d)!)">Request changes<span class="sr-only"> to {{ d.title }}</span></BaseButton>
+                    <BaseButton type="button" variant="secondary" :disabled="busy" @click="askChanges(openRound(d)!)" icon="pencil">Request changes<span class="sr-only"> to {{ d.title }}</span></BaseButton>
                   </template>
                 </div>
                 <p v-if="project.isApprover" class="hint">To ask for changes, write what should change above, then choose Request changes. {{ owner }} gets your comments with it.</p>

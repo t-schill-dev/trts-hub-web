@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PortalIcon from '../../components/PortalIcon.vue';
 import BaseInput from '../../ui/BaseInput.vue';
 import BaseSelect from '../../ui/BaseSelect.vue';
 import BaseTextarea from '../../ui/BaseTextarea.vue';
@@ -139,7 +140,7 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
     <p v-if="!record && !problem" role="status">Loading…</p>
     <template v-if="record">
       <p v-if="record.organization.lifecycle === 'lead' && !hasPortal && session.isOwner" class="row-actions">
-        <router-link class="button-link" :class="{ secondary: record.deals[0]?.stage !== 'won' }" :to="{ name: 'admin-invite', params: { leadId: record.organization.id } }">Invite to portal</router-link>
+        <router-link class="button-link" :class="{ secondary: record.deals[0]?.stage !== 'won' }" :to="{ name: 'admin-invite', params: { leadId: record.organization.id } }"><PortalIcon name="send" />Invite to portal</router-link>
       </p>
       <div v-if="session.isOwner" class="details-edit">
         <BaseButton v-if="!details.open" type="button" variant="link" @click="editDetails">Edit name, source and origin</BaseButton>
