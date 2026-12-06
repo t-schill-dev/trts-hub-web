@@ -21,16 +21,12 @@ describe('shared UI components', () => {
 });
 
 // Guard: every button goes through the shared component, so the whole app stays uniform.
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
-const vueFiles = (dir: string): string[] =>
-  readdirSync(dir).flatMap((n) => {
-    const p = join(dir, n);
-    return statSync(p).isDirectory() ? vueFiles(p) : p.endsWith('.vue') ? [p] : [];
-  });
+const sources = import.meta.glob('../**/*.vue', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 describe('shared UI guard', () => {
   it('no component uses a raw <button> outside src/ui', () => {
-    const offenders = vueFiles('src').filter((f) => !f.startsWith(join('src', 'ui')) && /<button[\s>]/.test(readFileSync(f, 'utf8')));
+    const offenders = Object.entries(sources)
+      .filter(([file, text]) => !file.startsWith('../ui/') && /<button[\s>]/.test(text))
+      .map(([file]) => file);
     expect(offenders).toEqual([]);
   });
 });
