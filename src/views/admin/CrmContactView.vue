@@ -220,8 +220,8 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
                 <td data-label="Portal">{{ portalStatus(c.email) }}</td>
                 <td class="actions-cell">
                   <div v-if="session.isOwner" class="row-actions">
-                    <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="editPerson(c)" icon="pencil">Edit<span class="sr-only"> {{ c.name }}</span></BaseButton>
-                    <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="removePerson(c.id)" icon="trash">Remove<span class="sr-only"> {{ c.name }}</span></BaseButton>
+                    <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="editPerson(c)" icon="pencil" icon-only>Edit<span class="sr-only"> {{ c.name }}</span></BaseButton>
+                    <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="removePerson(c.id)" icon="trash" icon-only>Remove<span class="sr-only"> {{ c.name }}</span></BaseButton>
                   </div>
                 </td>
               </tr>

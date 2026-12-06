@@ -173,7 +173,7 @@ const removeLink = (c: CalendarLink) =>
               </span>
             </label>
             <span v-if="confirmRemoveId !== c.id" class="row-actions">
-              <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="confirmRemoveId = c.id" icon="trash">Remove<span class="sr-only"> {{ c.name }}</span></BaseButton>
+              <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="confirmRemoveId = c.id" icon="trash" icon-only>Remove<span class="sr-only"> {{ c.name }}</span></BaseButton>
             </span>
             <span v-else class="row-actions">
               <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="removeLink(c)" icon="trash">Yes, remove {{ c.name }}</BaseButton>
