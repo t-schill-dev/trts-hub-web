@@ -284,8 +284,12 @@ button.danger:hover:not(:disabled) { background: var(--danger-hover); color: var
 
 /* Client portal tab: buttons and spacing. */
 /* Compact buttons for repeated row actions (people, notes); phones keep the 44px touch target. */
-button.compact, .button-link.compact { min-height: 36px; padding: 0 .875rem; font-size: var(--text-ui); }
-@media (pointer: coarse), (max-width: 47.99rem) { button.compact, .button-link.compact { min-height: 44px; } }
+/* One size for every button and link-button, compact or not, so neighbours always match. */
+button.compact, .button-link.compact { min-height: 44px; padding: 0 1.125rem; font-size: inherit; }
+/* Rows of buttons, links and status pills: one centre line, one gap, no stray top margins. */
+.client-tools, .row-actions, .step-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.client-tools > *, .row-actions > *, .step-actions > *, .inbox-actions > button { margin-top: 0 !important; }
+.row-actions .badge, .step-actions .badge, .client-tools .badge { margin-left: 0; }
 /* People table: one usage cell with two short lines; actions in one right-aligned row. */
 .usage-cell { white-space: nowrap; }
 .usage-cell span { display: block; }
