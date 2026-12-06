@@ -287,10 +287,10 @@ button.danger:hover:not(:disabled) { background: var(--danger-hover); color: var
 /* One size for every button and link-button, compact or not, so neighbours always match. */
 button.compact, .button-link.compact { min-height: 44px; padding: 0 1.125rem; font-size: inherit; }
 /* Rows of buttons, links and status pills: one centre line, one gap, no stray top margins. */
-.client-tools, .row-actions, .step-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
-.client-tools > *, .row-actions > *, .step-actions > *, .inbox-actions > button { margin-top: 0 !important; }
+.client-tools, .row-actions, .step-actions, .inline-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.client-tools > *, .row-actions > *, .step-actions > *, .inline-actions > *, .inbox-actions > button { margin-top: 0 !important; }
 /* The space above a row of buttons belongs to the row, not to each button: 1rem under an input or text, none inside table cells. */
-.row-actions, .step-actions { margin-top: 1rem; }
+.row-actions, .step-actions, .inline-actions { margin-top: 1rem; }
 .client-tools { margin-top: .5rem; }
 td .row-actions, .actions-cell .row-actions, .item-row .row-actions { margin-top: 0; }
 /* A lone button straight under a field keeps the same 1rem. */
