@@ -42,7 +42,7 @@ const composing = ref(false);
 const open = ref(false);
 let seen = 0;
 const field = ref<HTMLTextAreaElement | null>(null);
-const opener = ref<HTMLButtonElement | null>(null);
+const opener = ref<{ focus: () => void } | null>(null);
 const fieldId = `comment-${props.stepTitle.replace(/\W+/g, '-')}`;
 
 async function openCompose() {

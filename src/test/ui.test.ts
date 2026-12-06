@@ -10,6 +10,12 @@ describe('shared UI components', () => {
     expect(bar.attributes('aria-label')).toBe('Upload progress');
     expect(bar.attributes('aria-valuenow')).toBe('40');
   });
+  it('a parent can focus the button through its ref', () => {
+    const w = mount(BaseButton, { attachTo: document.body, slots: { default: 'Add' } });
+    (w.vm as unknown as { focus: () => void }).focus();
+    expect(document.activeElement).toBe(w.element);
+    w.unmount();
+  });
   it('button maps variants to the existing styles and passes type, class and disabled through', () => {
     const w = mount(BaseButton, { props: { variant: 'danger' }, attrs: { type: 'button', class: 'compact', disabled: true }, slots: { default: 'Delete' } });
     expect(w.element.tagName).toBe('BUTTON');
