@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../ui/BaseButton.vue';
 import { reactive, ref } from 'vue';
 import { adminApi, explain } from '../lib/adminApi';
 import { ApiError } from '../lib/api';
@@ -67,7 +68,7 @@ async function save() {
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <div class="row-actions">
       <button type="submit" :disabled="busy">{{ busy ? 'Saving…' : 'Save contact' }}</button>
-      <button type="button" class="secondary" @click="emit('cancel')">Cancel</button>
+      <BaseButton variant="secondary" @click="emit('cancel')">Cancel</BaseButton>
     </div>
   </form>
 </template>

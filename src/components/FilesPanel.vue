@@ -3,6 +3,7 @@
 // serves the client (Files page) and the owner (client page). The owner can also add signed
 // documents, which are read-only for clients.
 import { computed, onMounted, ref } from 'vue';
+import BaseProgress from '../ui/BaseProgress.vue';
 import { ApiError } from '../lib/api';
 import { formatDate } from '../lib/format';
 import type { FileRecord, FilesApi } from '../lib/filesApi';
@@ -183,7 +184,7 @@ defineExpose({ refresh });
           <input class="sr-only" type="file" :disabled="uploading" @change="chosen" />
         </label>
       </div>
-      <progress v-if="progress !== null" :value="progress" max="1" aria-label="Upload progress">{{ Math.round(progress * 100) }}%</progress>
+      <BaseProgress v-if="progress !== null" :value="progress" label="Upload progress" />
     </div>
     <p v-if="uploadsWaiting" class="hint">Uploads open once your project is set up. Anything {{ ownerName }} shares with you, such as your proposal, is listed below.</p>
     <p v-if="note" role="status" class="status-note">{{ note }}</p>
