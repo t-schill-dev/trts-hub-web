@@ -42,7 +42,7 @@ function send() {
       </div>
       <div class="chat-form">
         <div><label for="msg">Message the team</label><BaseInput id="msg" v-model="draft" /></div>
-        <BaseButton type="button" @click="send">Send</BaseButton>
+        <BaseButton type="button" @click="send" icon="send">Send</BaseButton>
       </div>
       <p class="hint">Unread for 10 minutes? An email alert goes out. Preview only: nothing is sent.</p>
     </section>

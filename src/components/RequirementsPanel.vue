@@ -235,7 +235,7 @@ const ownerName = site.ownerFirstName;
           <form v-if="canWriteNow && !closed" class="req-composer" novalidate @submit.prevent="comment(r)">
             <label class="sr-only" :for="`c-${r.id}`">Write a message</label>
             <BaseTextarea :id="`c-${r.id}`" v-model="drafts[r.id]" rows="2" maxlength="4000" placeholder="Write a message…" :disabled="busy"></BaseTextarea>
-            <div class="button-row"><BaseButton type="submit" variant="secondary" :disabled="busy">Send message</BaseButton></div>
+            <div class="button-row"><BaseButton type="submit" variant="secondary" :disabled="busy" icon="send">Send message</BaseButton></div>
           </form>
           <p v-if="!r.comments.length" class="hint">No messages yet.</p>
           <DiscussionThread :rounds="thread(r)" :owner-name="ownerName" :label="`Discussion about ${r.crLabel ?? 'this requirement'}`" />

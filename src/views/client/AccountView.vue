@@ -54,7 +54,7 @@ async function signOut() {
       <p v-if="remindersProblem" class="problem" role="alert">{{ remindersProblem }}</p>
     </template>
     <p class="hint">You are signed out after 30 minutes without activity.</p>
-    <BaseButton type="button" @click="signOut">Sign out</BaseButton>
+    <BaseButton type="button" @click="signOut" icon="signout">Sign out</BaseButton>
   </section>
 </template>
 

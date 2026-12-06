@@ -86,7 +86,7 @@ const archive = () => run(async () => {
           </li>
         </ul>
         <template v-if="session.isOwner">
-          <BaseButton v-if="mode !== 'new'" type="button" variant="secondary" @click="start('new')">New channel</BaseButton>
+          <BaseButton v-if="mode !== 'new'" type="button" variant="secondary" @click="start('new')" icon="plus">New channel</BaseButton>
           <form v-else class="channel-form" novalidate @submit.prevent="check.need('new-channel', !!nameDraft.trim(), 'Type a name for the channel.', 'new-channel') && create()">
             <label for="new-channel">Channel name</label>
             <BaseInput id="new-channel" v-model="nameDraft" maxlength="40" :disabled="busy" autocomplete="off" />
@@ -103,8 +103,8 @@ const archive = () => run(async () => {
         <div class="channel-head">
           <h2 id="chat"># {{ current?.name ?? 'General' }}</h2>
           <div v-if="session.isOwner && current && mode === 'none'" class="form-actions">
-            <BaseButton type="button" variant="secondary" @click="start('rename')">Rename</BaseButton>
-            <BaseButton v-if="!current.isGeneral" type="button" variant="secondary" @click="start('archive')">Archive</BaseButton>
+            <BaseButton type="button" variant="secondary" @click="start('rename')" icon="pencil">Rename</BaseButton>
+            <BaseButton v-if="!current.isGeneral" type="button" variant="secondary" @click="start('archive')" icon="archive">Archive</BaseButton>
           </div>
         </div>
         <p v-if="problem" class="problem" role="alert">{{ problem }}</p>

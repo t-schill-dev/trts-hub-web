@@ -148,7 +148,7 @@ const flagged = computed(() => (result.value?.rows ?? []).filter((r) => r.status
     <p>A CSV with the column names on the first line. Up to {{ MAX_ROWS.toLocaleString('en-US') }} rows and 1 MB. Column names from your Macro export work as they are: you match them on the next screen.</p>
     <label for="imp-input">CSV file</label>
     <input id="imp-input" type="file" accept=".csv,text/csv" @change="chosen" />
-    <p class="hint"><BaseButton type="button" variant="secondary" class="compact" @click="downloadTemplate">Download the template</BaseButton> A starting file with every column and one example row.</p>
+    <p class="hint"><BaseButton type="button" variant="secondary" class="compact" @click="downloadTemplate" icon="download">Download the template</BaseButton> A starting file with every column and one example row.</p>
     <p class="hint">An organization with no Stage stays in Contacts and never appears in the Pipeline. Email is optional.</p>
   </section>
 
@@ -219,7 +219,7 @@ const flagged = computed(() => (result.value?.rows ?? []).filter((r) => r.status
     </div>
     <div class="actions" style="margin-top:16px">
       <BaseButton type="button" :disabled="busy || result.summary.add === 0" @click="runImport">{{ busy ? 'Importing…' : `Import ${result.summary.add} rows` }}</BaseButton>
-      <BaseButton v-if="result.summary.problem" type="button" variant="secondary" @click="downloadProblems">Download the rows to fix</BaseButton>
+      <BaseButton v-if="result.summary.problem" type="button" variant="secondary" @click="downloadProblems" icon="download">Download the rows to fix</BaseButton>
       <BaseButton type="button" variant="secondary" @click="step = 'match'">Change the column matches</BaseButton>
     </div>
     <ImportProgress :running="busy && step === 'check'" :rows="result.summary.add" />
@@ -235,7 +235,7 @@ const flagged = computed(() => (result.value?.rows ?? []).filter((r) => r.status
     </p>
     <div class="actions">
       <router-link class="button-link" :to="{ name: 'admin-contacts' }">Open Contacts</router-link>
-      <BaseButton type="button" variant="secondary" @click="restart">Import another file</BaseButton>
+      <BaseButton type="button" variant="secondary" @click="restart" icon="upload">Import another file</BaseButton>
     </div>
   </section>
 

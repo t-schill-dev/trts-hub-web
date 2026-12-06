@@ -116,7 +116,7 @@ async function send() {
         <form v-if="thread.projectId" class="inbox-reply" novalidate @submit.prevent="send">
           <label for="inbox-reply">Reply in Messages (the client sees this)</label>
           <BaseTextarea id="inbox-reply" v-model="reply" rows="3" maxlength="4000" />
-          <div class="row-actions"><BaseButton type="submit" :disabled="busy">Send reply</BaseButton></div>
+          <div class="row-actions"><BaseButton type="submit" :disabled="busy" icon="send">Send reply</BaseButton></div>
         </form>
         <p v-else class="hint">This client has no open project, so there is nowhere to reply. Start a project from the client page first.</p>
       </template>

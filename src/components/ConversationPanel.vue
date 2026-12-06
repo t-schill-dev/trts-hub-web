@@ -76,7 +76,7 @@ const fieldId = `conv-${Math.random().toString(36).slice(2, 8)}`;
         <label :for="fieldId" class="sr-only">Write a message</label>
         <BaseTextarea :id="fieldId" v-model="draft" rows="2" maxlength="4000" placeholder="Write a message…" :disabled="busy"></BaseTextarea>
         <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
-        <div class="row-actions"><BaseButton type="submit" :disabled="busy">Send message</BaseButton></div>
+        <div class="row-actions"><BaseButton type="submit" :disabled="busy" icon="send">Send message</BaseButton></div>
       </div>
     </form>
     <p v-if="!comments.length" class="hint">No messages yet.</p>

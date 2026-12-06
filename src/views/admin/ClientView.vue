@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PortalIcon from '../../components/PortalIcon.vue';
 import BaseInput from '../../ui/BaseInput.vue';
 import BaseSelect from '../../ui/BaseSelect.vue';
 import BaseTextarea from '../../ui/BaseTextarea.vue';
@@ -362,8 +363,8 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       </p>
       <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" :role="notice.ok ? 'status' : 'alert'">{{ notice.text }}</p>
       <div class="client-tools">
-        <router-link class="button-link secondary compact" :to="{ name: 'admin-preview-client', query: { client: props.id } }">Preview as this client</router-link>
-        <BaseButton v-if="!renaming && session.isOwner" type="button" variant="secondary" class="compact" @click="(renaming = true), (newName = page.organization.name)">Rename client</BaseButton>
+        <router-link class="button-link secondary compact" :to="{ name: 'admin-preview-client', query: { client: props.id } }"><PortalIcon name="eye" />Preview as this client</router-link>
+        <BaseButton v-if="!renaming && session.isOwner" type="button" variant="secondary" class="compact" @click="(renaming = true), (newName = page.organization.name)" icon="pencil">Rename client</BaseButton>
       </div>
       <form v-if="renaming" class="confirm" novalidate @submit.prevent="check.need('rename', !!newName.trim(), 'Type the client name.', 'rename') && rename()">
         <label for="rename">Client name</label>
@@ -398,7 +399,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
           {{ notInvited.length }} {{ notInvited.length === 1 ? 'person has' : 'people have' }} not been invited yet,
           so they cannot sign in.
         </p>
-        <BaseButton type="button" :disabled="busy" @click="sendInvitations">Send invitations</BaseButton>
+        <BaseButton type="button" :disabled="busy" @click="sendInvitations" icon="send">Send invitations</BaseButton>
       </div>
       <details class="card fold" id="fold-notes" :open="fold.notes" @toggle="onFold('notes', $event)">
       <summary id="notes-heading">Private notes <span class="hint">{{ page.notes.length }}</span></summary>
@@ -589,7 +590,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       <AuthenticatorConfirm v-if="pending && session.isOwner" :action="pendingLabel" :busy="busy" :problem="confirmProblem"
         @confirm="confirm" @cancel="pending = null" />
 
-      <BaseButton v-if="session.isOwner && !addOpen" type="button" variant="secondary" @click="addOpen = true">Add a person</BaseButton>
+      <BaseButton v-if="session.isOwner && !addOpen" type="button" variant="secondary" @click="addOpen = true" icon="plus">Add a person</BaseButton>
       <form v-if="session.isOwner && addOpen" class="confirm" novalidate @submit.prevent="check.need('person', !!newPerson.displayName.trim(), 'Type their name.', 'new-name') && check.need('person', newPerson.email.trim().includes('@'), 'Type their email address.', 'new-email') && addPerson()">
         <h3>Add a person</h3>
         <p v-if="activePeople.length >= page.organization.peopleLimit" class="hint">

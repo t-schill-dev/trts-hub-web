@@ -242,7 +242,7 @@ async function remove(id: string) {
         <p>These are shown once. Save them now. The old set no longer works.</p>
         <ul class="plain-list codes"><li v-for="c in newCodes" :key="c"><code>{{ c }}</code></li></ul>
         <div class="row-actions">
-          <BaseButton type="button" variant="secondary" @click="print">Print</BaseButton>
+          <BaseButton type="button" variant="secondary" @click="print" icon="printer">Print</BaseButton>
           <BaseButton type="button" @click="newCodes = []">I have saved them</BaseButton>
         </div>
       </div>

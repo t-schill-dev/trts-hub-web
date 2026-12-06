@@ -126,7 +126,7 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
       <section class="card" aria-labelledby="auto-rules-h">
         <div class="page-head">
           <h2 id="auto-rules-h">Rules</h2>
-          <BaseButton v-if="canEdit && formFor === 'none'" type="button" @click="openRuleForm('new')">New rule</BaseButton>
+          <BaseButton v-if="canEdit && formFor === 'none'" type="button" @click="openRuleForm('new')" icon="plus">New rule</BaseButton>
         </div>
         <AutomationRuleForm v-if="formFor === 'new' || editingRule" :key="formFor" :rule="editingRule" :templates="data.templates" :busy="busy" @save="saveRule" @cancel="formFor = 'none'" />
         <p v-if="data.rules.length === 0 && formFor === 'none'">No rules yet. {{ canEdit ? 'Choose New rule to add the first one.' : '' }}</p>
@@ -158,7 +158,7 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
 
       <details class="card fold" :open="emailsOpen" @toggle="emailsOpen = ($event.target as HTMLDetailsElement).open">
         <summary><h2 id="auto-emails-h">Emails ({{ data.templates.length }})</h2></summary>
-        <div v-if="canEdit && !tpl" class="row-actions"><BaseButton type="button" variant="secondary" @click="editTemplate(null)">New email</BaseButton></div>
+        <div v-if="canEdit && !tpl" class="row-actions"><BaseButton type="button" variant="secondary" @click="editTemplate(null)" icon="plus">New email</BaseButton></div>
         <p class="hint hint-key">Write in your own words. {firstName}, {organization} and {ownerName} are filled in for each person. Every email ends with a line that lets the person ask you to stop; you cannot remove it.</p>
         <form v-if="tpl" class="auto-form" novalidate @submit.prevent="saveTemplate">
           <h3 id="auto-tpl-form-h" tabindex="-1">{{ tpl.id ? 'Edit email' : 'New email' }}</h3>

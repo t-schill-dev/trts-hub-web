@@ -186,7 +186,7 @@ const widest = computed(() => Math.max(1, ...steps.value.map((s) => s.n)));
         <form v-if="session.isOwner" @submit.prevent="check.need('link', !!label.trim(), 'Name the link first.', 'link-label') && addLink()">
           <label for="link-label">Name this link (for example LinkedIn post: accessibility)</label>
           <BaseInput id="link-label" v-model="label" maxlength="60" />
-          <BaseButton type="submit" variant="secondary" :disabled="busy">Create tracked link</BaseButton>
+          <BaseButton type="submit" variant="secondary" :disabled="busy" icon="link">Create tracked link</BaseButton>
           <p v-if="check.missingFor('link')" class="problem" role="alert">{{ check.missingFor('link') }}</p>
         </form>
         <p class="hint">

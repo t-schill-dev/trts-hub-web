@@ -359,7 +359,7 @@ async function moveQuiet() {
           <MoveStage v-if="session.isOwner" :id="`side-${d.dealId}`" :stage="d.stage" :name="d.organizationName" @move="(s, r) => move(d, s, r)" />
         </li>
       </ul>
-      <BaseButton type="button" variant="secondary" @click="sideList = null">Close</BaseButton>
+      <BaseButton type="button" variant="secondary" @click="sideList = null" icon="close">Close</BaseButton>
     </section>
     <div v-if="nurtureCard" class="nurture-pop" role="dialog" aria-modal="false" aria-labelledby="nurture-title" @keydown.esc="nurtureCard = null">
       <h2 id="nurture-title">{{ nurtureCard.organizationName }} is in Nurture</h2>
@@ -374,13 +374,13 @@ async function moveQuiet() {
         <BaseSelect id="nurture-reason" v-model="archiveReason">
           <option v-for="r in LOST_REASONS" :key="r">{{ r }}</option>
         </BaseSelect>
-        <BaseButton type="button" variant="secondary" @click="archiveNurture">Archive</BaseButton>
+        <BaseButton type="button" variant="secondary" @click="archiveNurture" icon="archive">Archive</BaseButton>
       </div>
       <div class="row-actions">
         <BaseButton v-if="nurtureCard.stage !== 'lost' && nurtureCard.stage !== 'nurture'" type="button" variant="secondary" @click="undoNurture">
           Undo, move back to {{ STAGE_LABEL[nurtureCard.stage] }}
         </BaseButton>
-        <BaseButton type="button" variant="secondary" @click="nurtureCard = null">Close</BaseButton>
+        <BaseButton type="button" variant="secondary" @click="nurtureCard = null" icon="close">Close</BaseButton>
       </div>
     </div>
     <p class="hint board-hint">Drag a card to move it, or use its Move to menu, which works on every device.</p>

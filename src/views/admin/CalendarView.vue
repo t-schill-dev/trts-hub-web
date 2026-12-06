@@ -128,7 +128,7 @@ const removeLink = (c: CalendarLink) =>
         Link your calendars here to see your appointments in the hub. Each calendar you link stays yours: the hub
         only reads it, and only you see it. Booked discovery calls from Cal.com show for everyone.
       </p>
-      <BaseButton type="button" @click="setupOpen = true">Link my calendar</BaseButton>
+      <BaseButton type="button" @click="setupOpen = true" icon="calendar">Link my calendar</BaseButton>
     </section>
 
     <!-- Guided setup: the steps, then a box for the link. -->

@@ -110,12 +110,12 @@ async function add() {
         <span :class="['tag', `tag-${tone(i)}`]">{{ i.overdue ? 'Overdue' : statusWord(i) }}</span>
         <span v-if="canWrite" class="invoice-actions">
           <BaseButton v-if="i.status === 'draft'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'sent')">Mark sent</BaseButton>
-          <BaseButton v-if="i.status === 'sent'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'paid')">Mark paid</BaseButton>
+          <BaseButton v-if="i.status === 'sent'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'paid')" icon="check">Mark paid</BaseButton>
           <BaseButton v-if="i.status === 'paid'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'sent')">Mark unpaid</BaseButton>
           <label v-if="i.status === 'sent'" class="inline-field">Follow up
             <BaseInput type="date" :value="i.followUpOn ?? ''" :disabled="busy" @change="setFollowUp(i, ($event.target as HTMLInputElement).value)" />
           </label>
-          <BaseButton v-if="i.status === 'draft'" type="button" variant="secondary" :disabled="busy" @click="remove(i)">Remove draft</BaseButton>
+          <BaseButton v-if="i.status === 'draft'" type="button" variant="secondary" :disabled="busy" @click="remove(i)" icon="trash">Remove draft</BaseButton>
         </span>
       </li>
     </ul>

@@ -27,7 +27,7 @@ function send() {
       </div>
       <div v-if="!preview.readOnly" class="head-actions">
         <BaseButton type="button" variant="secondary">Add note</BaseButton>
-        <BaseButton type="button">Invite to portal</BaseButton>
+        <BaseButton type="button" icon="mail">Invite to portal</BaseButton>
       </div>
     </div>
 
@@ -75,7 +75,7 @@ function send() {
       </div>
       <label for="cm">Write a comment</label>
       <BaseTextarea id="cm" v-model="draft" rows="2"></BaseTextarea>
-      <BaseButton type="button" @click="send">Send</BaseButton>
+      <BaseButton type="button" @click="send" icon="send">Send</BaseButton>
       <p class="hint">Preview only: comments are not saved.</p>
     </section>
   </div>

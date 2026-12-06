@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PortalIcon from '../../components/PortalIcon.vue';
 import BaseInput from '../../ui/BaseInput.vue';
 import BaseSelect from '../../ui/BaseSelect.vue';
 import BaseButton from '../../ui/BaseButton.vue';
@@ -208,7 +209,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
     </div>
     <div v-if="session.isOwner" class="head-actions">
       <BaseButton type="button" @click="adding = !adding">{{ adding ? 'Close' : 'Add contact' }}</BaseButton>
-      <router-link class="button-link secondary" :to="{ name: 'admin-import' }">Import contacts</router-link>
+      <router-link class="button-link secondary" :to="{ name: 'admin-import' }"><PortalIcon name="upload" />Import contacts</router-link>
     </div>
   </div>
   <AddLeadForm v-if="adding" @saved="added" @cancel="adding = false" />

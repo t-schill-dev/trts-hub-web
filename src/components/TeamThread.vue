@@ -162,7 +162,7 @@ async function send() {
       <div class="compose-box">
         <BaseTextarea :id="fieldId" v-model="draft" rows="2" maxlength="4000" :disabled="busy" placeholder="Write a message"
           @keydown.enter.exact.prevent="send"></BaseTextarea>
-        <BaseButton type="submit" class="send" :disabled="busy">Send</BaseButton>
+        <BaseButton type="submit" class="send" :disabled="busy" icon="send">Send</BaseButton>
       </div>
       <p v-if="missing" class="problem" role="alert">{{ missing }}</p>
       <p v-if="otherRoles.length" class="hint">

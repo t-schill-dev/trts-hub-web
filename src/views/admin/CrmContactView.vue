@@ -243,7 +243,7 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
           People with portal access only are managed on the
           <router-link :to="{ name: 'admin-client', params: { id: record.organization.id } }">Client portal tab</router-link>.
         </p>
-        <BaseButton v-if="session.isOwner && !personForm.open" type="button" variant="secondary" @click="editPerson()">Add a person</BaseButton>
+        <BaseButton v-if="session.isOwner && !personForm.open" type="button" variant="secondary" @click="editPerson()" icon="plus">Add a person</BaseButton>
         <form v-if="personForm.open" id="person-form" class="confirm" novalidate @submit.prevent="check.need('person', !!personForm.name.trim(), 'Type their name first.', 'pf-name') && check.need('person', !!personForm.email.trim(), 'Type their email. It links them to the client portal.', 'pf-email') && savePerson()">
           <h3>{{ personForm.id ? 'Edit person' : 'Add a person' }}</h3>
           <div class="two-col">

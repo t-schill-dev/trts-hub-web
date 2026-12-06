@@ -34,7 +34,7 @@ const sourceOptions = [...new Set(contacts.map((c) => c.source))];
     </div>
     <div v-if="!preview.readOnly" class="head-actions">
       <BaseButton type="button" variant="secondary">Export CSV</BaseButton>
-      <BaseButton type="button">Add contact</BaseButton>
+      <BaseButton type="button" icon="plus">Add contact</BaseButton>
     </div>
   </div>
 
