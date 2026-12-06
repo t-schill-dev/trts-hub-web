@@ -165,10 +165,10 @@ onMounted(refresh);
         aria-expanded="false"
         @click="openCompose"
        icon="plus">
-        Add a comment<span class="sr-only"> on {{ stepTitle }}</span>
+        Comment<span class="sr-only"> on {{ stepTitle }}</span>
       </BaseButton>
       <form v-else class="compose" novalidate @submit.prevent="send" @keydown.esc="closeCompose">
-        <label :for="fieldId">Add a comment</label>
+        <label :for="fieldId">Comment</label>
         <BaseTextarea :id="fieldId" ref="field" v-model="draft" maxlength="2000" :disabled="busy"></BaseTextarea>
         <p class="hint">
           {{ ownerMode ? 'Visible to the client on this step.' : 'Comments can’t approve or sign off this step.' }}

@@ -65,7 +65,7 @@ describe('Proposal value, Closed column and revenue', () => {
     expect(text.indexOf('Won Co')).toBeLessThan(text.indexOf('Lost Co'));
     expect(text).toContain('$4,200');
     expect(text).toContain('Budget or timing');
-    expect(col.text()).toContain('Invite to portal');
+    expect(col.text()).toContain('Invite');
     // Lost cards can be dragged back out, in case it was a wrong move
     expect(w.get('.closed-lost article').attributes('draggable')).toBe('true');
   });

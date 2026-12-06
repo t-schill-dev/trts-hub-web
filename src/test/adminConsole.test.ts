@@ -98,7 +98,7 @@ describe('Add client wizard', () => {
     await next(w);
     await w.get('#contact-name-0').setValue('Dana Reyes');
     await w.get('#contact-email-0').setValue('Dana@Harbor.example');
-    await w.findAll('button').find((b) => b.text() === 'Add another contact')!.trigger('click');
+    await w.findAll('button').find((b) => b.text() === 'Add contact')!.trigger('click');
     await w.get('#contact-name-1').setValue('Lee Park');
     await w.get('#contact-email-1').setValue('lee@harbor.example');
     await w.findAll('input[name="approver"]')[1]!.setValue();
@@ -149,7 +149,7 @@ describe('Add client wizard', () => {
     await next(w);
     await w.get('#project-name').setValue('P');
     await next(w);
-    expect(w.findAll('button').find((b) => b.text() === 'Add another contact')!.attributes('disabled')).toBeDefined();
+    expect(w.findAll('button').find((b) => b.text() === 'Add contact')!.attributes('disabled')).toBeDefined();
     await w.get('#contact-name-0').setValue('Ola');
     await w.get('#contact-email-0').setValue('ola@small.example');
     await next(w);
@@ -312,7 +312,7 @@ describe('client page', () => {
     const set = await mountClientTab('settings');
     await flushPromises();
     const labels = [...w.findAll('button'), ...set.findAll('button')].map((b) => b.text());
-    for (const gone of ['Rename client', 'Add a person', 'Save note', 'Send invitations', 'Archive client', 'Change approver', 'Change limit']) {
+    for (const gone of ['Rename client', 'Add person', 'Save note', 'Send invitations', 'Archive client', 'Change approver', 'Change limit']) {
       expect(labels).not.toContain(gone);
     }
     expect(labels.some((l) => l.startsWith('Remove access'))).toBe(false);

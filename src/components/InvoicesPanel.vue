@@ -121,7 +121,7 @@ async function add() {
     </ul>
 
     <template v-if="canWrite && project">
-      <BaseButton v-if="!adding" type="button" variant="secondary" @click="adding = true" icon="plus">Add an invoice</BaseButton>
+      <BaseButton v-if="!adding" type="button" variant="secondary" @click="adding = true" icon="plus">Add invoice</BaseButton>
       <form v-else class="invoice-form" novalidate @submit.prevent="add">
         <p class="hint">Saved as a draft. Add a payment link, then mark it sent when you have sent it to the client. To send an invoice file, add it in Files under Invoices first.</p>
         <label>Label<BaseInput v-model="form.label" type="text" maxlength="120" placeholder="Deposit (25%)" /></label>

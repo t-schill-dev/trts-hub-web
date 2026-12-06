@@ -55,7 +55,7 @@ describe('one record, two tabs', () => {
     expect(w.text()).toContain('Sales: Won');
     expect(w.text()).toContain('Staff training course, 2 of 7 steps done');
     // The portal tab carries its own Preview link beside Rename; the shell shows it on the Sales tab.
-    expect(w.text()).not.toContain('Preview as this client');
+    expect(w.text()).not.toContain('Preview as client');
     expect(w.text()).toContain('Back to all clients');
     const tabs = w.findAll('.record-tabs a');
     expect(tabs.map((t) => t.text())).toEqual(['Sales', 'Client portal']);
@@ -66,7 +66,7 @@ describe('one record, two tabs', () => {
   it('the Sales tab of a client has the Preview link', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(200, record('client')));
     const w = await open(`/admin/records/${ORG}`);
-    expect(w.text()).toContain('Preview as this client');
+    expect(w.text()).toContain('Preview as client');
   });
 
   it('a lead has no portal tab yet', async () => {
@@ -74,7 +74,7 @@ describe('one record, two tabs', () => {
     const w = await open(`/admin/records/${ORG}`);
     expect(w.find('.record-tabs').exists()).toBe(false);
     expect(w.text()).toContain('Back to contacts');
-    expect(w.text()).not.toContain('Preview as this client');
+    expect(w.text()).not.toContain('Preview as client');
     expect(w.get('.tab-body').text()).toBe('sales tab');
   });
 

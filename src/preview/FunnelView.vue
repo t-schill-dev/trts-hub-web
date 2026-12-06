@@ -57,7 +57,7 @@ const shade = ['var(--sea)', '#4a7676', 'var(--navy-hover)', 'var(--navy)'];
           <span class="row-main"><code>{{ l.name }}</code><span class="row-sub">{{ l.where }}</span></span><span>{{ l.stats }}</span>
         </li>
       </ul>
-      <BaseButton v-if="!preview.readOnly" type="button" variant="secondary" icon="link">Create tracked link</BaseButton>
+      <BaseButton v-if="!preview.readOnly" type="button" variant="secondary" icon="link">New link</BaseButton>
       <p class="hint">Paste the link into your post. Anyone who fills in the form or books a call through it is labeled with that post.</p>
     </section>
   </div>

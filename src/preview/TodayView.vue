@@ -49,7 +49,7 @@ const open = board.reduce((n, c) => (c.stage === 'Won' ? n : n + c.cards.length)
         <p class="row-sub">Casey M. · State housing services agency (sample) · Contact form, 8:12 am</p>
         <div v-if="!preview.readOnly" class="inline-actions">
           <router-link class="button-link" :to="{ name: 'preview-contact' }"><PortalIcon name="eye" />Review lead</router-link>
-          <BaseButton type="button" variant="secondary" icon="ban">Mark as spam</BaseButton>
+          <BaseButton type="button" variant="secondary" icon="ban">Spam</BaseButton>
         </div>
       </section>
     </div>

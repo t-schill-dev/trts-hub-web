@@ -122,7 +122,7 @@ function back() {
       <p>Enter the email address we invited. We will send you a 6-digit code. There is no password.</p>
       <label for="email">Email address</label>
       <BaseInput id="email" v-model="email" type="email" autocomplete="email" inputmode="email" required />
-      <BaseButton type="submit" :disabled="busy" icon="send">Send my code</BaseButton>
+      <BaseButton type="submit" :disabled="busy" icon="send">Send code</BaseButton>
     </form>
 
     <form v-else novalidate @submit.prevent="checkCode">
@@ -141,7 +141,7 @@ function back() {
       />
       <div class="row-actions">
         <BaseButton type="submit" :disabled="busy">Sign in</BaseButton>
-        <BaseButton type="button" variant="link" class="small-link" @click="back">Use a different email</BaseButton>
+        <BaseButton type="button" variant="link" class="small-link" @click="back">Other email</BaseButton>
       </div>
     </form>
 

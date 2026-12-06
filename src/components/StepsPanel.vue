@@ -259,7 +259,7 @@ const suggestionText = computed(() => {
               </BaseButton>
             </div>
             <div class="row-actions">
-              <BaseButton type="button" variant="secondary" @click="itemDrafts[s.id]!.push({ label: '' })" icon="plus">Add a document</BaseButton>
+              <BaseButton type="button" variant="secondary" @click="itemDrafts[s.id]!.push({ label: '' })" icon="plus">Add document</BaseButton>
               <BaseButton type="submit" :disabled="busy" icon="check">Save list</BaseButton>
               <BaseButton type="button" variant="secondary" @click="delete itemDrafts[s.id]" icon="close">Cancel</BaseButton>
             </div>

@@ -247,7 +247,7 @@ async function submit(send: boolean) {
       <h1 ref="heading" tabindex="-1">{{ form.name }} is set up</h1>
       <p :class="result.ok ? 'ok' : 'problem'" role="status">{{ result.message }}</p>
       <BaseButton type="button" @click="router.push({ name: 'admin-client', params: { id: result.organizationId } })" icon="external">
-        Open the client page
+        Open client
       </BaseButton>
     </template>
 
@@ -298,7 +298,7 @@ async function submit(send: boolean) {
             </BaseButton>
           </fieldset>
           <BaseButton type="button" variant="secondary" :disabled="form.contacts.length >= form.peopleLimit" @click="addContact" icon="plus">
-            Add another contact
+            Add contact
           </BaseButton>
         </div>
 

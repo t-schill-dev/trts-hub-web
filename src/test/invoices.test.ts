@@ -76,7 +76,7 @@ describe('staff invoices', () => {
     const w = mount(InvoicesPanel, { props: { canWrite: false } });
     await flushPromises();
     expect(w.findAll('button')).toHaveLength(0);
-    expect(w.text()).not.toContain('Add an invoice');
+    expect(w.text()).not.toContain('Add invoice');
   });
 
   it('adds a draft in Canadian dollars with the amount in cents, and refuses a bad amount before sending', async () => {
@@ -86,7 +86,7 @@ describe('staff invoices', () => {
     });
     const w = mount(InvoicesPanel, { props: { organizationId: 'o1', projects: [{ id: 'p1', name: 'Harbor course' }], canWrite: true } });
     await flushPromises();
-    await w.findAll('button').find((b) => b.text() === 'Add an invoice')!.trigger('click');
+    await w.findAll('button').find((b) => b.text() === 'Add invoice')!.trigger('click');
     const inputs = w.findAll('input');
     await inputs[0]!.setValue('Module 1');
     await inputs[1]!.setValue('twelve');

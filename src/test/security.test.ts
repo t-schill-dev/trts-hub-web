@@ -33,7 +33,7 @@ describe('Security tab', () => {
     });
     const w = mount(SecurityView);
     await flushPromises();
-    await w.findAll('button').find((b) => b.text() === 'Add an authenticator')!.trigger('click');
+    await w.findAll('button').find((b) => b.text() === 'Add authenticator')!.trigger('click');
     await w.get('#sec-name').setValue('Passwords app');
     await w.get('form').trigger('submit');
     await flushPromises();

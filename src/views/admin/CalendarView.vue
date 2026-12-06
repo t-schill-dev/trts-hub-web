@@ -123,12 +123,12 @@ const removeLink = (c: CalendarLink) =>
   <template v-if="!loading">
     <!-- Empty state: nothing linked yet. -->
     <section v-if="!hasCalendars && !setupOpen" class="panel" aria-labelledby="empty-h">
-      <h2 id="empty-h">Link my calendar</h2>
+      <h2 id="empty-h">Link calendar</h2>
       <p>
         Link your calendars here to see your appointments in the hub. Each calendar you link stays yours: the hub
         only reads it, and only you see it. Booked discovery calls from Cal.com show for everyone.
       </p>
-      <BaseButton type="button" @click="setupOpen = true" icon="calendar">Link my calendar</BaseButton>
+      <BaseButton type="button" @click="setupOpen = true" icon="calendar">Link calendar</BaseButton>
     </section>
 
     <!-- Guided setup: the steps, then a box for the link. -->
@@ -153,7 +153,7 @@ const removeLink = (c: CalendarLink) =>
           <label for="cal-link">Calendar link</label>
           <BaseInput id="cal-link" v-model="pasted" type="password" autocomplete="off" spellcheck="false" maxlength="2000" />
         </div>
-        <BaseButton type="submit" :disabled="busy" icon="check">Check and link</BaseButton>
+        <BaseButton type="submit" :disabled="busy" icon="check">Link</BaseButton>
       </form>
       <p v-if="check.missingFor('cal-link')" class="problem" role="alert">{{ check.missingFor('cal-link') }}</p>
     </section>

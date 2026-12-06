@@ -329,7 +329,7 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
       </li>
     </ol>
     <template v-if="canAdd">
-      <BaseButton v-if="!adding" type="button" variant="secondary" @click="adding = true" icon="plus">Add a deliverable</BaseButton>
+      <BaseButton v-if="!adding" type="button" variant="secondary" @click="adding = true" icon="plus">Add deliverable</BaseButton>
       <form v-else class="confirm" novalidate @submit.prevent="add">
         <label for="new-deliverable">Title</label>
         <BaseInput id="new-deliverable" v-model="form.title" maxlength="200" />

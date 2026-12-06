@@ -144,7 +144,7 @@ describe('Pipeline: short columns, limits and quiet leads', () => {
     await flushPromises();
     expect(w.text()).toContain('2 leads have been quiet for 21 days');
     expect(calls).toHaveLength(0); // nothing moves by itself
-    await w.findAll('button').find((b) => b.text() === 'Review the list')!.trigger('click');
+    await w.findAll('button').find((b) => b.text() === 'Review')!.trigger('click');
     await w.find(`#q-${uuid(1002)}`).setValue(false);
     await w.findAll('button').find((b) => b.text() === 'Move 1 to Nurture')!.trigger('click');
     await flushPromises();

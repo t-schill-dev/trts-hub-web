@@ -531,7 +531,7 @@ describe('admin steps panel', () => {
     const w = await mountPanel();
     await w.findAll('button').find((b) => b.text().startsWith('Add documents'))!.trigger('click');
     await w.get('#item-a5-0').setValue('Current slide deck');
-    await w.findAll('button').find((b) => b.text() === 'Add a document')!.trigger('click');
+    await w.findAll('button').find((b) => b.text() === 'Add document')!.trigger('click');
     await w.get('#item-a5-1').setValue('Brand guide');
     await w.findAll('button').find((b) => b.text() === 'Save list')!.trigger('click');
     await flushPromises();

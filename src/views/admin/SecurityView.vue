@@ -193,13 +193,13 @@ async function remove(id: string) {
     </section>
 
     <section class="panel" aria-labelledby="sec-add">
-      <h2 id="sec-add">Add an authenticator</h2>
+      <h2 id="sec-add">Add authenticator</h2>
       <div v-if="stage === 'list'">
         <p class="hint hint-key">
           Use this to move to a passwords app (such as Apple Passwords, 1Password or Bitwarden) or to add a
           spare phone. The picture is shown once, so scan it right away.
         </p>
-        <BaseButton type="button" @click="startAdd" icon="plus">Add an authenticator</BaseButton>
+        <BaseButton type="button" @click="startAdd" icon="plus">Add authenticator</BaseButton>
       </div>
       <form v-else-if="stage === 'name'" novalidate @submit.prevent="createFactor">
         <label for="sec-name">Name (so you can tell them apart)</label>
