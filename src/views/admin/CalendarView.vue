@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseInput from '../../ui/BaseInput.vue';
+import BaseButton from '../../ui/BaseButton.vue';
 import { useFormCheck } from '../../lib/formCheck';
 // Calendar: each staff member's own calendars, read in by a private iCal link.
 // The page starts empty; "Link my calendar" walks through getting the link
@@ -112,9 +114,9 @@ const removeLink = (c: CalendarLink) =>
         {{ loading ? 'Loading…' : hasCalendars ? 'Your calendars and booked calls, next 30 days.' : 'No calendar linked yet.' }}
       </p>
     </div>
-    <button v-if="hasCalendars" type="button" class="add-top" :disabled="busy" @click="setupOpen = !setupOpen">
+    <BaseButton v-if="hasCalendars" type="button" class="add-top" :disabled="busy" @click="setupOpen = !setupOpen" icon="plus">
       {{ setupOpen ? 'Close' : 'Add another calendar' }}
-    </button>
+    </BaseButton>
   </div>
   <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
 
@@ -126,7 +128,7 @@ const removeLink = (c: CalendarLink) =>
         Link your calendars here to see your appointments in the hub. Each calendar you link stays yours: the hub
         only reads it, and only you see it. Booked discovery calls from Cal.com show for everyone.
       </p>
-      <button type="button" @click="setupOpen = true">Link my calendar</button>
+      <BaseButton type="button" @click="setupOpen = true" icon="calendar">Link my calendar</BaseButton>
     </section>
 
     <!-- Guided setup: the steps, then a box for the link. -->
@@ -149,9 +151,9 @@ const removeLink = (c: CalendarLink) =>
       <form class="link-row" @submit.prevent="check.need('cal-link', !!pasted.trim(), 'Paste the calendar link first.', 'cal-link') && addLink()">
         <div class="link-field">
           <label for="cal-link">Calendar link</label>
-          <input id="cal-link" v-model="pasted" type="password" autocomplete="off" spellcheck="false" maxlength="2000" />
+          <BaseInput id="cal-link" v-model="pasted" type="password" autocomplete="off" spellcheck="false" maxlength="2000" />
         </div>
-        <button type="submit" :disabled="busy">Check and link</button>
+        <BaseButton type="submit" :disabled="busy" icon="check">Check and link</BaseButton>
       </form>
       <p v-if="check.missingFor('cal-link')" class="problem" role="alert">{{ check.missingFor('cal-link') }}</p>
     </section>
@@ -171,20 +173,20 @@ const removeLink = (c: CalendarLink) =>
               </span>
             </label>
             <span v-if="confirmRemoveId !== c.id" class="row-actions">
-              <button type="button" class="danger compact" :disabled="busy" @click="confirmRemoveId = c.id">Remove<span class="sr-only"> {{ c.name }}</span></button>
+              <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="confirmRemoveId = c.id" icon="trash">Remove<span class="sr-only"> {{ c.name }}</span></BaseButton>
             </span>
             <span v-else class="row-actions">
-              <button type="button" class="danger compact" :disabled="busy" @click="removeLink(c)">Yes, remove {{ c.name }}</button>
-              <button type="button" class="secondary compact" :disabled="busy" @click="confirmRemoveId = null">Keep it</button>
+              <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="removeLink(c)" icon="trash">Yes, remove {{ c.name }}</BaseButton>
+              <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="confirmRemoveId = null">Keep it</BaseButton>
             </span>
           </li>
         </ul>
         <p v-if="unreadable.length" class="problem" role="alert">
           We could not read these calendars: {{ unreadable.join(', ') }}. Remove one and link it again with a fresh link.
         </p>
-        <button type="button" class="add-bottom" :disabled="busy" @click="setupOpen = !setupOpen">
+        <BaseButton type="button" class="add-bottom" :disabled="busy" @click="setupOpen = !setupOpen" icon="plus">
           {{ setupOpen ? 'Close' : 'Add another calendar' }}
-        </button>
+        </BaseButton>
       </section>
 
       <!-- Events, grouped by day. -->

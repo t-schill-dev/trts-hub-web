@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import PortalIcon from '../components/PortalIcon.vue';
+import BaseTextarea from '../ui/BaseTextarea.vue';
+import BaseButton from '../ui/BaseButton.vue';
 import { ref } from 'vue';
 import { timeline, comments, stages, OWNER } from './sample';
 import { usePreview } from './usePreview';
@@ -15,7 +18,7 @@ function send() {
 
 <template>
   <div class="record">
-    <p class="back"><router-link :to="{ name: 'preview-contacts' }">Back to contacts</router-link></p>
+    <p class="back"><router-link :to="{ name: 'preview-contacts' }"><PortalIcon name="arrowLeft" />Back to contacts</router-link></p>
     <div class="page-head">
       <div>
         <h1>Youth camp nonprofit (sample)</h1>
@@ -24,8 +27,8 @@ function send() {
         </div>
       </div>
       <div v-if="!preview.readOnly" class="head-actions">
-        <button type="button" class="secondary">Add note</button>
-        <button type="button">Invite to portal</button>
+        <BaseButton type="button" variant="secondary" icon="plus">Add note</BaseButton>
+        <BaseButton type="button" icon="mail">Invite to portal</BaseButton>
       </div>
     </div>
 
@@ -72,8 +75,8 @@ function send() {
         <p style="margin:.25rem 0 0">{{ c.text }}</p>
       </div>
       <label for="cm">Write a comment</label>
-      <textarea id="cm" v-model="draft" rows="2"></textarea>
-      <button type="button" @click="send">Send</button>
+      <BaseTextarea id="cm" v-model="draft" rows="2"></BaseTextarea>
+      <BaseButton type="button" @click="send" icon="send">Send</BaseButton>
       <p class="hint">Preview only: comments are not saved.</p>
     </section>
   </div>

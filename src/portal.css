@@ -119,7 +119,8 @@
 .stand .two-col ul + h3, .stand .two-col p + h3 { margin-top: 1.25rem; }
 .load-problem > p:first-child { margin-top: 0; }
 
-.main-button, .portal button:not(.link):not(.nav-button) { margin-top: .5rem; }
+.main-button, .portal :where(button:not(.link):not(.nav-button), .button-link) { margin-top: .5rem; }
+/* :where() keeps the rule above at the lowest weight, so the row rules below (margin-top: 0 inside action rows) win. */
 .main-button {
   display: inline-flex; gap: .5rem; align-items: center; min-height: 44px; padding: 0 1.125rem;
   border-radius: var(--radius-button); border: 1px solid var(--navy); background: var(--navy);
@@ -273,9 +274,9 @@
 /* Steps as a vertical timeline: a dot per step, and the line fills as steps are done. */
 .timeline { list-style: none; margin: 0; padding: 0; }
 .timeline > li { position: relative; padding-left: 2.25rem; }
-.timeline > li::before { content: ''; position: absolute; left: .55rem; top: 1.6rem; bottom: -.9rem; width: 3px; border-radius: 2px; background: var(--line); }
+.timeline > li::before { content: ''; position: absolute; top: 1.6rem; bottom: -.9rem; left: calc(.575rem - 4px); width: 8px; box-sizing: border-box; border-radius: 999px; background: var(--sand-bg); border: 1px solid var(--sand-edge); }
 .timeline > li:last-child::before { display: none; }
-.timeline > li.is-filled::before { background: var(--navy); }
+.timeline > li.is-filled::before { background: var(--navy); border-color: var(--navy); }
 .timeline > li::after { content: ''; position: absolute; left: 0; top: .95rem; width: 1.15rem; height: 1.15rem; border-radius: 50%; background: var(--white); border: 3px solid var(--line); box-sizing: border-box; }
 .timeline > li.is-done::after { background: var(--navy); border-color: var(--navy); }
 .timeline > li.is-current::after { border-color: var(--navy); box-shadow: 0 0 0 3px var(--sea-soft); }

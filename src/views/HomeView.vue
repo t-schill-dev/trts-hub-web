@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../ui/BaseButton.vue';
 // Client Home (DESIGN.md: Layout, Components): welcome line and phase strip, Your next
 // step, Where things stand, and the contact card. Blocks for later phases
 // (decisions, this week, recent activity) stay hidden until they have content.
@@ -74,9 +75,9 @@ const phaseWord = (i: number) =>
   <h1>Home</h1>
   <div v-if="overview.failed" class="panel load-problem" role="status">
     <p>{{ copy.loadProblem }}</p>
-    <button type="button" class="main-button" :disabled="loading" @click="load">
+    <BaseButton type="button" class="main-button" :disabled="loading" @click="load" icon="undo">
       {{ loading ? 'Trying again…' : 'Try again' }}
-    </button>
+    </BaseButton>
     <p class="hint">If it keeps happening, <router-link :to="{ name: 'help' }">Help and contact</router-link> has other ways to reach {{ copy.owner }}.</p>
   </div>
   <p v-else-if="!data" role="status">Loading…</p>

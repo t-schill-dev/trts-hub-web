@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import PortalIcon from '../../components/PortalIcon.vue';
+import BaseInput from '../../ui/BaseInput.vue';
+import BaseButton from '../../ui/BaseButton.vue';
 import { useFormCheck } from '../../lib/formCheck';
 // Settings, Team and roles: who has staff access. The owner can add the
 // assistant (by email) and remove their access; both ask for the
@@ -79,7 +82,7 @@ const status = (s: StaffMember) =>
 
 <template>
   <div class="record">
-    <p class="back"><router-link :to="{ name: 'admin-settings' }">Back to settings</router-link></p>
+    <p class="back"><router-link :to="{ name: 'admin-settings' }"><PortalIcon name="arrowLeft" />Back to settings</router-link></p>
     <div class="page-head">
       <div>
         <h1>Team and roles</h1>
@@ -98,8 +101,8 @@ const status = (s: StaffMember) =>
             <strong>{{ s.email }}<template v-if="s.you"> (you)</template></strong>
             <span class="row-sub hint-key">{{ ROLE_LABEL[s.role] }} · {{ status(s) }}</span>
           </span>
-          <button v-if="session.isOwner && s.role === 'assistant' && s.active" type="button" class="secondary"
-            :disabled="busy" @click="askRemove(s)">Remove assistant access<span class="sr-only"> for {{ s.email }}</span></button>
+          <BaseButton v-if="session.isOwner && s.role === 'assistant' && s.active" type="button" variant="secondary"
+            :disabled="busy" @click="askRemove(s)" icon="trash">Remove assistant access<span class="sr-only"> for {{ s.email }}</span></BaseButton>
         </li>
       </ul>
       <p class="hint hint-key">Everyone on the team signs in with an email code and an authenticator app.</p>
@@ -113,8 +116,8 @@ const status = (s: StaffMember) =>
       <p class="hint hint-key">They can see everything you see, except your private notes, and change nothing except team messages. Get a confidentiality agreement signed before you add them.</p>
       <form novalidate @submit.prevent="check.need('assistant', newEmail.trim().includes('@'), 'Type their email address.', 'assistant-email') && askAdd()">
         <label for="assistant-email">Their email</label>
-        <input id="assistant-email" v-model="newEmail" type="email" autocomplete="off" maxlength="254" />
-        <button type="submit" :disabled="busy">Add assistant</button>
+        <BaseInput id="assistant-email" v-model="newEmail" type="email" autocomplete="off" maxlength="254" />
+        <BaseButton type="submit" :disabled="busy" icon="plus">Add assistant</BaseButton>
         <p v-if="check.missingFor('assistant')" class="problem" role="alert">{{ check.missingFor('assistant') }}</p>
       </form>
     </section>

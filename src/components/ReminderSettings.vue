@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseSelect from '../ui/BaseSelect.vue';
 // Staff: the per-item reminder switch for one client. Days before the due date, or Off.
 // Only the owner changes it; the assistant reads. The client gets at most one gentle email per item.
 import { onMounted, ref } from 'vue';
@@ -54,9 +55,9 @@ async function change(i: Item, value: string) {
         </span>
         <label class="rem-pick">
           <span class="sr-only">Reminder for {{ i.title }}</span>
-          <select :value="i.days === null ? '' : String(i.days)" :disabled="busy || !canWrite" @change="change(i, ($event.target as HTMLSelectElement).value)">
+          <BaseSelect :value="i.days === null ? '' : String(i.days)" :disabled="busy || !canWrite" @change="change(i, ($event.target as HTMLSelectElement).value)">
             <option v-for="c in CHOICES" :key="c.value" :value="c.value">{{ c.label }}</option>
-          </select>
+          </BaseSelect>
         </label>
       </li>
     </ul>

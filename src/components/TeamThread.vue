@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseTextarea from '../ui/BaseTextarea.vue';
+import BaseButton from '../ui/BaseButton.vue';
 // One team conversation: a channel (channelId; none = General) or the
 // comments on one contact's record. Staff only. The open thread checks for new
 // messages every 15 seconds while the tab is visible, and opening it marks it read.
@@ -136,16 +138,16 @@ async function send() {
             <div v-for="m in g.items" :key="m.id" class="msg-line">
               <p class="msg-text">{{ m.body }}</p>
               <div class="reactions">
-                <button v-for="r in m.reactions" :key="r.emoji" type="button" class="reaction" :class="{ mine: r.mine }"
+                <BaseButton v-for="r in m.reactions" :key="r.emoji" type="button" class="reaction" :class="{ mine: r.mine }"
                   :aria-pressed="r.mine" :aria-label="reactionLabel(r)" @click="react(m, r.emoji)">
                   <span aria-hidden="true">{{ r.emoji }}</span><span aria-hidden="true" class="n">{{ r.count }}</span>
-                </button>
-                <button type="button" class="reaction add" :aria-expanded="pickerFor === m.id" aria-label="Add a reaction"
-                  @click="pickerFor = pickerFor === m.id ? null : m.id"><span aria-hidden="true">☺+</span></button>
+                </BaseButton>
+                <BaseButton type="button" class="reaction add" :aria-expanded="pickerFor === m.id" aria-label="Add a reaction"
+                  @click="pickerFor = pickerFor === m.id ? null : m.id"><span aria-hidden="true">☺+</span></BaseButton>
                 <span v-if="pickerFor === m.id" class="picker" role="group" aria-label="Choose a reaction">
-                  <button v-for="e in REACTION_EMOJI" :key="e" type="button" class="reaction pick" :aria-label="`React with ${e}`" @click="react(m, e)">
+                  <BaseButton v-for="e in REACTION_EMOJI" :key="e" type="button" class="reaction pick" :aria-label="`React with ${e}`" @click="react(m, e)">
                     <span aria-hidden="true">{{ e }}</span>
-                  </button>
+                  </BaseButton>
                 </span>
               </div>
             </div>
@@ -158,9 +160,9 @@ async function send() {
     <form class="compose" novalidate @submit.prevent="send">
       <label :for="fieldId" class="sr-only">Message</label>
       <div class="compose-box">
-        <textarea :id="fieldId" v-model="draft" rows="2" maxlength="4000" :disabled="busy" placeholder="Write a message"
-          @keydown.enter.exact.prevent="send"></textarea>
-        <button type="submit" class="send" :disabled="busy">Send</button>
+        <BaseTextarea :id="fieldId" v-model="draft" rows="2" maxlength="4000" :disabled="busy" placeholder="Write a message"
+          @keydown.enter.exact.prevent="send"></BaseTextarea>
+        <BaseButton type="submit" class="send" :disabled="busy" icon="send">Send</BaseButton>
       </div>
       <p v-if="missing" class="problem" role="alert">{{ missing }}</p>
       <p v-if="otherRoles.length" class="hint">

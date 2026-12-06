@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseInput from '../ui/BaseInput.vue';
+import BaseButton from '../ui/BaseButton.vue';
 // Delete a client or contact for good. Shows what goes, asks for the name typed
 // again, then the authenticator code. The owner only; archive is the gentler option.
 import { ref } from 'vue';
@@ -47,7 +49,7 @@ async function confirm(code: string) {
 
 <template>
   <div class="delete-client">
-    <button v-if="!open" type="button" class="danger" @click="start">Delete for good…</button>
+    <BaseButton v-if="!open" type="button" variant="danger" @click="start" icon="trash">Delete for good…</BaseButton>
     <p v-if="problem && !open" class="problem" role="alert">{{ problem }}</p>
     <div v-if="open && summary" class="confirm" role="group" aria-label="Delete for good">
       <p><strong>Delete {{ summary.name }} for good?</strong> This cannot be undone. Archive instead if you may want them back.</p>
@@ -61,11 +63,11 @@ async function confirm(code: string) {
       </ul>
       <p class="hint">One line stays in the activity log saying a client was deleted, with no details.</p>
       <label for="delete-name">Type the name to confirm: <strong>{{ name }}</strong></label>
-      <input id="delete-name" v-model="typed" autocomplete="off" />
+      <BaseInput id="delete-name" v-model="typed" autocomplete="off" />
       <AuthenticatorConfirm v-if="nameMatches()" action="Enter your authenticator code to delete for good." :busy="busy" :problem="problem"
         @confirm="confirm" @cancel="open = false" />
       <div v-else class="row-actions">
-        <button type="button" class="secondary" @click="open = false">Cancel</button>
+        <BaseButton type="button" variant="secondary" @click="open = false" icon="close">Cancel</BaseButton>
       </div>
     </div>
   </div>

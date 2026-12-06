@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PortalIcon from '../../components/PortalIcon.vue';
+import BaseSelect from '../../ui/BaseSelect.vue';
 // Preview client view: Home and Getting started as one person of a client sees
 // them, with that client's real data. Read only: nothing here can be pressed
 // or changed, and nothing is logged as the client. Staff only (the API checks).
@@ -95,16 +97,16 @@ const phaseWord = (i: number) =>
     <form class="two-col" @submit.prevent>
       <div>
         <label for="pv-client">Client</label>
-        <select id="pv-client" :value="clientId" @change="pick(($event.target as HTMLSelectElement).value)">
+        <BaseSelect id="pv-client" :value="clientId" @change="pick(($event.target as HTMLSelectElement).value)">
           <option value="">Choose a client</option>
           <option v-for="c in clients" :key="c.id" :value="c.id">{{ c.name }}</option>
-        </select>
+        </BaseSelect>
       </div>
       <div v-if="preview && preview.people.length > 1">
         <label for="pv-person">See it as</label>
-        <select id="pv-person" :value="preview.personId ?? ''" @change="pick(clientId, ($event.target as HTMLSelectElement).value)">
+        <BaseSelect id="pv-person" :value="preview.personId ?? ''" @change="pick(clientId, ($event.target as HTMLSelectElement).value)">
           <option v-for="p in preview.people" :key="p.id" :value="p.id">{{ p.name ?? p.email }}</option>
-        </select>
+        </BaseSelect>
       </div>
     </form>
 
@@ -118,7 +120,7 @@ const phaseWord = (i: number) =>
           <strong>Previewing as {{ viewer?.name ?? viewer?.email ?? 'this client' }}</strong> at {{ preview.organizationName }}.
           This is what they see. Buttons are turned off here.
         </span>
-        <router-link class="button-link" :to="{ name: 'admin-client', params: { id: clientId } }">Exit preview</router-link>
+        <router-link class="button-link" :to="{ name: 'admin-client', params: { id: clientId } }"><PortalIcon name="close" />Exit preview</router-link>
       </div>
 
       <p v-if="!preview.personId" class="note">This client has no one with portal access yet, so there is nothing to preview.</p>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseInput from '../ui/BaseInput.vue';
+import BaseButton from '../ui/BaseButton.vue';
 // Sensitive actions (remove a person, change the approver, change the people
 // limit) ask for the authenticator code again. The API checks it.
 import { onMounted, ref } from 'vue';
@@ -25,13 +27,13 @@ onMounted(() => input.value?.focus());
   <form class="confirm" novalidate @submit.prevent="submit">
     <p><strong>{{ props.action }}</strong></p>
     <label :for="id">Authenticator code (6 digits)</label>
-    <input :id="id" ref="input" v-model="code" inputmode="numeric" autocomplete="one-time-code"
+    <BaseInput :id="id" ref="input" v-model="code" inputmode="numeric" autocomplete="one-time-code"
       maxlength="6" pattern="[0-9]{6}" required />
     <p v-if="missing" class="problem" role="alert">{{ missing }}</p>
     <p v-else-if="props.problem" class="problem" role="alert">{{ props.problem }}</p>
     <div class="row-actions">
-      <button type="submit" :disabled="props.busy">Confirm</button>
-      <button type="button" class="secondary" @click="emit('cancel')">Cancel</button>
+      <BaseButton type="submit" :disabled="props.busy" icon="check">Confirm</BaseButton>
+      <BaseButton type="button" variant="secondary" @click="emit('cancel')" icon="close">Cancel</BaseButton>
     </div>
   </form>
 </template>

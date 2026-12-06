@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import PortalIcon from '../../components/PortalIcon.vue';
+import BaseInput from '../../ui/BaseInput.vue';
+import BaseSelect from '../../ui/BaseSelect.vue';
+import BaseButton from '../../ui/BaseButton.vue';
 import { useFormCheck } from '../../lib/formCheck';
 import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
@@ -230,14 +234,14 @@ async function moveQuiet() {
       <p class="lead-line">Lead, then Opportunity, then Client. Each move is logged on the record.</p>
     </div>
     <div v-if="session.isOwner" class="head-actions">
-      <router-link class="button-link" :to="{ name: 'admin-contacts' }">Add from Contacts</router-link>
+      <router-link class="button-link" :to="{ name: 'admin-contacts' }"><PortalIcon name="plus" />Add from Contacts</router-link>
     </div>
   </div>
   <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
   <section v-if="session.isOwner && quiet.length" class="quiet-prompt" aria-labelledby="quiet-title">
     <h2 id="quiet-title">{{ quiet.length }} {{ quiet.length === 1 ? 'lead has' : 'leads have' }} been quiet for 21 days</h2>
     <p>Nothing has happened on them in three weeks. Moving them to Nurture makes room on the board. Nothing moves until you say so.</p>
-    <button v-if="!quietOpen" type="button" @click="quietOpen = true">Review the list</button>
+    <BaseButton v-if="!quietOpen" type="button" @click="quietOpen = true" icon="eye">Review the list</BaseButton>
     <template v-else>
       <ul class="quiet-list">
         <li v-for="q in quiet" :key="q.dealId">
@@ -246,8 +250,8 @@ async function moveQuiet() {
         </li>
       </ul>
       <div class="row-actions">
-        <button type="button" :disabled="quietBusy || !quietPicked.length" @click="moveQuiet">Move {{ quietPicked.length }} to Nurture</button>
-        <button type="button" class="secondary" @click="quietOpen = false">Not now</button>
+        <BaseButton type="button" :disabled="quietBusy || !quietPicked.length" @click="moveQuiet" icon="arrowRight">Move {{ quietPicked.length }} to Nurture</BaseButton>
+        <BaseButton type="button" variant="secondary" @click="quietOpen = false" icon="close">Not now</BaseButton>
       </div>
     </template>
   </section>
@@ -257,24 +261,24 @@ async function moveQuiet() {
     <div v-if="sources.length" class="filter-bar single">
       <div>
         <label for="src">Source</label>
-        <select id="src" v-model="source">
+        <BaseSelect id="src" v-model="source">
           <option value="">All sources</option>
           <option v-for="s in sources" :key="s">{{ s }}</option>
-        </select>
+        </BaseSelect>
       </div>
     </div>
     <p v-if="!cards.length" class="note">No leads yet. {{ session.isOwner ? 'Open Contacts, tick the people you want, and choose Add to pipeline.' : 'Leads the owner adds show here.' }}</p>
     <p v-if="nurtureHidden || showAllNurture" class="note">
-      <button type="button" class="secondary" :aria-pressed="showAllNurture" @click="showAllNurture = !showAllNurture">
+      <BaseButton type="button" variant="secondary" :aria-pressed="showAllNurture" @click="showAllNurture = !showAllNurture">
         {{ showAllNurture ? 'Show only relevant nurture leads' : `Show all nurture leads (${nurtureHidden} hidden)` }}
-      </button>
+      </BaseButton>
     </p>
     <nav class="phone-stages" aria-label="Show one stage">
       <ul>
         <li v-for="s in phoneStages" :key="s.stage">
-          <button type="button" class="chip" :aria-pressed="phoneStage === s.stage" @click="phonePick = s.stage">
+          <BaseButton type="button" class="chip" :aria-pressed="phoneStage === s.stage" @click="phonePick = s.stage">
             {{ s.label }} <span class="count">{{ s.count }}</span>
-          </button>
+          </BaseButton>
         </li>
       </ul>
     </nav>
@@ -298,15 +302,15 @@ async function moveQuiet() {
             <summary>More<span class="sr-only"> for {{ d.organizationName }}</span></summary>
             <div v-if="d.stage === 'in_conversation'" class="project-call">
               <a :href="site.projectCallUrl" target="_blank" rel="noopener" draggable="false">Project details call<span class="sr-only"> (opens in a new tab)</span></a>
-              <button type="button" class="secondary" @click="copyProjectCall(d.dealId)">{{ copied === d.dealId ? 'Link copied' : 'Copy link' }}</button>
+              <BaseButton type="button" variant="secondary" @click="copyProjectCall(d.dealId)" icon="link">{{ copied === d.dealId ? 'Link copied' : 'Copy link' }}</BaseButton>
             </div>
             <ProposalSend v-else :deal-id="d.dealId" :organization-name="d.organizationName" hide-state
               :contact-name="d.contactName" :contact-email="d.contactEmail" :proposal-sent-at="d.proposalSentAt" :value="d.valueEstimate" @changed="load" />
           </details>
         </article>
-        <button v-if="col.cards.length > CARDS_SHOWN" type="button" class="secondary compact show-more" @click="openSide(col.stage)">
+        <BaseButton v-if="col.cards.length > CARDS_SHOWN" type="button" variant="secondary" class="compact show-more" @click="openSide(col.stage)">
           Show {{ col.cards.length - CARDS_SHOWN }} more<span class="sr-only"> in {{ STAGE_LABEL[col.stage] }}</span>
-        </button>
+        </BaseButton>
         <p v-if="!col.cards.length" class="empty-note">Nothing here.</p>
       </section>
       <section class="board-col closed-col" :class="{ 'phone-off': phoneStage !== 'won' && phoneStage !== 'lost' }" aria-label="Closed">
@@ -330,11 +334,11 @@ async function moveQuiet() {
           <h2><span>Lost</span><span>{{ closedLost.length }}</span></h2>
           <form v-if="lostCard" class="lost-reason" @submit.prevent="confirmLost" @keydown.esc="lostCard = null">
             <label for="lost-pick">Why is {{ lostCard.organizationName }} lost?</label>
-            <select id="lost-pick" v-model="lostPick">
+            <BaseSelect id="lost-pick" v-model="lostPick">
               <option v-for="r in LOST_REASONS" :key="r">{{ r }}</option>
-            </select>
-            <button type="submit">Mark as Lost</button>
-            <button type="button" class="secondary" @click="lostCard = null">Cancel</button>
+            </BaseSelect>
+            <BaseButton type="submit" icon="ban">Mark as Lost</BaseButton>
+            <BaseButton type="button" variant="secondary" @click="lostCard = null" icon="close">Cancel</BaseButton>
           </form>
           <article v-for="d in closedLost" :key="d.dealId" class="deal deal-compact"
             :class="{ dragging: dragging?.dealId === d.dealId }" :draggable="session.isOwner"
@@ -356,28 +360,28 @@ async function moveQuiet() {
           <MoveStage v-if="session.isOwner" :id="`side-${d.dealId}`" :stage="d.stage" :name="d.organizationName" @move="(s, r) => move(d, s, r)" />
         </li>
       </ul>
-      <button type="button" class="secondary" @click="sideList = null">Close</button>
+      <BaseButton type="button" variant="secondary" @click="sideList = null" icon="close">Close</BaseButton>
     </section>
     <div v-if="nurtureCard" class="nurture-pop" role="dialog" aria-modal="false" aria-labelledby="nurture-title" @keydown.esc="nurtureCard = null">
       <h2 id="nurture-title">{{ nurtureCard.organizationName }} is in Nurture</h2>
       <div class="nurture-row">
         <label for="nurture-date">Follow up on</label>
-        <input id="nurture-date" v-model="nurtureDate" type="date" />
-        <button type="button" @click="check.need('nurture-date', !!nurtureDate, 'Choose the follow-up date first.', 'nurture-date') && saveNurtureFollowUp()">Set follow-up</button>
+        <BaseInput id="nurture-date" v-model="nurtureDate" type="date" />
+        <BaseButton type="button" @click="check.need('nurture-date', !!nurtureDate, 'Choose the follow-up date first.', 'nurture-date') && saveNurtureFollowUp()" icon="plus">Set follow-up</BaseButton>
       </div>
       <p v-if="check.missingFor('nurture-date')" class="problem" role="alert">{{ check.missingFor('nurture-date') }}</p>
       <div class="nurture-row">
         <label for="nurture-reason">Or archive, reason</label>
-        <select id="nurture-reason" v-model="archiveReason">
+        <BaseSelect id="nurture-reason" v-model="archiveReason">
           <option v-for="r in LOST_REASONS" :key="r">{{ r }}</option>
-        </select>
-        <button type="button" class="secondary" @click="archiveNurture">Archive</button>
+        </BaseSelect>
+        <BaseButton type="button" variant="secondary" @click="archiveNurture" icon="archive">Archive</BaseButton>
       </div>
       <div class="row-actions">
-        <button v-if="nurtureCard.stage !== 'lost' && nurtureCard.stage !== 'nurture'" type="button" class="secondary" @click="undoNurture">
+        <BaseButton v-if="nurtureCard.stage !== 'lost' && nurtureCard.stage !== 'nurture'" type="button" variant="secondary" @click="undoNurture" icon="undo">
           Undo, move back to {{ STAGE_LABEL[nurtureCard.stage] }}
-        </button>
-        <button type="button" class="secondary" @click="nurtureCard = null">Close</button>
+        </BaseButton>
+        <BaseButton type="button" variant="secondary" @click="nurtureCard = null" icon="close">Close</BaseButton>
       </div>
     </div>
     <p class="hint board-hint">Drag a card to move it, or use its Move to menu, which works on every device.</p>

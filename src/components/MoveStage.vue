@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import BaseInput from '../ui/BaseInput.vue';
+import BaseSelect from '../ui/BaseSelect.vue';
+import BaseButton from '../ui/BaseButton.vue';
 // "Move to" for one deal. Picking Lost asks for a reason first (Not a fit, No
 // reply, and so on); every other stage moves straight away.
 import { ref } from 'vue';
@@ -34,22 +37,22 @@ function saveLost() {
 <template>
   <div class="move-stage">
     <label :class="{ 'sr-only': !showLabel }" :for="`mv-${id}`">{{ showLabel ? 'Move to' : `Move ${name} to` }}</label>
-    <select :id="`mv-${id}`" :value="stage" :disabled="disabled" @change="pick">
+    <BaseSelect :id="`mv-${id}`" :value="stage" :disabled="disabled" @change="pick">
       <option v-for="s in MOVE_STAGES" :key="s" :value="s">{{ STAGE_LABEL[s] }}</option>
-    </select>
+    </BaseSelect>
     <form v-if="asking" class="lost-reason" @submit.prevent="saveLost">
       <label :for="`lr-${id}`">Why is it lost?</label>
-      <select :id="`lr-${id}`" v-model="reason">
+      <BaseSelect :id="`lr-${id}`" v-model="reason">
         <option v-for="r in LOST_REASONS" :key="r">{{ r }}</option>
         <option>Other</option>
-      </select>
+      </BaseSelect>
       <template v-if="reason === 'Other'">
         <label :for="`lro-${id}`">Reason</label>
-        <input :id="`lro-${id}`" v-model="other" maxlength="500" required />
+        <BaseInput :id="`lro-${id}`" v-model="other" maxlength="500" required />
       </template>
       <div class="row-actions">
-        <button type="submit" :disabled="disabled">Mark as Lost</button>
-        <button type="button" class="secondary" @click="asking = false">Cancel</button>
+        <BaseButton type="submit" :disabled="disabled" icon="ban">Mark as Lost</BaseButton>
+        <BaseButton type="button" variant="secondary" @click="asking = false" icon="close">Cancel</BaseButton>
       </div>
     </form>
   </div>

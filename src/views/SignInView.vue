@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseInput from '../ui/BaseInput.vue';
+import BaseButton from '../ui/BaseButton.vue';
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ApiError } from '../lib/api';
@@ -119,14 +121,14 @@ function back() {
     <form v-if="step === 'email'" novalidate @submit.prevent="sendCode">
       <p>Enter the email address we invited. We will send you a 6-digit code. There is no password.</p>
       <label for="email">Email address</label>
-      <input id="email" v-model="email" type="email" autocomplete="email" inputmode="email" required />
-      <button type="submit" :disabled="busy">Send my code</button>
+      <BaseInput id="email" v-model="email" type="email" autocomplete="email" inputmode="email" required />
+      <BaseButton type="submit" :disabled="busy" icon="send">Send my code</BaseButton>
     </form>
 
     <form v-else novalidate @submit.prevent="checkCode">
       <p id="sent" class="ok-note" role="status"><PortalIcon name="check" /> {{ message }}</p>
       <label for="code">6-digit code</label>
-      <input
+      <BaseInput
         id="code"
         ref="codeInput"
         v-model="code"
@@ -138,8 +140,8 @@ function back() {
         required
       />
       <div class="row-actions">
-        <button type="submit" :disabled="busy">Sign in</button>
-        <button type="button" class="link small-link" @click="back">Use a different email</button>
+        <BaseButton type="submit" :disabled="busy">Sign in</BaseButton>
+        <BaseButton type="button" variant="link" class="small-link" @click="back">Use a different email</BaseButton>
       </div>
     </form>
 
@@ -154,8 +156,8 @@ function back() {
     </p>
     <form novalidate @submit.prevent="testSignIn">
       <label for="test-email">Email of an admin or client in the portal</label>
-      <input id="test-email" v-model="testEmail" type="email" autocomplete="off" inputmode="email" required />
-      <button type="submit" :disabled="busy">Sign in for testing</button>
+      <BaseInput id="test-email" v-model="testEmail" type="email" autocomplete="off" inputmode="email" required />
+      <BaseButton type="submit" :disabled="busy">Sign in for testing</BaseButton>
     </form>
     <p v-if="testProblem" class="problem" role="alert">{{ testProblem }}</p>
   </section>

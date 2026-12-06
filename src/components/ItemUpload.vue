@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PortalIcon from './PortalIcon.vue';
+import BaseProgress from '../ui/BaseProgress.vue';
 // One upload button for one requested document (a "Still needed" item).
 // The file is checked by the API; when it is Ready, the item shows Received.
 import { ref } from 'vue';
@@ -47,10 +49,10 @@ async function chosen(event: Event) {
 <template>
   <span class="item-upload">
     <label class="button-link secondary" :class="{ disabled: busy }">
-      <span>{{ busy ? 'Uploading…' : 'Upload' }}<span class="sr-only"> {{ label }}</span></span>
+      <PortalIcon name="upload" /><span>{{ busy ? 'Uploading…' : 'Upload' }}<span class="sr-only"> {{ label }}</span></span>
       <input class="sr-only" type="file" :disabled="busy" @change="chosen" />
     </label>
-    <progress v-if="busy" :value="progress" max="1" :aria-label="`Uploading ${label}`" />
+    <BaseProgress v-if="busy" :value="progress" :label="`Uploading ${label}`" />
     <span v-if="problem" role="alert" class="problem">{{ problem }}</span>
   </span>
 </template>

@@ -52,19 +52,19 @@ describe('motion foundation', () => {
     w.unmount();
     vi.useFakeTimers();
     const w2 = mount(ImportProgress, { props: { running: true, rows: 212 } });
-    const first = (w2.find('.m-fill').attributes('style') ?? '');
+    const first = (w2.find('.ui-progress-fill').attributes('style') ?? '');
     vi.advanceTimersByTime(800);
     await w2.vm.$nextTick();
-    expect(w2.find('.m-fill').attributes('style')).not.toBe(first);
+    expect(w2.find('.ui-progress-fill').attributes('style')).not.toBe(first);
     await w2.setProps({ running: false });
-    expect(w2.find('.m-fill').attributes('style')).toContain('scaleX(1)');
+    expect(w2.find('.ui-progress-fill').attributes('style')).toContain('scaleX(1)');
     expect(w2.text()).toContain('All rows are in');
     w2.unmount();
     setReduced(true);
     const still = mount(ImportProgress, { props: { running: true, rows: 10 } });
     vi.advanceTimersByTime(2000);
     await still.vm.$nextTick();
-    expect(still.find('.m-fill').attributes('style')).toContain('scaleX(0.5)');
+    expect(still.find('.ui-progress-fill').attributes('style')).toContain('scaleX(0.5)');
   });
 });
 

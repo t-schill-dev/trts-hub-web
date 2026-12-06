@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import PortalIcon from '../../components/PortalIcon.vue';
+import BaseInput from '../../ui/BaseInput.vue';
+import BaseSelect from '../../ui/BaseSelect.vue';
+import BaseButton from '../../ui/BaseButton.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
@@ -204,8 +208,8 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
       <p class="lead-line">Everyone in one list: leads, opportunities, clients and past clients.</p>
     </div>
     <div v-if="session.isOwner" class="head-actions">
-      <button type="button" @click="adding = !adding">{{ adding ? 'Close' : 'Add contact' }}</button>
-      <router-link class="button-link secondary" :to="{ name: 'admin-import' }">Import contacts</router-link>
+      <BaseButton type="button" @click="adding = !adding" icon="plus">{{ adding ? 'Close' : 'Add contact' }}</BaseButton>
+      <router-link class="button-link secondary" :to="{ name: 'admin-import' }"><PortalIcon name="upload" />Import contacts</router-link>
     </div>
   </div>
   <AddLeadForm v-if="adding" @saved="added" @cancel="adding = false" />
@@ -214,58 +218,58 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
   <p v-if="loading" role="status">Loading contacts…</p>
   <template v-else>
     <div class="seg" role="group" aria-label="Show">
-      <button v-for="t in tabs" :key="t.key" type="button" class="chip" :aria-pressed="tab === t.key"
-        @click="tab = t.key">{{ t.label }} <span class="count">{{ count(t.key) }}</span></button>
+      <BaseButton v-for="t in tabs" :key="t.key" type="button" class="chip" :aria-pressed="tab === t.key"
+        @click="tab = t.key">{{ t.label }} <span class="count">{{ count(t.key) }}</span></BaseButton>
     </div>
     <div class="sort-toggle" role="group" aria-label="Sort by">
       <span class="sort-label" aria-hidden="true">Sort by</span>
-      <button v-for="b in SORT_BUTTONS" :key="b.key" type="button" class="chip sort-btn" :aria-pressed="sortKey === b.key" @click="sortClick(b)">
+      <BaseButton v-for="b in SORT_BUTTONS" :key="b.key" type="button" class="chip sort-btn" :aria-pressed="sortKey === b.key" @click="sortClick(b)">
         <span class="sort-arrows" aria-hidden="true">{{ sortKey === b.key ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span>{{ b.label }}<span class="sr-only">{{ sortWords(b) }}</span>
-      </button>
+      </BaseButton>
     </div>
     <div class="filter-bar">
-      <div><label for="q">Search</label><input id="q" v-model="q" type="search" aria-describedby="q-hint" /><span id="q-hint" class="hint">Name, company or email</span></div>
+      <div><label for="q">Search</label><BaseInput id="q" v-model="q" type="search" aria-describedby="q-hint" /><span id="q-hint" class="hint">Name, company or email</span></div>
       <div><label for="source-filter">Source</label>
-        <select id="source-filter" v-model="sourceFilter">
+        <BaseSelect id="source-filter" v-model="sourceFilter">
           <option value="">All sources</option>
           <option v-for="s2 in sources" :key="s2" :value="s2">{{ s2 }}</option>
-        </select>
+        </BaseSelect>
       </div>
       <div><label for="follow-filter">Next follow-up</label>
-        <select id="follow-filter" v-model="followFilter">
+        <BaseSelect id="follow-filter" v-model="followFilter">
           <option value="">Any</option>
           <option value="overdue">Overdue</option>
           <option value="today">Today</option>
           <option value="soon">Coming up</option>
-        </select>
+        </BaseSelect>
       </div>
       <div><label for="board-filter">On the pipeline</label>
-        <select id="board-filter" v-model="boardFilter">
+        <BaseSelect id="board-filter" v-model="boardFilter">
           <option value="">Everyone</option>
           <option value="off">Not on the pipeline</option>
           <option value="on">On the pipeline</option>
-        </select>
+        </BaseSelect>
       </div>
       <div><label for="email-filter">Email</label>
-        <select id="email-filter" v-model="emailFilter">
+        <BaseSelect id="email-filter" v-model="emailFilter">
           <option value="">Any</option>
           <option value="has">Has an email</option>
           <option value="none">No email (contact form only)</option>
-        </select>
+        </BaseSelect>
       </div>
       <div v-if="tags.length"><label for="tag-filter">Tag</label>
-        <select id="tag-filter" v-model="tagFilter">
+        <BaseSelect id="tag-filter" v-model="tagFilter">
           <option value="">All tags</option>
           <option v-for="t in tags" :key="t" :value="t">{{ t }}</option>
-        </select>
+        </BaseSelect>
       </div>
       <div><label for="stage-filter">Stage</label>
-        <select id="stage-filter" v-model="stageFilter">
+        <BaseSelect id="stage-filter" v-model="stageFilter">
           <option value="">All stages</option>
           <option v-for="[key, label] in stageOptions" :key="key" :value="key">{{ label }}</option>
-        </select>
+        </BaseSelect>
       </div>
-      <div v-if="filtering" class="filter-clear"><button type="button" class="secondary compact" @click="clearFilters">Clear filters</button></div>
+      <div v-if="filtering" class="filter-clear"><BaseButton type="button" variant="secondary" class="compact" @click="clearFilters" icon="close">Clear filters</BaseButton></div>
     </div>
     <section class="card wide-card">
       <p class="hint" role="status">{{ shown.length }} contacts. Select a name to open the record.</p>
@@ -277,25 +281,25 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
         <template v-if="pickedCount">
           <strong>{{ pickedCount }} selected</strong>
           <label for="add-stage" class="sr-only">Add them as</label>
-          <select id="add-stage" v-model="addStage">
+          <BaseSelect id="add-stage" v-model="addStage">
             <option v-for="s2 in PIPELINE_ENTRY_STAGES" :key="s2" :value="s2">{{ STAGE_LABEL[s2] }}</option>
-          </select>
-          <button type="button" :disabled="adding2" @click="addToPipeline(false)">{{ adding2 ? 'Adding…' : 'Add to pipeline' }}</button>
-          <button type="button" class="secondary" @click="picked = new Set(); confirmAdd = null">Clear</button>
+          </BaseSelect>
+          <BaseButton type="button" :disabled="adding2" @click="addToPipeline(false)" icon="plus">{{ adding2 ? 'Adding…' : 'Add to pipeline' }}</BaseButton>
+          <BaseButton type="button" variant="secondary" @click="picked = new Set(); confirmAdd = null" icon="close">Clear</BaseButton>
         </template>
-        <button v-if="allEligible.length > pageEligible.length" type="button" class="secondary" @click="pickAllMatching">
+        <BaseButton v-if="allEligible.length > pageEligible.length" type="button" variant="secondary" @click="pickAllMatching">
           Select all {{ Math.min(allEligible.length, MAX_ADD) }} who can be added{{ allEligible.length > MAX_ADD ? ` (the first ${MAX_ADD})` : '' }}
-        </button>
+        </BaseButton>
         <div v-if="confirmAdd" class="confirm-limit" role="alertdialog" aria-labelledby="limit-title" @keydown.esc="confirmAdd = null">
           <p id="limit-title"><strong>{{ STAGE_LABEL[addStage] }} would hold {{ confirmAdd.current + confirmAdd.adding }}, and the limit is {{ confirmAdd.limit }}.</strong>
             It holds {{ confirmAdd.current }} now. Adding {{ confirmAdd.adding }} more keeps the board long. Add them anyway?</p>
-          <button type="button" :disabled="adding2" @click="addToPipeline(true)">Add anyway</button>
-          <button type="button" class="secondary" @click="confirmAdd = null">Cancel</button>
+          <BaseButton type="button" :disabled="adding2" @click="addToPipeline(true)" icon="plus">Add anyway</BaseButton>
+          <BaseButton type="button" variant="secondary" @click="confirmAdd = null" icon="close">Cancel</BaseButton>
         </div>
       </div>
       <div class="table-wrap">
         <table class="stack-table">
-          <thead><tr><th v-if="session.isOwner" class="pick-col"><input id="pick-page" type="checkbox" :checked="pageAllPicked" :disabled="!pageEligible.length" :aria-describedby="allEligible.length ? undefined : 'why-no-select'" :title="pageEligible.length ? undefined : 'Only leads that are not on the pipeline yet can be selected'" @change="togglePage(($event.target as HTMLInputElement).checked)" /><label for="pick-page" class="sr-only">Select everyone on this page who can be added</label></th><th :aria-sort="ariaSort('name')"><button type="button" class="th-sort" @click="sortClick(HEADS.name)">{{ HEADS.name.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'name' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></button></th><th class="hide-phone" :aria-sort="ariaSort('contact')"><button type="button" class="th-sort" @click="sortClick(HEADS.contact)">{{ HEADS.contact.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'contact' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></button></th><th class="hide-phone" :aria-sort="ariaSort('category')"><button type="button" class="th-sort" @click="sortClick(HEADS.category)">{{ HEADS.category.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'category' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></button></th><th :aria-sort="ariaSort('stage')"><button type="button" class="th-sort" @click="sortClick(HEADS.stage)">{{ HEADS.stage.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'stage' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></button></th><th class="hide-phone" :aria-sort="ariaSort('source')"><button type="button" class="th-sort" @click="sortClick(HEADS.source)">{{ HEADS.source.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'source' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></button></th><th :aria-sort="ariaSort('follow')"><button type="button" class="th-sort" @click="sortClick(HEADS.follow)">{{ HEADS.follow.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'follow' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></button></th><th class="hide-phone" :aria-sort="ariaSort('activity')"><button type="button" class="th-sort" @click="sortClick(HEADS.activity)">{{ HEADS.activity.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'activity' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></button></th><th v-if="tab === 'past_client'"><span class="sr-only">Restore</span></th><th v-else-if="session.isOwner" class="hide-phone"><span class="sr-only">Edit</span></th></tr></thead>
+          <thead><tr><th v-if="session.isOwner" class="pick-col"><input id="pick-page" type="checkbox" :checked="pageAllPicked" :disabled="!pageEligible.length" :aria-describedby="allEligible.length ? undefined : 'why-no-select'" :title="pageEligible.length ? undefined : 'Only leads that are not on the pipeline yet can be selected'" @change="togglePage(($event.target as HTMLInputElement).checked)" /><label for="pick-page" class="sr-only">Select everyone on this page who can be added</label></th><th :aria-sort="ariaSort('name')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.name)">{{ HEADS.name.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'name' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th class="hide-phone" :aria-sort="ariaSort('contact')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.contact)">{{ HEADS.contact.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'contact' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th class="hide-phone" :aria-sort="ariaSort('category')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.category)">{{ HEADS.category.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'category' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th :aria-sort="ariaSort('stage')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.stage)">{{ HEADS.stage.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'stage' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th class="hide-phone" :aria-sort="ariaSort('source')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.source)">{{ HEADS.source.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'source' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th :aria-sort="ariaSort('follow')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.follow)">{{ HEADS.follow.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'follow' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th class="hide-phone" :aria-sort="ariaSort('activity')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.activity)">{{ HEADS.activity.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'activity' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th v-if="tab === 'past_client'"><span class="sr-only">Restore</span></th><th v-else-if="session.isOwner" class="hide-phone"><span class="sr-only">Edit</span></th></tr></thead>
           <tbody>
             <template v-for="r in pageRows" :key="r.organizationId">
             <tr :class="{ editing: editing === r.organizationId }">
@@ -316,13 +320,13 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
               <td class="nowrap" data-label="Next follow-up"><span v-if="r.followUpOn" class="tag" :class="`tag-${tone(r)}`">{{ followUp(r.followUpOn).text }}</span><span v-else class="hint">None</span></td>
               <td class="hide-phone nowrap" data-label="Last activity">{{ r.lastActivityAt ? formatDateShort(r.lastActivityAt) : '' }}</td>
               <td v-if="tab === 'past_client'" data-label="Restore">
-                <button type="button" class="secondary compact" :disabled="restoring === r.organizationId" @click="restore(r)">Restore<span class="sr-only"> {{ r.name }}</span></button>
+                <BaseButton type="button" variant="secondary" class="compact" :disabled="restoring === r.organizationId" @click="restore(r)" icon="undo">Restore<span class="sr-only"> {{ r.name }}</span></BaseButton>
               </td>
               <td v-else-if="session.isOwner" class="hide-phone" data-label="Edit">
-                <button type="button" class="secondary compact" :aria-expanded="editing === r.organizationId"
-                  @click="editing = editing === r.organizationId ? '' : r.organizationId">
+                <BaseButton type="button" variant="secondary" class="compact" :aria-expanded="editing === r.organizationId"
+                  @click="editing = editing === r.organizationId ? '' : r.organizationId" icon="check">
                   {{ editing === r.organizationId ? 'Done' : 'Edit' }}<span class="sr-only"> stage and follow-up for {{ r.name }}</span>
-                </button>
+                </BaseButton>
               </td>
             </tr>
             <tr v-if="editing === r.organizationId" class="quick-edit-row">
@@ -335,9 +339,9 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
         </table>
       </div>
       <nav v-if="pages > 1" class="pager" aria-label="Pages of contacts">
-        <button type="button" class="secondary compact" :disabled="page <= 1" @click="page--">Previous<span class="sr-only"> page</span></button>
+        <BaseButton type="button" variant="secondary" class="compact" :disabled="page <= 1" @click="page--" icon="arrowLeft">Previous<span class="sr-only"> page</span></BaseButton>
         <span role="status">Page {{ page }} of {{ pages }}</span>
-        <button type="button" class="secondary compact" :disabled="page >= pages" @click="page++">Next<span class="sr-only"> page</span></button>
+        <BaseButton type="button" variant="secondary" class="compact" :disabled="page >= pages" @click="page++" icon="arrowRight">Next<span class="sr-only"> page</span></BaseButton>
       </nav>
       <p v-if="!shown.length" class="note">Nothing here yet.</p>
     </section>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PortalIcon from '../../components/PortalIcon.vue';
+import BaseButton from '../../ui/BaseButton.vue';
 // Today: what needs the owner now, read only. Every row links to the record
 // where the change is made. Follow-ups come from the pipeline (open deals with
 // a follow-up date); client steps, calls and calendar events are listed too.
@@ -204,7 +206,7 @@ const comingUp = computed(() => {
             <span class="row-sub">{{ o.organizationName }} · due {{ formatCalendarDate(o.dueOn) }}</span>
           </span>
           <span class="row-end">
-            <router-link v-if="i === 0" class="button-link secondary" :to="{ name: 'admin-client', params: { id: o.organizationId } }">Open client<span class="sr-only">: {{ o.title }}</span></router-link>
+            <router-link v-if="i === 0" class="button-link secondary" :to="{ name: 'admin-client', params: { id: o.organizationId } }"><PortalIcon name="external" />Open client<span class="sr-only">: {{ o.title }}</span></router-link>
             <router-link v-else class="quiet-link" :to="{ name: 'admin-client', params: { id: o.organizationId } }">Open client<span class="sr-only">: {{ o.title }}</span></router-link>
           </span>
         </li>
@@ -223,14 +225,14 @@ const comingUp = computed(() => {
             <span class="row-sub">{{ [i.contactName, i.source].filter(Boolean).join(' · ') }}</span>
           </span>
           <span v-if="session.isOwner" class="row-end">
-            <button type="button" class="secondary" :disabled="fewBusy === i.organizationId" @click="addFew(i)">Add to New<span class="sr-only">: {{ i.name }}</span></button>
+            <BaseButton type="button" variant="secondary" :disabled="fewBusy === i.organizationId" @click="addFew(i)" icon="plus">Add to New<span class="sr-only">: {{ i.name }}</span></BaseButton>
           </span>
         </li>
       </ul>
       <div v-if="fewConfirm" class="confirm-limit" role="alertdialog" aria-labelledby="few-limit" @keydown.esc="fewConfirm = null">
         <p id="few-limit"><strong>New already holds {{ fewConfirm.current }} and the limit is {{ fewConfirm.limit }}.</strong> Add {{ fewConfirm.name }} anyway?</p>
-        <button type="button" @click="addFew(few.find((x) => x.organizationId === fewConfirm!.id)!, true)">Add anyway</button>
-        <button type="button" class="secondary" @click="fewConfirm = null">Cancel</button>
+        <BaseButton type="button" @click="addFew(few.find((x) => x.organizationId === fewConfirm!.id)!, true)" icon="plus">Add anyway</BaseButton>
+        <BaseButton type="button" variant="secondary" @click="fewConfirm = null" icon="close">Cancel</BaseButton>
       </div>
     </section>
 
@@ -248,7 +250,7 @@ const comingUp = computed(() => {
               <span v-if="r.sub" class="row-sub">{{ r.sub }}</span>
             </span>
             <span class="row-end">
-              <router-link v-if="i === 0" class="button-link secondary" :to="r.to">Open record<span class="sr-only">: {{ r.title }}</span></router-link>
+              <router-link v-if="i === 0" class="button-link secondary" :to="r.to"><PortalIcon name="folder" />Open record<span class="sr-only">: {{ r.title }}</span></router-link>
               <router-link v-else class="quiet-link" :to="r.to">Open record<span class="sr-only">: {{ r.title }}</span></router-link>
             </span>
           </li>
@@ -266,7 +268,7 @@ const comingUp = computed(() => {
               <strong>{{ c.name }}</strong>
               <span class="row-sub">{{ [c.contactName !== c.name ? c.contactName : null, c.source].filter(Boolean).join(' · ') || 'Inbound lead' }}</span>
             </span>
-            <router-link class="button-link secondary" :to="{ name: 'admin-contact', params: { id: c.organizationId } }">Review lead<span class="sr-only">: {{ c.name }}</span></router-link>
+            <router-link class="button-link secondary" :to="{ name: 'admin-contact', params: { id: c.organizationId } }"><PortalIcon name="eye" />Review lead<span class="sr-only">: {{ c.name }}</span></router-link>
           </li>
         </ul>
       </section>

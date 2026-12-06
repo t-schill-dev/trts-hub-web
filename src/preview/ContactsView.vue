@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import BaseInput from '../ui/BaseInput.vue';
+import BaseSelect from '../ui/BaseSelect.vue';
+import BaseButton from '../ui/BaseButton.vue';
 import { computed, ref } from 'vue';
 import { contacts, toneOf, type Lifecycle } from './sample';
 import { usePreview } from './usePreview';
@@ -30,22 +33,22 @@ const sourceOptions = [...new Set(contacts.map((c) => c.source))];
       <p class="lead-line">Leads, opportunities and clients in one list (sample).</p>
     </div>
     <div v-if="!preview.readOnly" class="head-actions">
-      <button type="button" class="secondary">Export CSV</button>
-      <button type="button">Add contact</button>
+      <BaseButton type="button" variant="secondary" icon="download">Export CSV</BaseButton>
+      <BaseButton type="button" icon="plus">Add contact</BaseButton>
     </div>
   </div>
 
   <div class="seg" role="group" aria-label="Show">
-    <button v-for="t in tabs" :key="t.key" type="button" class="secondary" :aria-pressed="tab === t.key"
-      @click="tab = t.key">{{ t.label }} ({{ countOf(t.key) }})</button>
+    <BaseButton v-for="t in tabs" :key="t.key" type="button" variant="secondary" :aria-pressed="tab === t.key"
+      @click="tab = t.key">{{ t.label }} ({{ countOf(t.key) }})</BaseButton>
   </div>
 
   <div class="filter-bar">
-    <div><label for="q">Search</label><input id="q" v-model="q" type="search" /></div>
+    <div><label for="q">Search</label><BaseInput id="q" v-model="q" type="search" /></div>
     <div><label for="st">Stage</label>
-      <select id="st" v-model="stage"><option value="">Any stage</option><option v-for="s in stageOptions" :key="s">{{ s }}</option></select></div>
+      <BaseSelect id="st" v-model="stage"><option value="">Any stage</option><option v-for="s in stageOptions" :key="s">{{ s }}</option></BaseSelect></div>
     <div><label for="so">Source</label>
-      <select id="so" v-model="source"><option value="">Any source</option><option v-for="s in sourceOptions" :key="s">{{ s }}</option></select></div>
+      <BaseSelect id="so" v-model="source"><option value="">Any source</option><option v-for="s in sourceOptions" :key="s">{{ s }}</option></BaseSelect></div>
   </div>
 
   <section class="card wide-card">

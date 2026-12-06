@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseInput from '../ui/BaseInput.vue';
+import BaseButton from '../ui/BaseButton.vue';
 import { ref } from 'vue';
 import { messages, OWNER } from './sample';
 import { usePreview } from './usePreview';
@@ -39,8 +41,8 @@ function send() {
         </div>
       </div>
       <div class="chat-form">
-        <div><label for="msg">Message the team</label><input id="msg" v-model="draft" /></div>
-        <button type="button" @click="send">Send</button>
+        <div><label for="msg">Message the team</label><BaseInput id="msg" v-model="draft" /></div>
+        <BaseButton type="button" @click="send" icon="send">Send</BaseButton>
       </div>
       <p class="hint">Unread for 10 minutes? An email alert goes out. Preview only: nothing is sent.</p>
     </section>

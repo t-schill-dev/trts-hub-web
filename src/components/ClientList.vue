@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import PortalIcon from './PortalIcon.vue';
+import BaseSelect from '../ui/BaseSelect.vue';
+import BaseButton from '../ui/BaseButton.vue';
 import '../preview/preview.css';
 import { computed, onMounted, ref } from 'vue';
 import { adminApi, clientProgress, explain, formatDate, type ClientSummary } from '../lib/adminApi';
@@ -69,7 +72,7 @@ onMounted(async () => {
     <h1 id="clients-heading">All clients</h1>
     <div class="row-actions">
       <router-link :to="{ name: 'admin-steps' }">Default onboarding steps</router-link>
-      <router-link class="button-link" :to="{ name: 'admin-new-client' }">Add client</router-link>
+      <router-link class="button-link" :to="{ name: 'admin-new-client' }"><PortalIcon name="plus" />Add client</router-link>
     </div>
   </div>
   <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
@@ -80,10 +83,10 @@ onMounted(async () => {
   <div v-if="clients !== null && clients.length > 0" class="late-controls" role="group" aria-label="Late items">
     <label class="archive-toggle"><input v-model="onlyLate" type="checkbox" /> Only clients with late items ({{ lateClients }})</label>
     <label for="client-sort">Sort by</label>
-    <select id="client-sort" v-model="sortBy">
+    <BaseSelect id="client-sort" v-model="sortBy">
       <option value="late">Most late items first</option>
       <option value="name">Order of the list</option>
-    </select>
+    </BaseSelect>
   </div>
   <section v-if="pending.length" class="card pending-clients" aria-labelledby="pending-heading">
     <h2 id="pending-heading">Won, waiting to be added as a client <span class="row-sub">{{ pending.length }}</span></h2>
@@ -95,7 +98,7 @@ onMounted(async () => {
           <span class="row-sub">{{ p.contactName ?? 'No contact' }}{{ p.source ? ` · ${p.source}` : '' }}</span>
         </span>
         <router-link v-if="session.isOwner" class="button-link" :to="{ name: 'admin-invite', params: { leadId: p.organizationId } }">
-          Add client<span class="sr-only"> {{ p.organizationName }}</span>
+          <PortalIcon name="plus" />Add client<span class="sr-only"> {{ p.organizationName }}</span>
         </router-link>
         <span v-else class="tag tag-waiting">Pending: owner adds client</span>
       </li>
@@ -116,9 +119,9 @@ onMounted(async () => {
         <router-link v-if="!c.archivedAt" class="button-link secondary" :to="{ name: 'admin-client', params: { id: c.id } }">
           Open<span class="sr-only"> {{ c.name }}</span>
         </router-link>
-        <button v-else type="button" class="secondary" :disabled="busy" @click="setArchived(c, false)">
+        <BaseButton v-else type="button" variant="secondary" :disabled="busy" @click="setArchived(c, false)" icon="undo">
           Restore<span class="sr-only"> {{ c.name }}</span>
-        </button>
+        </BaseButton>
       </div>
       <ul class="facts">
         <li v-if="c.waitingOn"><span class="tag" :class="c.waitingOn === 'owner' ? 'tag-waiting' : 'tag-later'">{{ c.waitingOn === 'owner' ? 'Waiting on you' : 'Waiting on the client' }}</span></li>

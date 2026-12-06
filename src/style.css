@@ -39,7 +39,6 @@ input, select, textarea {
   border: 1px solid var(--pebble); border-radius: var(--radius-input); background: var(--white); color: var(--ink);
 }
 /* Radio buttons and checkboxes keep their normal size (the rule above would stretch them to the full width). */
-input[type='radio'], input[type='checkbox'] { width: 1.25rem; height: 1.25rem; min-height: 0; padding: 0; flex: none; }
 textarea { resize: vertical; }
 input:focus-visible, select:focus-visible, textarea:focus-visible, input[type='date']:focus-within { outline: 3px solid var(--navy); outline-offset: 2px; }
 button, .button-link {
@@ -116,10 +115,7 @@ th { font-weight: 700; font-size: var(--text-caption); color: var(--muted); }
 .step-list { padding-left: 0; list-style: none; }
 .contact { border: 1px solid var(--line); border-radius: var(--radius-panel); padding: .5rem 1rem 1rem; margin-bottom: 1rem; background: var(--ground); }
 .radio { display: flex; gap: .5rem; align-items: center; font-weight: 400; }
-.radio input { width: auto; min-height: auto; }
-.radio input[type='checkbox'] { width: 1.5rem; height: 1.5rem; }
 .archive-toggle { display: inline-flex; align-items: center; gap: .5rem; cursor: pointer; }
-.archive-toggle input { width: auto; min-height: auto; margin: 0; padding: 0; border: 0; }
 .wide { max-width: 100%; }
 .wide-card { max-width: none; }
 @media (max-width: 47.99rem) {
@@ -202,7 +198,7 @@ ul.card.client-list { padding: .5rem 1.5rem; }
 .files-panel .upload-row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: flex-end; }
 .files-panel .upload-row .field { margin: 0; }
 .files-panel .upload-row .button-link { margin: 0; }
-.files-panel .upload-box progress { width: min(100%, 24rem); }
+.files-panel .upload-box .ui-progress { width: min(100%, 24rem); }
 .files-panel .button-link.disabled { opacity: .6; pointer-events: none; }
 .files-panel .file-folder { margin-top: 1.5rem; }
 .files-panel .file-folder h3 { margin: 0; }
@@ -284,8 +280,18 @@ button.danger:hover:not(:disabled) { background: var(--danger-hover); color: var
 
 /* Client portal tab: buttons and spacing. */
 /* Compact buttons for repeated row actions (people, notes); phones keep the 44px touch target. */
-button.compact, .button-link.compact { min-height: 36px; padding: 0 .875rem; font-size: var(--text-ui); }
-@media (pointer: coarse), (max-width: 47.99rem) { button.compact, .button-link.compact { min-height: 44px; } }
+/* One size for every button and link-button, compact or not, so neighbours always match. */
+button.compact, .button-link.compact { min-height: 44px; padding: 0 1.125rem; font-size: inherit; }
+/* Rows of buttons, links and status pills: one centre line, one gap, no stray top margins. */
+.client-tools, .row-actions, .step-actions, .inline-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.client-tools > *, .row-actions > *, .step-actions > *, .inline-actions > *, .inbox-actions > button { margin-top: 0 !important; }
+/* The space above a row of buttons belongs to the row, not to each button: 1rem under an input or text, none inside table cells. */
+.row-actions, .step-actions, .inline-actions { margin-top: 1rem; }
+.client-tools { margin-top: .5rem; }
+td .row-actions, .actions-cell .row-actions, .item-row .row-actions { margin-top: 0; }
+/* A lone button straight under a field keeps the same 1rem. */
+:is(input, select, textarea, fieldset, .hint) + button:not(.link) { margin-top: 1rem; }
+.row-actions .badge, .step-actions .badge, .client-tools .badge { margin-left: 0; }
 /* People table: one usage cell with two short lines; actions in one right-aligned row. */
 .usage-cell { white-space: nowrap; }
 .usage-cell span { display: block; }

@@ -61,11 +61,11 @@
   --text-micro: 0.8125rem;   /* 13px eyebrow, group labels, tab labels */
 
   /* Shape */
-  --radius-card: 16px;
-  --radius-panel: 12px;
+  --radius-card: 16px;   /* two radii for the whole app: containers 16, controls 10 */
+  --radius-panel: 16px;
   --radius-button: 10px;
-  --radius-nav: 8px;
-  --radius-input: 6px;
+  --radius-nav: 10px;
+  --radius-input: 10px;
 
   /* Layout */
   --sidebar: 248px;

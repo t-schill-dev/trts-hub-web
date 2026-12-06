@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PortalIcon from '../components/PortalIcon.vue';
+import BaseButton from '../ui/BaseButton.vue';
 import { followUps, stages, board, toneOf } from './sample';
 import { usePreview } from './usePreview';
 import { site } from '../config/site';
@@ -14,8 +16,8 @@ const open = board.reduce((n, c) => (c.stage === 'Won' ? n : n + c.cards.length)
       <p class="lead-line">Tuesday, 24 November (sample). 3 follow-ups due, 1 call today, 1 new lead from the website.</p>
     </div>
     <div v-if="!preview.readOnly" class="head-actions">
-      <button type="button" class="secondary">Add contact</button>
-      <button type="button">Add lead</button>
+      <BaseButton type="button" variant="secondary" icon="plus">Add contact</BaseButton>
+      <BaseButton type="button" icon="plus">Add lead</BaseButton>
     </div>
   </div>
 
@@ -38,7 +40,7 @@ const open = board.reduce((n, c) => (c.stage === 'Won' ? n : n + c.cards.length)
         <h2 id="calls">Today's calls</h2>
         <p><strong>2:00 pm</strong> · Intro call, 30 min <span class="hint">(from Cal.com)</span></p>
         <p class="row-sub">Jordan P. · Youth camp nonprofit (sample)</p>
-        <router-link class="button-link" :to="{ name: 'preview-contact' }">Open record</router-link>
+        <router-link class="button-link" :to="{ name: 'preview-contact' }"><PortalIcon name="folder" />Open record</router-link>
       </section>
 
       <section class="panel" aria-labelledby="new">
@@ -46,8 +48,8 @@ const open = board.reduce((n, c) => (c.stage === 'Won' ? n : n + c.cards.length)
         <p class="quote">"We need our staff onboarding course to be more trauma-informed and accessible. Can we talk about timing?"</p>
         <p class="row-sub">Casey M. · State housing services agency (sample) · Contact form, 8:12 am</p>
         <div v-if="!preview.readOnly" class="inline-actions">
-          <router-link class="button-link" :to="{ name: 'preview-contact' }">Review lead</router-link>
-          <button type="button" class="secondary">Mark as spam</button>
+          <router-link class="button-link" :to="{ name: 'preview-contact' }"><PortalIcon name="eye" />Review lead</router-link>
+          <BaseButton type="button" variant="secondary" icon="ban">Mark as spam</BaseButton>
         </div>
       </section>
     </div>

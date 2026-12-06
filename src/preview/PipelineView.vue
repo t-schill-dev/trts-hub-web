@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseSelect from '../ui/BaseSelect.vue';
+import BaseButton from '../ui/BaseButton.vue';
 import { computed, ref } from 'vue';
 import { board, toneOf, stages } from './sample';
 import { usePreview } from './usePreview';
@@ -16,16 +18,16 @@ const cols = computed(() =>
       <h1>Pipeline</h1>
       <p class="lead-line">Every lead and where it stands (sample). Each move is logged on the record.</p>
     </div>
-    <div v-if="!preview.readOnly" class="head-actions"><button type="button">Add lead</button></div>
+    <div v-if="!preview.readOnly" class="head-actions"><BaseButton type="button" icon="plus">Add lead</BaseButton></div>
   </div>
 
   <div class="filter-bar single">
     <div>
       <label for="src">Source</label>
-      <select id="src" v-model="source">
+      <BaseSelect id="src" v-model="source">
         <option value="">All sources</option>
         <option v-for="s in sources" :key="s">{{ s }}</option>
-      </select>
+      </BaseSelect>
     </div>
   </div>
 
@@ -38,16 +40,16 @@ const cols = computed(() =>
         <span><span class="tag" :class="`tag-${toneOf(d.due)}`">{{ d.due }}</span></span>
         <template v-if="!preview.readOnly">
           <label class="sr-only" :for="`mv-${d.org}`">Move {{ d.org }} to</label>
-          <select :id="`mv-${d.org}`" :value="c.stage">
+          <BaseSelect :id="`mv-${d.org}`" :value="c.stage">
             <option v-for="s in stages" :key="s">{{ s }}</option>
-          </select>
+          </BaseSelect>
         </template>
       </article>
       <p v-if="!c.cards.length && c.stage !== 'Won'" class="empty-note">Nothing here.</p>
       <div v-if="c.stage === 'Won'" class="invite-box">
         <strong>Behavioral health clinic (sample)</strong>
         <p class="row-sub">Won 18 Nov · Proposal signed</p>
-        <button v-if="!preview.readOnly" type="button">Invite to portal</button>
+        <BaseButton v-if="!preview.readOnly" type="button" icon="mail">Invite to portal</BaseButton>
         <p class="hint">Turns this lead into a client. Their details carry over.</p>
       </div>
     </section>

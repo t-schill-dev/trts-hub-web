@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseTextarea from '../ui/BaseTextarea.vue';
+import BaseButton from '../ui/BaseButton.vue';
 // Staff: write and publish the "This week" note for one project, and read the earlier ones.
 // The owner writes; the assistant only reads. Notes are never edited: a correction is a new note.
 import { onMounted, ref } from 'vue';
@@ -42,18 +44,18 @@ async function publish() {
   <div class="weekly">
     <form v-if="canWrite" class="weekly-form" novalidate @submit.prevent="publish">
       <label>Summary
-        <textarea v-model="form.summary" rows="3" maxlength="2000" :disabled="busy"></textarea>
+        <BaseTextarea v-model="form.summary" rows="3" maxlength="2000" :disabled="busy"></BaseTextarea>
       </label>
       <label>Progress (optional)
-        <textarea v-model="form.progress" rows="2" maxlength="2000" :disabled="busy"></textarea>
+        <BaseTextarea v-model="form.progress" rows="2" maxlength="2000" :disabled="busy"></BaseTextarea>
       </label>
       <label>Next milestone (optional)
-        <textarea v-model="form.nextMilestone" rows="2" maxlength="2000" :disabled="busy"></textarea>
+        <BaseTextarea v-model="form.nextMilestone" rows="2" maxlength="2000" :disabled="busy"></BaseTextarea>
       </label>
       <label>Decisions needed from the client (optional)
-        <textarea v-model="form.decisionsNeeded" rows="2" maxlength="2000" :disabled="busy"></textarea>
+        <BaseTextarea v-model="form.decisionsNeeded" rows="2" maxlength="2000" :disabled="busy"></BaseTextarea>
       </label>
-      <div class="button-row"><button type="submit" :disabled="busy">Publish note</button></div>
+      <div class="button-row"><BaseButton type="submit" :disabled="busy" icon="send">Publish note</BaseButton></div>
     </form>
     <p v-else class="hint">Only the owner can publish a note. You can read the earlier ones here.</p>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>

@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import BaseInput from '../../ui/BaseInput.vue';
+import BaseSelect from '../../ui/BaseSelect.vue';
+import BaseTextarea from '../../ui/BaseTextarea.vue';
+import BaseButton from '../../ui/BaseButton.vue';
 import { useFormCheck } from '../../lib/formCheck';
 import { computed, inject, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
@@ -138,26 +142,26 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         <router-link class="button-link" :class="{ secondary: record.deals[0]?.stage !== 'won' }" :to="{ name: 'admin-invite', params: { leadId: record.organization.id } }">Invite to portal</router-link>
       </p>
       <div v-if="session.isOwner" class="details-edit">
-        <button v-if="!details.open" type="button" class="link" @click="editDetails">Edit name, source and origin</button>
+        <BaseButton v-if="!details.open" type="button" variant="link" @click="editDetails">Edit name, source and origin</BaseButton>
         <form v-else class="confirm" novalidate
           @submit.prevent="check.need('details', !!details.name.trim(), 'Type the organization name.', 'd-name') && saveDetails()">
           <h3>Edit details</h3>
           <div class="two-col">
-            <div><label for="d-name">Organization name</label><input id="d-name" v-model="details.name" maxlength="200" /></div>
-            <div><label for="d-source">Source (optional)</label><input id="d-source" v-model="details.source" maxlength="60" placeholder="For example Cal.com, referral, event" /></div>
+            <div><label for="d-name">Organization name</label><BaseInput id="d-name" v-model="details.name" maxlength="200" /></div>
+            <div><label for="d-source">Source (optional)</label><BaseInput id="d-source" v-model="details.source" maxlength="60" placeholder="For example Cal.com, referral, event" /></div>
             <div>
               <label for="d-origin">Who reached out first</label>
-              <select id="d-origin" v-model="details.origin">
+              <BaseSelect id="d-origin" v-model="details.origin">
                 <option value="">{{ ORIGIN_LABEL.unknown }}</option>
                 <option value="inbound">{{ ORIGIN_LABEL.inbound }}</option>
                 <option value="outbound">{{ ORIGIN_LABEL.outbound }}</option>
-              </select>
+              </BaseSelect>
             </div>
           </div>
           <p class="hint">To change the category, move the stage below. Lead, client and past client change through Invite to portal, Archive and Restore.</p>
           <div class="row-actions">
-            <button type="submit" :disabled="busy">Save details</button>
-            <button type="button" class="secondary" @click="(details.open = false), check.clear('details')">Cancel</button>
+            <BaseButton type="submit" :disabled="busy" icon="check">Save details</BaseButton>
+            <BaseButton type="button" variant="secondary" @click="(details.open = false), check.clear('details')" icon="close">Cancel</BaseButton>
           </div>
           <p v-if="check.missingFor('details')" class="problem" role="alert">{{ check.missingFor('details') }}</p>
         </form>
@@ -184,9 +188,9 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         <ProposalValue v-if="session.isOwner && d.stage !== 'lost'" :deal-id="d.id" :value="d.valueEstimate" :url="d.proposalUrl" @changed="load" />
         <p v-else-if="d.valueEstimate !== null" class="row-sub">Proposal value {{ formatMoney(d.valueEstimate) }}</p>
         <form v-if="session.isOwner" class="two-col" @submit.prevent="saveFollow(d.id)">
-          <div><label for="fo">Follow up on</label><input id="fo" v-model="followOn" type="date" /></div>
-          <div><label for="ns">Next step</label><input id="ns" v-model="nextStep" maxlength="300" /></div>
-          <div><button type="submit" class="secondary" :disabled="busy">Save follow-up</button></div>
+          <div><label for="fo">Follow up on</label><BaseInput id="fo" v-model="followOn" type="date" /></div>
+          <div><label for="ns">Next step</label><BaseInput id="ns" v-model="nextStep" maxlength="300" /></div>
+          <div><BaseButton type="submit" variant="secondary" :disabled="busy" icon="check">Save follow-up</BaseButton></div>
         </form>
       </section>
 
@@ -215,8 +219,8 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
                 <td data-label="Portal">{{ portalStatus(c.email) }}</td>
                 <td class="actions-cell">
                   <div v-if="session.isOwner" class="row-actions">
-                    <button type="button" class="secondary compact" :disabled="busy" @click="editPerson(c)">Edit<span class="sr-only"> {{ c.name }}</span></button>
-                    <button type="button" class="danger compact" :disabled="busy" @click="removePerson(c.id)">Remove<span class="sr-only"> {{ c.name }}</span></button>
+                    <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="editPerson(c)" icon="pencil">Edit<span class="sr-only"> {{ c.name }}</span></BaseButton>
+                    <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="removePerson(c.id)" icon="trash">Remove<span class="sr-only"> {{ c.name }}</span></BaseButton>
                   </div>
                 </td>
               </tr>
@@ -239,24 +243,24 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
           People with portal access only are managed on the
           <router-link :to="{ name: 'admin-client', params: { id: record.organization.id } }">Client portal tab</router-link>.
         </p>
-        <button v-if="session.isOwner && !personForm.open" type="button" class="secondary" @click="editPerson()">Add a person</button>
+        <BaseButton v-if="session.isOwner && !personForm.open" type="button" variant="secondary" @click="editPerson()" icon="plus">Add a person</BaseButton>
         <form v-if="personForm.open" id="person-form" class="confirm" novalidate @submit.prevent="check.need('person', !!personForm.name.trim(), 'Type their name first.', 'pf-name') && check.need('person', !!personForm.email.trim(), 'Type their email. It links them to the client portal.', 'pf-email') && savePerson()">
           <h3>{{ personForm.id ? 'Edit person' : 'Add a person' }}</h3>
           <div class="two-col">
-            <div><label for="pf-name">Name</label><input id="pf-name" v-model="personForm.name" maxlength="120" /></div>
+            <div><label for="pf-name">Name</label><BaseInput id="pf-name" v-model="personForm.name" maxlength="120" /></div>
             <div>
               <label for="pf-email">Email</label>
-              <input id="pf-email" v-model="personForm.email" type="email" autocomplete="off" :readonly="signsIn" :aria-describedby="signsIn ? 'pf-email-hint' : undefined" />
+              <BaseInput id="pf-email" v-model="personForm.email" type="email" autocomplete="off" :readonly="signsIn" :aria-describedby="signsIn ? 'pf-email-hint' : undefined" />
               <span v-if="signsIn" id="pf-email-hint" class="hint">They sign in with this email. To use a new one, remove their access on the Client portal tab and add them again.</span>
             </div>
-            <div><label for="pf-title">Role (optional)</label><input id="pf-title" v-model="personForm.title" maxlength="200" /></div>
-            <div><label for="pf-phone">Phone (optional)</label><input id="pf-phone" v-model="personForm.phone" maxlength="60" /></div>
+            <div><label for="pf-title">Role (optional)</label><BaseInput id="pf-title" v-model="personForm.title" maxlength="200" /></div>
+            <div><label for="pf-phone">Phone (optional)</label><BaseInput id="pf-phone" v-model="personForm.phone" maxlength="60" /></div>
           </div>
           <label class="radio"><input v-model="personForm.isMain" type="checkbox" /> Main contact</label>
           <p class="hint">Only one person is the main contact. Ticking it here moves it from whoever has it now.</p>
           <div class="row-actions">
-            <button type="submit" :disabled="busy">Save person</button>
-            <button type="button" class="secondary" @click="(personForm.open = false), check.clear('person')">Cancel</button>
+            <BaseButton type="submit" :disabled="busy" icon="check">Save person</BaseButton>
+            <BaseButton type="button" variant="secondary" @click="(personForm.open = false), check.clear('person')" icon="close">Cancel</BaseButton>
           </div>
           <p v-if="check.missingFor('person')" class="problem" role="alert">{{ check.missingFor('person') }}</p>
         </form>
@@ -294,8 +298,8 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         </ul>
         <form v-if="session.isOwner" @submit.prevent="check.need('note', !!note.trim(), 'Write the note first.', 'note') && addNote()">
           <label for="note">Add a sales note</label>
-          <textarea id="note" v-model="note" rows="2" maxlength="4000"></textarea>
-          <button type="submit" :disabled="busy">Save note</button>
+          <BaseTextarea id="note" v-model="note" rows="2" maxlength="4000"></BaseTextarea>
+          <BaseButton type="submit" :disabled="busy" icon="check">Save note</BaseButton>
           <p v-if="check.missingFor('note')" class="problem" role="alert">{{ check.missingFor('note') }}</p>
         </form>
       </section>

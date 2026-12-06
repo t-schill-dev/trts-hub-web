@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseTextarea from '../ui/BaseTextarea.vue';
+import BaseButton from '../ui/BaseButton.vue';
 // One comment thread on a step. The client sees it only when the owner has it
 // on (the component renders nothing for a client while it is off). The owner
 // always sees it and can switch it on or off for the step.
@@ -41,7 +43,7 @@ const composing = ref(false);
 const open = ref(false);
 let seen = 0;
 const field = ref<HTMLTextAreaElement | null>(null);
-const opener = ref<HTMLButtonElement | null>(null);
+const opener = ref<{ focus: () => void } | null>(null);
 const fieldId = `comment-${props.stepTitle.replace(/\W+/g, '-')}`;
 
 async function openCompose() {
@@ -126,13 +128,13 @@ onMounted(refresh);
     <div class="comment-head">
       <h3 v-if="ownerMode">Comments<template v-if="thread.comments.length"> ({{ thread.comments.length }})</template></h3>
       <h3 v-else>
-        <button type="button" class="secondary client-fold" :aria-expanded="open" @click="open = !open">
+        <BaseButton type="button" variant="secondary" class="client-fold" :aria-expanded="open" @click="open = !open">
           Comments ({{ thread.comments.length }})<span class="sr-only"> on {{ stepTitle }}</span>
-        </button>
+        </BaseButton>
       </h3>
-      <button v-if="ownerMode" type="button" class="link fold" :aria-expanded="open" @click="open = !open">
+      <BaseButton v-if="ownerMode" type="button" variant="link" class="fold" :aria-expanded="open" @click="open = !open">
         {{ open ? 'Hide' : thread.comments.length ? 'Show' : 'Open' }}<span class="sr-only"> comments on {{ stepTitle }}</span>
-      </button>
+      </BaseButton>
       <span v-if="ownerMode && !open && !thread.enabled" class="hint">Off for the client</span>
       <label v-if="ownerMode && setEnabled && open" class="switch">
         <input type="checkbox" :checked="thread.enabled" :disabled="busy" @change="toggle" />
@@ -155,26 +157,25 @@ onMounted(refresh);
     <p v-else class="hint">No comments yet.</p>
 
     <template v-if="thread.enabled || ownerMode">
-      <button
+      <BaseButton
         v-if="!composing"
         ref="opener"
-        type="button"
-        class="secondary add-comment"
+        type="button" variant="secondary" class="add-comment"
         :aria-controls="fieldId"
         aria-expanded="false"
         @click="openCompose"
-      >
+       icon="plus">
         Add a comment<span class="sr-only"> on {{ stepTitle }}</span>
-      </button>
+      </BaseButton>
       <form v-else class="compose" novalidate @submit.prevent="send" @keydown.esc="closeCompose">
         <label :for="fieldId">Add a comment</label>
-        <textarea :id="fieldId" ref="field" v-model="draft" maxlength="2000" :disabled="busy"></textarea>
+        <BaseTextarea :id="fieldId" ref="field" v-model="draft" maxlength="2000" :disabled="busy"></BaseTextarea>
         <p class="hint">
           {{ ownerMode ? 'Visible to the client on this step.' : 'Comments can’t approve or sign off this step.' }}
         </p>
         <div class="actions">
-          <button type="submit" class="main-button" :disabled="busy">Post comment</button>
-          <button type="button" class="secondary" :disabled="busy" @click="closeCompose">Cancel</button>
+          <BaseButton type="submit" class="main-button" :disabled="busy" icon="send">Post comment</BaseButton>
+          <BaseButton type="button" variant="secondary" :disabled="busy" @click="closeCompose" icon="close">Cancel</BaseButton>
         </div>
       </form>
     </template>

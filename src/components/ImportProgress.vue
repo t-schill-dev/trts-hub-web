@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // Staff only. A bar that fills while an import runs, then ends on a clear count. The server answers once, so
 // the fill is an honest estimate (it eases toward 90 percent and waits); the words say what is happening.
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { onBeforeUnmount, ref, watch } from 'vue';
 import { reducedMotion } from '../lib/motion';
+import BaseProgress from '../ui/BaseProgress.vue';
 
 const props = defineProps<{ running: boolean; rows: number }>();
 const fill = ref(0);
@@ -22,12 +23,11 @@ watch(() => props.running, (on) => {
   }
 }, { immediate: true });
 onBeforeUnmount(stop);
-const style = computed(() => ({ transform: `scaleX(${fill.value})` }));
 </script>
 
 <template>
   <div v-if="running || fill === 1" class="import-progress">
-    <div class="m-bar" aria-hidden="true"><div class="m-fill" :style="style"></div></div>
+    <div aria-hidden="true"><BaseProgress :value="fill" label="Import progress" /></div>
     <p role="status">{{ running ? `Adding ${rows} rows…` : 'All rows are in.' }}</p>
   </div>
 </template>

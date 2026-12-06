@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '../ui/BaseButton.vue';
 // The relationship-management frame, shown with sample data only. Same navy
 // sidebar as the portal; the menu follows the clickable mockup. Nothing here
 // calls the API or saves anything.
@@ -85,10 +86,10 @@ const initial = computed(() => person.value.charAt(0));
       <main id="main" tabindex="-1" class="portal-main staff-main preview-main">
         <div class="role-switch" role="group" aria-label="View as">
           <span class="role-label">View as</span>
-          <button type="button" class="secondary" :aria-pressed="!preview.readOnly"
-            @click="preview.role = 'owner'">Owner</button>
-          <button type="button" class="secondary" :aria-pressed="preview.readOnly"
-            @click="preview.role = 'assistant'">Assistant</button>
+          <BaseButton type="button" variant="secondary" :aria-pressed="!preview.readOnly"
+            @click="preview.role = 'owner'">Owner</BaseButton>
+          <BaseButton type="button" variant="secondary" :aria-pressed="preview.readOnly"
+            @click="preview.role = 'assistant'">Assistant</BaseButton>
         </div>
         <p v-if="preview.readOnly" class="readonly-band" role="note">
           <strong>Read-only access.</strong> The assistant sees everything and can send messages and comments.
