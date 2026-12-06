@@ -35,5 +35,5 @@
 .m-move { transition: transform var(--motion-base) var(--ease-out); }
 
 /* A bar that fills. The value is also written in words next to it. */
-.m-bar { height: 0.5rem; border-radius: 999px; background: var(--sand-edge, #ddd); overflow: hidden; }
-.m-fill { height: 100%; width: 100%; transform-origin: left center; background: var(--brand, #2c5f5d); transition: transform var(--motion-slow) var(--ease-out); }
+.m-bar { height: 0.5rem; border-radius: 999px; background: var(--sand-bg); border: 1px solid var(--sand-edge); overflow: hidden; }
+.m-fill { height: 100%; width: 100%; transform-origin: left center; background: var(--navy); transition: transform var(--motion-slow) var(--ease-out); }
