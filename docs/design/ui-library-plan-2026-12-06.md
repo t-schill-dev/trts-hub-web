@@ -1,6 +1,6 @@
 # Hub UI library plan
 
-Status: draft, 6 December 2026. Planning only; nothing below is built yet.
+Status: 6 December 2026. Steps 1 and 2 built on feature/ui-library-spike (PR #189): shared Button and Progress on Reka UI, every button in the app converted, one size and one spacing rule for button rows. Not built yet: dialog, form fields, toasts, tabs, tooltips. The pipeline pop-ups are non-modal panels with their own layout, so the dialog swap is a separate, careful step.
 Repo: trts-client-portal-web, branch uat.
 
 ## What the audit found
