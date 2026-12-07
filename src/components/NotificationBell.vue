@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// The bell in the staff top bar: a dropdown with the newest team notifications, an Unread and an All tab,
+// The bell in the staff top bar: a dropdown with the newest client messages and comments, an Unread and an All tab,
 // Mark all as read, a dot on what is new, a visible Delete on every line, and a gear for the sound.
-// The full list (select several, delete in bulk, client messages) is the Notifications page.
+// The full list (select several, delete in bulk) is the Notifications page. Client messages and comments only.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import BaseButton from '../ui/BaseButton.vue';
@@ -10,14 +10,15 @@ import { adminApi } from '../lib/adminApi';
 import { formatDateTime } from '../lib/format';
 import { playChime, setSound, soundOn } from '../lib/notifySound';
 import { useTeamUnread } from '../stores/teamUnread';
-import type { TeamNotification } from '../contract';
+import { areaLabel, itemHeading } from '../lib/clientItems';
+import type { ClientItem } from '../contract';
 
 const router = useRouter();
 const team = useTeamUnread();
 const open = ref(false);
 const settings = ref(false);
 const tab = ref<'unread' | 'all'>('unread');
-const items = ref<TeamNotification[]>([]);
+const items = ref<ClientItem[]>([]);
 const busy = ref(false);
 const problem = ref('');
 const sound = ref(soundOn());
@@ -28,7 +29,7 @@ const unreadCount = computed(() => items.value.filter((n) => !n.read).length);
 
 async function load() {
   try {
-    const r = await adminApi.teamNotifications();
+    const r = await adminApi.clientItems();
     items.value = r.items;
     team.take(r.unread);
   } catch {
@@ -47,11 +48,11 @@ async function run(fn: () => Promise<unknown>) {
     busy.value = false;
   }
 }
-const markAll = () => run(() => adminApi.teamNotificationsMark([], true));
-const toggleRead = (n: TeamNotification) => run(() => adminApi.teamNotificationsMark([n.id], !n.read));
-const remove = (n: TeamNotification) => run(() => adminApi.teamNotificationsDelete([n.id]));
-async function go(n: TeamNotification) {
-  if (!n.read) await adminApi.teamNotificationsMark([n.id], true).catch(() => undefined);
+const markAll = () => run(() => adminApi.clientItemsMark([], true));
+const toggleRead = (n: ClientItem) => run(() => adminApi.clientItemsMark([n.id], !n.read));
+const remove = (n: ClientItem) => run(() => adminApi.clientItemsDelete([n.id]));
+async function go(n: ClientItem) {
+  if (!n.read) await adminApi.clientItemsMark([n.id], true).catch(() => undefined);
   open.value = false;
   router.push(n.link);
   void load();
@@ -120,9 +121,9 @@ onBeforeUnmount(() => {
         <li v-for="n in shown" :key="n.id" :class="{ unread: !n.read }">
           <span class="dot" :class="{ new: !n.read }" aria-hidden="true"></span>
           <a :href="n.link" class="bell-main" @click.prevent="go(n)">
-            <strong>{{ n.title }}</strong>
-            <span v-if="n.preview" class="row-sub">{{ n.preview }}</span>
-            <span class="row-sub">{{ formatDateTime(n.createdAt) }}</span>
+            <strong>{{ itemHeading(n) }}</strong>
+            <span class="row-sub">{{ n.preview }}</span>
+            <span class="row-sub">{{ areaLabel(n) }} · {{ formatDateTime(n.createdAt) }}</span>
           </a>
           <span class="bell-row-actions">
             <BaseButton type="button" variant="secondary" class="icon-btn" :disabled="busy" :title="n.read ? 'Mark as unread' : 'Mark as read'" @click="toggleRead(n)">
@@ -137,7 +138,7 @@ onBeforeUnmount(() => {
       <p v-else class="hint bell-empty">{{ tab === 'unread' ? 'You are all caught up.' : 'Nothing here yet.' }}</p>
 
       <div class="bell-foot">
-        <router-link :to="{ name: 'admin-notifications' }" @click="open = false">See all, select several and client messages</router-link>
+        <router-link :to="{ name: 'admin-notifications' }" @click="open = false">See all, select several and delete in bulk</router-link>
       </div>
     </div>
   </div>

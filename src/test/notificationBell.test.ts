@@ -9,7 +9,7 @@ import { useTeamUnread } from '../stores/teamUnread';
 const json = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } }));
 const N1 = '11111111-1111-4111-8111-111111111111';
 const N2 = '22222222-2222-4222-8222-222222222222';
-const row = (id: string, read: boolean) => ({ id, kind: 'message', mentioned: false, title: `New message ${id.slice(0, 1)}`, preview: 'Hi', link: '/admin/messages', createdAt: '2026-12-07T13:00:00Z', read });
+const row = (id: string, read: boolean) => ({ id, organizationId: '33333333-3333-4333-8333-333333333333', organizationName: 'Harbor Health', area: 'message' as const, context: null, authorName: 'Dana Reyes', preview: `Hello ${id.slice(0, 1)}`, link: '/admin/contacts/33333333-3333-4333-8333-333333333333/portal', createdAt: '2026-12-07T13:00:00Z', read });
 let state: ReturnType<typeof row>[];
 let calls: { method: string; path: string; body: any }[];
 const stubs = { RouterLink: { props: ['to'], template: '<a><slot /></a>' } };
@@ -23,12 +23,12 @@ beforeEach(() => {
     const method = init?.method ?? 'GET';
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
     calls.push({ method, path: String(url), body });
-    if (String(url) === '/api/admin/team/notifications') return json({ unread: state.filter((n) => !n.read).length, items: state });
-    if (String(url).endsWith('/notifications/read')) {
+    if (String(url) === '/api/admin/client-notifications') return json({ unread: state.filter((n) => !n.read).length, items: state });
+    if (String(url).endsWith('/client-notifications/read')) {
       state = state.map((n) => (!body.ids.length || body.ids.includes(n.id) ? { ...n, read: body.read } : n));
       return json({ ok: true });
     }
-    if (String(url).endsWith('/notifications/delete')) {
+    if (String(url).endsWith('/client-notifications/delete')) {
       state = state.filter((n) => !body.ids.includes(n.id));
       return json({ ok: true });
     }
@@ -55,7 +55,7 @@ describe('notification bell', () => {
 
     await w.findAll('button').find((b) => b.text() === 'Delete')!.trigger('click');
     await flushPromises();
-    expect(calls.some((c) => c.path.endsWith('/delete'))).toBe(true);
+    expect(calls.some((c) => c.path.endsWith('/client-notifications/delete'))).toBe(true);
     expect(state).toHaveLength(1);
   });
 
@@ -87,5 +87,22 @@ describe('notification bell', () => {
 describe('pipeline drops', () => {
   it('any card can move back from Get to know call', () => {
     expect(dropTargets('meeting_scheduled')).toContain('contacted');
+  });
+});
+
+describe('Notifications page', () => {
+  it('is one labeled list of client messages; selecting two deletes them together', async () => {
+    const { default: NotificationsView } = await import('../views/admin/NotificationsView.vue');
+    const w = mount(NotificationsView, { global: { stubs }, attachTo: document.body });
+    await flushPromises();
+    expect(w.text()).toContain('Client messages and comments');
+    expect(w.text()).toContain('Dana Reyes at Harbor Health');
+    expect(w.text()).toContain('Messages');
+    expect(w.text()).not.toContain('Team messages and comments');
+    await w.find('.pick-all input').setValue(true);
+    await w.findAll('button').find((b) => b.text() === 'Delete 2')!.trigger('click');
+    await flushPromises();
+    expect(calls.find((c) => c.path.endsWith('/client-notifications/delete'))!.body.ids).toEqual([N1, N2]);
+    expect(w.text()).toContain('Nothing here');
   });
 });
