@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "trts-client-portal-web",
+  "name": "trts-hub-web",
   "compatibility_date": "2026-11-01",
   // Only answers /api/* where no route sends it to the API (preview links); see worker/index.js.
   "main": "worker/index.js",
@@ -14,25 +14,25 @@
   // dev, the uat branch deploys with --env uat, main with --env prod. Cloudflare
   // copies nothing between blocks, so each repeats the API binding. The page
   // learns its environment from the API (GET /api/health) and labels non-prod.
-  "services": [{ "binding": "API", "service": "trts-client-portal-service" }],
+  "services": [{ "binding": "API", "service": "trts-hub-service" }],
   // dev: pull request previews. Their binding reaches the API Worker's main
   // deployment (today: the uat branch).
   "previews": {
-    "services": [{ "binding": "API", "service": "trts-client-portal-service" }]
+    "services": [{ "binding": "API", "service": "trts-hub-service" }]
   },
   "env": {
     // Same Worker as today (portal address) until Phase 8 gives uat its own.
     "uat": {
-      "name": "trts-client-portal-web",
-      "services": [{ "binding": "API", "service": "trts-client-portal-service" }]
+      "name": "trts-hub-web",
+      "services": [{ "binding": "API", "service": "trts-hub-service" }]
     },
     "prod": {
-      "name": "trts-client-portal-web",
-      "services": [{ "binding": "API", "service": "trts-client-portal-service" }]
+      "name": "trts-hub-web",
+      "services": [{ "binding": "API", "service": "trts-hub-service" }]
     }
   }
   // Route (Phase 0): <portal address>/* goes to this Worker (the address is PORTAL_URL
   // in the service's wrangler.jsonc), while <portal address>/api/* goes to
-  // trts-client-portal-service (the more specific route wins). Set both in the
+  // trts-hub-service (the more specific route wins). Set both in the
   // Cloudflare dashboard under each Worker's Domains & Routes.
 }
