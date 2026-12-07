@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: f16b567657367dc3274753b78c0ccacbcf1a4ba1e2dcb89f272d8f1726c8ad2b
+// Do not edit here: change the API's contract, then sync. sha256: 3ca1322f51317359cab10cbfda5b396e05ced01071509ed388da97e3d8d0e0a9
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -107,7 +107,7 @@ export const testSignInResponse = z.object({ role: z.enum(['admin', 'client']) }
 export const verifyAuthenticatorRequest = z.object({ code: totpCode, factorId: z.string().max(100).optional() });
 
 /** GET /admin/mfa */
-export const authenticatorStatusResponse = z.object({ enrolled: z.boolean(), secondStepDone: z.boolean() });
+export const authenticatorStatusResponse = z.object({ enrolled: z.boolean(), secondStepDone: z.boolean(), /** The authenticator was confirmed in this session (not only remembered on this browser for 24 hours). */ fresh: z.boolean() });
 /** POST /admin/mfa/enroll. qrCode is a data: URL image. */
 export const authenticatorEnrollResponse = z.object({
   factorId: z.string(),

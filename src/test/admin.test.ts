@@ -22,7 +22,7 @@ describe('admin second step', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
       const path = String(url);
       calls.push(`${init?.method ?? 'GET'} ${path}`);
-      if (path === '/api/admin/mfa') return json(200, { enrolled: false, secondStepDone: false });
+      if (path === '/api/admin/mfa') return json(200, { enrolled: false, secondStepDone: false, fresh: false });
       if (path === '/api/admin/mfa/enroll') return json(200, { factorId: 'f1', qrCode: 'data:image/svg+xml;utf8,qr', secret: 'KEY123' });
       if (path === '/api/admin/mfa/verify') return json(200, { ok: true });
       if (path === '/api/admin/clients') return json(200, { clients: [] });
@@ -45,7 +45,7 @@ describe('admin second step', () => {
   });
 
   it('only asks for the code when an authenticator is already set up', async () => {
-    vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(200, { enrolled: true, secondStepDone: false }));
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(200, { enrolled: true, secondStepDone: false, fresh: false }));
     const w = mountAdmin(true);
     await flushPromises();
     expect(w.find('img').exists()).toBe(false);
@@ -54,7 +54,7 @@ describe('admin second step', () => {
 
   it('keeps the code in the box and explains a wrong one', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation((url) =>
-      String(url).endsWith('/verify') ? json(401, { error: 'invalid_code' }) : json(200, { enrolled: true, secondStepDone: false }),
+      String(url).endsWith('/verify') ? json(401, { error: 'invalid_code' }) : json(200, { enrolled: true, secondStepDone: false, fresh: false }),
     );
     const w = mountAdmin(true);
     await flushPromises();
@@ -81,7 +81,7 @@ describe('admin recovery code', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
       const path = String(url);
       calls.push(`${init?.method ?? 'GET'} ${path}`);
-      if (path === '/api/admin/mfa') return json(200, { enrolled: true, secondStepDone: false });
+      if (path === '/api/admin/mfa') return json(200, { enrolled: true, secondStepDone: false, fresh: false });
       if (path === '/api/admin/recovery/use') return json(200, { ok: true });
       return json(401, { error: 'unauthenticated' });
     });
@@ -97,7 +97,7 @@ describe('admin recovery code', () => {
 
   it('says so when recovery is locked', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
-      if (String(url) === '/api/admin/mfa') return json(200, { enrolled: true, secondStepDone: false });
+      if (String(url) === '/api/admin/mfa') return json(200, { enrolled: true, secondStepDone: false, fresh: false });
       return json(429, { error: 'locked' });
     });
     const w = mountAdmin(true);
