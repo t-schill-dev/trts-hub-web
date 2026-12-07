@@ -69,7 +69,7 @@ describe('rules as sentences', () => {
     const folds = w.findAll('details.fold');
     expect(folds.map((d) => d.get('summary').text())).toEqual(['Emails (1)', 'Run log']);
     expect(folds.every((d) => d.attributes('open') === undefined)).toBe(true);
-    expect(w.text()).toContain('1 rule');
+    expect(w.get('.auto-used').text()).toContain('Rule 1');
     const remove = w.findAll('button').find((b) => b.text().startsWith('Remove') && b.text().includes('Check-in email'));
     expect(remove?.attributes('disabled')).toBeDefined();
     expect(remove?.attributes('title')).toBe('A rule uses this email. Change the rule first.');
@@ -116,7 +116,7 @@ describe('the Automations screen (owner)', () => {
     expect(w.text()).toContain('Nothing has run yet.');
   });
 
-  it('shows rules as a table: one row each, with Edit, Remove and the switch at the end', async () => {
+  it('shows rules as a table: one row each, with the switch and a three-dot menu (Edit, Delete) at the end', async () => {
     mockApi();
     const w = await mountView();
     const row = w.findAll('table.auto-table tbody tr')[0]!;
@@ -124,8 +124,11 @@ describe('the Automations screen (owner)', () => {
     expect(row.text()).toContain('After 5 days: send "Check-in email"');
     expect(row.text()).toContain('Not yet');
     const buttons = row.findAll('.auto-actions button').map((b) => b.classes().filter((c) => ['secondary', 'danger'].includes(c))[0]);
-    expect(buttons).toEqual(['secondary', 'danger']);
+    expect(buttons).toEqual(['secondary']);
     expect(row.find('.auto-actions input[role="switch"]').exists()).toBe(true);
+    expect(row.findAll('.row-menu-list button')).toHaveLength(0);
+    await row.get('.row-menu button').trigger('click');
+    expect(row.findAll('.row-menu-list button').map((b) => b.text())).toEqual(['Edit', 'Delete']);
   });
 
   it('asks before switching an email rule on, and leaves it off when you say no', async () => {
@@ -211,7 +214,8 @@ describe('the Automations screen (owner)', () => {
     expect(calls.find((c) => c.method === 'PUT')!.body).toMatchObject({ subject: 'A softer subject', name: 'Check-in email' });
     expect(w.text()).toContain('Email saved.');
     vi.spyOn(window, 'confirm').mockReturnValue(true);
-    await w.findAll('button').find((b) => b.text().startsWith('Remove') && b.text().includes('Rule 1'))!.trigger('click');
+    await w.findAll('button').find((b) => b.text().startsWith('More for Rule 1'))!.trigger('click');
+    await w.findAll('.row-menu-list button').find((b) => b.text() === 'Delete')!.trigger('click');
     await flushPromises();
     expect(calls.some((c) => c.method === 'DELETE')).toBe(true);
     expect(w.text()).toContain('No rules yet.');

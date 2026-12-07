@@ -98,8 +98,9 @@ describe('Settings > Follow-up timing', () => {
     expect(w.text()).toContain('Harbor Health');
     expect(w.text()).toContain('No follow-up');
     expect((w.get('#fut-days-call_rebook').element as HTMLInputElement).value).toBe('2');
-    expect(button(w, 'Standard: 1 day')?.attributes('disabled')).toBeUndefined();
-    expect(button(w, 'Standard: 5 days')?.attributes('disabled')).toBeDefined();
+    expect(w.get('#fut-rec-call_rebook').text()).toBe('We recommend 1 day.');
+    expect(w.get('#fut-rec-proposal_checkin').text()).toBe('We recommend 5 days.');
+    expect(w.text()).not.toContain('Standard:');
     await noViolations(w.element);
     w.unmount();
   });
@@ -130,16 +131,12 @@ describe('Settings > Follow-up timing', () => {
     w.unmount();
   });
 
-  it('puts a default back to its standard number, and a contact back to the default', async () => {
+  it('puts a contact back to the default', async () => {
     mockApi({
       'GET /api/admin/follow-up-timing': () => json(200, screen()),
-      'POST /api/admin/follow-up-timing/call_rebook/reset': () => json(200, screen()),
       [`DELETE /api/admin/clients/${ORG}/follow-up/proposal_checkin`]: () => json(200, card()),
     });
     const w = await mountView();
-    await button(w, 'Standard: 1 day')!.trigger('click');
-    await flushPromises();
-    expect(calls.some((c) => c.method === 'POST' && c.path.endsWith('/call_rebook/reset'))).toBe(true);
     await button(w, 'Use default')!.trigger('click');
     await flushPromises();
     expect(calls.some((c) => c.method === 'DELETE' && c.path === `/api/admin/clients/${ORG}/follow-up/proposal_checkin`)).toBe(true);
@@ -185,7 +182,7 @@ describe('the contact card', () => {
   it('shows the default, their own number and no follow-up in words', async () => {
     mockApi({ [`GET ${url}`]: () => json(200, card({ moments: [moment('proposal_checkin', 'Proposal sent, stage has not changed', 5, { custom: true, days: 3 }), moment('call_rebook', 'Call cancelled or marked as missed', 1, { custom: true, days: null, none: true }), moment('review_request', 'Project closed: review request', 7)] })) });
     const w = await mountCard();
-    expect(w.get('summary').text()).toContain('Has their own timing');
+    expect(w.get('summary').text()).toContain('2 moments have their own timing');
     expect(w.findAll('.tag').map((t) => t.text())).toEqual(['Their own: 3 days', 'No follow-up', 'Default: 7 days']);
     await noViolations(w.element);
     w.unmount();
@@ -206,7 +203,7 @@ describe('the contact card', () => {
     await button(w, 'No follow-up for Call')!.trigger('click');
     await flushPromises();
     expect(calls.filter((c) => c.method === 'PUT')[1]).toMatchObject({ path: `${url}/call_rebook`, body: { mode: 'none' } });
-    await button(w, 'Use default for Proposal')!.trigger('click');
+    await button(w, 'Reset to default (5 days) for Proposal')!.trigger('click');
     await flushPromises();
     expect(calls.some((c) => c.method === 'DELETE' && c.path === `${url}/proposal_checkin`)).toBe(true);
     w.unmount();
@@ -239,7 +236,8 @@ describe('the rule form for a rule that follows the timing list', () => {
     const w = mount(AutomationsView, { global: { plugins: [router()] }, attachTo: document.body });
     await flushPromises();
     expect(w.text()).toContain('Timing: Follow-up timing');
-    await button(w, 'Edit')!.trigger('click');
+    await button(w, 'More for Follow up after a proposal is sent')!.trigger('click');
+    await w.findAll('.row-menu-list button').find((b) => b.text() === 'Edit')!.trigger('click');
     await flushPromises();
     expect(w.get('#auto-trigger').attributes('disabled')).toBeDefined();
     expect(w.get('#auto-wait').attributes('disabled')).toBeDefined();

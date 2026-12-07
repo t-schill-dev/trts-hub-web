@@ -52,7 +52,6 @@ function save(t: Screen['timings'][number]) {
   if (!Number.isInteger(n) || n < 0 || n > 60) return void (problem.value = 'Days must be a whole number from 0 to 60.');
   return change(() => adminApi.setFollowUpDefault(t.key, n), `"${t.label}" now waits ${dayWords(n)}.`);
 }
-const reset = (t: Screen['timings'][number]) => change(() => adminApi.resetFollowUpDefault(t.key), `"${t.label}" is back to its standard ${dayWords(t.factoryDays)}.`);
 function resetContact(o: Screen['overrides'][number]) {
   return change(async () => {
     await adminApi.resetContactFollowUp(o.organizationId, o.key);
@@ -94,9 +93,10 @@ function resetAll() {
                 <td data-label="Days">
                   <template v-if="canEdit">
                     <label class="sr-only" :for="`fut-days-${t.key}`">Days for {{ t.label }}</label>
-                    <BaseInput :id="`fut-days-${t.key}`" v-model.number="draft[t.key]" class="fut-days" type="number" min="0" max="60" inputmode="numeric" :disabled="busy" />
+                    <BaseInput :id="`fut-days-${t.key}`" v-model.number="draft[t.key]" class="fut-days" type="number" min="0" max="60" inputmode="numeric" :disabled="busy" :aria-describedby="`fut-rec-${t.key}`" />
                   </template>
                   <span v-else>{{ dayWords(t.days) }}</span>
+                  <p :id="`fut-rec-${t.key}`" class="hint fut-rec">We recommend {{ dayWords(t.factoryDays) }}.</p>
                 </td>
                 <td data-label="Rules">
                   <span v-if="t.rules.length === 0" class="hint">{{ t.key === 'quiet_lead' ? 'The quiet-leads list' : 'No rule' }}</span>
@@ -107,7 +107,6 @@ function resetAll() {
                 <td data-label="Actions" class="fut-actions">
                   <template v-if="canEdit">
                     <BaseButton type="button" class="compact" :disabled="busy || Number(draft[t.key]) === t.days" @click="save(t)" icon="check">Save<span class="sr-only"> {{ t.label }}</span></BaseButton>
-                    <BaseButton type="button" variant="secondary" class="compact" :disabled="busy || t.days === t.factoryDays" @click="reset(t)">Standard: {{ dayWords(t.factoryDays) }}<span class="sr-only"> for {{ t.label }}</span></BaseButton>
                   </template>
                 </td>
               </tr>
@@ -145,6 +144,7 @@ function resetAll() {
 
 <style scoped>
 .fut-days { width: 6rem; min-height: 44px; }
+.fut-rec { margin: .25rem 0 0; }
 .fut-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
 .fut-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .fut-table th[scope='row'] { font-weight: 700; }
