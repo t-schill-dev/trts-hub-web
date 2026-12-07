@@ -234,14 +234,13 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
 .auto-actions > * { vertical-align: middle; margin-right: .5rem; }
 .auto-if { display: block; }
 .auto-used { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
-.auto-switch.is-on span { color: var(--done-fg); }
+.auto-switch.is-on span { color: var(--working-fg); }
 .auto-rules { list-style: none; padding: 0; margin: 1rem 0 0; }
 .auto-rule { padding: .9rem 0; border-top: 1px solid var(--row-line); }
 .auto-rule:first-child { border-top: 0; }
 .auto-rule-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
 .auto-sentence { margin: .4rem 0; }
 .auto-switch { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; min-width: 44px; font-weight: 700; }
-.auto-switch input { width: 1.5rem; height: 1.5rem; accent-color: var(--navy); }
 .auto-body { white-space: pre-wrap; font: inherit; background: var(--sand-bg); padding: .75rem 1rem; border-radius: 6px; margin: .5rem 0; }
 .auto-form { margin: 1rem 0; }
 .auto-form textarea, .auto-form input { width: 100%; }
