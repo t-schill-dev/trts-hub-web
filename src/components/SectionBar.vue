@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The bar of sub-pages at the top of a page (DESIGN.md, "Settings and option pages" and "Section bar"):
-// one outlined bar, a square-cornered button for each sub-page, the current one filled and bold.
+// a row of boxes, one outlined box for each sub-page, the current one filled navy and bold.
 // Used wherever a page has more than one sub-page: Settings, a record's Sales and Client portal parts, the
 // client page, Finance. On a phone the bar scrolls sideways and fades where more waits off the edge.
 import { nextTick, onMounted, ref, watch } from 'vue';
@@ -36,18 +36,26 @@ onMounted(check);
 </template>
 
 <style scoped>
+/* Each sub-page is its own box: white, 1px control edge, 10px radius. The current box is filled navy. */
 .section-bar {
-  display: flex; gap: 4px; padding: 4px; margin: 1rem 0 1.25rem; max-width: 100%;
-  background: var(--white); border: 1px solid var(--pebble); border-radius: var(--radius-button);
-  overflow-x: auto; white-space: nowrap; width: fit-content;
+  display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0 1.5rem; max-width: 100%;
 }
-.section-bar.has-more { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); }
 .section-link {
-  display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem;
-  color: var(--navy); font-size: var(--text-body); font-weight: 400; text-decoration: none;
-  border: 1px solid transparent; border-radius: 6px;
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 1.25rem;
+  color: var(--navy); font-size: var(--text-body); font-weight: 400; text-decoration: none; white-space: nowrap;
+  background: var(--white); border: 1px solid var(--pebble); border-radius: var(--radius-button);
+  transition: background-color .15s ease-out, border-color .15s ease-out, color .15s ease-out;
 }
-.section-link:hover { background: var(--ground); }
-.section-link[aria-current='page'] { background: var(--ground); border-color: var(--line); font-weight: 700; }
-.section-count { margin-left: .5rem; min-width: 1.4rem; padding: 0 .4rem; border-radius: 999px; border: 1px solid currentColor; font-size: var(--text-caption); font-weight: 700; text-align: center; }
+.section-link:hover { background: var(--sea-soft); border-color: var(--navy); }
+.section-link[aria-current='page'] { background: var(--navy); border-color: var(--navy); color: var(--white); font-weight: 700; }
+.section-link[aria-current='page']:hover { background: var(--navy-hover); }
+.section-count { margin-left: .6rem; min-width: 1.4rem; padding: 0 .4rem; border-radius: 999px; border: 1px solid currentColor; font-size: var(--text-caption); font-weight: 700; text-align: center; }
+/* On a phone the boxes stay on one line and scroll sideways, fading where more waits. */
+@media (max-width: 767px) {
+  .section-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .section-bar::-webkit-scrollbar { display: none; }
+  .section-bar.has-more { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); }
+  .section-link { flex: none; }
+}
+@media (prefers-reduced-motion: reduce) { .section-link { transition: none; } }
 </style>
