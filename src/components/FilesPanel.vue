@@ -210,7 +210,7 @@ defineExpose({ refresh });
                 <td data-label="Size" class="file-col">{{ size(x.size) }}</td>
                 <td data-label="Actions" class="file-actions">
                   <BaseButton type="button" variant="secondary" class="compact" :disabled="previewOnly" @click="open(x)" icon="download">Download<span class="sr-only"> {{ x.name }}</span></BaseButton>
-                  <BaseButton v-if="canRemove(x)" type="button" variant="danger" class="compact" @click="remove(x)" icon="trash" icon-only>Remove<span class="sr-only"> {{ x.name }}</span></BaseButton>
+                  <BaseButton v-if="canRemove(x)" type="button" variant="danger" class="compact" @click="remove(x)" icon="trash" icon-only title="Remove">Remove<span class="sr-only"> {{ x.name }}</span></BaseButton>
                 </td>
               </tr>
             </tbody>

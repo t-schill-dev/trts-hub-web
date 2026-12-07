@@ -73,10 +73,10 @@ function add() {
         <span class="step-row-title"><strong>Step {{ i + 1 }}<span v-if="step.title">: {{ step.title }}</span></strong>
           <span class="hint">{{ STEP_TYPE_LABEL[step.type] }}, {{ FOR_WHOM_LABEL[step.forWhom] }}</span></span>
         <span class="icon-actions">
-          <BaseButton type="button" variant="secondary" icon-only icon="arrowUp" :disabled="i === 0" @click="move(i, -1)">Move up step {{ i + 1 }}</BaseButton>
-          <BaseButton type="button" variant="secondary" icon-only icon="arrowDown" :disabled="i === modelValue.length - 1" @click="move(i, 1)">Move down step {{ i + 1 }}</BaseButton>
+          <BaseButton type="button" variant="secondary" icon-only icon="arrowUp" :disabled="i === 0" @click="move(i, -1)" title="Move up">Move up step {{ i + 1 }}</BaseButton>
+          <BaseButton type="button" variant="secondary" icon-only icon="arrowDown" :disabled="i === modelValue.length - 1" @click="move(i, 1)" title="Move down">Move down step {{ i + 1 }}</BaseButton>
           <BaseButton type="button" variant="secondary" icon-only :icon="isOpen(i) ? 'close' : 'pencil'" :aria-expanded="isOpen(i)" :aria-controls="`${idPrefix}-body-${i}`" @click="toggle(i)">{{ isOpen(i) ? 'Close' : 'Edit' }} step {{ i + 1 }}</BaseButton>
-          <BaseButton type="button" variant="danger" icon-only icon="trash" :disabled="modelValue.length === 1" @click="remove(i)">Remove step {{ i + 1 }}</BaseButton>
+          <BaseButton type="button" variant="danger" icon-only icon="trash" :disabled="modelValue.length === 1" @click="remove(i)" title="Remove">Remove step {{ i + 1 }}</BaseButton>
         </span>
       </div>
       <fieldset v-show="isOpen(i)" :id="`${idPrefix}-body-${i}`">

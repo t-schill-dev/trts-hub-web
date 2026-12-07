@@ -69,7 +69,7 @@ const portalLine = computed(() => {
           <span v-if="org.origin"> · {{ ORIGIN_SHORT[org.origin] }}</span>
         </p>
       </div>
-      <router-link v-if="hasPortal && !onPortal" class="button-link secondary" :to="{ name: 'admin-preview-client', query: { client: props.id } }">
+      <router-link v-if="hasPortal && !onPortal" class="button-link secondary" :to="{ name: 'admin-preview-client', query: { client: props.id } }" title="See the portal exactly as this client sees it. Nothing is changed.">
         <PortalIcon name="eye" />Preview as client
       </router-link>
     </header>

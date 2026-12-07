@@ -209,7 +209,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
     </div>
     <div v-if="session.isOwner" class="head-actions">
       <BaseButton type="button" @click="adding = !adding" :icon="adding ? 'close' : 'plus'">{{ adding ? 'Close' : 'Add contact' }}</BaseButton>
-      <router-link class="button-link secondary" :to="{ name: 'admin-import' }"><PortalIcon name="download" />Import contacts</router-link>
+      <router-link class="button-link secondary" :to="{ name: 'admin-import' }" title="Add many contacts at once from a spreadsheet (CSV)"><PortalIcon name="download" />Import contacts</router-link>
     </div>
   </div>
   <AddLeadForm v-if="adding" @saved="added" @cancel="adding = false" />

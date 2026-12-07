@@ -128,7 +128,7 @@ const removeLink = (c: CalendarLink) =>
         Link your calendars here to see your appointments in the hub. Each calendar you link stays yours: the hub
         only reads it, and only you see it. Booked discovery calls from Cal.com show for everyone.
       </p>
-      <BaseButton type="button" @click="setupOpen = true" icon="calendar">Link calendar</BaseButton>
+      <BaseButton type="button" @click="setupOpen = true" icon="calendar" title="Connect a calendar so its events show here (read only)">Link calendar</BaseButton>
     </section>
 
     <!-- Guided setup: the steps, then a box for the link. -->
@@ -153,7 +153,7 @@ const removeLink = (c: CalendarLink) =>
           <label for="cal-link">Calendar link</label>
           <BaseInput id="cal-link" v-model="pasted" type="password" autocomplete="off" spellcheck="false" maxlength="2000" />
         </div>
-        <BaseButton type="submit" :disabled="busy" icon="check">Link</BaseButton>
+        <BaseButton type="submit" :disabled="busy" icon="check" title="Check this calendar link and connect it">Link</BaseButton>
       </form>
       <p v-if="check.missingFor('cal-link')" class="problem" role="alert">{{ check.missingFor('cal-link') }}</p>
     </section>
@@ -173,7 +173,7 @@ const removeLink = (c: CalendarLink) =>
               </span>
             </label>
             <span v-if="confirmRemoveId !== c.id" class="row-actions">
-              <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="confirmRemoveId = c.id" icon="trash" icon-only>Remove<span class="sr-only"> {{ c.name }}</span></BaseButton>
+              <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="confirmRemoveId = c.id" icon="trash" icon-only title="Remove">Remove<span class="sr-only"> {{ c.name }}</span></BaseButton>
             </span>
             <span v-else class="row-actions">
               <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="removeLink(c)" icon="trash">Yes, remove {{ c.name }}</BaseButton>

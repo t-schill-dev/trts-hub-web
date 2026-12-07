@@ -82,7 +82,7 @@ async function markDone(a: Action) {
               <td data-label="Actions" class="file-actions">
                 <a v-if="a.linkUrl" class="button-link" :href="a.linkUrl" target="_blank" rel="noopener noreferrer"><PortalIcon name="external" />{{ linkLabel(a) }}<span class="sr-only"> (opens in a new tab)</span></a>
                 <router-link v-if="a.kind === 'documents'" class="button-link secondary" :to="{ name: 'files' }"><PortalIcon name="folder" />Go to Files</router-link>
-                <router-link v-else-if="a.kind === 'invoice' && !a.linkUrl" class="button-link" :to="{ name: 'files' }"><PortalIcon name="download" />Download invoice</router-link>
+                <router-link v-else-if="a.kind === 'invoice' && !a.linkUrl" class="button-link" :to="{ name: 'files' }" title="Open the Files page to download your invoice"><PortalIcon name="download" />Download invoice</router-link>
                 <BaseButton v-if="clientCanClose(a)" type="button" variant="secondary" :disabled="busy === a.id" @click="markDone(a)" icon="check">
                   {{ a.kind === 'documents' ? 'I have sent everything' : 'Mark as done' }}<span class="sr-only">: {{ a.title }}</span>
                 </BaseButton>

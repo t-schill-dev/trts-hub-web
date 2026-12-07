@@ -149,7 +149,7 @@ const flagged = computed(() => (result.value?.rows ?? []).filter((r) => r.status
     <p>A CSV with the column names on the first line. Up to {{ MAX_ROWS.toLocaleString('en-US') }} rows and 1 MB. Column names from your Macro export work as they are: you match them on the next screen.</p>
     <label for="imp-input">CSV file</label>
     <input id="imp-input" type="file" accept=".csv,text/csv" @change="chosen" />
-    <p class="hint"><BaseButton type="button" variant="secondary" class="compact" @click="downloadTemplate" icon="download">Template</BaseButton> A starting file with every column and one example row.</p>
+    <p class="hint"><BaseButton type="button" variant="secondary" class="compact" @click="downloadTemplate" icon="download" title="Download a blank spreadsheet with the right columns">Template</BaseButton> A starting file with every column and one example row.</p>
     <p class="hint">An organization with no Stage stays in Contacts and never appears in the Pipeline. Email is optional.</p>
   </section>
 
@@ -220,7 +220,7 @@ const flagged = computed(() => (result.value?.rows ?? []).filter((r) => r.status
     </div>
     <div class="actions" style="margin-top:16px">
       <BaseButton type="button" :disabled="busy || result.summary.add === 0" @click="runImport" icon="download">{{ busy ? 'Importing…' : `Import ${result.summary.add} rows` }}</BaseButton>
-      <BaseButton v-if="result.summary.problem" type="button" variant="secondary" @click="downloadProblems" icon="download">Rows to fix</BaseButton>
+      <BaseButton v-if="result.summary.problem" type="button" variant="secondary" @click="downloadProblems" icon="download" title="Download the rows with problems so you can fix them and import again">Rows to fix</BaseButton>
       <BaseButton type="button" variant="secondary" @click="step = 'match'" icon="pencil">Change columns</BaseButton>
     </div>
     <ImportProgress :running="busy && step === 'check'" :rows="result.summary.add" />
