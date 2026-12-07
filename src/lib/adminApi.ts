@@ -120,6 +120,9 @@ export const adminApi = {
   followUpTiming: () => api('/admin/follow-up-timing', {}, c.followUpScreenResponse),
   setFollowUpDefault: (key: string, days: number) =>
     api(`/admin/follow-up-timing/${key}`, json('PUT', requestBody(c.setFollowUpDefaultRequest, { days })), c.followUpScreenResponse),
+  addFollowUpTiming: (label: string, days: number) =>
+    api('/admin/follow-up-timing', json('POST', requestBody(c.addFollowUpTimingRequest, { label, days })), c.followUpScreenResponse),
+  deleteFollowUpTiming: (key: string) => api(`/admin/follow-up-timing/${key}`, json('DELETE', {}), c.followUpScreenResponse),
   resetFollowUpDefault: (key: string) => api(`/admin/follow-up-timing/${key}/reset`, json('POST', {}), c.followUpScreenResponse),
   resetAllContactFollowUp: () => api('/admin/follow-up-timing/reset-all-contacts', json('POST', {}), c.followUpScreenResponse),
   contactFollowUp: (organizationId: string) => api(`/admin/clients/${organizationId}/follow-up`, {}, c.contactFollowUpCard),

@@ -14,7 +14,7 @@ const json = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
 const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const ORG = ID(7);
-const timing = (key: string, label: string, days: number, over: Record<string, unknown> = {}) => ({ key, label, what: 'Something happens', days, factoryDays: days, rules: [], ...over });
+const timing = (key: string, label: string, days: number, over: Record<string, unknown> = {}) => ({ key, label, what: 'Something happens', days, factoryDays: days, forRules: !key.startsWith('quiet_'), custom: false, rules: [], ...over });
 const screen = (over: Record<string, unknown> = {}) => ({
   timings: [
     timing('proposal_checkin', 'Proposal sent, stage has not changed', 5, { rules: [{ id: ID(1), name: 'Follow up after a proposal is sent', enabled: false }] }),
@@ -229,19 +229,100 @@ describe('the contact card', () => {
   });
 });
 
-describe('the rule form for a rule that follows the timing list', () => {
-  it('shows the moment and the wait as fixed, with a link to Follow-up timing', async () => {
-    const rule = { id: ID(1), name: 'Follow up after a proposal is sent', enabled: false, trigger: 'proposal_sent', triggerStage: null, waitDays: 5, condLifecycle: null, condStage: 'proposal_sent', condSource: null, condTag: null, action: 'send_email', templateId: ID(100), templateName: 'Check-in', taskTitle: null, timingKey: 'proposal_checkin', lastRunAt: null };
-    mockApi({ 'GET /api/admin/automations': () => json(200, { paused: false, rules: [rule], templates: [{ id: ID(100), name: 'Check-in', subject: 's', body: 'b', usedBy: 1 }], log: [] }) });
+describe('the rule form: each rule picks a timing from the list or its own number', () => {
+  const rule = { id: ID(1), name: 'Follow up after a proposal is sent', enabled: false, trigger: 'proposal_sent', triggerStage: null, waitDays: 5, condLifecycle: null, condStage: 'proposal_sent', condSource: null, condTag: null, action: 'send_email', templateId: ID(100), templateName: 'Check-in', taskTitle: null, timingKey: 'proposal_checkin', lastRunAt: null };
+  const tpl = { id: ID(100), name: 'Check-in', subject: 's', body: 'b', usedBy: 1 };
+  const auto = (over: Record<string, unknown> = {}) => ({ paused: false, rules: [rule], templates: [tpl], log: [], ...over });
+  const open = async (extra: Record<string, (b: any) => Promise<Response>> = {}) => {
+    mockApi({ 'GET /api/admin/automations': () => json(200, auto()), 'GET /api/admin/follow-up-timing': () => json(200, screen()), ...extra });
     const w = mount(AutomationsView, { global: { plugins: [router()] }, attachTo: document.body });
     await flushPromises();
-    expect(w.text()).toContain('Timing: Follow-up timing');
     await button(w, 'More for Follow up after a proposal is sent')!.trigger('click');
     await w.findAll('.row-menu-list button').find((b) => b.text() === 'Edit')!.trigger('click');
     await flushPromises();
-    expect(w.get('#auto-trigger').attributes('disabled')).toBeDefined();
+    return w;
+  };
+
+  it('names the timing a rule follows, and greys out the number with a reason', async () => {
+    const w = await open();
+    expect(w.text()).toContain('Timing: Proposal sent, stage has not changed');
+    expect((w.get('#auto-wait-mode').element as HTMLSelectElement).value).toBe('t:proposal_checkin');
+    expect(w.get('#auto-trigger').attributes('disabled')).toBeUndefined();
     expect(w.get('#auto-wait').attributes('disabled')).toBeDefined();
-    expect(w.text()).toContain('The wait is 5 days, set in Follow-up timing');
+    expect((w.get('#auto-wait').element as HTMLInputElement).value).toBe('5');
+    expect(w.text()).toContain('Read only. This number is set in Follow-up timing');
+    const options = w.findAll('#auto-wait-mode option').map((o) => o.text());
+    expect(options).toContain('Proposal sent, stage has not changed (5 days)');
+    expect(options.some((o) => o.includes('New, Contacted'))).toBe(false); // a quiet row is not a wait
+    w.unmount();
+  });
+
+  it('switches a rule to its own number without deleting it', async () => {
+    const w = await open({ ['PUT /api/admin/automations/rules/' + ID(1)]: (b) => json(200, auto({ rules: [{ ...rule, waitDays: b.waitDays, timingKey: b.timingKey }] })) });
+    await w.get('#auto-wait-mode').setValue('own');
+    expect(w.get('#auto-wait').attributes('disabled')).toBeUndefined();
+    expect(w.text()).toContain('This number belongs to this rule only');
+    await w.get('#auto-wait').setValue('12');
+    await w.get('form.auto-form').trigger('submit');
+    await flushPromises();
+    expect(calls.find((c) => c.method === 'PUT' && c.path.includes('/rules/'))!.body).toMatchObject({ waitDays: 12, timingKey: null });
+    w.unmount();
+  });
+
+  it('adds a new timing from the rule form, then points the rule at it', async () => {
+    const made = timing('own_abc123', 'Gentle nudge', 10, { custom: true });
+    const w = await open({
+      'POST /api/admin/follow-up-timing': () => json(200, screen({ timings: [...screen().timings, made] })),
+      ['PUT /api/admin/automations/rules/' + ID(1)]: (b) => json(200, auto({ rules: [{ ...rule, waitDays: 10, timingKey: b.timingKey }] })),
+    });
+    await w.get('#auto-wait-mode').setValue('new');
+    await w.get('#auto-new-label').setValue('Gentle nudge');
+    await w.get('#auto-new-days').setValue('10');
+    await w.get('form.auto-form').trigger('submit');
+    await flushPromises();
+    expect(calls.find((c) => c.method === 'POST' && c.path === '/api/admin/follow-up-timing')!.body).toEqual({ label: 'Gentle nudge', days: 10 });
+    expect(calls.find((c) => c.method === 'PUT' && c.path.includes('/rules/'))!.body).toMatchObject({ timingKey: 'own_abc123', waitDays: 10 });
+    w.unmount();
+  });
+
+  it('asks for a name before adding a timing', async () => {
+    const w = await open();
+    await w.get('#auto-wait-mode').setValue('new');
+    await w.get('form.auto-form').trigger('submit');
+    await flushPromises();
+    expect(w.get('[role="alert"]').text()).toContain('Give the new timing a name');
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+    w.unmount();
+  });
+});
+
+describe('Settings > Follow-up timing: add and delete a timing', () => {
+  const mountView = async () => {
+    const w = mount(FollowUpTimingView, { global: { plugins: [router()] }, attachTo: document.body });
+    await flushPromises();
+    return w;
+  };
+  it('adds a timing, and deletes one only when no rule uses it', async () => {
+    const own = timing('own_abc123', 'Gentle nudge', 10, { custom: true });
+    const used = timing('own_def456', 'Used one', 4, { custom: true, rules: [{ id: ID(1), name: 'Some rule', enabled: true }] });
+    mockApi({
+      'GET /api/admin/follow-up-timing': () => json(200, screen({ timings: [...screen().timings, own, used] })),
+      'POST /api/admin/follow-up-timing': () => json(200, screen({ timings: [...screen().timings, own, used] })),
+      'DELETE /api/admin/follow-up-timing/own_abc123': () => json(200, screen({ timings: [...screen().timings, used] })),
+    });
+    const w = await mountView();
+    expect(button(w, 'Delete Used one')?.attributes('disabled')).toBeDefined();
+    expect(button(w, 'Delete Gentle nudge')?.attributes('disabled')).toBeUndefined();
+    expect(button(w, 'Delete Proposal')).toBeUndefined(); // starter rows cannot be deleted
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    await button(w, 'Delete Gentle nudge')!.trigger('click');
+    await flushPromises();
+    expect(calls.some((c) => c.method === 'DELETE' && c.path.endsWith('/own_abc123'))).toBe(true);
+    await w.get('#fut-new-label').setValue('Another');
+    await w.get('#fut-new-days').setValue('6');
+    await w.get('form.fut-add').trigger('submit');
+    await flushPromises();
+    expect(calls.find((c) => c.method === 'POST')!.body).toEqual({ label: 'Another', days: 6 });
     w.unmount();
   });
 });

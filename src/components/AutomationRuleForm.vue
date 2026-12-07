@@ -5,13 +5,15 @@ import BaseButton from '../ui/BaseButton.vue';
 // "New rule" / "Edit rule": the sentence is built from dropdowns, so there is nothing to type except a name,
 // a source or tag to match, and the title of a task. The sentence under the form updates as you choose.
 import { computed, reactive, ref } from 'vue';
+import { dayWords } from '../lib/followUpWords';
 import { ACTION_LABEL, hasStage, QUIET_STAGES, ruleSentence, STAGES, STAGE_WORDS, TRIGGER_LABEL, type Action, type AutomationRule, type Trigger } from '../lib/automationWords';
 import type { z } from 'zod';
 import type { saveAutomationRuleRequest } from '../contract';
 
 type Body = z.input<typeof saveAutomationRuleRequest>;
-const props = defineProps<{ rule?: AutomationRule | null; templates: { id: string; name: string }[]; busy: boolean }>();
-const emit = defineEmits<{ save: [Body]; cancel: [] }>();
+export type NewTiming = { label: string; days: number };
+const props = defineProps<{ rule?: AutomationRule | null; templates: { id: string; name: string }[]; timings: { key: string; label: string; days: number }[]; busy: boolean }>();
+const emit = defineEmits<{ save: [Body, NewTiming | null]; cancel: [] }>();
 
 const f = reactive({
   name: props.rule?.name ?? '',
@@ -25,10 +27,17 @@ const f = reactive({
   action: (props.rule?.action ?? 'send_email') as Action,
   templateId: props.rule?.templateId ?? props.templates[0]?.id ?? '',
   taskTitle: props.rule?.taskTitle ?? '',
+  // How the wait is set: 't:<key>' follows a timing in the list, 'own' is a number only for this rule, 'new' adds a timing.
+  waitMode: props.rule?.timingKey && props.timings.some((t) => t.key === props.rule!.timingKey) ? `t:${props.rule.timingKey}` : 'own',
+  newLabel: '',
+  newDays: 3,
 });
 const problem = ref('');
-// A rule that follows Settings > Follow-up timing keeps its moment and its wait there, so they are not edited here.
-const keyed = !!props.rule?.timingKey;
+const quiet = computed(() => f.trigger === 'deal_quiet');
+const listed = computed(() => props.timings.find((t) => `t:${t.key}` === f.waitMode) ?? null);
+// The box shows the listed timing's number (greyed out) or the rule's own number.
+const waitInput = computed({ get: () => (listed.value ? listed.value.days : f.waitDays), set: (v: number | string) => { f.waitDays = v as number; } });
+const waitShown = computed(() => (listed.value ? listed.value.days : f.waitMode === 'new' ? Number(f.newDays) || 0 : Number(f.waitDays) || 0));
 const stageOptions = computed(() => (f.trigger === 'deal_quiet' ? QUIET_STAGES : STAGES));
 function triggerChanged() {
   if (hasStage(f.trigger) && !stageOptions.value.includes(f.triggerStage)) f.triggerStage = stageOptions.value[0]! as typeof f.triggerStage;
@@ -41,7 +50,7 @@ const preview = computed(() =>
   ruleSentence({
     trigger: f.trigger,
     triggerStage: hasStage(f.trigger) ? f.triggerStage : null,
-    waitDays: keyed ? props.rule!.waitDays : Number(f.waitDays) || 0,
+    waitDays: quiet.value ? 0 : waitShown.value,
     condLifecycle: (f.condLifecycle || null) as 'lead' | 'client' | null,
     condStage: f.condStage || null,
     condSource: f.condSource.trim() || null,
@@ -55,8 +64,10 @@ const preview = computed(() =>
 function submit() {
   problem.value = '';
   if (!f.name.trim()) return void (problem.value = 'Give the rule a name, so you can find it in the list.');
-  const days = keyed ? props.rule!.waitDays : Number(f.waitDays);
+  const days = quiet.value ? 0 : waitShown.value;
   if (!Number.isInteger(days) || days < 0 || days > 60) return void (problem.value = 'Waiting days must be a whole number from 0 to 60.');
+  const adding = !quiet.value && f.waitMode === 'new';
+  if (adding && !f.newLabel.trim()) return void (problem.value = 'Give the new timing a name, for example "Gentle nudge".');
   if (f.action === 'send_email' && !f.templateId) return void (problem.value = 'Choose which email to send. Add one under Emails first if the list is empty.');
   if (f.action === 'create_task' && !f.taskTitle.trim()) return void (problem.value = 'Say what the task is, for example "Call them about the proposal".');
   emit('save', {
@@ -71,7 +82,8 @@ function submit() {
     action: f.action,
     templateId: f.action === 'send_email' ? f.templateId : null,
     taskTitle: f.action === 'create_task' ? f.taskTitle.trim() : null,
-  });
+    timingKey: !quiet.value && listed.value ? listed.value.key : null,
+  }, adding ? { label: f.newLabel.trim(), days } : null);
 }
 </script>
 
@@ -85,16 +97,15 @@ function submit() {
     <fieldset>
       <legend><h3>When</h3></legend>
       <label for="auto-trigger">This happens</label>
-      <BaseSelect id="auto-trigger" v-model="f.trigger" :disabled="keyed" @change="triggerChanged">
+      <BaseSelect id="auto-trigger" v-model="f.trigger" @change="triggerChanged">
         <option v-for="t in triggers" :key="t" :value="t">{{ TRIGGER_LABEL[t] }}</option>
       </BaseSelect>
       <template v-if="hasStage(f.trigger)">
         <label for="auto-trigger-stage">{{ f.trigger === 'deal_quiet' ? 'The deal is in this stage' : 'The stage it moves to' }}</label>
-        <BaseSelect id="auto-trigger-stage" v-model="f.triggerStage" :disabled="keyed">
+        <BaseSelect id="auto-trigger-stage" v-model="f.triggerStage">
           <option v-for="s in stageOptions" :key="s" :value="s">{{ STAGE_WORDS[s] }}</option>
         </BaseSelect>
       </template>
-      <p v-if="keyed" class="hint">This rule follows <router-link :to="{ name: 'admin-follow-up-timing' }">Settings > Follow-up timing</router-link>, so its moment and its wait are set there.</p>
     </fieldset>
 
     <details class="auto-conds" :open="hasConditions">
@@ -122,10 +133,30 @@ function submit() {
 
     <fieldset>
       <legend><h3>Wait</h3></legend>
-      <label for="auto-wait">Days to wait</label>
-      <BaseInput id="auto-wait" v-model.number="f.waitDays" type="number" min="0" max="60" inputmode="numeric" :disabled="keyed" />
-      <p v-if="keyed" class="hint">{{ f.trigger === 'deal_quiet' ? 'The number of quiet days is set in Follow-up timing.' : `The wait is ${rule?.waitDays} ${rule?.waitDays === 1 ? 'day' : 'days'}, set in Follow-up timing. A contact can have their own number.` }}</p>
-      <p v-else class="hint">0 means right away. For a booked call the days count from the call itself, so 1 means the day after the call.<template v-if="f.trigger === 'deal_quiet'"> How many quiet days make a deal "quiet" is set in <router-link :to="{ name: 'admin-follow-up-timing' }">Follow-up timing</router-link>.</template></p>
+      <template v-if="quiet">
+        <p class="hint">The number of quiet days for a deal is set in <router-link :to="{ name: 'admin-follow-up-timing' }">Follow-up timing</router-link>, for the stage you chose.</p>
+      </template>
+      <template v-else>
+        <label for="auto-wait-mode">How long to wait</label>
+        <BaseSelect id="auto-wait-mode" v-model="f.waitMode">
+          <option v-for="t in timings" :key="t.key" :value="`t:${t.key}`">{{ t.label }} ({{ dayWords(t.days) }})</option>
+          <option value="own">Only for this rule: my own number</option>
+          <option value="new">Add a new timing to the list…</option>
+        </BaseSelect>
+        <template v-if="f.waitMode === 'new'">
+          <label for="auto-new-label">Name of the new timing</label>
+          <BaseInput id="auto-new-label" v-model="f.newLabel" maxlength="120" autocomplete="off" placeholder="For example: Gentle nudge" />
+          <label for="auto-new-days">Days to wait</label>
+          <BaseInput id="auto-new-days" v-model.number="f.newDays" type="number" min="0" max="60" inputmode="numeric" class="auto-days" />
+          <p class="hint">It is added to <router-link :to="{ name: 'admin-follow-up-timing' }">Follow-up timing</router-link>. This number is also the one we recommend there. A contact can have their own number for it.</p>
+        </template>
+        <template v-else>
+          <label for="auto-wait">Days to wait</label>
+          <BaseInput id="auto-wait" v-model.number="waitInput" class="auto-days" type="number" min="0" max="60" inputmode="numeric" :disabled="!!listed" />
+          <p v-if="listed" class="hint">Read only. This number is set in <router-link :to="{ name: 'admin-follow-up-timing' }">Follow-up timing</router-link>, where you can change it for every rule that uses "{{ listed.label }}". A contact can also have their own number. To use a different number here, choose "Only for this rule".</p>
+          <p v-else class="hint">This number belongs to this rule only. A contact cannot have their own number for it. 0 means right away. For a booked call the days count from the call itself, so 1 means the day after the call.</p>
+        </template>
+      </template>
     </fieldset>
 
     <fieldset>
@@ -163,5 +194,6 @@ function submit() {
 .auto-form legend h3 { margin: 0 0 .5rem; }
 .auto-conds > summary { cursor: pointer; min-height: 44px; display: list-item; padding: .6rem 0; font-weight: 700; }
 .auto-form select, .auto-form input { min-height: 44px; }
+.auto-form input.auto-days { width: 5rem; min-height: 40px; text-align: center; }
 .auto-preview { position: sticky; top: 0; z-index: 1; margin: 1rem 0; padding: .75rem 1rem; border: 1px solid var(--sand-edge); border-radius: var(--radius-panel); background: var(--sand-bg); }
 </style>
