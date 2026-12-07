@@ -49,16 +49,16 @@ describe('editing a contact', () => {
   it('the Sales tab edits name, source and origin', async () => {
     const w = mount(CrmContactView, { props: { id: ORG }, global: { stubs } });
     await flushPromises();
-    await w.findAll('button').find((b) => b.text() === 'Edit details')!.trigger('click');
+    // the details form is always open for the owner
     await w.get('#d-name').setValue('');
-    await w.get('.details-edit form').trigger('submit');
+    await w.get('form.details-edit').trigger('submit');
     await flushPromises();
     expect(posts).toEqual([]);
     expect(w.text()).toContain('Type the organization name.');
     await w.get('#d-name').setValue('Youth Camp Inc.');
     await w.get('#d-source').setValue('Referral');
     await w.get('#d-origin').setValue('outbound');
-    await w.get('.details-edit form').trigger('submit');
+    await w.get('form.details-edit').trigger('submit');
     await flushPromises();
     expect(posts).toEqual([{ path: `/api/admin/crm/contacts/${ORG}/organization`, body: { name: 'Youth Camp Inc.', source: 'Referral', origin: 'outbound' } }]);
   });

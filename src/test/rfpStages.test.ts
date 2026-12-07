@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import CrmPipelineView from '../views/admin/CrmPipelineView.vue';
 import AutomationsView from '../views/admin/AutomationsView.vue';
 import MoveStage from '../components/MoveStage.vue';
+import CrmContactView from '../views/admin/CrmContactView.vue';
 import { dropTargets, RFP_STAGES, STAGE_LABEL } from '../lib/crm';
 import { useSession } from '../stores/session';
 
@@ -18,9 +19,13 @@ const cards = [
 ];
 const stubs = { RouterLink: { template: '<a><slot /></a>' } };
 let posts: { url: string; body: unknown }[] = [];
+let cardsOverride: unknown[] | null = null;
+let recordOverride: unknown = null;
 beforeEach(() => {
   setActivePinia(createPinia());
   posts = [];
+  cardsOverride = null;
+  recordOverride = null;
   useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole: 'owner' };
   vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
     const p = String(url);
@@ -29,7 +34,8 @@ beforeEach(() => {
       if (p.endsWith('/lost-keep-days')) return json(200, { paused: false, lostKeepDays: 9, rules: [], templates: [], log: [] });
       return json(200, { ok: true });
     }
-    if (p === '/api/admin/crm/board') return json(200, { cards });
+    if (p === '/api/admin/crm/board') return json(200, { cards: cardsOverride ?? cards });
+    if (p.startsWith('/api/admin/crm/contacts/') && recordOverride) return json(200, recordOverride);
     if (p === '/api/admin/crm/today') return json(200, { tasks: [], calls: [], clientSteps: [], events: [], followUps: [] });
     if (p === '/api/admin/automations') return json(200, { paused: false, lostKeepDays: 5, rules: [], templates: [], log: [] });
     return json(404, { error: 'not_found' });
@@ -93,5 +99,59 @@ describe('Lost cards setting on the Automations screen', () => {
     await flushPromises();
     expect(posts).toHaveLength(0);
     expect(w.text()).toContain('from 1 to 365');
+  });
+});
+
+describe('RFP checkbox, one card per contact, people first', () => {
+  const record = (deals: any[], tags: string[] = ['RFP']) => ({
+    organization: { id: 'o1', name: 'Test org', lifecycle: 'lead', source: null, origin: null, tags, createdAt: '2026-12-01T00:00:00Z', archivedAt: null, possibleDuplicateOf: null, possibleDuplicateName: null },
+    contacts: [{ id: 'c1', name: 'Jordan P.', email: 'j@x.example', title: null, phone: null, isMain: true, portalAccess: false }],
+    deals, timeline: [], portal: null, portalActivity: [],
+  });
+  const deal = (id: string, stage: string, extra: Record<string, unknown> = {}) => ({ id, title: 'Test org', need: null, stage, nextStep: null, followUpOn: null, valueEstimate: null, wonAt: null, lostReason: null, proposalSentAt: null, proposalUrl: null, ...extra });
+
+  it('hides an earlier Lost card on the RFP board while the contact has an open one', async () => {
+    cardsOverride = [
+      { ...base, dealId: 'a1', organizationId: 'o1', organizationName: 'Test org', stage: 'rfp_applied', isRfp: true },
+      { ...base, dealId: 'l1', organizationId: 'o1', organizationName: 'Test org', stage: 'lost', lostReason: 'Not a fit', isRfp: true },
+    ];
+    const w = mount(CrmPipelineView, { global: { stubs } });
+    await flushPromises();
+    const cols = w.get('.rfp-board').findAll('.board-col');
+    expect(cols[0]!.text()).toContain('Test org');
+    expect(cols[3]!.text()).not.toContain('Test org');
+  });
+
+  it('drops an RFP card on another RFP column to move it, and asks for a reason on Lost', async () => {
+    cardsOverride = [{ ...base, dealId: 'a1', organizationId: 'o1', organizationName: 'Test org', stage: 'rfp_applied', isRfp: true }];
+    const w = mount(CrmPipelineView, { global: { stubs } });
+    await flushPromises();
+    const dt = { setData: () => undefined, effectAllowed: '', dropEffect: '' };
+    const cols = () => w.get('.rfp-board').findAll('.board-col');
+    await cols()[0]!.get('article').trigger('dragstart', { dataTransfer: dt });
+    await cols()[1]!.trigger('dragover', { dataTransfer: dt });
+    await cols()[1]!.trigger('drop', { dataTransfer: dt });
+    await flushPromises();
+    expect(posts[0]).toMatchObject({ url: '/api/admin/crm/deals/a1/stage', body: { stage: 'rfp_expired' } });
+    await cols()[0]!.get('article').trigger('dragstart', { dataTransfer: dt });
+    await cols()[3]!.trigger('dragover', { dataTransfer: dt });
+    await cols()[3]!.trigger('drop', { dataTransfer: dt });
+    await flushPromises();
+    expect(cols()[3]!.text()).toContain('Why is Test org lost?');
+  });
+
+  it('shows the RFP checkbox, People before Stage, and one Stage box with earlier deals folded away', async () => {
+    recordOverride = record([deal('d2', 'rfp_applied'), deal('d1', 'lost', { lostReason: 'Not a fit' })]);
+    const w = mount(CrmContactView, { props: { id: 'o1' }, global: { stubs } });
+    await flushPromises();
+    const box = w.get('.rfp-check input').element as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    expect(w.findAll('h2').filter((h) => h.text() === 'Stage')).toHaveLength(1);
+    expect(w.text()).toContain('Earlier deals (1)');
+    const heads = w.findAll('h2').map((h) => h.text());
+    expect(heads.indexOf('People')).toBeLessThan(heads.indexOf('Stage'));
+    await w.get('.rfp-check input').setValue(false);
+    await flushPromises();
+    expect(posts.at(-1)).toMatchObject({ url: '/api/admin/crm/contacts/o1/rfp', body: { value: false } });
   });
 });
