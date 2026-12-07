@@ -6,7 +6,8 @@ import BaseTextarea from '../../ui/BaseTextarea.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 import { useFormCheck } from '../../lib/formCheck';
 import { computed, inject, onMounted, reactive, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
+import SectionBar from '../../components/SectionBar.vue';
 import DeleteClientPanel from '../../components/DeleteClientPanel.vue';
 import { ACTIVITY_LABEL, adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
@@ -53,6 +54,20 @@ function portalStatus(email: string | null): string {
 const props = defineProps<{ id: string }>();
 const session = useSession();
 const router = useRouter();
+const route = useRoute();
+// The record's sections as a bar on top (DESIGN.md, "Section bar"), each with its own address (?tab=).
+const showFiles = computed(() => !!record.value && (record.value.organization.lifecycle === 'lead' || !record.value.portal));
+const TAB_DEFS = computed(() => [
+  { key: 'overview', label: 'Overview', show: true },
+  { key: 'proposal', label: record.value?.organization.lifecycle === 'lead' ? 'Proposal' : 'Files', show: showFiles.value },
+  { key: 'notes', label: 'Comments and timeline', show: true },
+  { key: 'remove', label: 'Danger zone', show: session.isOwner },
+].filter((t) => t.show));
+const tab = computed(() => {
+  const asked = String(route?.query?.tab ?? 'overview');
+  return TAB_DEFS.value.find((t) => t.key === asked)?.key ?? 'overview';
+});
+const tabItems = computed(() => TAB_DEFS.value.map((t) => ({ key: t.key, label: t.label, to: { name: 'admin-contact', params: { id: props.id }, query: t.key === 'overview' ? {} : { tab: t.key } } })));
 const record = ref<CrmRecord | null>(null);
 const problem = ref('');
 const note = ref('');
@@ -150,6 +165,8 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <p v-if="!record && !problem" role="status">Loading…</p>
     <template v-if="record">
+      <SectionBar :items="tabItems" :current="tab" label="Parts of the sales record" />
+      <template v-if="tab === 'overview'">
       <p v-if="record.organization.lifecycle === 'lead' && !hasPortal && session.isOwner && ['won', 'nurture'].includes(record.deals[0]?.stage ?? '')" class="row-actions">
         <router-link class="button-link" :class="{ secondary: record.deals[0]?.stage !== 'won' }" :to="{ name: 'admin-invite', params: { leadId: record.organization.id } }" title="Invite to portal: set up this client's portal and email them an invitation"><PortalIcon name="send" />Invite</router-link>
       </p>
@@ -284,6 +301,8 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         </div>
       </details>
 
+      </template>
+      <template v-if="tab === 'proposal'">
       <details v-if="record.organization.lifecycle === 'lead'" class="card fold">
         <summary><h2 id="contact-files">Proposal</h2></summary>
         <p class="hint">Add the proposal here. It stays with this contact. When they become a client and you create their project, it moves onto that project and shows in their portal.</p>
@@ -297,6 +316,8 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
       <ContactFollowUp :organization-id="id" />
       <DoNotContact :organization-id="id" />
 
+      </template>
+      <template v-if="tab === 'notes'">
       <section class="card" aria-labelledby="team-comments">
         <h2 id="team-comments">Team comments</h2>
         <p class="hint">Only you and your assistant see these. They are not on the client's timeline.</p>
@@ -322,11 +343,14 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         </form>
       </section>
 
+      </template>
+      <template v-if="tab === 'remove'">
       <section v-if="session.isOwner" class="card" aria-labelledby="remove-heading">
         <h2 id="remove-heading">Danger zone</h2>
         <p class="hint">Deleting removes the record and everything attached to it. Clients can be archived instead on the Client portal tab.</p>
         <DeleteClientPanel :organization-id="record.organization.id" :name="record.organization.name" @deleted="router.push({ name: 'admin-contacts' })" />
       </section>
+      </template>
     </template>
   </div>
 </template>

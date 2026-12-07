@@ -1,4 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils';
+import { routeLocationKey } from 'vue-router';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import CrmPipelineView from '../views/admin/CrmPipelineView.vue';
@@ -50,7 +51,11 @@ describe('CRM screens by role', () => {
 
     const rec = mount(CrmContactView, { props: { id: ORG }, global: { stubs } });
     await flushPromises();
-    expect(rec.find('#note').exists()).toBe(true);
+    // The note form is on the Comments and timeline part, one click away in the bar.
+    expect(rec.findAll('.section-link').map((a) => a.text())).toEqual(['Overview', 'Proposal', 'Comments and timeline', 'Danger zone']);
+    const notes = mount(CrmContactView, { props: { id: ORG }, global: { stubs, provide: { [routeLocationKey as symbol]: { query: { tab: 'notes' } } } } });
+    await flushPromises();
+    expect(notes.find('#note').exists()).toBe(true);
     // The stages are buttons on the record: no Move to menu there.
     expect(rec.find('select[id^="mv-"]').exists()).toBe(false);
     expect(rec.findAll('.stage-buttons button.chip').length).toBeGreaterThan(5);

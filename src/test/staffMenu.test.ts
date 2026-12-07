@@ -1,3 +1,4 @@
+import { routeLocationKey } from 'vue-router';
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -56,17 +57,20 @@ describe('staff menu', () => {
 });
 
 describe('settings', () => {
-  it('Default onboarding steps stays inside Settings: client settings holds it, the back link returns to Settings', async () => {
-    const settings = (await import('../views/admin/SettingsView.vue')).default;
-    const w = mount(settings, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
-    expect(w.findAll('.settings-list a').map((a) => a.text())).toEqual(['Default onboarding steps', 'Team and roles', 'Sign-in security', 'Follow-up timing', 'Automations']);
-    expect(w.findAll('h2').map((h) => h.text())).toEqual(['Coming later']);
-    expect(w.text()).toContain('Default onboarding steps');
-    expect(w.text()).not.toContain('Planned');
-    expect(w.find('#settings-later').text()).toBe('Coming later');
-    expect(w.text()).toContain('Not built yet');
-    const steps = (await import('../views/admin/DefaultStepsView.vue?raw')).default;
-    expect(steps).toContain("name: 'admin-settings' }\"><PortalIcon name=\"arrowLeft\" />Back to settings");
-    expect(steps).not.toContain('Back to all clients');
+  it('Settings is one page with a bar of its pages on top; each page keeps its address and has no back link', async () => {
+    const shell = (await import('../views/admin/SettingsShell.vue')).default;
+    const w = mount(shell, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' }, RouterView: { template: '<div />' } }, provide: { [routeLocationKey as symbol]: { name: 'admin-team' } } } });
+    expect(w.get('h1').text()).toBe('Settings');
+    expect(w.findAll('.section-link').map((a) => a.text())).toEqual(['Default onboarding steps', 'Team and roles', 'Sign-in security', 'Follow-up timing', 'Automations', 'Coming later']);
+    const later = (await import('../views/admin/SettingsView.vue')).default;
+    const l = mount(later, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
+    expect(l.findAll('h2').map((h) => h.text())).toEqual(['Coming later']);
+    expect(l.text()).toContain('Not built yet');
+    for (const f of ['DefaultStepsView', 'TeamView', 'FollowUpTimingView', 'AutomationsView']) {
+      const raw = (await import(`../views/admin/${f}.vue?raw`)).default as string;
+      expect(raw).not.toContain('Back to settings');
+    }
+    const router = (await import('../router.ts?raw')).default as string;
+    expect(router).toContain("path: '/admin/steps', redirect: { name: 'admin-steps' }");
   });
 });
