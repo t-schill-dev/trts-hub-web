@@ -1,20 +1,19 @@
 <script setup lang="ts">
 import BaseButton from '../../ui/BaseButton.vue';
-// Notifications (staff): new team messages and comments on contacts, newest first, plus what clients wrote.
-// Each line links to the place it is about. Mark read or unread, delete one or many. Deleting a notification
-// never deletes the message. Rows are per person: what one of you deletes stays for the other.
+// Notifications (staff): one running list of what clients wrote, newest first, in Messages, a step, a part of
+// the project or a requirement. Each line leads to the client's page. Once read, delete it from here: your own
+// list only, the client's message stays where it was written. Team messages are not here, they are in Messages.
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import ClientInbox from '../../components/ClientInbox.vue';
-import PortalIcon from '../../components/PortalIcon.vue';
 import { adminApi } from '../../lib/adminApi';
+import { areaLabel, itemHeading } from '../../lib/clientItems';
 import { formatDateTime } from '../../lib/format';
 import { useTeamUnread } from '../../stores/teamUnread';
-import type { TeamNotification } from '../../contract';
+import type { ClientItem } from '../../contract';
 
 const router = useRouter();
 const team = useTeamUnread();
-const items = ref<TeamNotification[] | null>(null);
+const items = ref<ClientItem[] | null>(null);
 const picked = ref<Set<string>>(new Set());
 const problem = ref('');
 const busy = ref(false);
@@ -22,13 +21,12 @@ const busy = ref(false);
 const unread = computed(() => (items.value ?? []).filter((n) => !n.read).length);
 const allPicked = computed(() => !!items.value?.length && items.value.every((n) => picked.value.has(n.id)));
 const pickedIds = computed(() => [...picked.value]);
-const pickedUnread = computed(() => (items.value ?? []).some((n) => picked.value.has(n.id) && !n.read));
 
 async function load() {
   try {
-    const r = await adminApi.teamNotifications();
+    const r = await adminApi.clientItems();
     items.value = r.items;
-    team.notifications = r.unread;
+    team.take(r.unread);
     picked.value = new Set([...picked.value].filter((id) => r.items.some((n) => n.id === id)));
   } catch {
     problem.value = 'We could not load notifications. Please reload the page.';
@@ -55,13 +53,13 @@ const toggle = (id: string, on: boolean) => {
   picked.value = s;
 };
 const toggleAll = (on: boolean) => (picked.value = on ? new Set((items.value ?? []).map((n) => n.id)) : new Set());
-const mark = (ids: string[], read: boolean) => run(() => adminApi.teamNotificationsMark(ids, read));
+const mark = (ids: string[], read: boolean) => run(() => adminApi.clientItemsMark(ids, read));
 const remove = (ids: string[]) => run(async () => {
-  await adminApi.teamNotificationsDelete(ids);
+  await adminApi.clientItemsDelete(ids);
   picked.value = new Set();
 });
-async function open(n: TeamNotification) {
-  if (!n.read) await adminApi.teamNotificationsMark([n.id], true).catch(() => undefined);
+async function open(n: ClientItem) {
+  if (!n.read) await adminApi.clientItemsMark([n.id], true).catch(() => undefined);
   router.push(n.link);
 }
 </script>
@@ -71,15 +69,15 @@ async function open(n: TeamNotification) {
     <header class="page-head">
       <div>
         <h1>Notifications</h1>
-        <p class="lead-line">New team messages and comments on contacts, then what clients wrote. Deleting a notification keeps the message.</p>
+        <p class="lead-line">What clients wrote, newest first. Open one to go to the client. Once you have read it, delete it here. The message itself stays.</p>
       </div>
     </header>
 
     <section class="panel" aria-labelledby="notif">
-      <h2 id="notif">Team messages and comments</h2>
+      <h2 id="notif">Client messages and comments</h2>
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
       <p v-if="!items && !problem" role="status">Loading…</p>
-      <p v-else-if="items && !items.length" class="hint">Nothing here yet. New team messages and comments show up here.</p>
+      <p v-else-if="items && !items.length" class="hint">Nothing here. When a client writes in Messages, a step, their project or a requirement, it shows up here.</p>
       <template v-else-if="items">
         <p class="hint" role="status">{{ unread ? `${unread} unread.` : 'You have read everything.' }}</p>
         <div class="bulk">
@@ -92,26 +90,24 @@ async function open(n: TeamNotification) {
         <ul class="notif-list">
           <li v-for="n in items" :key="n.id" :class="{ unread: !n.read }">
             <input :id="`n-${n.id}`" type="checkbox" :checked="picked.has(n.id)" @change="toggle(n.id, ($event.target as HTMLInputElement).checked)" />
-            <label :for="`n-${n.id}`" class="sr-only">Select: {{ n.title }}</label>
+            <label :for="`n-${n.id}`" class="sr-only">Select: {{ itemHeading(n) }}</label>
             <span class="notif-main">
-              <a :href="n.link" @click.prevent="open(n)"><strong>{{ n.title }}</strong></a>
-              <span v-if="n.preview" class="row-sub">{{ n.preview }}</span>
+              <a :href="n.link" @click.prevent="open(n)"><strong>{{ itemHeading(n) }}</strong></a>
+              <span class="row-sub">{{ n.preview }}</span>
               <span class="row-sub">{{ formatDateTime(n.createdAt) }}</span>
             </span>
             <span class="notif-tags">
-              <span v-if="n.mentioned" class="tag tag-today">Mentions you</span>
+              <span class="tag tag-later">{{ areaLabel(n) }}</span>
               <span :class="['tag', n.read ? 'tag-later' : 'tag-waiting']">{{ n.read ? 'Read' : 'New' }}</span>
             </span>
             <span class="icon-actions">
               <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" icon-only :icon="n.read ? 'bell' : 'check'" :title="n.read ? 'Mark as unread' : 'Mark as read'" @click="mark([n.id], !n.read)">{{ n.read ? 'Mark as unread' : 'Mark as read' }}</BaseButton>
-              <BaseButton type="button" variant="danger" class="compact" :disabled="busy" icon-only icon="trash" title="Delete this notification. The message stays." @click="remove([n.id])">Delete</BaseButton>
+              <BaseButton type="button" variant="danger" class="compact" :disabled="busy" icon="trash" title="Delete this notification. The message stays." @click="remove([n.id])">Delete</BaseButton>
             </span>
           </li>
         </ul>
       </template>
     </section>
-
-    <ClientInbox />
   </div>
 </template>
 
