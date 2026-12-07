@@ -1307,6 +1307,8 @@ Pick these up one at a time, in this order. Hours are build hours (mostly Claude
 - [ ] 15. Automations screen (owner request 4 December 2026), placed after Phase 4 files and audit. One staff screen to see, switch on or off, edit and add automations; email template editing; run log; follow-up emails and review-request email. About 20 to 30 build hours. **Migration** (automation rules, templates, run log): You: approve before it is applied. See the addendum.
 - [ ] 16. Optional intake forms in onboarding (owner request 4 December 2026). About 8 to 12 build hours. **Migration** (form definitions and answers): You: approve before it is applied. See the addendum.
 - [ ] 17. Invoice list per project with Unpaid and Paid (owner question 4 December 2026): not built, no table exists yet. Planned as part of Phase 6 (section 11.4). Staff-only first version 4 to 6 build hours; the client view is already part of Phase 6. **Migration** (decision card). See the addendum.
+- [ ] 18. Follow-up timing settings (owner request 7 December 2026): a Settings section that holds the default wait for every follow-up moment, plus a per-contact override that can be reset to the default. Also fixes the starter rules so a check-in stops when the stage has moved. About 10 to 15 build hours. **Migration** (timing defaults, contact overrides; decision card first). See addendum "December 7, 2026".
+- [ ] 19. Three more starter rules, all Off (owner request 7 December 2026): A, rebooking email after a cancelled or missed call; B, task on Today when a deal goes quiet; C, a gentle referral ask after a project closes. About 6 to 11 build hours, in the same migration as item 18. See the same addendum.
 
 </details>
 
@@ -1408,3 +1410,75 @@ Today Ledgerline records money that has already moved, so there is no place for 
 - Rough size: 8 to 12 build hours in the Ledgerline repository, one migration there. This is an estimate to be confirmed after Ledgerline's own plan is reviewed.
 
 **Open questions for you:** (a) should pending invoices count in Ledgerline reports as "expected income", shown apart from actual income; (b) is hand entry acceptable for the first version; (c) do you want the portal to push invoices to Ledgerline later.
+
+## Addendum, December 7, 2026: Follow-up timing and three more starter rules
+
+Owner request of 7 December 2026, after comparing 15 HubSpot sample workflows with this plan (report: `business-hub/hubspot-workflows-vs-plan-2026-12-07.md` in the project files). Planning only: no migration is applied and no code is written until you approve each step.
+
+### What I checked in the code first (trts-hub-service, uat, 7 December 2026)
+
+- The Automations screen (migration 0059) has eight fixed triggers: stage reached, call booked, proposal sent, step done, deliverable approved, project closed, invoice sent, invoice paid. There is **no trigger for a cancelled call, a missed call or a quiet deal**. Adding one means a migration, because the list is fixed in the database.
+- Cal.com sends the cancel event to the portal already (`BOOKING_CANCELLED`), and the deal moves back to Contacted. Cal.com's no-show event is **not** handled. The wait on a rule is 0 to 60 days.
+- The three starter rules are Off: 1 day after a call (counted from the call), 5 days after a proposal is sent, 7 days after a project closes.
+- Pipeline limits live in one database function with fixed numbers (New 25, Contacted 25, 8 cards per column, **quiet after 21 days**). They cannot be changed without a migration.
+- **A gap to fix first:** a rule's conditions (for example "the deal is still in Proposal sent") are only checked when the event is read, not when the email is due. So the proposal check-in, 5 days later, would still send if the deal was won or lost in between. The plan above says it "stops when the stage moves". It does not yet. This must be fixed before anyone switches that rule on. Stopping when a contact replies cannot be done yet, because replies arrive in Gmail and not in the hub, until the Email module exists.
+- Each deal already has an exact follow-up date (`follow_up_on`) that shows on Today. That stays as it is: a date you pick by hand for one deal.
+
+### A. Settings > Follow-up timing (the one place for timing)
+
+**Name:** Follow-up timing. **Who:** the owner can change it, the assistant can see it, clients can never read it.
+
+**What it is:** a short list of follow-up moments. Each row has one default number of days that applies to everyone. Contacts with their own number are listed below it.
+
+| Moment | What happens | Default wait | Built on |
+| :---- | :---- | :---- | :---- |
+| After a discovery call | Thank-you email | 1 day after the call | Starter rule 1 |
+| Proposal sent, no change | Check-in email | 5 days | Starter rule 2 |
+| Call cancelled or missed | Rebooking email (A) | 1 day | New |
+| Qualified, nothing happening | Task on Today (B) | 14 days | New |
+| Proposal sent, nothing happening | Task on Today (B) | 7 days | New |
+| New, Contacted or Call booked, quiet | Shown in the quiet-leads list | 21 days | Pipeline limits, now fixed in the database |
+| Project closed | Review request email | 7 days | Starter rule 3 |
+| Project closed | Referral ask (C) | 14 days | New |
+
+Rules for the list:
+- Each row shows the days, whether its rule is on or off (the switch stays on the Automations screen), and a "Reset to default" button for the row itself.
+- Allowed range is 0 to 60 days, the same as rules today. A 90-day win-back check-in would need a wider range, which is one reason that idea is on hold.
+- Emails still go out only between 9:00 and 17:00 Eastern on weekdays, and nothing is sent to a contact marked do-not-contact.
+- Changing a default writes a line to the activity log.
+
+**One source of truth:** a starter rule does not keep its own number. It points at its row in this list, and the Automations screen shows "Uses the default: 5 days" with a link to Settings. A rule you build yourself on the Automations screen keeps its own number as it does today.
+
+### B. Per-contact timing that overrides the default
+
+- On a contact's page, a small **Follow-up timing** card lists the same moments. Each shows either "Default (5 days)" or "Custom (3 days)" with **Reset to default**.
+- You can set a custom number of days, or **No follow-up for this contact** for one moment.
+- **Settings > Follow-up timing** shows, under the list, a small table of every contact that has a custom value: contact, moment, custom value against default, and a Reset button. A "Reset all to default" button asks first and says it cannot be undone for the custom numbers.
+- **Order of rules:** a contact's custom value wins over the default. A deal's exact follow-up date (above) is separate: a task for "Qualified, nothing happening" is skipped while a future date is set on that deal.
+- Changing a default or resetting an override applies to waiting items too: the due time is worked out again when the item comes due, not frozen when it was queued. You can reverse this choice before build.
+- Overrides and resets are logged with who changed them and when.
+
+### C. The three new starter rules (all Off, wording follows the brand voice)
+
+1. **A. Rebooking email.** Trigger: a call is cancelled (the Cal.com cancel event we already receive), or you press **Call missed** on the contact or deal (new small button, because Cal.com's no-show event is not connected and connecting it needs a Cal.com webhook change on your side). Action: one short email with your booking link. Stops if they book again. One email per contact.
+2. **B. Quiet-deal task.** Trigger: a deal has had no activity for the days in the table, in Qualified or Proposal sent. Action: a task on Today, "Follow up with {organization}". A task for you, never an email to them. The daily check runs on the existing scheduled job.
+3. **C. Referral ask.** Trigger: project closed, after the review request. Action: one email asking if they know anyone who could use the same help. No reward wording, no pressure, an easy way to say no. This is a separate template so you can leave it off.
+
+**Also in this step:** re-check the stage when an item is due (the gap above), so the proposal check-in and the quiet-deal task stop when the stage has moved.
+
+**Not in this step (hold):** the 90-day win-back check-in for deals lost for timing or budget, and a yearly check-in for past clients. They can use the same Follow-up timing list later by adding a row.
+
+### D. Migration, size and your part
+
+**Migration (decision card before it is applied; next number after 0068):**
+- Widen the list of triggers (call cancelled, call missed, deal quiet).
+- A table of default timings (one row per moment above) and a table of per-contact overrides (contact, moment, days or "none", who set it, when). Both staff-only, with tests that a client can read neither.
+- A key on each rule that points at its timing row.
+- Move the quiet-leads number (21) out of the fixed function into the same defaults table.
+- The three new rules and their templates, all Off.
+
+**Build steps:** (1) migration; (2) service: timing lookup with override, due-time re-check, quiet-deal and call-missed events, contract entries; (3) web: Settings > Follow-up timing list, override table and resets, contact card, "Call missed" button, Automations screen shows "Uses the default"; (4) tests: override beats default, reset returns to default, "No follow-up" skips, a moved stage stops the check-in, a client sees none of it, the log records each change.
+
+**Size (rough, not checked against more code):** timing list and overrides 8 to 12 hours, rules A to C and the due-time fix 6 to 11 hours, so 14 to 23 hours together. Checklist items 18 and 19 are the same migration and best built together.
+
+**Your part:** approve the migration; read the wording of the two new emails (A and C); choose your own default numbers; switch each rule on yourself. If you want the Cal.com no-show event connected later, add it in Cal.com's webhook settings (small change, no migration).
