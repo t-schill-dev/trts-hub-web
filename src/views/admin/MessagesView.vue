@@ -104,7 +104,7 @@ const archive = () => run(async () => {
           <h2 id="chat"># {{ current?.name ?? 'General' }}</h2>
           <div v-if="session.isOwner && current && mode === 'none'" class="form-actions">
             <BaseButton type="button" variant="secondary" @click="start('rename')" icon="pencil">Rename</BaseButton>
-            <BaseButton v-if="!current.isGeneral" type="button" variant="secondary" @click="start('archive')" icon="archive">Archive</BaseButton>
+            <BaseButton v-if="!current.isGeneral" type="button" variant="secondary" @click="start('archive')" icon="trash" title="Remove this channel from the list. Its messages are kept.">Remove</BaseButton>
           </div>
         </div>
         <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
@@ -117,10 +117,10 @@ const archive = () => run(async () => {
           </div>
           <p v-if="check.missingFor('rename-channel')" class="problem" role="alert">{{ check.missingFor('rename-channel') }}</p>
         </form>
-        <div v-if="mode === 'archive'" class="channel-form" role="group" aria-label="Archive this channel">
-          <p>Archive “{{ current?.name }}”? It leaves the list and stops counting as unread. Its messages are kept.</p>
+        <div v-if="mode === 'archive'" class="channel-form" role="group" aria-label="Remove this channel">
+          <p>Remove “{{ current?.name }}”? It leaves the list and stops counting as unread. Its messages are kept.</p>
           <div class="form-actions">
-            <BaseButton type="button" :disabled="busy" @click="archive" icon="archive">Yes, archive it</BaseButton>
+            <BaseButton type="button" :disabled="busy" @click="archive" icon="trash">Yes, remove it</BaseButton>
             <BaseButton type="button" variant="secondary" :disabled="busy" @click="mode = 'none'">Keep it</BaseButton>
           </div>
         </div>
