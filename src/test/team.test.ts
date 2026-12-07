@@ -103,7 +103,7 @@ describe('channels', () => {
     asRole('owner');
     const w = mount(MessagesView, { global: { stubs }, attachTo: document.body });
     await flushPromises();
-    await w.findAll('.channel-btn')[1]!.trigger('click');
+    await w.findAll('.channel-item')[1]!.trigger('contextmenu');
     await w.findAll('button').find((b) => b.text() === 'Remove')!.trigger('click');
     const r = await axe.run(w.element as HTMLElement, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
     expect(r.violations.map((v) => v.id)).toEqual([]);
@@ -115,8 +115,9 @@ describe('channels', () => {
     const w = mount(MessagesView, { global: { stubs } });
     await flushPromises();
     expect(w.text()).not.toContain('New channel');
-    expect(w.text()).not.toContain('Rename');
-    expect(w.text()).not.toContain('Remove');
+    expect(w.find('.channel-more').exists()).toBe(false);
+    await w.findAll('.channel-item')[1]!.trigger('contextmenu');
+    expect(w.find('.channel-menu').exists()).toBe(false);
   });
 
   it('the owner makes a channel, renames one, and archives one after confirming; General cannot be archived', async () => {
@@ -131,8 +132,10 @@ describe('channels', () => {
     });
     const w = mount(MessagesView, { global: { stubs } });
     await flushPromises();
-    expect(w.text()).toContain('Rename');
-    expect(w.text()).not.toContain('Remove'); // General is selected
+    await w.findAll('.channel-item')[0]!.trigger('contextmenu');
+    expect(w.findAll('button').some((b) => b.text() === 'Rename')).toBe(true);
+    expect(w.findAll('button').some((b) => b.text() === 'Remove')).toBe(false); // General cannot be removed
+    await w.findAll('.channel-item')[0]!.trigger('contextmenu'); // closes it again
 
     await w.findAll('button').find((b) => b.text() === 'New channel')!.trigger('click');
     await w.find('#new-channel').setValue('Clients');
@@ -140,13 +143,14 @@ describe('channels', () => {
     await flushPromises();
     expect(calls).toContain('POST {"name":"Clients"}');
 
-    await w.findAll('.channel-btn')[1]!.trigger('click');
+    await w.findAll('.channel-more')[1]!.trigger('click');
     await w.findAll('button').find((b) => b.text() === 'Rename')!.trigger('click');
     await w.find('#rename-channel').setValue('Client proposals');
     await w.find('.channel-form').trigger('submit');
     await flushPromises();
     expect(calls).toContain(`PATCH /api/admin/team/channels/${PROPOSALS} {"name":"Client proposals"}`);
 
+    await w.findAll('.channel-more')[1]!.trigger('click');
     await w.findAll('button').find((b) => b.text() === 'Remove')!.trigger('click');
     expect(w.text()).toContain('Its messages are kept');
     expect(calls.some((c) => c.startsWith('DELETE'))).toBe(false); // nothing happens until confirmed
