@@ -1,6 +1,6 @@
-# trts-business-hub (web)
+# TRTS Hub (web)
 
-> **Working name:** the product is called **trts-business-hub** (renamed from "client portal" on 5 December 2026). The GitHub repositories, the Cloudflare Workers, the hostnames and the Supabase project still carry the old `trts-client-portal-*` names until the owner renames them; the steps are in [`docs/phases/rename-and-second-project-steps.md`](docs/phases/rename-and-second-project-steps.md). The name clients see comes from the `VITE_*` settings.
+> **Working name:** the product is called **TRTS Hub** (renamed from "trts-business-hub" on 7 December 2026, owner decision). The GitHub repositories, the Cloudflare Workers, the hostnames and the Supabase project still carry the old `trts-client-portal-*` names until the owner renames them; the steps are in [`docs/phases/rename-and-second-project-steps.md`](docs/phases/rename-and-second-project-steps.md). The name clients see comes from the `VITE_*` settings.
 
 The business hub web app (CRM and client portal; see the hub plan below) (Vue 3, TypeScript, Vite, Vue Router, Pinia).
 It talks **only** to the API in [trts-client-portal-service](https://github.com/t-schill-dev/trts-client-portal-service),
