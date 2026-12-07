@@ -7,6 +7,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { adminApi } from '../../lib/adminApi';
 import { itemLink } from '../../lib/clientItems';
+import { loadProjectNames } from '../../lib/projectNames';
 import ClientItemRow from '../../components/ClientItemRow.vue';
 import { useTeamUnread } from '../../stores/teamUnread';
 import type { ClientItem } from '../../contract';
@@ -22,10 +23,12 @@ const unread = computed(() => (items.value ?? []).filter((n) => !n.read).length)
 const allPicked = computed(() => !!items.value?.length && items.value.every((n) => picked.value.has(n.id)));
 const pickedIds = computed(() => [...picked.value]);
 
+const projects = ref<Record<string, string>>({});
 async function load() {
   try {
     const r = await adminApi.clientItems();
     items.value = r.items;
+    if (r.items.length) projects.value = await loadProjectNames();
     team.take(r.unread);
     picked.value = new Set([...picked.value].filter((id) => r.items.some((n) => n.id === id)));
   } catch {
@@ -88,7 +91,7 @@ async function open(n: ClientItem) {
           <BaseButton v-else-if="unread" type="button" variant="secondary" :disabled="busy" icon="check" title="Mark every notification as read" @click="mark([], true)">All read</BaseButton>
         </div>
         <div class="notif-list">
-          <ClientItemRow v-for="n in items" :key="n.id" :item="n" :busy="busy" selectable :picked="picked.has(n.id)"
+          <ClientItemRow v-for="n in items" :key="n.id" :item="n" :project="projects[n.organizationId]" :busy="busy" selectable :picked="picked.has(n.id)"
             @open="open" @toggle-read="(x) => mark([x.id], !x.read)" @remove="(x) => remove([x.id])" @pick="(x, on) => toggle(x.id, on)" />
         </div>
       </template>

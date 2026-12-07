@@ -8,7 +8,7 @@ import { areaLabel, itemHeading, itemLink } from '../lib/clientItems';
 import { formatDateTime } from '../lib/format';
 import type { ClientItem } from '../contract';
 
-const props = defineProps<{ item: ClientItem; busy?: boolean; selectable?: boolean; picked?: boolean }>();
+const props = defineProps<{ item: ClientItem; busy?: boolean; selectable?: boolean; picked?: boolean; project?: string }>();
 const emit = defineEmits<{ open: [ClientItem]; toggleRead: [ClientItem]; remove: [ClientItem]; pick: [ClientItem, boolean] }>();
 const router = useRouter() as ReturnType<typeof useRouter> | undefined;
 const href = () => router?.resolve(itemLink(props.item)).href ?? '#';
@@ -20,6 +20,7 @@ const href = () => router?.resolve(itemLink(props.item)).href ?? '#';
     <span class="dot" :class="{ new: !item.read }" aria-hidden="true"></span>
     <a :href="href()" class="item-main" @click.prevent="emit('open', item)">
       <strong class="item-who">{{ itemHeading(item) }}</strong>
+      <span v-if="project" class="item-area item-project">{{ project }}</span>
       <span class="item-area">{{ areaLabel(item) }}<template v-if="item.context"> · {{ item.context }}</template></span>
       <span class="item-text">{{ item.preview }}</span>
     </a>
@@ -48,6 +49,7 @@ const href = () => router?.resolve(itemLink(props.item)).href ?? '#';
 .item-who { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item-row:not(.unread) .item-who { font-weight: 500; }
 .item-area { flex: none; font-size: var(--text-caption); padding: 1px 8px; border-radius: 999px; background: var(--white); border: 1px solid var(--line); white-space: nowrap; max-width: 30%; overflow: hidden; text-overflow: ellipsis; }
+.item-project { font-weight: 700; }
 .item-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-soft, inherit); }
 .item-time { flex: none; font-size: var(--text-caption); white-space: nowrap; }
 .item-actions { position: relative; z-index: 2; flex: none; display: inline-flex; gap: 2px; opacity: 0; }

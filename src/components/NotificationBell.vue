@@ -10,6 +10,7 @@ import { adminApi } from '../lib/adminApi';
 import { playChime, setSound, soundOn } from '../lib/notifySound';
 import { useTeamUnread } from '../stores/teamUnread';
 import { itemLink } from '../lib/clientItems';
+import { loadProjectNames } from '../lib/projectNames';
 import ClientItemRow from './ClientItemRow.vue';
 import type { ClientItem } from '../contract';
 
@@ -19,6 +20,7 @@ const open = ref(false);
 const settings = ref(false);
 const tab = ref<'unread' | 'all'>('unread');
 const items = ref<ClientItem[]>([]);
+const projects = ref<Record<string, string>>({});
 const busy = ref(false);
 const problem = ref('');
 const sound = ref(soundOn());
@@ -31,6 +33,7 @@ async function load() {
   try {
     const r = await adminApi.clientItems();
     items.value = r.items;
+    if (r.items.length) projects.value = await loadProjectNames();
     team.take(r.unread);
   } catch {
     problem.value = 'We could not load notifications.';
@@ -118,7 +121,7 @@ onBeforeUnmount(() => {
 
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
       <div v-if="shown.length" class="bell-list">
-        <ClientItemRow v-for="n in shown" :key="n.id" :item="n" :busy="busy" @open="go" @toggle-read="toggleRead" @remove="remove" />
+        <ClientItemRow v-for="n in shown" :key="n.id" :item="n" :project="projects[n.organizationId]" :busy="busy" @open="go" @toggle-read="toggleRead" @remove="remove" />
       </div>
       <p v-else class="hint bell-empty">{{ tab === 'unread' ? 'You are all caught up.' : 'Nothing here yet.' }}</p>
 

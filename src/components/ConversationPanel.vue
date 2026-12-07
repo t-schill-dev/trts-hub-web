@@ -18,6 +18,8 @@ const props = defineProps<{
   /** The assistant reads but does not write. */
   canWrite: boolean;
   label: string;
+  /** Staff only: hide a client message from my own view. Shows a Delete on the client's messages. */
+  remove?: (id: string) => Promise<unknown>;
 }>();
 
 const comments = ref<Comment[] | null>(null);
@@ -61,6 +63,15 @@ async function send() {
     busy.value = false;
   }
 }
+async function removeOne(id: string) {
+  problem.value = '';
+  try {
+    await props.remove!(id);
+    await refresh();
+  } catch {
+    problem.value = 'That did not delete. Please try again.';
+  }
+}
 // One round-shaped group so the thread shows it newest first, with no round divider.
 const rounds = computed(() => [{ id: 'conversation', roundNo: 0, frozen: false, decision: null, comments: comments.value ?? [] }]);
 const fieldId = `conv-${Math.random().toString(36).slice(2, 8)}`;
@@ -80,6 +91,6 @@ const fieldId = `conv-${Math.random().toString(36).slice(2, 8)}`;
       </div>
     </form>
     <p v-if="!comments.length" class="hint">No messages yet.</p>
-    <DiscussionThread :rounds="rounds" :owner-name="ownerName" :label="label" />
+    <DiscussionThread :rounds="rounds" :owner-name="ownerName" :label="label" :removable="!!remove" @remove="removeOne" />
   </div>
 </template>
