@@ -26,7 +26,7 @@ const source = ref('');
 // Drag and drop (owner only). Picking a card up shows where it can go, stacked over the board.
 // The Move to menu on each card does the same job for keyboards and touch screens.
 const dragging = ref<CrmBoardCard | null>(null);
-const targets = computed(() => (dragging.value ? dropTargets(dragging.value.stage) : []));
+const targets = computed(() => (dragging.value ? dropTargets(dragging.value.stage, dragging.value.isRfp) : []));
 const copied = ref('');
 function startDrag(card: CrmBoardCard, e: DragEvent) {
   dragging.value = card;
@@ -73,7 +73,24 @@ async function dropOn(stage: CrmStage) {
   hoverStage.value = null;
   const card = dragging.value;
   dragging.value = null;
-  if (card && stage !== card.stage && dropTargets(card.stage).includes(stage)) await move(card, stage);
+  if (card && stage !== card.stage && dropTargets(card.stage, card.isRfp).includes(stage)) await move(card, stage);
+}
+// The RFP section has its own columns. Same rules: Lost asks for a reason first (the form shows in the Lost column).
+const hoverRfp = ref<CrmStage | null>(null);
+function overRfp(e: DragEvent, stage: CrmStage) {
+  const card = dragging.value;
+  if (!card || !card.isRfp || card.stage === stage) return;
+  if (stage !== 'lost' && !targets.value.includes(stage)) return;
+  e.preventDefault();
+  hoverRfp.value = stage;
+}
+async function dropRfp(stage: CrmStage) {
+  hoverRfp.value = null;
+  const card = dragging.value;
+  dragging.value = null;
+  if (!card || !card.isRfp || card.stage === stage) return;
+  if (stage === 'lost') { lostCard.value = card; lostPick.value = LOST_REASONS[0]; return; }
+  if (dropTargets(card.stage, true).includes(stage)) await move(card, stage);
 }
 async function copyProjectCall(id: string) {
   try {
@@ -111,7 +128,9 @@ onMounted(load);
 
 // Contacts with the RFP label have their own four stages and their own section below the board.
 const inRfp = (c: CrmBoardCard) => c.isRfp && RFP_STAGES.includes(c.stage);
-const rfpCards = computed(() => cards.value.filter((c) => inRfp(c) && (!source.value || c.source === source.value)));
+// One card per contact: an earlier Lost or expired deal is not shown while the same contact has an open one.
+const openRfpOrgs = computed(() => new Set(cards.value.filter((c) => inRfp(c) && c.stage !== 'lost' && c.stage !== 'rfp_expired').map((c) => c.organizationId)));
+const rfpCards = computed(() => cards.value.filter((c) => inRfp(c) && !((c.stage === 'lost' || c.stage === 'rfp_expired') && openRfpOrgs.value.has(c.organizationId)) && (!source.value || c.source === source.value)));
 const rfpColumns = computed(() => (['rfp_applied', 'rfp_expired', 'won', 'lost'] as CrmStage[]).map((stage) => ({ stage, cards: rfpCards.value.filter((c) => c.stage === stage) })));
 const regularCards = computed(() => cards.value.filter((c) => !inRfp(c)));
 const sources = computed(() => [...new Set(cards.value.map((c) => c.source).filter((s): s is string => !!s))]);
@@ -352,7 +371,7 @@ async function moveQuiet() {
         <div class="closed-lost" :class="{ 'drop-hot': hoverStage === 'lost', 'phone-off': phoneStage === 'won' }"
           @dragover="overLost" @dragleave="hoverStage = null" @drop.prevent="dropLost">
           <h2><span>Lost</span><span>{{ closedLost.length }}</span></h2>
-          <form v-if="lostCard" class="lost-reason" @submit.prevent="confirmLost" @keydown.esc="lostCard = null">
+          <form v-if="lostCard && !lostCard.isRfp" class="lost-reason" @submit.prevent="confirmLost" @keydown.esc="lostCard = null">
             <label for="lost-pick">Why is {{ lostCard.organizationName }} lost?</label>
             <BaseSelect id="lost-pick" v-model="lostPick">
               <option v-for="r in LOST_REASONS" :key="r">{{ r }}</option>
@@ -373,11 +392,21 @@ async function moveQuiet() {
     </div>
     <section v-if="rfpCards.length" class="rfp-board" aria-labelledby="rfp-h">
       <h2 id="rfp-h">RFPs</h2>
-      <p class="hint">Contacts with the RFP label use their own stages. Use Move to on a card.</p>
+      <p class="hint">Contacts with the RFP label use their own stages. Drag a card to move it, or use its Move to menu.</p>
       <div class="rfp-cols" role="group" aria-label="RFP stages">
-        <section v-for="col in rfpColumns" :key="col.stage" class="board-col" :aria-label="STAGE_LABEL[col.stage]">
+        <section v-for="col in rfpColumns" :key="col.stage" class="board-col" :class="{ 'drop-hot': hoverRfp === col.stage }" :aria-label="STAGE_LABEL[col.stage]"
+          @dragover="overRfp($event, col.stage)" @dragleave="hoverRfp = null" @drop.prevent="dropRfp(col.stage)">
           <h3>{{ STAGE_LABEL[col.stage] }} <span>{{ col.cards.length }}</span></h3>
-          <article v-for="d in col.cards" :key="d.dealId" class="deal deal-compact">
+          <form v-if="col.stage === 'lost' && lostCard?.isRfp" class="lost-reason" @submit.prevent="confirmLost" @keydown.esc="lostCard = null">
+            <label for="rfp-lost-pick">Why is {{ lostCard.organizationName }} lost?</label>
+            <BaseSelect id="rfp-lost-pick" v-model="lostPick">
+              <option v-for="r in LOST_REASONS" :key="r">{{ r }}</option>
+            </BaseSelect>
+            <BaseButton type="submit" icon="ban" title="Close this deal as lost and record why">Mark as Lost</BaseButton>
+            <BaseButton type="button" variant="secondary" @click="lostCard = null" icon="close">Cancel</BaseButton>
+          </form>
+          <article v-for="d in col.cards" :key="d.dealId" class="deal deal-compact" :class="{ dragging: dragging?.dealId === d.dealId }" :draggable="session.isOwner"
+            @dragstart="startDrag(d, $event)" @dragend="endDrag">
             <router-link :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
             <span class="row-sub">{{ [d.contactName && d.contactName !== d.organizationName ? d.contactName : '', d.source].filter(Boolean).join(' · ') }}</span>
             <span v-if="d.stage === 'lost'" class="row-sub">{{ d.lostReason ?? 'No reason noted' }}</span>
@@ -453,5 +482,6 @@ async function moveQuiet() {
 
 .rfp-board { margin-top: var(--space-6, 2rem); }
 .rfp-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-3, 1rem); align-items: start; }
+.rfp-cols .drop-hot { outline: 2px dashed var(--accent, #1f2a44); outline-offset: 2px; }
 .rfp-cols h3 { display: flex; justify-content: space-between; }
 </style>

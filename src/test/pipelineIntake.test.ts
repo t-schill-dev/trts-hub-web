@@ -110,7 +110,7 @@ describe('Contacts: select and add to pipeline', () => {
     useSession().me = { role: 'admin', email: 'a@trts.example', needsSecondStep: false, staffRole: 'assistant' };
     const w2 = mount(CrmContactsView, { global: { stubs } });
     await flushPromises();
-    expect(w2.find('input[type=checkbox]').exists()).toBe(false);
+    expect(w2.find('input[id^="pick-"]').exists()).toBe(false);
     expect(w2.text()).not.toContain('Add to pipeline');
   });
 });

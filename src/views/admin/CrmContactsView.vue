@@ -37,6 +37,8 @@ const sourceFilter = ref('');
 const tagFilter = ref('');
 const boardFilter = ref<'' | 'off' | 'on'>('');
 const emailFilter = ref<'' | 'has' | 'none'>('');
+const rfpOnly = ref(false);
+const isRfpRow = (r: { tags: string[] }) => r.tags.some((t) => t.trim().toLowerCase() === 'rfp');
 /** Sort buttons: click one to sort by it, click it again to reverse, a third click puts the list back in its default order. */
 const SORT_BUTTONS = [
   { key: 'name', label: 'Name', first: 'asc' },
@@ -95,10 +97,11 @@ const count = (k: (typeof tabs)[number]['key']) => rows.value.filter((r) => inTa
 const shown = computed(() =>
   rows.value.filter((r) =>
     inTab(r, tab.value) &&
-    (!q.value || `${r.name} ${r.contactName ?? ''} ${r.emails.join(' ')}`.toLowerCase().includes(q.value.toLowerCase())) &&
+    (!q.value || `${r.name} ${r.contactName ?? ''} ${r.emails.join(' ')} ${r.tags.join(' ')}`.toLowerCase().includes(q.value.toLowerCase())) &&
     (!stageFilter.value || r.stage === stageFilter.value) &&
     (!sourceFilter.value || (r.source ?? '') === sourceFilter.value) &&
     (!tagFilter.value || r.tags.includes(tagFilter.value)) &&
+    (!rfpOnly.value || isRfpRow(r)) &&
     (!boardFilter.value || (boardFilter.value === 'on') === onBoard(r)) &&
     (!emailFilter.value || (emailFilter.value === 'has') === (r.emails.length > 0)) &&
     (!followFilter.value || tone(r) === followFilter.value),
@@ -129,9 +132,9 @@ const PAGE = 50;
 const page = ref(1);
 const pages = computed(() => Math.max(1, Math.ceil(shown.value.length / PAGE)));
 const pageRows = computed(() => sorted.value.slice((page.value - 1) * PAGE, page.value * PAGE));
-watch([tab, q, stageFilter, sourceFilter, followFilter, tagFilter, boardFilter, emailFilter, sortKey, sortDir], () => { page.value = 1; });
-const filtering = computed(() => !!(q.value || stageFilter.value || sourceFilter.value || followFilter.value || tagFilter.value || boardFilter.value || emailFilter.value));
-function clearFilters() { q.value = ''; stageFilter.value = ''; sourceFilter.value = ''; followFilter.value = ''; tagFilter.value = ''; boardFilter.value = ''; emailFilter.value = ''; }
+watch([tab, q, stageFilter, sourceFilter, followFilter, tagFilter, boardFilter, emailFilter, sortKey, sortDir, rfpOnly], () => { page.value = 1; });
+const filtering = computed(() => !!(q.value || stageFilter.value || sourceFilter.value || followFilter.value || tagFilter.value || boardFilter.value || emailFilter.value || rfpOnly.value));
+function clearFilters() { q.value = ''; stageFilter.value = ''; sourceFilter.value = ''; followFilter.value = ''; tagFilter.value = ''; boardFilter.value = ''; emailFilter.value = ''; rfpOnly.value = false; }
 watch(pages, (n) => { if (page.value > n) page.value = n; });
 /** On the board: has a deal that is not Lost. A lead with no deal, or only a Lost one, can be added. */
 const onBoard = (r: CrmContactRow) => !!r.stage && r.stage !== 'lost';
@@ -228,7 +231,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
       </BaseButton>
     </div>
     <div class="filter-bar">
-      <div><label for="q">Search</label><BaseInput id="q" v-model="q" type="search" aria-describedby="q-hint" /><span id="q-hint" class="hint">Name, company or email</span></div>
+      <div><label for="q">Search</label><BaseInput id="q" v-model="q" type="search" aria-describedby="q-hint" /><span id="q-hint" class="hint">Name, company, email or tag</span></div>
       <div><label for="source-filter">Source</label>
         <BaseSelect id="source-filter" v-model="sourceFilter">
           <option value="">All sources</option>
@@ -269,6 +272,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
           <option v-for="[key, label] in stageOptions" :key="key" :value="key">{{ label }}</option>
         </BaseSelect>
       </div>
+      <div class="filter-check"><label class="radio"><input v-model="rfpOnly" type="checkbox" /> RFP only</label></div>
       <div v-if="filtering" class="filter-clear"><BaseButton type="button" variant="secondary" class="compact" @click="clearFilters" icon="close">Clear filters</BaseButton></div>
     </div>
     <section class="card wide-card">
@@ -311,7 +315,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
               </td>
               <td data-label="Organization">
                 <router-link :to="{ name: 'admin-contact', params: { id: r.organizationId } }"><strong>{{ r.name }}</strong></router-link>
-                <div v-if="r.tags.length" class="row-sub">{{ r.tags.join(' · ') }}</div>
+                <div v-if="r.tags.length" class="row-sub"><span v-if="isRfpRow(r)" class="tag tag-waiting">RFP</span> {{ r.tags.filter((t) => t.trim().toLowerCase() !== 'rfp').join(' · ') }}</div>
               </td>
               <td class="hide-phone" data-label="Main contact"><template v-if="r.contactName">{{ r.contactName }}</template><span v-else class="hint">Not chosen</span></td>
               <td class="hide-phone" data-label="Category"><span class="tag" :class="`tag-${cat(r).replace('_', '-')}`">{{ CATEGORY_LABEL[cat(r)] }}</span></td>
@@ -367,7 +371,7 @@ th[aria-sort='none'] .sort-arrows { opacity: 0.55; }
 .page-head .head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 0.5rem; }
 .seg { gap: 0.75rem 1rem; margin-bottom: 1.25rem; }
 
-.filter-clear { display: flex; align-items: flex-end; }
+.filter-clear, .filter-check { display: flex; align-items: flex-end; }
 .filter-clear button { margin: 0; }
 .select-bar button { margin: 0.25rem 0; }
 .confirm-limit button { margin: 0.25rem 0; }

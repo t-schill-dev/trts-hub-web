@@ -66,6 +66,7 @@ async function load() {
     const d = record.value.deals[0];
     followOn.value = d?.followUpOn ?? '';
     nextStep.value = d?.nextStep ?? '';
+    if (!detailsDirty.value) fillDetails();
   } catch (e) {
     problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not load this record. Please reload.';
   }
@@ -89,16 +90,23 @@ async function run(fn: () => Promise<unknown>) {
 const refreshRecord = inject<(() => Promise<void>) | null>('refreshRecord', null);
 /** Edit details: name, source and origin (owner only). */
 const details = reactive({ open: false, name: '', source: '', origin: '' as Origin | '' });
-function editDetails() {
+/** The details form is always open for the owner; typed changes are kept until saved. */
+const detailsDirty = ref(false);
+function fillDetails() {
   const o = record.value!.organization;
   Object.assign(details, { open: true, name: o.name, source: o.source ?? '', origin: o.origin ?? '' });
 }
 const saveDetails = () =>
   run(async () => {
     await adminApi.crmUpdateOrganization(props.id, { name: details.name.trim(), source: details.source.trim(), origin: details.origin || null });
-    details.open = false;
+    detailsDirty.value = false;
   });
 const isRfp = computed(() => !!record.value?.organization.tags.some((t) => t.trim().toLowerCase() === 'rfp'));
+const isClosedDeal = (stage: string) => stage === 'lost' || stage === 'rfp_expired';
+/** A closed deal moves under "Earlier deals" while the contact has an open one, so each contact shows one Stage box. */
+const hasOpenDeal = computed(() => !!record.value?.deals.some((d) => !isClosedDeal(d.stage)));
+const stageDeals = computed(() => (record.value?.deals ?? []).filter((d) => !hasOpenDeal.value || !isClosedDeal(d.stage)));
+const earlierDeals = computed(() => (record.value?.deals ?? []).filter((d) => hasOpenDeal.value && isClosedDeal(d.stage)));
 const toggleRfp = () => run(() => adminApi.crmSetRfp(props.id, !isRfp.value));
 const setStage = (dealId: string, stage: CrmStage, lostReason?: string) => run(() => adminApi.crmMoveStage(dealId, stage, lostReason));
 const saveFollow = (dealId: string) => run(() => adminApi.crmSetFollowUp(dealId, followOn.value || null, nextStep.value));
@@ -145,63 +153,31 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
       <p v-if="record.organization.lifecycle === 'lead' && !hasPortal && session.isOwner && ['won', 'nurture'].includes(record.deals[0]?.stage ?? '')" class="row-actions">
         <router-link class="button-link" :class="{ secondary: record.deals[0]?.stage !== 'won' }" :to="{ name: 'admin-invite', params: { leadId: record.organization.id } }" title="Invite to portal: set up this client's portal and email them an invitation"><PortalIcon name="send" />Invite</router-link>
       </p>
-      <p v-if="session.isOwner || isRfp" class="row-actions rfp-row">
-        <span v-if="isRfp" class="tag tag-waiting">RFP</span>
-        <BaseButton v-if="session.isOwner" type="button" variant="link" :disabled="busy" @click="toggleRfp"
-          :title="isRfp ? 'Take the RFP label off. This contact goes back to the normal stages.' : 'Mark this contact as an RFP. It then uses its own stages: applied, expired, won, lost.'">{{ isRfp ? 'Remove RFP label' : 'Mark as RFP' }}</BaseButton>
-      </p>
-      <div v-if="session.isOwner" class="details-edit">
-        <BaseButton v-if="!details.open" type="button" variant="link" @click="editDetails" title="Change the name, source and origin">Edit details</BaseButton>
-        <form v-else class="confirm" novalidate
-          @submit.prevent="check.need('details', !!details.name.trim(), 'Type the organization name.', 'd-name') && saveDetails()">
-          <h3>Edit details</h3>
-          <div class="two-col">
-            <div><label for="d-name">Organization name</label><BaseInput id="d-name" v-model="details.name" maxlength="200" /></div>
-            <div><label for="d-source">Source (optional)</label><BaseInput id="d-source" v-model="details.source" maxlength="60" placeholder="For example Cal.com, referral, event" /></div>
-            <div>
-              <label for="d-origin">Who reached out first</label>
-              <BaseSelect id="d-origin" v-model="details.origin">
-                <option value="">{{ ORIGIN_LABEL.unknown }}</option>
-                <option value="inbound">{{ ORIGIN_LABEL.inbound }}</option>
-                <option value="outbound">{{ ORIGIN_LABEL.outbound }}</option>
-              </BaseSelect>
-            </div>
+      <p v-if="isRfp && !session.isOwner" class="row-actions rfp-row"><span class="tag tag-waiting">RFP</span></p>
+      <form v-if="session.isOwner" class="details-edit confirm" novalidate @input="detailsDirty = true"
+        @submit.prevent="check.need('details', !!details.name.trim(), 'Type the organization name.', 'd-name') && saveDetails()">
+        <div class="two-col">
+          <div>
+            <label for="d-name">Organization name</label><BaseInput id="d-name" v-model="details.name" maxlength="200" />
+            <label class="radio rfp-check"><input type="checkbox" :checked="isRfp" :disabled="busy" @change="toggleRfp" /> RFP <span class="hint">(own stages: applied, expired, won, lost)</span></label>
           </div>
-          <p class="hint">To change the category, move the stage below. Lead, client and past client change through Invite to portal, Archive and Restore.</p>
-          <div class="row-actions">
-            <BaseButton type="submit" :disabled="busy" icon="check">Save details</BaseButton>
-            <BaseButton type="button" variant="secondary" @click="(details.open = false), check.clear('details')" icon="close">Cancel</BaseButton>
+          <div><label for="d-source">Source (optional)</label><BaseInput id="d-source" v-model="details.source" maxlength="60" placeholder="For example Cal.com, referral, event" /></div>
+          <div>
+            <label for="d-origin">Who reached out first</label>
+            <BaseSelect id="d-origin" v-model="details.origin">
+              <option value="">{{ ORIGIN_LABEL.unknown }}</option>
+              <option value="inbound">{{ ORIGIN_LABEL.inbound }}</option>
+              <option value="outbound">{{ ORIGIN_LABEL.outbound }}</option>
+            </BaseSelect>
           </div>
-          <p v-if="check.missingFor('details')" class="problem" role="alert">{{ check.missingFor('details') }}</p>
-        </form>
-      </div>
+        </div>
+        <p class="hint">To change the category, move the stage below. Lead, client and past client change through Invite to portal, Archive and Restore.</p>
+        <div class="row-actions"><BaseButton type="submit" :disabled="busy || !detailsDirty" icon="check">Save details</BaseButton></div>
+        <p v-if="check.missingFor('details')" class="problem" role="alert">{{ check.missingFor('details') }}</p>
+      </form>
       <p v-if="!session.isOwner" class="readonly-band" role="note">
         <strong>Read-only access.</strong> You can see everything. Changes to records are made by the owner.
       </p>
-
-      <p v-if="record.portal" class="tab-pointer">
-        Who can sign in, the onboarding steps and the client's files are on the
-        <router-link :to="{ name: 'admin-client', params: { id: record.organization.id } }">Client portal tab</router-link>.
-      </p>
-
-      <section v-for="d in record.deals" :key="d.id" class="card">
-        <h2>Stage</h2>
-        <p v-if="session.isOwner" class="hint">Click a stage to move this deal there. The category follows the stage.</p>
-        <StageButtons :id="d.id" :stage="d.stage" :name="record.organization.name" :disabled="busy" :read-only="!session.isOwner" :is-rfp="isRfp"
-          @move="(s, r) => setStage(d.id, s, r)" />
-        <p v-if="d.stage === 'lost'" class="hint">This deal is marked Lost{{ d.lostReason ? `: ${d.lostReason}` : '' }}.</p>
-        <ProposalSend v-if="session.isOwner && (d.stage === 'in_conversation' || d.stage === 'proposal_sent')" :deal-id="d.id"
-          :organization-name="record.organization.name" :contact-name="record.contacts[0]?.name ?? null"
-          :contact-email="record.contacts[0]?.email ?? null" :proposal-sent-at="d.proposalSentAt" :value="d.valueEstimate" :url="d.proposalUrl" @changed="load" />
-        <p v-else-if="d.stage === 'proposal_sent'" class="row-sub">{{ d.proposalSentAt ? `Proposal sent ${formatDate(d.proposalSentAt)}` : 'Proposal not sent yet' }}</p>
-        <ProposalValue v-if="session.isOwner && d.stage !== 'lost'" :deal-id="d.id" :value="d.valueEstimate" :url="d.proposalUrl" @changed="load" />
-        <p v-else-if="d.valueEstimate !== null" class="row-sub">Proposal value {{ formatMoney(d.valueEstimate) }}</p>
-        <form v-if="session.isOwner" class="two-col" @submit.prevent="saveFollow(d.id)">
-          <div><label for="fo">Follow up on</label><BaseInput id="fo" v-model="followOn" type="date" /></div>
-          <div><label for="ns">Next step</label><BaseInput id="ns" v-model="nextStep" maxlength="300" /></div>
-          <div><BaseButton type="submit" variant="secondary" :disabled="busy" icon="check">Save follow-up</BaseButton></div>
-        </form>
-      </section>
 
       <section class="card" aria-labelledby="people-heading">
         <h2 id="people-heading">People</h2>
@@ -275,6 +251,38 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         </form>
         <p v-if="record.organization.lifecycle === 'lead'" class="hint">These people have no portal access until they are invited as a client.</p>
       </section>
+
+      <p v-if="record.portal" class="tab-pointer">
+        Who can sign in, the onboarding steps and the client's files are on the
+        <router-link :to="{ name: 'admin-client', params: { id: record.organization.id } }">Client portal tab</router-link>.
+      </p>
+
+      <section v-for="d in stageDeals" :key="d.id" class="card">
+        <h2>Stage</h2>
+        <p v-if="session.isOwner" class="hint">Click a stage to move this deal there. The category follows the stage.</p>
+        <StageButtons :id="d.id" :stage="d.stage" :name="record.organization.name" :disabled="busy" :read-only="!session.isOwner" :is-rfp="isRfp"
+          @move="(s, r) => setStage(d.id, s, r)" />
+        <p v-if="d.stage === 'lost'" class="hint">This deal is marked Lost{{ d.lostReason ? `: ${d.lostReason}` : '' }}.</p>
+        <ProposalSend v-if="session.isOwner && (d.stage === 'in_conversation' || d.stage === 'proposal_sent')" :deal-id="d.id"
+          :organization-name="record.organization.name" :contact-name="record.contacts[0]?.name ?? null"
+          :contact-email="record.contacts[0]?.email ?? null" :proposal-sent-at="d.proposalSentAt" :value="d.valueEstimate" :url="d.proposalUrl" @changed="load" />
+        <p v-else-if="d.stage === 'proposal_sent'" class="row-sub">{{ d.proposalSentAt ? `Proposal sent ${formatDate(d.proposalSentAt)}` : 'Proposal not sent yet' }}</p>
+        <ProposalValue v-if="session.isOwner && d.stage !== 'lost'" :deal-id="d.id" :value="d.valueEstimate" :url="d.proposalUrl" @changed="load" />
+        <p v-else-if="d.valueEstimate !== null" class="row-sub">Proposal value {{ formatMoney(d.valueEstimate) }}</p>
+        <form v-if="session.isOwner" class="two-col" @submit.prevent="saveFollow(d.id)">
+          <div><label for="fo">Follow up on</label><BaseInput id="fo" v-model="followOn" type="date" /></div>
+          <div><label for="ns">Next step</label><BaseInput id="ns" v-model="nextStep" maxlength="300" /></div>
+          <div><BaseButton type="submit" variant="secondary" :disabled="busy" icon="check">Save follow-up</BaseButton></div>
+        </form>
+      </section>
+
+      <details v-if="earlierDeals.length" class="card fold">
+        <summary><h2>Earlier deals ({{ earlierDeals.length }})</h2></summary>
+        <div v-for="d in earlierDeals" :key="d.id">
+          <p class="hint">{{ d.title }}: {{ d.stage === 'lost' ? `Lost${d.lostReason ? `, ${d.lostReason}` : ''}` : 'RFP expired' }}</p>
+          <StageButtons :id="d.id" :stage="d.stage" :name="record.organization.name" :disabled="busy" :read-only="!session.isOwner" :is-rfp="isRfp" @move="(s, r) => setStage(d.id, s, r)" />
+        </div>
+      </details>
 
       <details v-if="record.organization.lifecycle === 'lead'" class="card fold">
         <summary><h2 id="contact-files">Proposal</h2></summary>
