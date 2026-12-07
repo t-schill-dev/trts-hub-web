@@ -7,10 +7,10 @@ import { useRouter } from 'vue-router';
 import BaseButton from '../ui/BaseButton.vue';
 import PortalIcon from './PortalIcon.vue';
 import { adminApi } from '../lib/adminApi';
-import { formatDateTime } from '../lib/format';
 import { playChime, setSound, soundOn } from '../lib/notifySound';
 import { useTeamUnread } from '../stores/teamUnread';
-import { areaLabel, itemHeading } from '../lib/clientItems';
+import { itemLink } from '../lib/clientItems';
+import ClientItemRow from './ClientItemRow.vue';
 import type { ClientItem } from '../contract';
 
 const router = useRouter();
@@ -54,7 +54,7 @@ const remove = (n: ClientItem) => run(() => adminApi.clientItemsDelete([n.id]));
 async function go(n: ClientItem) {
   if (!n.read) await adminApi.clientItemsMark([n.id], true).catch(() => undefined);
   open.value = false;
-  router.push(n.link);
+  router.push(itemLink(n));
   void load();
 }
 function toggleSound(on: boolean) {
@@ -117,24 +117,9 @@ onBeforeUnmount(() => {
       </div>
 
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
-      <ul v-if="shown.length" class="bell-list">
-        <li v-for="n in shown" :key="n.id" :class="{ unread: !n.read }">
-          <span class="dot" :class="{ new: !n.read }" aria-hidden="true"></span>
-          <a :href="n.link" class="bell-main" @click.prevent="go(n)">
-            <strong>{{ itemHeading(n) }}</strong>
-            <span class="row-sub">{{ n.preview }}</span>
-            <span class="row-sub">{{ areaLabel(n) }} · {{ formatDateTime(n.createdAt) }}</span>
-          </a>
-          <span class="bell-row-actions">
-            <BaseButton type="button" variant="secondary" class="icon-btn" :disabled="busy" :title="n.read ? 'Mark as unread' : 'Mark as read'" @click="toggleRead(n)">
-              <PortalIcon :name="n.read ? 'bell' : 'check'" /><span class="sr-only">{{ n.read ? 'Mark as unread' : 'Mark as read' }}</span>
-            </BaseButton>
-            <BaseButton type="button" variant="danger" class="icon-btn danger" :disabled="busy" title="Delete this notification. The message stays." @click="remove(n)">
-              <PortalIcon name="trash" /><span class="sr-only">Delete</span>
-            </BaseButton>
-          </span>
-        </li>
-      </ul>
+      <div v-if="shown.length" class="bell-list">
+        <ClientItemRow v-for="n in shown" :key="n.id" :item="n" :busy="busy" @open="go" @toggle-read="toggleRead" @remove="remove" />
+      </div>
       <p v-else class="hint bell-empty">{{ tab === 'unread' ? 'You are all caught up.' : 'Nothing here yet.' }}</p>
 
       <div class="bell-foot">
@@ -151,7 +136,7 @@ onBeforeUnmount(() => {
 .icon-btn { width: 40px; min-width: 40px; min-height: 40px; padding: 0; justify-content: center; gap: 0; }
 .bell-btn:hover, .bell-btn.on { background: var(--sea-soft); }
 .bell-badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: var(--white); font-size: var(--text-caption); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
-.bell-panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: min(400px, calc(100vw - 24px)); max-height: min(70vh, 560px); overflow: auto; background: var(--white); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 32px rgb(0 0 0 / 0.16); }
+.bell-panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: min(520px, calc(100vw - 24px)); max-height: min(70vh, 560px); overflow: auto; background: var(--white); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 32px rgb(0 0 0 / 0.16); }
 .bell-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 14px 16px 8px; }
 .bell-head-actions { display: inline-flex; align-items: center; gap: 8px; }
 .bell-settings { display: grid; gap: 4px; margin: 0 16px 8px; padding: 10px 12px; background: var(--sea-soft); border-radius: 10px; }
@@ -160,13 +145,7 @@ onBeforeUnmount(() => {
 .bell-tabs .active { color: var(--navy-deep); font-weight: 700; border-bottom-color: var(--navy-deep); }
 .pill { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--sea-soft); font-size: var(--text-caption); text-align: center; }
 .bell-tabs .active .pill { background: var(--navy-deep); color: var(--white); }
-.bell-list { list-style: none; margin: 0; padding: 0; }
-.bell-list li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 12px 12px 12px 14px; border-bottom: 1px solid var(--row-line); }
-.bell-list li.unread { background: var(--sea-soft); }
-.dot { width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: transparent; }
-.dot.new { background: var(--accent); }
-.bell-main { display: grid; gap: 2px; text-decoration: none; color: inherit; overflow-wrap: anywhere; }
-.bell-row-actions { display: inline-flex; gap: 2px; }
+/* rows are ClientItemRow */
 .bell-empty, .problem { margin: 16px; }
 .bell-foot { padding: 10px 16px; border-top: 1px solid var(--line); text-align: center; }
 </style>

@@ -6,6 +6,7 @@ import BaseButton from '../ui/BaseButton.vue';
 // (Mark paid on the deposit), Skip, Reopen, Edit link with the signing tool
 // and its monthly counter, document request items, and Move to Project phase.
 import { computed, onMounted, ref } from 'vue';
+import { scrollToTarget } from '../lib/focusTarget';
 import {
   adminApi,
   explain,
@@ -25,7 +26,7 @@ import { site } from '../config/site';
 import { useSession } from '../stores/session';
 import { adminFiles } from '../lib/filesApi';
 
-const props = defineProps<{ organizationId: string; project: ClientPage['projects'][number] }>();
+const props = defineProps<{ organizationId: string; project: ClientPage['projects'][number]; focus?: string }>();
 const emit = defineEmits<{ changed: [] }>();
 
 const session = useSession();
@@ -183,6 +184,12 @@ const filledIds = computed(() => {
 });
 const doneCount = computed(() => props.project.steps.filter((s) => s.status !== 'open').length);
 const shown = ref<Record<string, boolean>>({});
+onMounted(() => {
+  if (props.focus) {
+    shown.value[props.focus] = true;
+    scrollToTarget(`step-${props.focus}`);
+  }
+});
 const allFinished = computed(() => props.project.steps.every((s) => s.status !== 'open'));
 const moveToProject = () => run(() => adminApi.moveToProjectPhase(props.project.id), 'Moved to the Project phase.');
 
@@ -205,7 +212,7 @@ const suggestionText = computed(() => {
 
     <p class="hint">Open a step to see or change it.</p>
     <ol class="admin-steps timeline">
-      <li v-for="s in project.steps" :key="s.id" class="admin-step" :class="{ 'is-done': s.status !== 'open', 'is-filled': filledIds.has(s.id), 'is-current': s.id === currentStepId }">
+      <li v-for="s in project.steps" :id="`step-${s.id}`" :key="s.id" class="admin-step" :class="{ 'is-done': s.status !== 'open', 'is-filled': filledIds.has(s.id), 'is-current': s.id === currentStepId }">
         <div class="page-head">
           <h3>
             <BaseButton v-if="closedStep(s)" type="button" class="step-toggle" :aria-expanded="!!shown[s.id]" :aria-controls="`step-body-${s.id}`"

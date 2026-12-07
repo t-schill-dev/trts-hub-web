@@ -276,7 +276,7 @@ describe('client page', () => {
     expect(w.text()).toContain('Prefers Tuesday calls');
     expect(w.text()).toContain('Invitation sent: Dana');
     // The six sections each have a tab; People are on their own tab.
-    expect(w.findAll('.client-tab').map((a) => a.text())).toEqual(['Overview', 'Getting started', 'Project', 'Requirements', 'Files and invoices', 'People and settings']);
+    expect(w.findAll('.client-tab').map((a) => a.text())).toEqual(['Overview', 'Getting started', 'Project', 'Requirements', 'Messages', 'Files and invoices', 'People and settings']);
     expect(w.text()).not.toContain('Named approver');
     const s = await mountClientTab('settings');
     await flushPromises();

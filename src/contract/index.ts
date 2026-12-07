@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 3ca1322f51317359cab10cbfda5b396e05ced01071509ed388da97e3d8d0e0a9
+// Do not edit here: change the API's contract, then sync. sha256: 71e4dc0e674676a89c8831cf50879e58ec555500bfedd3e609de47673e109fe5
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -1149,8 +1149,8 @@ export const clientItem = z.object({
   preview: z.string(),
   createdAt: z.string(),
   read: z.boolean(),
-  /** A path inside the portal. */
-  link: z.string(),
+  /** The step, deliverable or requirement the comment belongs to; null for project messages. */
+  targetId: z.string().nullable(),
 });
 export const clientItemsResponse = z.object({ unread: z.number(), items: z.array(clientItem) });
 /** POST /admin/client-notifications/read: no ids = every item on my list. */

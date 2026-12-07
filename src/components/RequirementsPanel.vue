@@ -9,6 +9,7 @@ import BaseButton from '../ui/BaseButton.vue';
 // Staff: the same list with the triage controls (status, impact note), the discussion, and the CR number.
 // The owner writes; the assistant only reads. Status is always words, never colour alone.
 import { computed, nextTick, onMounted, ref } from 'vue';
+import { scrollToTarget } from '../lib/focusTarget';
 import { site } from '../config/site';
 import { REQUIREMENT_STATUS } from '../copy/client';
 import { adminApi, explain } from '../lib/adminApi';
@@ -22,7 +23,7 @@ import type { requirementRecord } from '../contract';
 
 type Req = z.infer<typeof requirementRecord>;
 type Status = Req['status'];
-const props = defineProps<{ mode: 'client' | 'staff'; organizationId?: string; canWrite?: boolean }>();
+const props = defineProps<{ mode: 'client' | 'staff'; organizationId?: string; canWrite?: boolean; focus?: string }>();
 const staff = computed(() => props.mode === 'staff');
 
 const items = ref<Req[] | null>(null);
@@ -48,6 +49,7 @@ async function load() {
 }
 onMounted(async () => {
   await load();
+  if (props.focus) scrollToTarget(`req-${props.focus}`);
   if (!staff.value) {
     try {
       parts.value = (await clientApi.deliverables()).deliverables.map((d) => ({ id: d.id, title: d.title }));
@@ -184,7 +186,7 @@ const ownerName = site.ownerFirstName;
     <p v-if="!items && !problem" role="status">Loading…</p>
     <p v-else-if="items && nobody" class="hint">No requirements yet.</p>
     <ul v-else-if="items" class="req-list">
-      <li v-for="r in items" :key="r.id" class="req-card">
+      <li v-for="r in items" :id="`req-${r.id}`" :key="r.id" class="req-card">
         <div class="req-head">
           <span :class="['tag', `tag-${words(r.status).tone}`]">{{ words(r.status).word }}</span>
           <strong v-if="r.crLabel" class="cr-label">{{ r.crLabel }}</strong>
@@ -230,7 +232,7 @@ const ownerName = site.ownerFirstName;
           <div class="button-row"><BaseButton type="button" variant="secondary" :disabled="busy || !changed(r)" @click="saveTriage(r)" icon="check">Save</BaseButton></div>
         </div>
 
-        <details class="req-talk">
+        <details class="req-talk" :open="props.focus === r.id">
           <summary>Discussion ({{ r.comments.length }})</summary>
           <form v-if="canWriteNow && !closed" class="req-composer" novalidate @submit.prevent="comment(r)">
             <label class="sr-only" :for="`c-${r.id}`">Write a message</label>

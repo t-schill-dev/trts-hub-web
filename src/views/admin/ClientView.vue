@@ -108,12 +108,13 @@ async function archiveClient() {
     busy.value = false;
   }
 }
-// ---- tabs: one client's page split into six, each with its own address (?tab=). Only the open tab loads its panels.
+// ---- tabs: one client's page split into seven, each with its own address (?tab=). Only the open tab loads its panels.
 const TABS = [
   { key: 'overview', label: 'Overview', needsProject: false },
   { key: 'start', label: 'Getting started', needsProject: true },
   { key: 'project', label: 'Project', needsProject: true },
   { key: 'requirements', label: 'Requirements', needsProject: true },
+  { key: 'messages', label: 'Messages', needsProject: true },
   { key: 'files', label: 'Files and invoices', needsProject: false },
   { key: 'settings', label: 'People and settings', needsProject: false },
 ] as const;
@@ -145,6 +146,11 @@ watch([tab, visibleTabs, page], async () => {
   tabStrip.value?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
   checkTabs();
 }, { flush: 'post' });
+/** Opened from a notification: ?step=, ?deliverable= or ?requirement= names the place to scroll to. */
+const focusOf = (kind: 'step' | 'deliverable' | 'requirement') => {
+  const v = route.query[kind];
+  return typeof v === 'string' && v ? v : undefined;
+};
 const tabTo = (key: TabKey) => ({ name: 'admin-client', params: { id: props.id }, query: key === 'overview' ? {} : { tab: key } });
 
 const noOpenProject = computed(() => !project.value || project.value.phase === 'closed');
@@ -446,12 +452,12 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       </template>
       <template v-if="tab === 'start'">
       <section v-if="project" class="card">
-        <StepsPanel :organization-id="props.id" :project="project" @changed="stepsChanged" />
+        <StepsPanel :organization-id="props.id" :project="project" :focus="focusOf('step')" @changed="stepsChanged" />
       </section>
       </template>
       <template v-if="tab === 'project'">
       <section v-if="project && project.phase !== 'closed'" class="card" aria-labelledby="deliverables-heading">
-        <DeliverablesPanel :key="project.id + project.phase" :organization-id="props.id" :project-id="project.id" />
+        <DeliverablesPanel :key="project.id + project.phase" :organization-id="props.id" :project-id="project.id" :focus="focusOf('deliverable')" />
       </section>
       <section v-if="project" class="card" aria-labelledby="weekly-heading">
         <h2 id="weekly-heading">This week</h2>
@@ -468,11 +474,13 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       <section v-if="project" class="card" aria-labelledby="requirements-heading">
         <h2 id="requirements-heading">Requirements</h2>
         <p class="hint">What the client asked for. Set a status for each one. More than 2 hours of work, or anything that changes price or timeline, is a change request: it gets a number (CR-1, CR-2) the first time you set it, needs your impact note (extra time and price), and then waits for the client's named approver.</p>
-        <RequirementsPanel :key="project.id" mode="staff" :organization-id="props.id" :can-write="session.isOwner" />
+        <RequirementsPanel :key="project.id" mode="staff" :organization-id="props.id" :can-write="session.isOwner" :focus="focusOf('requirement')" />
       </section>
+      </template>
+      <template v-if="tab === 'messages'">
       <section v-if="project && project.phase !== 'closed'" class="card" aria-labelledby="conversation-heading">
         <h2 id="conversation-heading">Project conversation</h2>
-        <p class="hint">Questions from the client team that belong to no deliverable. Comments on a part are in Deliverables.</p>
+        <p class="hint">What the client team wrote to you and what you answered. Comments on a step, a part or a requirement are on that tab.</p>
         <ConversationPanel
           :key="project.id"
           :load="() => adminApi.projectComments(project!.id)"
@@ -483,6 +491,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
           label="Project conversation"
         />
       </section>
+      <p v-if="project && project.phase === 'closed'" class="hint">This project is closed, so there is no open conversation.</p>
       </template>
       <template v-if="tab === 'files'">
       <section class="card" aria-labelledby="files-heading">
