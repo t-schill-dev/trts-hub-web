@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 86da17c78e4e28bd7b21211a57fa2e2e2566a86830767afa2dc594ce24e7ee75
+// Do not edit here: change the API's contract, then sync. sha256: 3ca1322f51317359cab10cbfda5b396e05ced01071509ed388da97e3d8d0e0a9
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -107,7 +107,7 @@ export const testSignInResponse = z.object({ role: z.enum(['admin', 'client']) }
 export const verifyAuthenticatorRequest = z.object({ code: totpCode, factorId: z.string().max(100).optional() });
 
 /** GET /admin/mfa */
-export const authenticatorStatusResponse = z.object({ enrolled: z.boolean(), secondStepDone: z.boolean() });
+export const authenticatorStatusResponse = z.object({ enrolled: z.boolean(), secondStepDone: z.boolean(), /** The authenticator was confirmed in this session (not only remembered on this browser for 24 hours). */ fresh: z.boolean() });
 /** POST /admin/mfa/enroll. qrCode is a data: URL image. */
 export const authenticatorEnrollResponse = z.object({
   factorId: z.string(),
@@ -1138,24 +1138,26 @@ export const createChannelRequest = z.object({ name: requiredText(40) });
 export const createChannelResponse = z.object({ id: z.string() });
 /** PATCH /admin/team/channels/:id (owner only). */
 export const renameChannelRequest = z.object({ name: requiredText(40) });
-/** Team notifications (staff only): one row per person and team message or comment. */
-export const teamNotification = z.object({
+/** Client notifications (staff only): one line per thing a client wrote, on my own list. */
+export const clientItem = z.object({
   id: z.string(),
-  kind: z.enum(['message', 'comment']),
-  mentioned: z.boolean(),
-  title: z.string(),
+  organizationId: z.string(),
+  organizationName: z.string(),
+  area: z.enum(['message', 'step', 'deliverable', 'requirement']),
+  context: z.string().nullable(),
+  authorName: z.string().nullable(),
   preview: z.string(),
-  /** A path inside the portal. */
-  link: z.string(),
   createdAt: z.string(),
   read: z.boolean(),
+  /** A path inside the portal. */
+  link: z.string(),
 });
-export const teamNotificationsResponse = z.object({ unread: z.number(), items: z.array(teamNotification) });
-/** POST /admin/team/notifications/read: no ids = all of mine. */
-export const markTeamNotificationsRequest = z.object({ ids: z.array(z.string().uuid()).max(200).default([]), read: z.boolean() });
-/** POST /admin/team/notifications/delete */
-export const deleteTeamNotificationsRequest = z.object({ ids: z.array(z.string().uuid()).min(1).max(200) });
-export type TeamNotification = z.output<typeof teamNotification>;
+export const clientItemsResponse = z.object({ unread: z.number(), items: z.array(clientItem) });
+/** POST /admin/client-notifications/read: no ids = every item on my list. */
+export const markClientItemsRequest = z.object({ ids: z.array(z.string().uuid()).max(200).default([]), read: z.boolean() });
+/** POST /admin/client-notifications/delete */
+export const deleteClientItemsRequest = z.object({ ids: z.array(z.string().uuid()).min(1).max(200) });
+export type ClientItem = z.output<typeof clientItem>;
 export type TeamMessage = z.output<typeof teamMessage>;
 export type TeamSummaryResponse = z.output<typeof teamSummaryResponse>;
 

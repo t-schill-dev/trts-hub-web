@@ -15,6 +15,7 @@ import {
   authenticatorEnrollResponse,
   authenticatorListResponse,
   confirmAuthenticatorRequest,
+  okResponse,
 } from '../../contract';
 
 type Item = { id: string; name: string; confirmed: boolean; createdAt: string; lastUsedAt: string | null };
@@ -36,11 +37,38 @@ const confirmRemove = ref('');
 const nameInput = ref<HTMLInputElement | null>(null);
 const codeInput = ref<HTMLInputElement | null>(null);
 
+// Changing sign-in security needs a code from this session, even on a browser that skipped the authenticator
+// (it is remembered for 24 hours). The API answers second_step_required, and we ask for the code right here.
+const needCode = ref(false);
+const stepCode = ref('');
+const stepProblem = ref('');
+async function confirmStep() {
+  stepProblem.value = '';
+  if (!/^\d{6}$/.test(stepCode.value.trim())) {
+    stepProblem.value = 'Type the 6-digit code. Only the numbers, no spaces.';
+    return;
+  }
+  busy.value = true;
+  try {
+    await api('/admin/mfa/verify', { method: 'POST', body: { code: stepCode.value.trim() } }, okResponse);
+    needCode.value = false;
+    stepCode.value = '';
+    loading.value = true;
+    await Promise.all([load(), loadRecovery()]);
+  } catch {
+    stepProblem.value = 'That code did not work. Use the newest 6 digits from your app.';
+  } finally {
+    busy.value = false;
+  }
+}
+const stepNeeded = (e: unknown) => e instanceof ApiError && e.code === 'second_step_required';
+
 async function load() {
   try {
     items.value = (await api('/admin/security/authenticators', {}, authenticatorListResponse)).authenticators;
-  } catch {
-    problem.value = 'We could not load your authenticators just now. Please reload the page.';
+  } catch (e) {
+    if (stepNeeded(e)) needCode.value = true;
+    else problem.value = 'We could not load your authenticators just now. Please reload the page.';
   } finally {
     loading.value = false;
   }
@@ -52,8 +80,9 @@ const confirmReplace = ref(false);
 async function loadRecovery() {
   try {
     recovery.value = await api('/admin/security/recovery-codes', {}, recoveryStatusResponse);
-  } catch {
-    problem.value = 'We could not load your recovery codes just now. Please reload the page.';
+  } catch (e) {
+    if (stepNeeded(e)) needCode.value = true;
+    else problem.value = 'We could not load your recovery codes just now. Please reload the page.';
   }
 }
 async function makeCodes() {
@@ -164,7 +193,18 @@ async function remove(id: string) {
       <h1>Sign-in security</h1>
     </header>
 
-    <section class="panel" aria-labelledby="sec-list">
+    <section v-if="needCode" class="panel" aria-labelledby="sec-step">
+      <h2 id="sec-step">Confirm your authenticator</h2>
+      <p class="hint">You skipped the authenticator at sign-in (it is asked once a day). To change sign-in security, type the current 6 digits from your app.</p>
+      <form novalidate @submit.prevent="confirmStep">
+        <label for="step-code">6-digit code</label>
+        <BaseInput id="step-code" v-model="stepCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" :disabled="busy" />
+        <p v-if="stepProblem" class="problem" role="alert">{{ stepProblem }}</p>
+        <div class="form-actions"><BaseButton type="submit" :disabled="busy" icon="check">Confirm</BaseButton></div>
+      </form>
+    </section>
+
+    <section v-if="!needCode" class="panel" aria-labelledby="sec-list">
       <h2 id="sec-list">Your authenticators</h2>
       <p class="hint hint-key">Admin sign-in needs a 6-digit code from an authenticator. Any one of these works.</p>
       <p><strong>Keep at least two, so losing a phone never locks you out.</strong></p>
@@ -192,7 +232,7 @@ async function remove(id: string) {
       <p v-if="notice" role="status">{{ notice }}</p>
     </section>
 
-    <section class="panel" aria-labelledby="sec-add">
+    <section v-if="!needCode" class="panel" aria-labelledby="sec-add">
       <h2 id="sec-add">Add authenticator</h2>
       <div v-if="stage === 'list'">
         <p class="hint hint-key">
@@ -226,7 +266,7 @@ async function remove(id: string) {
       </form>
     </section>
 
-    <section class="panel" aria-labelledby="sec-recovery">
+    <section v-if="!needCode" class="panel" aria-labelledby="sec-recovery">
       <h2 id="sec-recovery">Recovery codes</h2>
       <p class="hint hint-key">
         Use one only if every authenticator is lost. After your emailed code, a recovery code removes your old
