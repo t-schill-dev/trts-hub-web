@@ -181,7 +181,13 @@ const archive = () => run(async () => {
 .channel-btn:hover:not([aria-current='true']) { background: var(--navy-hover); color: var(--white); }
 .channel-btn.has-unread { color: var(--white); font-weight: 700; }
 .channel-btn[aria-current='true'] { background: var(--sea-soft); color: var(--navy-deep); font-weight: 700; }
-.channel-name { overflow-wrap: anywhere; }
+.channel-name { overflow-wrap: anywhere; min-width: 0; }
+/* Phones: the channel list sits above the thread, full width. */
+@media (max-width: 47.99rem) {
+  .channels-layout { grid-template-columns: minmax(0, 1fr); }
+  .channel-btn { white-space: nowrap; }
+  .channel-name { overflow: hidden; text-overflow: ellipsis; }
+}
 .channel-row { display: flex; align-items: center; gap: 2px; }
 .channel-row .channel-btn { flex: 1; min-width: 0; }
 .channel-more { flex: none; width: 36px; min-width: 36px; min-height: 36px; padding: 0; justify-content: center; gap: 0; background: transparent; border-color: transparent; color: var(--on-navy-muted); opacity: 0; }
@@ -193,6 +199,7 @@ const archive = () => run(async () => {
 .channel-menu button { justify-content: flex-start; min-height: 40px; }
 .count { background: var(--accent); color: var(--white); border-radius: 999px; padding: 0 8px; font-size: var(--text-caption); font-weight: 700; min-width: 24px; text-align: center; }
 .channel-list .secondary { background: transparent; color: var(--white); border-color: var(--navy-line); width: 100%; }
+.channel-list .channel-row .channel-more { width: 36px; flex: none; }
 .channel-list .secondary:hover:not(:disabled) { background: var(--navy-hover); color: var(--white); }
 .channel-list label { color: var(--white); }
 .channel-main { padding: 0; }
