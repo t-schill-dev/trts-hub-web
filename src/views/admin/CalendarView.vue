@@ -114,7 +114,7 @@ const removeLink = (c: CalendarLink) =>
         {{ loading ? 'Loading…' : hasCalendars ? 'Your calendars and booked calls, next 30 days.' : 'No calendar linked yet.' }}
       </p>
     </div>
-    <BaseButton v-if="hasCalendars" type="button" class="add-top" :disabled="busy" @click="setupOpen = !setupOpen" icon="plus">
+    <BaseButton v-if="hasCalendars" type="button" class="add-top" :disabled="busy" @click="setupOpen = !setupOpen" :icon="setupOpen ? 'close' : 'plus'">
       {{ setupOpen ? 'Close' : 'Add calendar' }}
     </BaseButton>
   </div>
@@ -184,7 +184,7 @@ const removeLink = (c: CalendarLink) =>
         <p v-if="unreadable.length" class="problem" role="alert">
           We could not read these calendars: {{ unreadable.join(', ') }}. Remove one and link it again with a fresh link.
         </p>
-        <BaseButton type="button" class="add-bottom" :disabled="busy" @click="setupOpen = !setupOpen" icon="plus">
+        <BaseButton type="button" class="add-bottom" :disabled="busy" @click="setupOpen = !setupOpen" :icon="setupOpen ? 'close' : 'plus'">
           {{ setupOpen ? 'Close' : 'Add calendar' }}
         </BaseButton>
       </section>

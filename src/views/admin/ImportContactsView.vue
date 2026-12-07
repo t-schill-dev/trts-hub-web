@@ -219,7 +219,7 @@ const flagged = computed(() => (result.value?.rows ?? []).filter((r) => r.status
       </table>
     </div>
     <div class="actions" style="margin-top:16px">
-      <BaseButton type="button" :disabled="busy || result.summary.add === 0" @click="runImport" icon="upload">{{ busy ? 'Importing…' : `Import ${result.summary.add} rows` }}</BaseButton>
+      <BaseButton type="button" :disabled="busy || result.summary.add === 0" @click="runImport" icon="download">{{ busy ? 'Importing…' : `Import ${result.summary.add} rows` }}</BaseButton>
       <BaseButton v-if="result.summary.problem" type="button" variant="secondary" @click="downloadProblems" icon="download">Rows to fix</BaseButton>
       <BaseButton type="button" variant="secondary" @click="step = 'match'" icon="pencil">Change columns</BaseButton>
     </div>
@@ -236,7 +236,7 @@ const flagged = computed(() => (result.value?.rows ?? []).filter((r) => r.status
     </p>
     <div class="actions">
       <router-link class="button-link" :to="{ name: 'admin-contacts' }"><PortalIcon name="users" />Open Contacts</router-link>
-      <BaseButton type="button" variant="secondary" @click="restart" icon="upload">Import more</BaseButton>
+      <BaseButton type="button" variant="secondary" @click="restart" icon="download">Import more</BaseButton>
     </div>
   </section>
 
