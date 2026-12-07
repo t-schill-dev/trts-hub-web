@@ -439,6 +439,12 @@ A tinted panel with the 12px panel radius and 12px by 16px padding, with no bord
 - **Tables:** full width, 0.95rem text, header cells in bold muted 0.85rem, 8px cell padding, `row-line` dividers.
 - **Comments:** each comment on a linen panel with an 8px radius: the name in bold, the time muted, then the text. Under the list, the form stays folded behind a secondary "Add a comment" button, so a long step list stays short. Opening it moves focus to the field; it holds the field, a hint, a primary "Post comment" and a "Cancel". Cancel and Escape fold it and keep the draft; posting folds it and returns focus to the button.
 
+### Settings and option pages (owner rule, 7 December 2026)
+- **Options are a list of big links on top.** A settings page (and any page that offers several areas, such as Settings, Sign-in security or a record's sections) opens with the choices as large, plain links or buttons at normal body size or bigger. The choice itself is the main thing on the row; its one-line explanation sits under it in muted text and is never the larger of the two.
+- **Never a small heading link.** No small bold heading that is also an underlined link, with a line of subtext beneath it. The owner rejected the Settings page built that way (Default onboarding steps, Team and roles and so on, each a small underlined link over a grey sentence).
+- **The inputs live on the detail page.** Picking an option opens its own page (or a tab row such as My details, Profile, Password, Team). That page holds the fields: inputs, dropdowns and checkboxes, each with its label on the left and a short help line, one Save (and Cancel) at the top and bottom of the form. Do not put inputs inside the list of options.
+- **Same rule everywhere.** When a screen offers a choice between areas, build it this way, whatever the topic: tabs or a link list on top, details below.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -452,6 +458,7 @@ A tinted panel with the 12px panel radius and 12px by 16px padding, with no bord
 - **Do** mark sample data "(sample)" in mockups and screenshots.
 
 ### Don't:
+- **Don't** make the main option small with the subtext underneath it, and don't use a small header that is an underlined link. See "Settings and option pages".
 - **Don't** add shadows, gradients, blur, glass or dot-grid backgrounds to any surface. (The one exception is the lift of a card being dragged on the Pipeline.)
 - **Don't** mark a notice, card or list item with a coloured edge on one side; use the tinted ground and a word.
 - **Don't** use dark copper as a fill, a band or body text.
