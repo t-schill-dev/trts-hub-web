@@ -232,7 +232,7 @@ describe('the contact card', () => {
 describe('the rule form: each rule picks a timing from the list or its own number', () => {
   const rule = { id: ID(1), name: 'Follow up after a proposal is sent', enabled: false, trigger: 'proposal_sent', triggerStage: null, waitDays: 5, condLifecycle: null, condStage: 'proposal_sent', condSource: null, condTag: null, action: 'send_email', templateId: ID(100), templateName: 'Check-in', taskTitle: null, timingKey: 'proposal_checkin', lastRunAt: null };
   const tpl = { id: ID(100), name: 'Check-in', subject: 's', body: 'b', usedBy: 1 };
-  const auto = (over: Record<string, unknown> = {}) => ({ paused: false, rules: [rule], templates: [tpl], log: [], ...over });
+  const auto = (over: Record<string, unknown> = {}) => ({ paused: false, lostKeepDays: 5, rules: [rule], templates: [tpl], log: [], ...over });
   const open = async (extra: Record<string, (b: any) => Promise<Response>> = {}) => {
     mockApi({ 'GET /api/admin/automations': () => json(200, auto()), 'GET /api/admin/follow-up-timing': () => json(200, screen()), ...extra });
     const w = mount(AutomationsView, { global: { plugins: [router()] }, attachTo: document.body });

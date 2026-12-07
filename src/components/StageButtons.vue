@@ -11,7 +11,7 @@ import { ref } from 'vue';
 import type { CrmStage } from '../contract';
 import { BOARD_GROUPS, LOST_REASONS, STAGE_LABEL } from '../lib/crm';
 
-const props = defineProps<{ id: string; stage: CrmStage; name: string; disabled?: boolean; readOnly?: boolean }>();
+const props = defineProps<{ id: string; stage: CrmStage; name: string; disabled?: boolean; readOnly?: boolean; isRfp?: boolean }>();
 const emit = defineEmits<{ move: [stage: CrmStage, lostReason?: string] }>();
 
 const asking = ref(false);
@@ -44,7 +44,13 @@ function saveLost() {
 <template>
   <div class="stage-buttons">
     <ol class="stage-steps" :aria-label="readOnly ? `Stage of ${name}` : `Move ${name} to a stage`">
-      <template v-for="g in BOARD_GROUPS" :key="g.category">
+      <template v-if="isRfp">
+        <li v-for="s in (['rfp_applied', 'rfp_expired', 'won'] as CrmStage[])" :key="s">
+          <span v-if="readOnly" class="chip" :aria-current="s === stage ? 'step' : undefined">{{ STAGE_LABEL[s] }}</span>
+          <BaseButton v-else type="button" class="chip" :aria-pressed="s === stage" :disabled="disabled" @click="pick(s)">{{ STAGE_LABEL[s] }}</BaseButton>
+        </li>
+      </template>
+      <template v-else v-for="g in BOARD_GROUPS" :key="g.category">
         <li v-for="s in g.stages" :key="s">
           <span v-if="readOnly" class="chip" :aria-current="s === stage ? 'step' : undefined">
             <span v-if="s === g.stages[0]" class="group">{{ g.label }} ·</span> {{ STAGE_LABEL[s] }}

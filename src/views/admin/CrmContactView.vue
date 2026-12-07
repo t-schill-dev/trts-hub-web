@@ -98,6 +98,8 @@ const saveDetails = () =>
     await adminApi.crmUpdateOrganization(props.id, { name: details.name.trim(), source: details.source.trim(), origin: details.origin || null });
     details.open = false;
   });
+const isRfp = computed(() => !!record.value?.organization.tags.some((t) => t.trim().toLowerCase() === 'rfp'));
+const toggleRfp = () => run(() => adminApi.crmSetRfp(props.id, !isRfp.value));
 const setStage = (dealId: string, stage: CrmStage, lostReason?: string) => run(() => adminApi.crmMoveStage(dealId, stage, lostReason));
 const saveFollow = (dealId: string) => run(() => adminApi.crmSetFollowUp(dealId, followOn.value || null, nextStep.value));
 /** Sales notes and portal events in one timeline, newest first. */
@@ -143,6 +145,11 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
       <p v-if="record.organization.lifecycle === 'lead' && !hasPortal && session.isOwner && ['won', 'nurture'].includes(record.deals[0]?.stage ?? '')" class="row-actions">
         <router-link class="button-link" :class="{ secondary: record.deals[0]?.stage !== 'won' }" :to="{ name: 'admin-invite', params: { leadId: record.organization.id } }" title="Invite to portal: set up this client's portal and email them an invitation"><PortalIcon name="send" />Invite</router-link>
       </p>
+      <p v-if="session.isOwner || isRfp" class="row-actions rfp-row">
+        <span v-if="isRfp" class="tag tag-waiting">RFP</span>
+        <BaseButton v-if="session.isOwner" type="button" variant="link" :disabled="busy" @click="toggleRfp"
+          :title="isRfp ? 'Take the RFP label off. This contact goes back to the normal stages.' : 'Mark this contact as an RFP. It then uses its own stages: applied, expired, won, lost.'">{{ isRfp ? 'Remove RFP label' : 'Mark as RFP' }}</BaseButton>
+      </p>
       <div v-if="session.isOwner" class="details-edit">
         <BaseButton v-if="!details.open" type="button" variant="link" @click="editDetails" title="Change the name, source and origin">Edit details</BaseButton>
         <form v-else class="confirm" novalidate
@@ -180,7 +187,7 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
       <section v-for="d in record.deals" :key="d.id" class="card">
         <h2>Stage</h2>
         <p v-if="session.isOwner" class="hint">Click a stage to move this deal there. The category follows the stage.</p>
-        <StageButtons :id="d.id" :stage="d.stage" :name="record.organization.name" :disabled="busy" :read-only="!session.isOwner"
+        <StageButtons :id="d.id" :stage="d.stage" :name="record.organization.name" :disabled="busy" :read-only="!session.isOwner" :is-rfp="isRfp"
           @move="(s, r) => setStage(d.id, s, r)" />
         <p v-if="d.stage === 'lost'" class="hint">This deal is marked Lost{{ d.lostReason ? `: ${d.lostReason}` : '' }}.</p>
         <ProposalSend v-if="session.isOwner && (d.stage === 'in_conversation' || d.stage === 'proposal_sent')" :deal-id="d.id"

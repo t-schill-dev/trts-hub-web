@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: bf79fc9a31672920d39ef36e93691577cc7b52b273c6411c551096fc204a1afe
+// Do not edit here: change the API's contract, then sync. sha256: 02ccd083d36c96cb50374efe61e46e15c71bad08f9ed44896b17438fe23908cf
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -598,7 +598,7 @@ export type ClientSteps = z.output<typeof clientStepsResponse>;
 // ----------------------------------------------------------------- CRM (Phase 1)
 export const CRM_STAGES = [
   'to_contact', 'contacted', 'meeting_scheduled', 'in_conversation', 'proposal_sent',
-  'won', 'nurture', 'lost',
+  'won', 'nurture', 'lost', 'rfp_applied', 'rfp_expired',
 ] as const;
 export const LIFECYCLES = ['lead', 'client', 'past_client'] as const;
 export type Lifecycle = (typeof LIFECYCLES)[number];
@@ -738,6 +738,8 @@ export const crmBoardCard = z.object({
   proposalSentAt: z.string().nullable(),
   valueEstimate: z.number().nullable(),
   lostReason: z.string().nullable(),
+  /** True when the contact carries the RFP label (it then uses its own stages). */
+  isRfp: z.boolean().default(false),
   portalStage: portalStage.nullable(),
 });
 export const crmBoardResponse = z.object({ cards: z.array(crmBoardCard) });
@@ -1686,6 +1688,8 @@ export const automationLogRow = z.object({
 /** GET /admin/automations: the whole screen in one answer (rules, templates, the last 100 log rows). */
 export const automationsResponse = z.object({
   paused: z.boolean(),
+  /** How many days Lost cards stay on the pipeline board. */
+  lostKeepDays: z.number().int(),
   rules: z.array(automationRule),
   templates: z.array(automationTemplate),
   log: z.array(automationLogRow),
@@ -1716,6 +1720,11 @@ export const saveAutomationRuleRequest = z
   });
 export const setAutomationEnabledRequest = z.object({ enabled: z.boolean() });
 export const setAutomationsPausedRequest = z.object({ paused: z.boolean() });
+/** POST /admin/automations/lost-keep-days (owner): 1 to 365 days. */
+export const setLostKeepDaysRequest = z.object({ days: z.number().int().min(1).max(365) });
+/** POST /admin/crm/contacts/:id/rfp (owner): turn the RFP label on or off. */
+export const setRfpRequest = z.object({ value: z.boolean() });
+export const setRfpResponse = z.object({ isRfp: z.boolean() });
 /** POST /admin/automations/templates and PUT /admin/automations/templates/:id (owner). */
 export const saveAutomationTemplateRequest = z.object({ name: requiredText(120), subject: requiredText(200), body: requiredText(4000) });
 /** POST /admin/clients/:id/do-not-contact (owner). */

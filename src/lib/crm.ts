@@ -14,6 +14,8 @@ export const STAGE_LABEL: Record<CrmStage, string> = {
   won: 'Won',
   nurture: 'Nurture',
   lost: 'Lost',
+  rfp_applied: 'RFP applied',
+  rfp_expired: 'RFP expired',
 };
 export type Category = 'lead' | 'opportunity' | 'client' | 'past_client' | 'later' | 'closed';
 export const CATEGORY_LABEL: Record<Category, string> = {
@@ -24,6 +26,7 @@ export const STAGE_CATEGORY: Record<CrmStage, Category> = {
   to_contact: 'lead', contacted: 'lead', meeting_scheduled: 'lead',
   in_conversation: 'opportunity', proposal_sent: 'opportunity',
   won: 'client', nurture: 'later', lost: 'closed',
+  rfp_applied: 'opportunity', rfp_expired: 'closed',
 };
 /** A record's category: clients and past clients by lifecycle, leads by their deal's stage. */
 export function categoryOf(lifecycle: Lifecycle, stage: CrmStage | null): Category {
@@ -41,8 +44,11 @@ export const BOARD_STAGES: CrmStage[] = ['to_contact', 'contacted', 'meeting_sch
 export const OTHER_STAGES: CrmStage[] = ['nurture'];
 /** Every stage a deal can be moved to, in order. */
 export const MOVE_STAGES: CrmStage[] = [...BOARD_STAGES, ...OTHER_STAGES, 'lost'];
+/** A contact with the RFP label uses its own stages. Lost needs a reason, so it is asked for like everywhere else. */
+export const RFP_STAGES: CrmStage[] = ['rfp_applied', 'rfp_expired', 'won', 'lost'];
 /** Where a card can be dropped: any other column, forward or back, from any column. Lost is not a drop target: it needs a reason. */
-export function dropTargets(from: CrmStage): CrmStage[] {
+export function dropTargets(from: CrmStage, isRfp = false): CrmStage[] {
+  if (isRfp) return RFP_STAGES.filter((s) => s !== from && s !== 'lost');
   return [...BOARD_STAGES, ...OTHER_STAGES].filter((s) => s !== from);
 }
 /**
