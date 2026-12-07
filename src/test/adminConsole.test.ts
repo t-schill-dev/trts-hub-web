@@ -276,7 +276,7 @@ describe('client page', () => {
     expect(w.text()).toContain('Prefers Tuesday calls');
     expect(w.text()).toContain('Invitation sent: Dana');
     // The six sections each have a tab; People are on their own tab.
-    expect(w.findAll('.client-tab').map((a) => a.text())).toEqual(['Overview', 'Getting started', 'Project', 'Requirements', 'Messages', 'Files and invoices', 'People and settings']);
+    expect(w.findAll('.section-link').map((a) => a.text())).toEqual(['Overview', 'Getting started', 'Project', 'Requirements', 'Messages', 'Files and invoices', 'People and settings']);
     expect(w.text()).not.toContain('Named approver');
     const s = await mountClientTab('settings');
     await flushPromises();
@@ -391,24 +391,24 @@ describe('client page tabs', () => {
     await flushPromises();
     expect(settings.text()).toContain('Danger zone');
     expect(settings.text()).not.toContain('Private notes');
-    expect(settings.find('.client-tab[aria-current=page]').text()).toBe('People and settings');
+    expect(settings.find('.section-link[aria-current=page]').text()).toBe('People and settings');
     const odd = await mountClientTab('nonsense');
     await flushPromises();
-    expect(odd.find('.client-tab[aria-current=page]').text()).toBe('Overview');
+    expect(odd.find('.section-link[aria-current=page]').text()).toBe('Overview');
     expect(odd.text()).toContain('Private notes');
     expect(odd.text()).not.toContain('Danger zone');
     const router = makeRouter();
     await router.push('/admin/clients/org-1#steps-heading');
     const old = mount(ClientView, { props: { id: 'org-1' }, global: { plugins: [router] }, attachTo: document.body });
     await flushPromises();
-    expect(old.find('.client-tab[aria-current=page]').text()).toBe('Getting started');
+    expect(old.find('.section-link[aria-current=page]').text()).toBe('Getting started');
   });
 
   it('no open project means no project tabs', async () => {
     mockApi({ 'GET /api/admin/clients/org-1': () => json(200, { ...page, projects: [] }) });
     const w = await mountClientTab('overview');
     await flushPromises();
-    expect(w.findAll('.client-tab').map((a) => a.text())).toEqual(['Overview', 'Files and invoices', 'People and settings']);
+    expect(w.findAll('.section-link').map((a) => a.text())).toEqual(['Overview', 'Files and invoices', 'People and settings']);
   });
 });
 

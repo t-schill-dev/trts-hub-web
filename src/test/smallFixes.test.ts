@@ -130,10 +130,10 @@ describe('"what needs you" counts on the client page tabs', () => {
     });
     const w = await mountClient();
     await flushPromises();
-    const tabs = w.findAll('.client-tab').map((t) => t.text());
+    const tabs = w.findAll('.section-link').map((t) => t.text());
     expect(tabs).toContain('Overview');
     expect(tabs).toContain('Project');
-    const counts = w.findAll('.client-tab .tab-count');
+    const counts = w.findAll('.section-link .section-count');
     expect(counts).toHaveLength(2);
     // the number is what you see; the words are what a screen reader (and anyone who cannot see colour) gets
     expect(counts.map((c) => c.find('[aria-hidden]').text())).toEqual(['2', '1']);
@@ -144,8 +144,8 @@ describe('"what needs you" counts on the client page tabs', () => {
     mockApi({ 'GET /api/admin/clients/org-1': () => json(200, pageWith([step('1', 'in_progress'), step('2', 'done', 'done')])) });
     const w = await mountClient();
     await flushPromises();
-    expect(w.findAll('.tab-count')).toHaveLength(0);
-    expect(w.findAll('.client-tab').map((t) => t.text())).toContain('Getting started');
+    expect(w.findAll('.section-count')).toHaveLength(0);
+    expect(w.findAll('.section-link').map((t) => t.text())).toContain('Getting started');
   });
 });
 

@@ -177,6 +177,18 @@ components:
   chip-selected:
     backgroundColor: "{colors.navy}"
     textColor: "{colors.white}"
+  section-link:
+    backgroundColor: "{colors.white}"
+    textColor: "{colors.navy}"
+    rounded: "{rounded.button}"
+    height: "48px"
+    padding: "0 20px"
+  section-link-hover:
+    backgroundColor: "{colors.sea-soft}"
+    textColor: "{colors.navy}"
+  section-link-current:
+    backgroundColor: "{colors.navy}"
+    textColor: "{colors.white}"
   card:
     backgroundColor: "{colors.white}"
     rounded: "{rounded.card}"
@@ -439,8 +451,12 @@ A tinted panel with the 12px panel radius and 12px by 16px padding, with no bord
 - **Tables:** full width, 0.95rem text, header cells in bold muted 0.85rem, 8px cell padding, `row-line` dividers.
 - **Comments:** each comment on a linen panel with an 8px radius: the name in bold, the time muted, then the text. Under the list, the form stays folded behind a secondary "Add a comment" button, so a long step list stays short. Opening it moves focus to the field; it holds the field, a hint, a primary "Post comment" and a "Cancel". Cancel and Escape fold it and keep the draft; posting folds it and returns focus to the button.
 
+### Section bar (owner rule, 7 December 2026)
+Wherever a page has more than one sub-page, they sit in a **section bar** at the top, under the page title: `src/components/SectionBar.vue`. Each sub-page is its **own box**, never a plain link or a tab line: white fill, 1px control edge (`pebble`), 10px radius, at least 48px tall with 20px side padding and body-size text, 8px between boxes. The current box is filled navy with white bold text; the others are navy text, and hover tints the box `sea-soft` with a navy edge. On desktop the boxes wrap onto a second row rather than hide; on a phone they stay on one line, scroll sideways, keep the current box in view and fade at the edge where more waits. A "needs you" count can sit beside a label (only above zero). No underlines, no underlined tab line, no small headings, no shadows.
+Used for: Settings (Default onboarding steps, Team and roles, Sign-in security, Follow-up timing, Automations, Coming later), a record's Sales and Client portal parts, the client page's sections, a contact's Overview, Proposal, Comments and timeline and Danger zone, and Finance (Invoices, Books). A new page with two or more sub-pages uses the same component; its own title becomes the heading of the page below the bar, and there is no "Back to" link to the list.
+
 ### Settings and option pages (owner rule, 7 December 2026)
-- **Options are a list of big links on top.** A settings page (and any page that offers several areas, such as Settings, Sign-in security or a record's sections) opens with the choices as large, plain links or buttons at normal body size or bigger. The choice itself is the main thing on the row; its one-line explanation sits under it in muted text and is never the larger of the two.
+- **Options are a list of big links on top.** A settings page (and any page that offers several areas, such as Settings, Sign-in security or a record's sections) opens with the choices as boxes (the section bar) at normal body size or bigger. The choice itself is the main thing on the row; its one-line explanation sits under it in muted text and is never the larger of the two.
 - **Never a small heading link.** No small bold heading that is also an underlined link, with a line of subtext beneath it. The owner rejected the Settings page built that way (Default onboarding steps, Team and roles and so on, each a small underlined link over a grey sentence).
 - **The inputs live on the detail page.** Picking an option opens its own page (or a tab row such as My details, Profile, Password, Team). That page holds the fields: inputs, dropdowns and checkboxes, each with its label on the left and a short help line, one Save (and Cancel) at the top and bottom of the form. Do not put inputs inside the list of options.
 - **Same rule everywhere.** When a screen offers a choice between areas, build it this way, whatever the topic: tabs or a link list on top, details below.
@@ -489,4 +505,4 @@ Decided with the owner while building the "UI revamp" (web PRs #191 to #196). Th
 
 **Admin accessibility.** The admin (internal) hub is not optimised for screen readers; do not add extra hidden labels or markup there. Hidden labels that already exist stay. The client pages keep full WCAG 2.2 AA and screen-reader support.
 
-**Not used on purpose.** Toasts (the 144 status messages sit beside the action that caused them, steadier and harder to miss), tabs and tooltips (the app has none), and modal dialogs (the three pop-ups are inline confirmations or non-modal panels so cards can still be dragged).
+**Not used on purpose.** Toasts (the 144 status messages sit beside the action that caused them, steadier and harder to miss), underlined tab lines and tooltips (the app has none; sub-pages use the section bar boxes), and modal dialogs (the three pop-ups are inline confirmations or non-modal panels so cards can still be dragged).

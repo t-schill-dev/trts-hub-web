@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-05T00:15:56.000Z",
+  "generatedAt": "2026-12-07T22:47:40.000Z",
   "title": "Design System: trts-business-hub",
   "extensions": {
     "colorMeta": {
@@ -183,33 +183,31 @@
       "line": {
         "role": "neutral",
         "displayName": "Card Line",
-        "canonical": "#d9dedc",
-        "oklch": "oklch(89.6% 0.006 170.4)",
+        "canonical": "#b4bdbf",
         "tonalRamp": [
-          "#0a0c0b",
-          "#222524",
-          "#3d413f",
-          "#5a5f5d",
-          "#7d8180",
-          "#a1a6a4",
-          "#c8cbca",
-          "#eeefee"
+          "#090b0b",
+          "#212527",
+          "#3d4648",
+          "#596669",
+          "#75868a",
+          "#9ca8aa",
+          "#c8cfd0",
+          "#eceeee"
         ]
       },
       "row-line": {
         "role": "neutral",
         "displayName": "Row Line",
-        "canonical": "#ecefee",
-        "oklch": "oklch(95.0% 0.003 174.5)",
+        "canonical": "#d3d9d8",
         "tonalRamp": [
-          "#0a0b0b",
-          "#232424",
-          "#3e403f",
-          "#5c5e5d",
-          "#7e8180",
-          "#a3a5a4",
-          "#c9cbca",
-          "#eeeeee"
+          "#090b0b",
+          "#212625",
+          "#3d4746",
+          "#5a6866",
+          "#768986",
+          "#9caaa8",
+          "#c8d0ce",
+          "#eceeee"
         ]
       },
       "pebble": {
@@ -729,9 +727,29 @@
     ],
     "motion": [
       {
-        "name": "none",
-        "value": "no transitions",
-        "purpose": "The shipped UI has no animation. Smooth scrolling only when reduced motion is not requested; all transitions are disabled under prefers-reduced-motion."
+        "name": "motion-fast",
+        "value": "150ms",
+        "purpose": "Hover and small state changes."
+      },
+      {
+        "name": "motion-base",
+        "value": "220ms",
+        "purpose": "Cards, columns and list items moving or settling in (staff screens)."
+      },
+      {
+        "name": "motion-slow",
+        "value": "300ms",
+        "purpose": "Fades and progress fills."
+      },
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "Default easing. Transform and opacity only."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0ms",
+        "purpose": "All durations drop to 0ms under prefers-reduced-motion; the section bar and other transitions switch off."
       }
     ],
     "breakpoints": [
@@ -851,6 +869,14 @@
       "description": "Staff action that cannot be undone (Delete). Lives in the Danger zone card.",
       "html": "<button class=\"ds-btn-danger\">Delete client</button>",
       "css": ".ds-btn-danger{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--danger-edge);background:var(--danger-bg);color:var(--danger-fg);font:700 1rem var(--font-body);cursor:pointer}.ds-btn-danger:hover{background:var(--danger-hover)}.ds-btn-danger:focus-visible{outline:3px solid var(--accent);outline-offset:2px}"
+    },
+    {
+      "name": "Section Bar",
+      "kind": "nav",
+      "refersTo": "section-link",
+      "description": "The sub-pages of a page, each as its own box; the current one filled navy.",
+      "html": "<nav class=\"ds-section-bar\" aria-label=\"Settings sections\"><a class=\"ds-section-link\" href=\"#\">Default onboarding steps</a><a class=\"ds-section-link\" href=\"#\" aria-current=\"page\">Team and roles</a><a class=\"ds-section-link\" href=\"#\">Sign-in security</a><a class=\"ds-section-link\" href=\"#\">Automations<span class=\"ds-section-count\">3</span></a></nav>",
+      "css": ".ds-section-bar{display:flex;flex-wrap:wrap;gap:.5rem} .ds-section-link{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 1.25rem;color:var(--navy);font-size:var(--text-body);text-decoration:none;white-space:nowrap;background:var(--white);border:1px solid var(--pebble);border-radius:var(--radius-button);transition:background-color .15s ease-out,border-color .15s ease-out} .ds-section-link:hover{background:var(--sea-soft);border-color:var(--navy)} .ds-section-link[aria-current='page']{background:var(--navy);border-color:var(--navy);color:var(--white);font-weight:700} .ds-section-link:focus-visible{outline:3px solid var(--accent);outline-offset:2px} .ds-section-count{margin-left:.6rem;min-width:1.4rem;padding:0 .4rem;border-radius:999px;border:1px solid currentColor;font-size:var(--text-caption);font-weight:700;text-align:center}"
     }
   ],
   "narrative": {
@@ -917,7 +943,8 @@
       "Do mark sample data \"(sample)\" in mockups and screenshots."
     ],
     "donts": [
-      "Don't add shadows, gradients, blur, glass or dot-grid backgrounds to any surface.",
+      "Don't make the main option small with the subtext underneath it, and don't use a small header that is an underlined link. See \"Settings and option pages\".",
+      "Don't add shadows, gradients, blur, glass or dot-grid backgrounds to any surface. (The one exception is the lift of a card being dragged on the Pipeline.)",
       "Don't mark a notice, card or list item with a coloured edge on one side; use the tinted ground and a word.",
       "Don't use dark copper as a fill, a band or body text.",
       "Don't use red for anything a client sees; `overdue-fg` is for the word \"Overdue\" on staff screens only.",

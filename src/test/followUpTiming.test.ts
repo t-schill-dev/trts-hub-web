@@ -92,7 +92,7 @@ describe('Settings > Follow-up timing', () => {
   it('lists each moment with its days and rules, and the contacts with their own timing, in words', async () => {
     mockApi({ 'GET /api/admin/follow-up-timing': () => json(200, screen()) });
     const w = await mountView();
-    expect(w.findAll('h2').map((h) => h.text())).toEqual(['Default timing', 'Contacts with their own timing']);
+    expect(w.findAll('h2').map((h) => h.text())).toEqual(['Follow-up timing', 'Default timing', 'Contacts with their own timing']);
     expect(w.text()).toContain('Follow up after a proposal is sent');
     expect(w.text()).toContain('The quiet-leads list');
     expect(w.text()).toContain('Harbor Health');

@@ -190,7 +190,7 @@ async function remove(id: string) {
 <template>
   <div class="record">
     <header class="page-head">
-      <h1>Sign-in security</h1>
+      <h2>Sign-in security</h2>
     </header>
 
     <section v-if="needCode" class="panel" aria-labelledby="sec-step">

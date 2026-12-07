@@ -57,7 +57,7 @@ describe('one record, two tabs', () => {
     // The portal tab carries its own Preview link beside Rename; the shell shows it on the Sales tab.
     expect(w.text()).not.toContain('Preview as client');
     expect(w.text()).toContain('Back to all clients');
-    const tabs = w.findAll('.record-tabs a');
+    const tabs = w.findAll('.section-link');
     expect(tabs.map((t) => t.text())).toEqual(['Sales', 'Client portal']);
     expect(tabs[1]!.attributes('aria-current')).toBe('page');
     expect(w.get('.tab-body').text()).toBe('portal tab');
