@@ -4,6 +4,9 @@
   "compatibility_date": "2026-11-01",
   // Only answers /api/* where no route sends it to the API (preview links); see worker/index.js.
   "main": "worker/index.js",
+  // Runs before the assets are read, so a branch preview (wrangler preview, which has no separate build step)
+  // finds ./dist. The uat and prod deploys already build first; this repeats it harmlessly.
+  "build": { "command": "npm run build" },
   "assets": {
     "directory": "./dist",
     // Unknown paths return the app, so links like /admin work on refresh.
