@@ -104,7 +104,7 @@ describe('channels', () => {
     const w = mount(MessagesView, { global: { stubs }, attachTo: document.body });
     await flushPromises();
     await w.findAll('.channel-btn')[1]!.trigger('click');
-    await w.findAll('button').find((b) => b.text() === 'Archive')!.trigger('click');
+    await w.findAll('button').find((b) => b.text() === 'Remove')!.trigger('click');
     const r = await axe.run(w.element as HTMLElement, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
     expect(r.violations.map((v) => v.id)).toEqual([]);
     w.unmount();
@@ -116,7 +116,7 @@ describe('channels', () => {
     await flushPromises();
     expect(w.text()).not.toContain('New channel');
     expect(w.text()).not.toContain('Rename');
-    expect(w.text()).not.toContain('Archive');
+    expect(w.text()).not.toContain('Remove');
   });
 
   it('the owner makes a channel, renames one, and archives one after confirming; General cannot be archived', async () => {
@@ -132,7 +132,7 @@ describe('channels', () => {
     const w = mount(MessagesView, { global: { stubs } });
     await flushPromises();
     expect(w.text()).toContain('Rename');
-    expect(w.text()).not.toContain('Archive'); // General is selected
+    expect(w.text()).not.toContain('Remove'); // General is selected
 
     await w.findAll('button').find((b) => b.text() === 'New channel')!.trigger('click');
     await w.find('#new-channel').setValue('Clients');
@@ -147,10 +147,10 @@ describe('channels', () => {
     await flushPromises();
     expect(calls).toContain(`PATCH /api/admin/team/channels/${PROPOSALS} {"name":"Client proposals"}`);
 
-    await w.findAll('button').find((b) => b.text() === 'Archive')!.trigger('click');
+    await w.findAll('button').find((b) => b.text() === 'Remove')!.trigger('click');
     expect(w.text()).toContain('Its messages are kept');
     expect(calls.some((c) => c.startsWith('DELETE'))).toBe(false); // nothing happens until confirmed
-    await w.findAll('button').find((b) => b.text() === 'Yes, archive it')!.trigger('click');
+    await w.findAll('button').find((b) => b.text() === 'Yes, remove it')!.trigger('click');
     await flushPromises();
     expect(calls).toContain(`DELETE /api/admin/team/channels/${PROPOSALS} {}`);
   });
