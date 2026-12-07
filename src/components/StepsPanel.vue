@@ -303,7 +303,7 @@ const suggestionText = computed(() => {
             <BaseButton type="button" variant="secondary" :disabled="busy" @click="setStatus(s, 'skipped')" icon="arrowRight">Skip<span class="sr-only">: {{ s.title }}</span></BaseButton>
           </template>
           <BaseButton v-else type="button" variant="secondary" :disabled="busy" @click="setStatus(s, 'open')" icon="undo">Reopen<span class="sr-only">: {{ s.title }}</span></BaseButton>
-          <BaseButton v-if="s.type === 'external_link' && editing?.id !== s.id" type="button" :class="s.link ? 'link push' : 'secondary'" @click="editLink(s)">
+          <BaseButton v-if="s.type === 'external_link' && editing?.id !== s.id" type="button" :class="s.link ? 'link push' : 'secondary'" @click="editLink(s)" :icon="s.link ? 'pencil' : 'plus'">
             {{ s.link ? 'Edit link' : 'Add link' }}<span class="sr-only">: {{ s.title }}</span>
           </BaseButton>
           <template v-if="canAskClient(s)">
@@ -315,7 +315,7 @@ const suggestionText = computed(() => {
               Send to client as action<span class="sr-only">: {{ s.title }}</span>
             </BaseButton>
           </template>
-          <BaseButton v-if="s.type === 'upload_request' && !itemDrafts[s.id]" type="button" :class="s.items.length ? 'link push' : 'secondary'" @click="editItems(s)">
+          <BaseButton v-if="s.type === 'upload_request' && !itemDrafts[s.id]" type="button" :class="s.items.length ? 'link push' : 'secondary'" @click="editItems(s)" :icon="s.items.length ? 'pencil' : 'plus'">
             {{ s.items.length ? 'Edit documents' : 'Add documents' }}<span class="sr-only">: {{ s.title }}</span>
           </BaseButton>
         </div>

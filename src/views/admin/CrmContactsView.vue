@@ -208,8 +208,8 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
       <p class="lead-line">Everyone in one list: leads, opportunities, clients and past clients.</p>
     </div>
     <div v-if="session.isOwner" class="head-actions">
-      <BaseButton type="button" @click="adding = !adding" icon="plus">{{ adding ? 'Close' : 'Add contact' }}</BaseButton>
-      <router-link class="button-link secondary" :to="{ name: 'admin-import' }" title="Add many contacts at once from a spreadsheet (CSV)"><PortalIcon name="upload" />Import contacts</router-link>
+      <BaseButton type="button" @click="adding = !adding" :icon="adding ? 'close' : 'plus'">{{ adding ? 'Close' : 'Add contact' }}</BaseButton>
+      <router-link class="button-link secondary" :to="{ name: 'admin-import' }" title="Add many contacts at once from a spreadsheet (CSV)"><PortalIcon name="download" />Import contacts</router-link>
     </div>
   </div>
   <AddLeadForm v-if="adding" @saved="added" @cancel="adding = false" />
@@ -324,7 +324,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
               </td>
               <td v-else-if="session.isOwner" class="hide-phone" data-label="Edit">
                 <BaseButton type="button" variant="secondary" class="compact" :aria-expanded="editing === r.organizationId"
-                  @click="editing = editing === r.organizationId ? '' : r.organizationId" icon="check">
+                  @click="editing = editing === r.organizationId ? '' : r.organizationId" :icon="editing === r.organizationId ? 'check' : 'pencil'">
                   {{ editing === r.organizationId ? 'Done' : 'Edit' }}<span class="sr-only"> stage and follow-up for {{ r.name }}</span>
                 </BaseButton>
               </td>
@@ -357,6 +357,8 @@ thead th { vertical-align: middle; }
 th[aria-sort='ascending'] .th-sort, th[aria-sort='descending'] .th-sort { color: var(--navy); }
 th[aria-sort='none'] .sort-arrows { opacity: 0.55; }
 .sort-toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; margin: 0 0 1rem; }
+/* Wide screens sort from the column headers; the buttons stay for phones, where the headers are hidden. */
+@media (min-width: 768px) { .sort-toggle { display: none; } }
 .sort-label { font-size: var(--text-caption); font-weight: 600; margin-right: 0.25rem; }
 .sort-btn { margin: 0; display: inline-flex; align-items: center; gap: 0.375rem; }
 /* A fixed box, so the button does not change width when the arrow flips. */
