@@ -12,13 +12,17 @@ import RowMenu from '../../components/RowMenu.vue';
 import { adminApi, explain, formatDateTime } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import { onlyIfWords, resultLine, ruleSentence, thenWords, whenWords, type AutomationLogRow, type AutomationRule } from '../../lib/automationWords';
-import type { automationsResponse } from '../../contract';
+import type { automationsResponse, followUpScreenResponse } from '../../contract';
 import { useSession } from '../../stores/session';
 
 type Screen = z.output<typeof automationsResponse>;
+type Timings = z.output<typeof followUpScreenResponse>['timings'];
 const session = useSession();
 const canEdit = computed(() => session.isOwner);
 const data = ref<Screen | null>(null);
+const timings = ref<Timings>([]);
+const ruleTimings = computed(() => timings.value.filter((t) => t.forRules));
+const timingLabel = (key: string | null) => timings.value.find((t) => t.key === key)?.label ?? 'Follow-up timing';
 const problem = ref('');
 const notice = ref('');
 const busy = ref(false);
@@ -36,6 +40,8 @@ async function load() {
   } catch (e) {
     problem.value = explain(e instanceof ApiError ? e.code : 'unknown');
   }
+  // The timing list only feeds the rule form and the "Timing:" notes; the screen works without it.
+  timings.value = (await adminApi.followUpTiming().catch(() => ({ timings: [] as Timings }))).timings;
 }
 onMounted(load);
 
@@ -73,9 +79,30 @@ async function focusForm(id: string) {
   h?.scrollIntoView?.({ block: 'start' });
 }
 const openRuleForm = (which: 'new' | string) => { formFor.value = which; void focusForm('auto-rule-form-h'); };
-async function saveRule(body: Parameters<typeof adminApi.saveAutomationRule>[0]) {
+async function saveRule(body: Parameters<typeof adminApi.saveAutomationRule>[0], newTiming: { label: string; days: number } | null) {
   const id = formFor.value === 'new' ? undefined : formFor.value;
-  if (await change(() => adminApi.saveAutomationRule(body, id), id ? 'Saved.' : 'Rule added. It is Off until you switch it on.')) formFor.value = 'none';
+  let rule = body;
+  if (newTiming) {
+    // A new timing written inside the rule: add it to the list first, then point the rule at it.
+    busy.value = true;
+    problem.value = '';
+    try {
+      const s = await adminApi.addFollowUpTiming(newTiming.label, newTiming.days);
+      timings.value = s.timings;
+      const made = s.timings.find((t) => t.custom && t.label.toLowerCase() === newTiming.label.toLowerCase());
+      if (!made) throw new ApiError(500, 'unknown');
+      rule = { ...body, timingKey: made.key };
+    } catch (e) {
+      problem.value = explain(e instanceof ApiError ? e.code : 'unknown');
+      return;
+    } finally {
+      busy.value = false;
+    }
+  }
+  if (await change(() => adminApi.saveAutomationRule(rule, id), id ? 'Saved.' : 'Rule added. It is Off until you switch it on.')) {
+    formFor.value = 'none';
+    timings.value = (await adminApi.followUpTiming().catch(() => ({ timings: timings.value }))).timings;
+  }
 }
 const rulesUsing = (templateId: string) => data.value?.rules.filter((r) => r.templateId === templateId) ?? [];
 const removeRule = (r: AutomationRule) => {
@@ -132,7 +159,7 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
           <h2 id="auto-rules-h">Rules</h2>
           <BaseButton v-if="canEdit && formFor === 'none'" type="button" @click="openRuleForm('new')" icon="plus">New rule</BaseButton>
         </div>
-        <AutomationRuleForm v-if="formFor === 'new' || editingRule" :key="formFor" :rule="editingRule" :templates="data.templates" :busy="busy" @save="saveRule" @cancel="formFor = 'none'" />
+        <AutomationRuleForm v-if="formFor === 'new' || editingRule" :key="formFor" :rule="editingRule" :templates="data.templates" :timings="ruleTimings" :busy="busy" @save="saveRule" @cancel="formFor = 'none'" />
         <p v-if="data.rules.length === 0 && formFor === 'none'">No rules yet. {{ canEdit ? 'Choose New rule to add the first one.' : '' }}</p>
         <div v-if="data.rules.length" class="table-wrap">
           <table class="stack-table auto-table">
@@ -141,7 +168,7 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
               <tr v-for="r in data.rules" :key="r.id">
                 <th scope="row" data-label="Rule" class="auto-name">{{ r.name }}</th>
                 <td data-label="When">{{ whenWords(r) }}<span v-if="onlyIfWords(r)" class="hint auto-if"> Only if: {{ onlyIfWords(r) }}</span></td>
-                <td data-label="Then">{{ thenWords(r) }}<span v-if="r.timingKey" class="hint auto-if"> Timing: <router-link :to="{ name: 'admin-follow-up-timing' }">Follow-up timing</router-link></span></td>
+                <td data-label="Then">{{ thenWords(r) }}<span v-if="r.timingKey" class="hint auto-if"> Timing: <router-link :to="{ name: 'admin-follow-up-timing' }">{{ timingLabel(r.timingKey) }}</router-link></span></td>
                 <td data-label="Last ran">{{ r.lastRunAt ? formatDateTime(r.lastRunAt) : 'Not yet' }}</td>
                 <td data-label="Actions" class="auto-actions">
                   <template v-if="canEdit">

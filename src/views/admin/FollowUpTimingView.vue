@@ -18,6 +18,8 @@ const session = useSession();
 const canEdit = computed(() => session.isOwner);
 const data = ref<Screen | null>(null);
 const draft = ref<Record<string, number | string>>({});
+const newLabel = ref('');
+const newDays = ref<number | string>(3);
 const problem = ref('');
 const notice = ref('');
 const busy = ref(false);
@@ -52,6 +54,18 @@ function save(t: Screen['timings'][number]) {
   if (!Number.isInteger(n) || n < 0 || n > 60) return void (problem.value = 'Days must be a whole number from 0 to 60.');
   return change(() => adminApi.setFollowUpDefault(t.key, n), `"${t.label}" now waits ${dayWords(n)}.`);
 }
+async function addTiming() {
+  const n = Number(newDays.value);
+  if (!newLabel.value.trim()) return void (problem.value = 'Give the timing a name, for example "Gentle nudge".');
+  if (!Number.isInteger(n) || n < 0 || n > 60) return void (problem.value = 'Days must be a whole number from 0 to 60.');
+  const label = newLabel.value.trim();
+  await change(() => adminApi.addFollowUpTiming(label, n), `"${label}" was added. Choose it in a rule under Automations.`);
+  if (!problem.value) newLabel.value = '';
+}
+const removeTiming = (t: Screen['timings'][number]) => {
+  if (!window.confirm(`Delete the timing "${t.label}"?`)) return;
+  return change(() => adminApi.deleteFollowUpTiming(t.key), `"${t.label}" was deleted.`);
+};
 function resetContact(o: Screen['overrides'][number]) {
   return change(async () => {
     await adminApi.resetContactFollowUp(o.organizationId, o.key);
@@ -107,12 +121,22 @@ function resetAll() {
                 <td data-label="Actions" class="fut-actions">
                   <template v-if="canEdit">
                     <BaseButton type="button" class="compact" :disabled="busy || Number(draft[t.key]) === t.days" @click="save(t)" icon="check">Save<span class="sr-only"> {{ t.label }}</span></BaseButton>
+                    <BaseButton v-if="t.custom" type="button" variant="danger" class="compact" :disabled="busy || t.rules.length > 0" :title="t.rules.length > 0 ? 'A rule uses this timing. Change the rule first.' : 'Delete this timing'" @click="removeTiming(t)">Delete<span class="sr-only"> {{ t.label }}</span></BaseButton>
                   </template>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
+        <form v-if="canEdit" class="fut-add" novalidate @submit.prevent="addTiming">
+          <h3 id="fut-add-h">Add a timing</h3>
+          <p class="hint">For a follow-up of your own, such as "Gentle nudge". Rules can choose it under Automations. The number you give it is the one we recommend.</p>
+          <label for="fut-new-label">Name</label>
+          <BaseInput id="fut-new-label" v-model="newLabel" maxlength="120" autocomplete="off" :disabled="busy" />
+          <label for="fut-new-days">Days</label>
+          <BaseInput id="fut-new-days" v-model.number="newDays" class="fut-days" type="number" min="0" max="60" inputmode="numeric" :disabled="busy" />
+          <div class="row-actions"><BaseButton type="submit" :disabled="busy" icon="plus">Add timing</BaseButton></div>
+        </form>
       </section>
 
       <section class="card" aria-labelledby="fut-own-h">
@@ -143,6 +167,7 @@ function resetAll() {
 </template>
 
 <style scoped>
+form.fut-add { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--row-line); max-width: 28rem; }
 input.fut-days { width: 4rem; min-height: 40px; padding: .25rem .5rem; text-align: center; appearance: textfield; -moz-appearance: textfield; }
 input.fut-days::-webkit-outer-spin-button, input.fut-days::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .fut-rec { margin: .25rem 0 0; }
