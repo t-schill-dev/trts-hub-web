@@ -109,6 +109,7 @@ const ownCount = computed(() => card.value?.moments.filter((m) => m.custom).leng
 .fu-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; padding: .75rem 0; border-top: 1px solid var(--row-line); }
 .fu-row:first-child { border-top: 0; }
 .fu-edit { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-.fu-days { width: 5.5rem; min-height: 44px; }
+input.fu-days { width: 4rem; min-height: 40px; padding: .25rem .5rem; text-align: center; appearance: textfield; -moz-appearance: textfield; }
+input.fu-days::-webkit-outer-spin-button, input.fu-days::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .fu-missed { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--row-line); }
 </style>

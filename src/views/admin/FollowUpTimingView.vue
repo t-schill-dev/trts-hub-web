@@ -143,7 +143,8 @@ function resetAll() {
 </template>
 
 <style scoped>
-.fut-days { width: 6rem; min-height: 44px; }
+input.fut-days { width: 4rem; min-height: 40px; padding: .25rem .5rem; text-align: center; appearance: textfield; -moz-appearance: textfield; }
+input.fut-days::-webkit-outer-spin-button, input.fut-days::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .fut-rec { margin: .25rem 0 0; }
 .fut-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
 .fut-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
