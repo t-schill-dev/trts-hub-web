@@ -17,6 +17,9 @@ export const TRIGGER_LABEL: Record<Trigger, string> = {
   project_closed: 'a project is closed',
   invoice_sent: 'an invoice is marked sent',
   invoice_paid: 'an invoice is marked paid',
+  call_cancelled: 'a call is cancelled',
+  call_missed: 'you mark a call as missed',
+  deal_quiet: 'a deal goes quiet',
 };
 export const ACTION_LABEL: Record<Action, string> = {
   send_email: 'send an email',
@@ -28,15 +31,19 @@ export const STAGE_WORDS: Record<string, string> = {
   proposal_sent: 'Proposal sent', won: 'Won', nurture: 'Nurture', lost: 'Lost',
 };
 export const STAGES = Object.keys(STAGE_WORDS);
+/** The two stages a "deal goes quiet" rule can watch. */
+export const QUIET_STAGES = ['in_conversation', 'proposal_sent'];
+/** Triggers that carry a stage. */
+export const hasStage = (t: Trigger) => t === 'lead_stage' || t === 'deal_quiet';
 const LEAD_STAGES = ['to_contact', 'contacted', 'meeting_scheduled'];
 const day = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
 /** "When a proposal is sent, wait 5 days, then send the email "Name"." One sentence per rule. */
 export function ruleSentence(r: Pick<AutomationRule, 'trigger' | 'triggerStage' | 'waitDays' | 'condLifecycle' | 'condStage' | 'condSource' | 'condTag' | 'action' | 'templateName' | 'taskTitle'>): string {
-  const when = `When ${TRIGGER_LABEL[r.trigger]}${r.trigger === 'lead_stage' && r.triggerStage ? `: ${STAGE_WORDS[r.triggerStage] ?? r.triggerStage}` : ''}`;
+  const when = `When ${TRIGGER_LABEL[r.trigger]}${hasStage(r.trigger) && r.triggerStage ? `: ${STAGE_WORDS[r.triggerStage] ?? r.triggerStage}` : ''}`;
   const conditions: string[] = [];
   // A condition that only repeats the trigger adds nothing, so it is left out of the sentence.
-  const stageTrigger = r.trigger === 'lead_stage' ? r.triggerStage : null;
+  const stageTrigger = hasStage(r.trigger) ? r.triggerStage : null;
   const repeatsLifecycle = r.condLifecycle === 'lead' && !!stageTrigger && LEAD_STAGES.includes(stageTrigger);
   if (r.condLifecycle && !repeatsLifecycle) conditions.push(`the contact is a ${r.condLifecycle}`);
   if (r.condStage && r.condStage !== stageTrigger) conditions.push(`their stage is ${STAGE_WORDS[r.condStage] ?? r.condStage}`);
@@ -54,7 +61,7 @@ type Brief = Parameters<typeof ruleSentence>[0];
 /** The short "When" cell of the rules table: the trigger, with the stage if it has one. */
 export function whenWords(r: Brief): string {
   const t = TRIGGER_LABEL[r.trigger];
-  return `${t.charAt(0).toUpperCase()}${t.slice(1)}${r.trigger === 'lead_stage' && r.triggerStage ? `: ${STAGE_WORDS[r.triggerStage] ?? r.triggerStage}` : ''}`;
+  return `${t.charAt(0).toUpperCase()}${t.slice(1)}${hasStage(r.trigger) && r.triggerStage ? `: ${STAGE_WORDS[r.triggerStage] ?? r.triggerStage}` : ''}`;
 }
 /** Only if: the optional conditions, or an empty string when there are none. */
 export function onlyIfWords(r: Brief): string {
@@ -89,6 +96,11 @@ export const REASON_WORDS: Record<string, string> = {
   no_contact: 'the contact was not found',
   rule_off: 'the rule was switched off',
   call_cancelled: 'the call was cancelled',
+  no_follow_up: 'this contact is set to no follow-up for this',
+  stage_changed: 'the deal is no longer in that stage',
+  already_rebooked: 'they have booked a new call',
+  no_longer_quiet: 'the deal has had activity since',
+  follow_up_date_set: 'a follow-up date is set on the deal',
   already_done: 'this rule already ran for this contact',
   gave_up_after_3_tries: 'the email could not be sent after 3 tries',
 };

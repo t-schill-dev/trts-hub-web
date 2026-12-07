@@ -107,6 +107,7 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
       A rule reads like a sentence: when something happens, wait if you like, then do one thing. Every new rule starts Off.
       Emails go only to clients, and to leads who reached out or booked a call. Each email ends with a line that lets people ask you to stop.
     </p>
+    <p class="hint">How long each follow-up waits is set in <router-link :to="{ name: 'admin-follow-up-timing' }">Follow-up timing</router-link>.</p>
     <p v-if="!canEdit && data" class="hint">You can read everything here. Only the owner can change it.</p>
     <div class="auto-flash">
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
@@ -138,7 +139,7 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
               <tr v-for="r in data.rules" :key="r.id">
                 <th scope="row" data-label="Rule" class="auto-name">{{ r.name }}</th>
                 <td data-label="When">{{ whenWords(r) }}<span v-if="onlyIfWords(r)" class="hint auto-if"> Only if: {{ onlyIfWords(r) }}</span></td>
-                <td data-label="Then">{{ thenWords(r) }}</td>
+                <td data-label="Then">{{ thenWords(r) }}<span v-if="r.timingKey" class="hint auto-if"> Timing: <router-link :to="{ name: 'admin-follow-up-timing' }">Follow-up timing</router-link></span></td>
                 <td data-label="Last ran">{{ r.lastRunAt ? formatDateTime(r.lastRunAt) : 'Not yet' }}</td>
                 <td data-label="Actions" class="auto-actions">
                   <template v-if="canEdit">

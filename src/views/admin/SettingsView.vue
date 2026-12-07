@@ -27,6 +27,10 @@ const session = useSession();
           <p class="hint hint-key">Your authenticators. Add a new one, such as a passwords app, or remove an old one.</p>
         </li>
         <li>
+          <router-link :to="{ name: 'admin-follow-up-timing' }">Follow-up timing</router-link>
+          <p class="hint hint-key">How many days each follow-up waits, and which contacts have their own timing.{{ session.isOwner ? '' : ' Read only for you.' }}</p>
+        </li>
+        <li>
           <router-link :to="{ name: 'admin-automations' }">Automations</router-link>
           <p class="hint hint-key">Simple rules: when something happens, wait if you like, then send an email, add a task or tell you. A run log shows what happened.{{ session.isOwner ? '' : ' Read only for you.' }}</p>
         </li>

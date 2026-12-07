@@ -116,6 +116,18 @@ export const adminApi = {
   doNotContact: (organizationId: string) => api(`/admin/clients/${organizationId}/do-not-contact`, {}, c.doNotContactResponse),
   setDoNotContact: (organizationId: string, value: boolean) =>
     api(`/admin/clients/${organizationId}/do-not-contact`, json('POST', requestBody(c.setDoNotContactRequest, { value })), c.doNotContactResponse),
+  // Follow-up timing: everyone on staff reads, only the owner changes.
+  followUpTiming: () => api('/admin/follow-up-timing', {}, c.followUpScreenResponse),
+  setFollowUpDefault: (key: string, days: number) =>
+    api(`/admin/follow-up-timing/${key}`, json('PUT', requestBody(c.setFollowUpDefaultRequest, { days })), c.followUpScreenResponse),
+  resetFollowUpDefault: (key: string) => api(`/admin/follow-up-timing/${key}/reset`, json('POST', {}), c.followUpScreenResponse),
+  resetAllContactFollowUp: () => api('/admin/follow-up-timing/reset-all-contacts', json('POST', {}), c.followUpScreenResponse),
+  contactFollowUp: (organizationId: string) => api(`/admin/clients/${organizationId}/follow-up`, {}, c.contactFollowUpCard),
+  setContactFollowUp: (organizationId: string, key: string, body: z.input<typeof c.setContactFollowUpRequest>) =>
+    api(`/admin/clients/${organizationId}/follow-up/${key}`, json('PUT', requestBody(c.setContactFollowUpRequest, body)), c.contactFollowUpCard),
+  resetContactFollowUp: (organizationId: string, key?: string) =>
+    api(`/admin/clients/${organizationId}/follow-up${key ? `/${key}` : ''}`, json('DELETE', {}), c.contactFollowUpCard),
+  markCallMissed: (organizationId: string) => api(`/admin/clients/${organizationId}/call-missed`, json('POST', {}), c.callMissedResponse),
   /** Items 3 or more business days overdue, most overdue first. */
   overdue: () => api('/admin/overdue', {}, c.overdueResponse),
   reminderSettings: (organizationId: string) => api(`/admin/reminders?organizationId=${encodeURIComponent(organizationId)}`, {}, c.reminderSettingsResponse),
