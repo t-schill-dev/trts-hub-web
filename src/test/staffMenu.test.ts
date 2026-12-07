@@ -59,7 +59,7 @@ describe('settings', () => {
   it('Default onboarding steps stays inside Settings: client settings holds it, the back link returns to Settings', async () => {
     const settings = (await import('../views/admin/SettingsView.vue')).default;
     const w = mount(settings, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
-    expect(w.findAll('.settings-list a').map((a) => a.text())).toEqual(['Default onboarding steps', 'Team and roles', 'Sign-in security', 'Automations']);
+    expect(w.findAll('.settings-list a').map((a) => a.text())).toEqual(['Default onboarding steps', 'Team and roles', 'Sign-in security', 'Follow-up timing', 'Automations']);
     expect(w.findAll('h2').map((h) => h.text())).toEqual(['Coming later']);
     expect(w.text()).toContain('Default onboarding steps');
     expect(w.text()).not.toContain('Planned');

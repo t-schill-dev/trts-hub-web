@@ -12,7 +12,7 @@ const json = (status: number, body: unknown) =>
 const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const rule = (n: number, over: Record<string, unknown> = {}) => ({
   id: ID(n), name: `Rule ${n}`, enabled: false, trigger: 'proposal_sent', triggerStage: null, waitDays: 5, condLifecycle: null, condStage: null,
-  condSource: null, condTag: null, action: 'send_email', templateId: ID(100), templateName: 'Check-in email', taskTitle: null, lastRunAt: null, ...over,
+  condSource: null, condTag: null, action: 'send_email', templateId: ID(100), templateName: 'Check-in email', taskTitle: null, timingKey: null, lastRunAt: null, ...over,
 });
 const tpl = { id: ID(100), name: 'Check-in email', subject: 'Checking in', body: 'Hello {firstName},\n\nHow are you?\n\n{ownerName}', usedBy: 1 };
 const screen = (over: Record<string, unknown> = {}) => ({ paused: false, rules: [rule(1)], templates: [tpl], log: [], ...over });
@@ -35,6 +35,7 @@ function mockApi(extra: Record<string, (b: any) => Promise<Response>> = {}) {
 const mountView = async () => {
   const router = createRouter({ history: createMemoryHistory(), routes: [
     { path: '/admin/settings', name: 'admin-settings', component: { template: '<div />' } },
+    { path: '/admin/settings/follow-up-timing', name: 'admin-follow-up-timing', component: { template: '<div />' } },
     { path: '/admin/records/:id', name: 'admin-contact', component: { template: '<div />' } },
   ] });
   const w = mount(AutomationsView, { global: { plugins: [router] }, attachTo: document.body });

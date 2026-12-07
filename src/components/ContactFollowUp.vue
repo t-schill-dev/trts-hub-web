@@ -1,0 +1,112 @@
+<script setup lang="ts">
+import BaseInput from '../ui/BaseInput.vue';
+import BaseButton from '../ui/BaseButton.vue';
+// A contact's follow-up timing. Each moment shows the default or this contact's own number. The owner can set
+// a number, choose "no follow-up", or go back to the default. "Call missed" tells the automations a call did not
+// happen. Everyone on staff sees this; only the owner changes it. Wording is plain, never colour alone.
+import { computed, onMounted, ref } from 'vue';
+import type { z } from 'zod';
+import { adminApi, explain } from '../lib/adminApi';
+import { ApiError } from '../lib/api';
+import { dayWords } from '../lib/followUpWords';
+import type { contactFollowUpCard } from '../contract';
+import { useSession } from '../stores/session';
+
+type Card = z.output<typeof contactFollowUpCard>;
+const props = defineProps<{ organizationId: string }>();
+const session = useSession();
+const canEdit = computed(() => session.isOwner);
+const card = ref<Card | null>(null);
+const draft = ref<Record<string, number | string>>({});
+const problem = ref('');
+const notice = ref('');
+const busy = ref(false);
+
+function show(c: Card) {
+  card.value = c;
+  draft.value = Object.fromEntries(c.moments.map((m) => [m.key, m.days ?? m.defaultDays]));
+}
+onMounted(() => adminApi.contactFollowUp(props.organizationId).then(show).catch(() => (card.value = null)));
+
+async function run(action: () => Promise<Card>, ok: string) {
+  busy.value = true;
+  problem.value = '';
+  notice.value = '';
+  try {
+    show(await action());
+    notice.value = ok;
+  } catch (e) {
+    problem.value = explain(e instanceof ApiError ? e.code : 'unknown');
+  } finally {
+    busy.value = false;
+  }
+}
+function setDays(m: Card['moments'][number]) {
+  const n = Number(draft.value[m.key]);
+  if (!Number.isInteger(n) || n < 0 || n > 60) return void (problem.value = 'Days must be a whole number from 0 to 60.');
+  return run(() => adminApi.setContactFollowUp(props.organizationId, m.key, { mode: 'custom', days: n }), `Saved: ${dayWords(n)} for "${m.label}".`);
+}
+const setNone = (m: Card['moments'][number]) => run(() => adminApi.setContactFollowUp(props.organizationId, m.key, { mode: 'none' }), `No follow-up for "${m.label}".`);
+const useDefault = (m: Card['moments'][number]) => run(() => adminApi.resetContactFollowUp(props.organizationId, m.key), `"${m.label}" uses the default again.`);
+const useAllDefaults = () => run(() => adminApi.resetContactFollowUp(props.organizationId), 'Every moment uses the default again.');
+async function callMissed() {
+  busy.value = true;
+  problem.value = '';
+  notice.value = '';
+  try {
+    await adminApi.markCallMissed(props.organizationId);
+    notice.value = 'Marked as a missed call. It is on the timeline. If the rebooking rule is On, they get one short email the next weekday window.';
+  } catch (e) {
+    problem.value = explain(e instanceof ApiError ? e.code : 'unknown');
+  } finally {
+    busy.value = false;
+  }
+}
+const anyCustom = computed(() => !!card.value?.moments.some((m) => m.custom));
+const summary = (m: Card['moments'][number]) => (m.none ? 'No follow-up' : m.custom ? `Their own: ${dayWords(m.days ?? 0)}` : `Default: ${dayWords(m.defaultDays)}`);
+</script>
+
+<template>
+  <details v-if="card" class="card fold fu-card">
+    <summary><h2 id="fu-heading">Follow-up timing</h2><span class="hint">{{ anyCustom ? 'Has their own timing' : 'Uses the defaults' }}</span></summary>
+    <p class="hint">
+      How long each follow-up waits for this contact. The defaults are under
+      <router-link :to="{ name: 'admin-follow-up-timing' }">Settings > Follow-up timing</router-link>. A number set here wins over the default.
+    </p>
+    <ul class="fu-list">
+      <li v-for="m in card.moments" :key="m.key" class="fu-row">
+        <div>
+          <strong>{{ m.label }}</strong>
+          <span class="tag" :class="m.custom ? 'tag-waiting' : 'tag-later'">{{ summary(m) }}</span>
+          <p class="hint">{{ m.what }}</p>
+        </div>
+        <div v-if="canEdit" class="fu-edit">
+          <label class="sr-only" :for="`fu-${m.key}`">Days for {{ m.label }}</label>
+          <BaseInput :id="`fu-${m.key}`" v-model.number="draft[m.key]" class="fu-days" type="number" min="0" max="60" inputmode="numeric" :disabled="busy" />
+          <BaseButton type="button" class="compact" :disabled="busy" @click="setDays(m)">Set days<span class="sr-only"> for {{ m.label }}</span></BaseButton>
+          <BaseButton type="button" variant="secondary" class="compact" :disabled="busy || m.none" @click="setNone(m)">No follow-up<span class="sr-only"> for {{ m.label }}</span></BaseButton>
+          <BaseButton v-if="m.custom" type="button" variant="secondary" class="compact" :disabled="busy" @click="useDefault(m)">Use default<span class="sr-only"> for {{ m.label }}</span></BaseButton>
+        </div>
+      </li>
+    </ul>
+    <div v-if="canEdit" class="row-actions">
+      <BaseButton v-if="anyCustom" type="button" variant="secondary" :disabled="busy" @click="useAllDefaults">Use the defaults for everything</BaseButton>
+    </div>
+    <div v-if="canEdit" class="fu-missed">
+      <h3 id="fu-missed-h">A call did not happen?</h3>
+      <p class="hint">Mark it as missed. It adds a note to the timeline. If the "Rebook after a missed call" rule is On, they get one short email asking to find another time, unless they book again first.</p>
+      <BaseButton type="button" variant="secondary" :disabled="busy" @click="callMissed">Call missed</BaseButton>
+    </div>
+    <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+    <p v-if="notice" class="notice" role="status">{{ notice }}</p>
+  </details>
+</template>
+
+<style scoped>
+.fu-list { list-style: none; margin: 0; padding: 0; }
+.fu-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; padding: .75rem 0; border-top: 1px solid var(--row-line); }
+.fu-row:first-child { border-top: 0; }
+.fu-edit { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.fu-days { width: 5.5rem; min-height: 44px; }
+.fu-missed { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--row-line); }
+</style>

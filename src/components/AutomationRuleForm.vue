@@ -5,7 +5,7 @@ import BaseButton from '../ui/BaseButton.vue';
 // "New rule" / "Edit rule": the sentence is built from dropdowns, so there is nothing to type except a name,
 // a source or tag to match, and the title of a task. The sentence under the form updates as you choose.
 import { computed, reactive, ref } from 'vue';
-import { ACTION_LABEL, ruleSentence, STAGES, STAGE_WORDS, TRIGGER_LABEL, type Action, type AutomationRule, type Trigger } from '../lib/automationWords';
+import { ACTION_LABEL, hasStage, QUIET_STAGES, ruleSentence, STAGES, STAGE_WORDS, TRIGGER_LABEL, type Action, type AutomationRule, type Trigger } from '../lib/automationWords';
 import type { z } from 'zod';
 import type { saveAutomationRuleRequest } from '../contract';
 
@@ -27,6 +27,12 @@ const f = reactive({
   taskTitle: props.rule?.taskTitle ?? '',
 });
 const problem = ref('');
+// A rule that follows Settings > Follow-up timing keeps its moment and its wait there, so they are not edited here.
+const keyed = !!props.rule?.timingKey;
+const stageOptions = computed(() => (f.trigger === 'deal_quiet' ? QUIET_STAGES : STAGES));
+function triggerChanged() {
+  if (hasStage(f.trigger) && !stageOptions.value.includes(f.triggerStage)) f.triggerStage = stageOptions.value[0]! as typeof f.triggerStage;
+}
 const hasConditions = !!(f.condLifecycle || f.condStage || f.condSource || f.condTag);
 const triggers = Object.keys(TRIGGER_LABEL) as Trigger[];
 const actions = Object.keys(ACTION_LABEL) as Action[];
@@ -34,8 +40,8 @@ const actions = Object.keys(ACTION_LABEL) as Action[];
 const preview = computed(() =>
   ruleSentence({
     trigger: f.trigger,
-    triggerStage: f.trigger === 'lead_stage' ? f.triggerStage : null,
-    waitDays: Number(f.waitDays) || 0,
+    triggerStage: hasStage(f.trigger) ? f.triggerStage : null,
+    waitDays: keyed ? props.rule!.waitDays : Number(f.waitDays) || 0,
     condLifecycle: (f.condLifecycle || null) as 'lead' | 'client' | null,
     condStage: f.condStage || null,
     condSource: f.condSource.trim() || null,
@@ -49,14 +55,14 @@ const preview = computed(() =>
 function submit() {
   problem.value = '';
   if (!f.name.trim()) return void (problem.value = 'Give the rule a name, so you can find it in the list.');
-  const days = Number(f.waitDays);
+  const days = keyed ? props.rule!.waitDays : Number(f.waitDays);
   if (!Number.isInteger(days) || days < 0 || days > 60) return void (problem.value = 'Waiting days must be a whole number from 0 to 60.');
   if (f.action === 'send_email' && !f.templateId) return void (problem.value = 'Choose which email to send. Add one under Emails first if the list is empty.');
   if (f.action === 'create_task' && !f.taskTitle.trim()) return void (problem.value = 'Say what the task is, for example "Call them about the proposal".');
   emit('save', {
     name: f.name.trim(),
     trigger: f.trigger,
-    triggerStage: f.trigger === 'lead_stage' ? (f.triggerStage as never) : null,
+    triggerStage: hasStage(f.trigger) ? (f.triggerStage as never) : null,
     waitDays: days,
     condLifecycle: (f.condLifecycle || null) as never,
     condStage: (f.condStage || null) as never,
@@ -79,15 +85,16 @@ function submit() {
     <fieldset>
       <legend><h3>When</h3></legend>
       <label for="auto-trigger">This happens</label>
-      <BaseSelect id="auto-trigger" v-model="f.trigger">
+      <BaseSelect id="auto-trigger" v-model="f.trigger" :disabled="keyed" @change="triggerChanged">
         <option v-for="t in triggers" :key="t" :value="t">{{ TRIGGER_LABEL[t] }}</option>
       </BaseSelect>
-      <template v-if="f.trigger === 'lead_stage'">
-        <label for="auto-trigger-stage">The stage it moves to</label>
-        <BaseSelect id="auto-trigger-stage" v-model="f.triggerStage">
-          <option v-for="s in STAGES" :key="s" :value="s">{{ STAGE_WORDS[s] }}</option>
+      <template v-if="hasStage(f.trigger)">
+        <label for="auto-trigger-stage">{{ f.trigger === 'deal_quiet' ? 'The deal is in this stage' : 'The stage it moves to' }}</label>
+        <BaseSelect id="auto-trigger-stage" v-model="f.triggerStage" :disabled="keyed">
+          <option v-for="s in stageOptions" :key="s" :value="s">{{ STAGE_WORDS[s] }}</option>
         </BaseSelect>
       </template>
+      <p v-if="keyed" class="hint">This rule follows <router-link :to="{ name: 'admin-follow-up-timing' }">Settings > Follow-up timing</router-link>, so its moment and its wait are set there.</p>
     </fieldset>
 
     <details class="auto-conds" :open="hasConditions">
@@ -116,8 +123,9 @@ function submit() {
     <fieldset>
       <legend><h3>Wait</h3></legend>
       <label for="auto-wait">Days to wait</label>
-      <BaseInput id="auto-wait" v-model.number="f.waitDays" type="number" min="0" max="60" inputmode="numeric" />
-      <p class="hint">0 means right away. For a booked call the days count from the call itself, so 1 means the day after the call.</p>
+      <BaseInput id="auto-wait" v-model.number="f.waitDays" type="number" min="0" max="60" inputmode="numeric" :disabled="keyed" />
+      <p v-if="keyed" class="hint">{{ f.trigger === 'deal_quiet' ? 'The number of quiet days is set in Follow-up timing.' : `The wait is ${rule?.waitDays} ${rule?.waitDays === 1 ? 'day' : 'days'}, set in Follow-up timing. A contact can have their own number.` }}</p>
+      <p v-else class="hint">0 means right away. For a booked call the days count from the call itself, so 1 means the day after the call.<template v-if="f.trigger === 'deal_quiet'"> How many quiet days make a deal "quiet" is set in <router-link :to="{ name: 'admin-follow-up-timing' }">Follow-up timing</router-link>.</template></p>
     </fieldset>
 
     <fieldset>

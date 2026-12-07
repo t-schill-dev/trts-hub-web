@@ -101,6 +101,7 @@ export const router = createRouter({
     { path: '/admin/settings', name: 'admin-settings', component: () => import('./views/admin/SettingsView.vue') },
     { path: '/admin/more', name: 'admin-more', component: () => import('./views/admin/StaffMoreView.vue') },
     { path: '/admin/settings/team', name: 'admin-team', component: () => import('./views/admin/TeamView.vue') },
+    { path: '/admin/settings/follow-up-timing', name: 'admin-follow-up-timing', component: () => import('./views/admin/FollowUpTimingView.vue') },
     { path: '/admin/settings/automations', name: 'admin-automations', component: () => import('./views/admin/AutomationsView.vue') },
     { path: '/admin/settings/security', name: 'admin-security', component: () => import('./views/admin/SecurityView.vue') },
     { path: '/admin/steps', name: 'admin-steps', component: () => import('./views/admin/DefaultStepsView.vue') },
