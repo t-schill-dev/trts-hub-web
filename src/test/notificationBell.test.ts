@@ -1,0 +1,91 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import NotificationBell from '../components/NotificationBell.vue';
+import { dropTargets } from '../lib/crm';
+import { soundOn, setSound } from '../lib/notifySound';
+import { useTeamUnread } from '../stores/teamUnread';
+
+const json = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+const N1 = '11111111-1111-4111-8111-111111111111';
+const N2 = '22222222-2222-4222-8222-222222222222';
+const row = (id: string, read: boolean) => ({ id, kind: 'message', mentioned: false, title: `New message ${id.slice(0, 1)}`, preview: 'Hi', link: '/admin/messages', createdAt: '2026-12-07T13:00:00Z', read });
+let state: ReturnType<typeof row>[];
+let calls: { method: string; path: string; body: any }[];
+const stubs = { RouterLink: { props: ['to'], template: '<a><slot /></a>' } };
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+  localStorage.clear();
+  state = [row(N1, false), row(N2, true)];
+  calls = [];
+  vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
+    const method = init?.method ?? 'GET';
+    const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+    calls.push({ method, path: String(url), body });
+    if (String(url) === '/api/admin/team/notifications') return json({ unread: state.filter((n) => !n.read).length, items: state });
+    if (String(url).endsWith('/notifications/read')) {
+      state = state.map((n) => (!body.ids.length || body.ids.includes(n.id) ? { ...n, read: body.read } : n));
+      return json({ ok: true });
+    }
+    if (String(url).endsWith('/notifications/delete')) {
+      state = state.filter((n) => !body.ids.includes(n.id));
+      return json({ ok: true });
+    }
+    return Promise.resolve(new Response('{}', { status: 404 }));
+  });
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  document.body.innerHTML = '';
+});
+
+describe('notification bell', () => {
+  it('shows unread first, marks all as read and deletes one line', async () => {
+    const w = mount(NotificationBell, { global: { stubs }, attachTo: document.body });
+    await w.find('.bell-btn').trigger('click');
+    await flushPromises();
+    expect(w.findAll('.bell-list li')).toHaveLength(1);
+    await w.findAll('.bell-tabs button')[1]!.trigger('click');
+    expect(w.findAll('.bell-list li')).toHaveLength(2);
+
+    await w.findAll('button').find((b) => b.text() === 'Mark all as read')!.trigger('click');
+    await flushPromises();
+    expect(state.every((n) => n.read)).toBe(true);
+
+    await w.findAll('button').find((b) => b.text() === 'Delete')!.trigger('click');
+    await flushPromises();
+    expect(calls.some((c) => c.path.endsWith('/delete'))).toBe(true);
+    expect(state).toHaveLength(1);
+  });
+
+  it('the settings gear turns the sound off and on, and the choice is kept', async () => {
+    const w = mount(NotificationBell, { global: { stubs }, attachTo: document.body });
+    await w.find('.bell-btn').trigger('click');
+    await flushPromises();
+    expect(soundOn()).toBe(true);
+    await w.findAll('button').find((b) => b.text() === 'Settings')!.trigger('click');
+    await w.find('.bell-settings input').setValue(false);
+    expect(soundOn()).toBe(false);
+  });
+
+  it('chimes only when the count goes up after the first load', async () => {
+    const s = useTeamUnread();
+    const spy = vi.fn(() => { throw new Error('no audio in tests'); });
+    vi.stubGlobal('AudioContext', spy);
+    Object.defineProperty(window, 'AudioContext', { value: spy, configurable: true });
+    s.take(1); // first load: quiet
+    expect(spy).not.toHaveBeenCalled();
+    s.take(2);
+    expect(spy).toHaveBeenCalledTimes(1);
+    setSound(false);
+    s.take(3);
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('pipeline drops', () => {
+  it('any card can move back from Get to know call', () => {
+    expect(dropTargets('meeting_scheduled')).toContain('contacted');
+  });
+});

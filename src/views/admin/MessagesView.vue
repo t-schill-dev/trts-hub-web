@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import BaseInput from '../../ui/BaseInput.vue';
 import BaseButton from '../../ui/BaseButton.vue';
+import PortalIcon from '../../components/PortalIcon.vue';
 import { useFormCheck } from '../../lib/formCheck';
 import '../../preview/preview.css';
 // Messages: team channels (General plus topic channels) and a list of contacts
@@ -79,10 +80,15 @@ const archive = () => run(async () => {
         <h2>Channels</h2>
         <ul class="channel-nav">
           <li v-for="c in channels" :key="c.id">
-            <BaseButton type="button" class="channel-btn" :class="{ 'has-unread': c.unread > 0 }" :aria-current="c.id === current?.id ? 'true' : undefined" @click="open(c.id)">
-              <span class="channel-name"># {{ c.name }}</span>
-              <span v-if="c.unread" class="count"><span class="sr-only">Unread: </span>{{ c.unread }}</span>
-            </BaseButton>
+            <div class="channel-row">
+              <BaseButton type="button" class="channel-btn" :class="{ 'has-unread': c.unread > 0 }" :aria-current="c.id === current?.id ? 'true' : undefined" @click="open(c.id)">
+                <span class="channel-name"># {{ c.name }}</span>
+                <span v-if="c.unread" class="count"><span class="sr-only">Unread: </span>{{ c.unread }}</span>
+              </BaseButton>
+              <BaseButton v-if="session.isOwner && !c.isGeneral" type="button" variant="secondary" class="channel-del" title="Remove this channel. Its messages are kept." @click="open(c.id); start('archive')">
+                <PortalIcon name="trash" /><span class="sr-only">Remove {{ c.name }}</span>
+              </BaseButton>
+            </div>
           </li>
         </ul>
         <template v-if="session.isOwner">
@@ -159,6 +165,10 @@ const archive = () => run(async () => {
 .channel-btn.has-unread { color: var(--white); font-weight: 700; }
 .channel-btn[aria-current='true'] { background: var(--sea-soft); color: var(--navy-deep); font-weight: 700; }
 .channel-name { overflow-wrap: anywhere; }
+.channel-row { display: flex; align-items: center; gap: 2px; }
+.channel-row .channel-btn { flex: 1; min-width: 0; }
+.channel-del { flex: none; width: 40px; min-width: 40px; min-height: 40px; padding: 0; justify-content: center; gap: 0; background: transparent; border-color: transparent; color: var(--on-navy-muted); }
+.channel-del:hover { background: var(--navy-hover); color: var(--white); }
 .count { background: var(--accent); color: var(--white); border-radius: 999px; padding: 0 8px; font-size: var(--text-caption); font-weight: 700; min-width: 24px; text-align: center; }
 .channel-list .secondary { background: transparent; color: var(--white); border-color: var(--navy-line); width: 100%; }
 .channel-list .secondary:hover:not(:disabled) { background: var(--navy-hover); color: var(--white); }

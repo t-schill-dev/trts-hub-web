@@ -28,7 +28,7 @@ async function load() {
   try {
     const r = await adminApi.teamNotifications();
     items.value = r.items;
-    team.notifications = r.unread;
+    team.take(r.unread);
     picked.value = new Set([...picked.value].filter((id) => r.items.some((n) => n.id === id)));
   } catch {
     problem.value = 'We could not load notifications. Please reload the page.';
@@ -104,7 +104,7 @@ async function open(n: TeamNotification) {
             </span>
             <span class="icon-actions">
               <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" icon-only :icon="n.read ? 'bell' : 'check'" :title="n.read ? 'Mark as unread' : 'Mark as read'" @click="mark([n.id], !n.read)">{{ n.read ? 'Mark as unread' : 'Mark as read' }}</BaseButton>
-              <BaseButton type="button" variant="danger" class="compact" :disabled="busy" icon-only icon="trash" title="Delete this notification. The message stays." @click="remove([n.id])">Delete</BaseButton>
+              <BaseButton type="button" variant="danger" class="compact" :disabled="busy" icon="trash" title="Delete this notification. The message stays." @click="remove([n.id])">Delete</BaseButton>
             </span>
           </li>
         </ul>

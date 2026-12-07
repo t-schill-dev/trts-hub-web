@@ -132,7 +132,7 @@ describe('channels', () => {
     const w = mount(MessagesView, { global: { stubs } });
     await flushPromises();
     expect(w.text()).toContain('Rename');
-    expect(w.text()).not.toContain('Remove'); // General is selected
+    expect(w.findAll('button').some((b) => b.text() === 'Remove')).toBe(false); // General is selected: no Remove in its header
 
     await w.findAll('button').find((b) => b.text() === 'New channel')!.trigger('click');
     await w.find('#new-channel').setValue('Clients');
