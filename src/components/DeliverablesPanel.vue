@@ -7,6 +7,7 @@ import BaseButton from '../ui/BaseButton.vue';
 // locked until the one before it is approved. The owner posts each round (a file, or a link on the final
 // delivery), sees when the client first looked at it, and reads the approver's decision and the comments.
 import { computed, onMounted, ref } from 'vue';
+import { scrollToTarget } from '../lib/focusTarget';
 import { site } from '../config/site';
 import { adminApi, explain } from '../lib/adminApi';
 import DiscussionThread from './DiscussionThread.vue';
@@ -19,7 +20,7 @@ import { useSession } from '../stores/session';
 import type { z } from 'zod';
 import type { adminDeliverablesResponse } from '../contract';
 
-const props = defineProps<{ organizationId: string; projectId: string }>();
+const props = defineProps<{ organizationId: string; projectId: string; focus?: string }>();
 const session = useSession();
 
 type Listing = z.output<typeof adminDeliverablesResponse>;
@@ -41,7 +42,13 @@ async function load() {
     failed.value = true;
   }
 }
-onMounted(load);
+onMounted(async () => {
+  await load();
+  if (props.focus) {
+    folded.value[props.focus] = false;
+    scrollToTarget(`deliverable-${props.focus}`);
+  }
+});
 
 /** Run a change, show the new list or a plain sentence, never leave the buttons stuck. */
 async function run(change: () => Promise<{ deliverables: Item[] }>, okText: string) {
@@ -226,7 +233,7 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
     <p v-else-if="!items.length" class="hint">No deliverables yet.</p>
     <p v-if="phase !== 'onboarding'" class="hint">The design document comes first. Each module after it opens when the one before is approved. The final delivery can be a file or a link.</p>
     <ol class="deliverable-list" aria-label="Deliverables, in order">
-      <li v-for="(d, i) in items" :key="d.id" class="deliverable panel">
+      <li v-for="(d, i) in items" :id="`deliverable-${d.id}`" :key="d.id" class="deliverable panel">
         <div class="deliverable-head">
           <h3>
             <BaseButton type="button" class="fold-btn" :aria-expanded="isOpen(d)" :aria-controls="`dbody-${d.id}`" @click="toggle(d)">
@@ -244,7 +251,7 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
         <p class="hint">
           {{ d.reviewDays }} business days to review<template v-if="d.isFinal"> · Final delivery</template><template v-if="d.kind === 'design_document'"> · Design document</template>
         </p>
-        <details class="discussion" :open="false">
+        <details class="discussion" :open="props.focus === d.id">
           <summary :id="`disc-${d.id}`">Discussion ({{ commentCount(d) }})</summary>
           <form v-if="openRoundOf(d)" class="composer" novalidate @submit.prevent="sendReply(openRoundOf(d)!)">
             <span class="avatar me" aria-hidden="true">{{ ownerInitial }}</span>

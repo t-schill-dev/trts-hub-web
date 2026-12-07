@@ -51,3 +51,6 @@ button.icon-only, .button-link.icon-only { width: 44px; min-width: 44px; padding
 @media (max-width: 767px) {
   .row-main > a, .panel-head > a, .back a, td > a:first-child { display: inline-flex; align-items: center; min-height: 44px; }
 }
+
+/* The place a notification opened: a short highlight, no motion. */
+.target-flash { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 8px; }

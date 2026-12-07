@@ -9,7 +9,7 @@ import { useTeamUnread } from '../stores/teamUnread';
 const json = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } }));
 const N1 = '11111111-1111-4111-8111-111111111111';
 const N2 = '22222222-2222-4222-8222-222222222222';
-const row = (id: string, read: boolean) => ({ id, organizationId: '33333333-3333-4333-8333-333333333333', organizationName: 'Harbor Health', area: 'message' as const, context: null, authorName: 'Dana Reyes', preview: `Hello ${id.slice(0, 1)}`, link: '/admin/contacts/33333333-3333-4333-8333-333333333333/portal', createdAt: '2026-12-07T13:00:00Z', read });
+const row = (id: string, read: boolean) => ({ id, organizationId: '33333333-3333-4333-8333-333333333333', organizationName: 'Harbor Health', area: 'message' as const, context: null, authorName: 'Dana Reyes', preview: `Hello ${id.slice(0, 1)}`, targetId: null, createdAt: '2026-12-07T13:00:00Z', read });
 let state: ReturnType<typeof row>[];
 let calls: { method: string; path: string; body: any }[];
 const stubs = { RouterLink: { props: ['to'], template: '<a><slot /></a>' } };
@@ -45,9 +45,9 @@ describe('notification bell', () => {
     const w = mount(NotificationBell, { global: { stubs }, attachTo: document.body });
     await w.find('.bell-btn').trigger('click');
     await flushPromises();
-    expect(w.findAll('.bell-list li')).toHaveLength(1);
+    expect(w.findAll('.bell-list .item-row')).toHaveLength(1);
     await w.findAll('.bell-tabs button')[1]!.trigger('click');
-    expect(w.findAll('.bell-list li')).toHaveLength(2);
+    expect(w.findAll('.bell-list .item-row')).toHaveLength(2);
 
     await w.findAll('button').find((b) => b.text() === 'Mark all as read')!.trigger('click');
     await flushPromises();
