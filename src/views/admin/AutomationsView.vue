@@ -62,6 +62,12 @@ async function change(action: () => Promise<Screen>, ok: string) {
   }
 }
 
+const lostDays = ref<number | null>(null);
+const saveLostDays = () => {
+  const n = lostDays.value ?? data.value!.lostKeepDays;
+  if (!Number.isInteger(n) || n < 1 || n > 365) { problem.value = 'Type a whole number of days from 1 to 365.'; return Promise.resolve(false); }
+  return change(() => adminApi.setLostKeepDays(n), `Lost cards now stay on the board for ${n} ${n === 1 ? 'day' : 'days'}.`);
+};
 const togglePause = () => change(() => adminApi.setAutomationsPaused(!data.value!.paused), data.value!.paused ? 'Automations are running again.' : 'All automations are paused. Nothing will be sent or created until you resume.');
 function toggleRule(r: AutomationRule, ev: Event) {
   // Switching an email rule on is the one step that can reach real people, so say so and let them back out.
@@ -152,6 +158,16 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
           {{ data.paused ? 'Nothing is sent or created. What happens while paused is not made up for later.' : 'Rules that are On will run on weekdays between 9:00 and 17:00 Eastern.' }}
         </p>
         <BaseButton v-if="canEdit" type="button" variant="secondary" :disabled="busy" @click="togglePause">{{ data.paused ? 'Resume' : 'Pause all' }}</BaseButton>
+      </section>
+
+      <section class="card" aria-labelledby="auto-lost-h">
+        <h2 id="auto-lost-h">Lost cards on the board</h2>
+        <p class="hint">Lost and RFP expired cards leave the pipeline board after this many days. The contact keeps its history.</p>
+        <form class="row-actions" novalidate @submit.prevent="saveLostDays">
+          <label for="lost-days">Days on the board</label>
+          <BaseInput id="lost-days" type="number" min="1" max="365" step="1" inputmode="numeric" :model-value="lostDays ?? data.lostKeepDays" :disabled="!canEdit || busy" @update:model-value="(v: string | number | undefined) => (lostDays = typeof v === 'number' ? v : Number(v))" />
+          <BaseButton v-if="canEdit" type="submit" variant="secondary" :disabled="busy">Save</BaseButton>
+        </form>
       </section>
 
       <section class="card" aria-labelledby="auto-rules-h">

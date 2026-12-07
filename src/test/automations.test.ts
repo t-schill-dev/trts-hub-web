@@ -15,7 +15,7 @@ const rule = (n: number, over: Record<string, unknown> = {}) => ({
   condSource: null, condTag: null, action: 'send_email', templateId: ID(100), templateName: 'Check-in email', taskTitle: null, timingKey: null, lastRunAt: null, ...over,
 });
 const tpl = { id: ID(100), name: 'Check-in email', subject: 'Checking in', body: 'Hello {firstName},\n\nHow are you?\n\n{ownerName}', usedBy: 1 };
-const screen = (over: Record<string, unknown> = {}) => ({ paused: false, rules: [rule(1)], templates: [tpl], log: [], ...over });
+const screen = (over: Record<string, unknown> = {}) => ({ paused: false, lostKeepDays: 5, rules: [rule(1)], templates: [tpl], log: [], ...over });
 type Call = { method: string; path: string; body: any };
 let calls: Call[];
 let state: ReturnType<typeof screen>;

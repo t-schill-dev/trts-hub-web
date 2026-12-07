@@ -105,6 +105,8 @@ export const adminApi = {
   automations: () => api('/admin/automations', {}, c.automationsResponse),
   setAutomationsPaused: (paused: boolean) =>
     api('/admin/automations/paused', json('POST', requestBody(c.setAutomationsPausedRequest, { paused })), c.automationsResponse),
+  setLostKeepDays: (days: number) =>
+    api('/admin/automations/lost-keep-days', json('POST', requestBody(c.setLostKeepDaysRequest, { days })), c.automationsResponse),
   saveAutomationRule: (body: z.input<typeof c.saveAutomationRuleRequest>, id?: string) =>
     api(id ? `/admin/automations/rules/${id}` : '/admin/automations/rules', json(id ? 'PUT' : 'POST', requestBody(c.saveAutomationRuleRequest, body)), c.automationsResponse),
   setAutomationEnabled: (id: string, enabled: boolean) =>
@@ -215,6 +217,8 @@ export const adminApi = {
     api('/admin/crm/pipeline/move', json('POST', requestBody(c.moveStagesRequest, body)), c.moveStagesResponse),
   crmInviteLead: (organizationId: string, body: NewClient) =>
     api(`/admin/crm/contacts/${organizationId}/invite`, json('POST', requestBody(c.inviteLeadRequest, body)), c.createClientResponse),
+  crmSetRfp: (organizationId: string, value: boolean) =>
+    api(`/admin/crm/contacts/${organizationId}/rfp`, json('POST', requestBody(c.setRfpRequest, { value })), c.setRfpResponse),
   crmMoveStage: (dealId: string, stage: c.CrmStage, lostReason?: string) =>
     api(`/admin/crm/deals/${dealId}/stage`, json('POST', requestBody(c.moveStageRequest, { stage, lostReason })), c.okResponse),
   crmMarkProposalSent: (dealId: string, sent: boolean) =>

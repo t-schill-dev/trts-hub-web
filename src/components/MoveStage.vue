@@ -6,9 +6,14 @@ import BaseButton from '../ui/BaseButton.vue';
 // reply, and so on); every other stage moves straight away.
 import { ref } from 'vue';
 import type { CrmStage } from '../contract';
-import { LOST_REASONS, MOVE_STAGES, STAGE_LABEL } from '../lib/crm';
+import { LOST_REASONS, MOVE_STAGES, RFP_STAGES, STAGE_LABEL } from '../lib/crm';
+import { computed } from 'vue';
+const stages = computed(() => {
+  const list = props.isRfp ? RFP_STAGES : MOVE_STAGES;
+  return list.includes(props.stage) ? list : [props.stage, ...list];
+});
 
-const props = defineProps<{ id: string; stage: CrmStage; name: string; disabled?: boolean; showLabel?: boolean }>();
+const props = defineProps<{ id: string; stage: CrmStage; name: string; disabled?: boolean; showLabel?: boolean; isRfp?: boolean }>();
 const emit = defineEmits<{ move: [stage: CrmStage, lostReason?: string] }>();
 
 const asking = ref(false);
@@ -38,7 +43,7 @@ function saveLost() {
   <div class="move-stage">
     <label :class="{ 'sr-only': !showLabel }" :for="`mv-${id}`">{{ showLabel ? 'Move to' : `Move ${name} to` }}</label>
     <BaseSelect :id="`mv-${id}`" :value="stage" :disabled="disabled" @change="pick">
-      <option v-for="s in MOVE_STAGES" :key="s" :value="s">{{ STAGE_LABEL[s] }}</option>
+      <option v-for="s in stages" :key="s" :value="s">{{ STAGE_LABEL[s] }}</option>
     </BaseSelect>
     <form v-if="asking" class="lost-reason" @submit.prevent="saveLost">
       <label :for="`lr-${id}`">Why is it lost?</label>

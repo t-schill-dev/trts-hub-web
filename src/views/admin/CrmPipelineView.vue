@@ -8,7 +8,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { CrmBoardCard, CrmStage, QuietLead } from '../../contract';
-import { BOARD_GROUPS, LOST_REASONS, STAGE_LABEL, dropTargets, followUp, portalStageText } from '../../lib/crm';
+import { BOARD_GROUPS, LOST_REASONS, RFP_STAGES, STAGE_LABEL, dropTargets, followUp, portalStageText } from '../../lib/crm';
 import { site } from '../../config/site';
 import { useSession } from '../../stores/session';
 import { formatMoney, formatDate, formatDateTime, formatCalendarShort } from '../../lib/format';
@@ -109,6 +109,11 @@ async function load() {
 }
 onMounted(load);
 
+// Contacts with the RFP label have their own four stages and their own section below the board.
+const inRfp = (c: CrmBoardCard) => c.isRfp && RFP_STAGES.includes(c.stage);
+const rfpCards = computed(() => cards.value.filter((c) => inRfp(c) && (!source.value || c.source === source.value)));
+const rfpColumns = computed(() => (['rfp_applied', 'rfp_expired', 'won', 'lost'] as CrmStage[]).map((stage) => ({ stage, cards: rfpCards.value.filter((c) => c.stage === stage) })));
+const regularCards = computed(() => cards.value.filter((c) => !inRfp(c)));
 const sources = computed(() => [...new Set(cards.value.map((c) => c.source).filter((s): s is string => !!s))]);
 // Nurture shows only leads with a follow-up date in the next 30 days (or overdue), unless "Show all" is on.
 const showAllNurture = ref(false);
@@ -120,9 +125,9 @@ function nurtureRelevant(c: CrmBoardCard): boolean {
   return c.followUpOn <= limit.toISOString().slice(0, 10);
 }
 const nurtureHidden = computed(() =>
-  showAllNurture.value ? 0 : cards.value.filter((c) => c.stage === 'nurture' && !nurtureRelevant(c)).length);
+  showAllNurture.value ? 0 : regularCards.value.filter((c) => c.stage === 'nurture' && !nurtureRelevant(c)).length);
 // Won and Lost share one small Closed column (both are only temporary on the board).
-const closedCards = (stage: CrmStage) => cards.value.filter((c) => c.stage === stage && (!source.value || c.source === source.value));
+const closedCards = (stage: CrmStage) => regularCards.value.filter((c) => c.stage === stage && (!source.value || c.source === source.value));
 const closedWon = computed(() => closedCards('won'));
 const closedLost = computed(() => closedCards('lost'));
 const columns = computed(() =>
@@ -130,7 +135,7 @@ const columns = computed(() =>
     stage,
     group: g.label,
     first: g.stages.filter((x) => x !== 'won')[0] === stage,
-    cards: cards.value.filter((c) =>
+    cards: regularCards.value.filter((c) =>
       c.stage === stage
       && (!source.value || c.source === source.value)
       && (stage !== 'nurture' || showAllNurture.value || nurtureRelevant(c))),
@@ -312,7 +317,7 @@ async function moveQuiet() {
           <span v-if="nextCall[d.organizationId] && !d.followUpOn" class="row-sub booked-call">Call booked: {{ formatDateTime(nextCall[d.organizationId] ?? null) }}</span>
           <span v-if="d.followUpOn && followUp(d.followUpOn).tone !== 'soon'"><span class="tag" :class="`tag-${followUp(d.followUpOn).tone}`">{{ followUp(d.followUpOn).text }}</span></span>
           <span v-if="d.stage === 'proposal_sent'" class="row-sub">{{ d.proposalSentAt ? `Proposal sent ${formatDate(d.proposalSentAt)}` : 'Proposal not sent yet' }}</span>
-          <MoveStage v-if="session.isOwner" :id="d.dealId" :stage="d.stage" :name="d.organizationName" @move="(s, r) => move(d, s, r)" />
+          <MoveStage v-if="session.isOwner" :id="d.dealId" :stage="d.stage" :name="d.organizationName" :is-rfp="d.isRfp" @move="(s, r) => move(d, s, r)" />
           <details v-if="session.isOwner && (d.stage === 'in_conversation' || d.stage === 'proposal_sent')" class="card-more">
             <summary>More<span class="sr-only"> for {{ d.organizationName }}</span></summary>
             <div v-if="d.stage === 'in_conversation'" class="project-call">
@@ -340,7 +345,7 @@ async function moveQuiet() {
             <span v-if="d.valueEstimate !== null" class="row-sub">{{ formatMoney(d.valueEstimate) }}</span>
             <router-link v-if="session.isOwner && d.lifecycle === 'lead'" draggable="false" class="button-link"
               :to="{ name: 'admin-invite', params: { leadId: d.organizationId } }" title="Invite to portal: set up this client's portal and email them an invitation"><PortalIcon name="send" />Invite<span class="sr-only"> for {{ d.organizationName }}</span></router-link>
-            <MoveStage v-if="session.isOwner" :id="d.dealId" :stage="d.stage" :name="d.organizationName" @move="(s, r) => move(d, s, r)" />
+            <MoveStage v-if="session.isOwner" :id="d.dealId" :stage="d.stage" :name="d.organizationName" :is-rfp="d.isRfp" @move="(s, r) => move(d, s, r)" />
           </article>
           <p v-if="!closedWon.length" class="empty-note">Nothing here.</p>
         </div>
@@ -360,19 +365,36 @@ async function moveQuiet() {
             @dragstart="startDrag(d, $event)" @dragend="endDrag">
             <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
             <span class="row-sub">{{ d.lostReason ?? 'No reason noted' }}{{ d.valueEstimate !== null ? ` · ${formatMoney(d.valueEstimate)}` : '' }}</span>
-            <MoveStage v-if="session.isOwner" :id="d.dealId" :stage="d.stage" :name="d.organizationName" @move="(s, r) => move(d, s, r)" />
+            <MoveStage v-if="session.isOwner" :id="d.dealId" :stage="d.stage" :name="d.organizationName" :is-rfp="d.isRfp" @move="(s, r) => move(d, s, r)" />
           </article>
-          <p v-if="!closedLost.length" class="empty-note">Nothing here. Lost deals show for 30 days.</p>
+          <p v-if="!closedLost.length" class="empty-note">Nothing here. Lost deals show for a few days (change it in Automations).</p>
         </div>
       </section>
     </div>
+    <section v-if="rfpCards.length" class="rfp-board" aria-labelledby="rfp-h">
+      <h2 id="rfp-h">RFPs</h2>
+      <p class="hint">Contacts with the RFP label use their own stages. Use Move to on a card.</p>
+      <div class="rfp-cols" role="group" aria-label="RFP stages">
+        <section v-for="col in rfpColumns" :key="col.stage" class="board-col" :aria-label="STAGE_LABEL[col.stage]">
+          <h3>{{ STAGE_LABEL[col.stage] }} <span>{{ col.cards.length }}</span></h3>
+          <article v-for="d in col.cards" :key="d.dealId" class="deal deal-compact">
+            <router-link :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
+            <span class="row-sub">{{ [d.contactName && d.contactName !== d.organizationName ? d.contactName : '', d.source].filter(Boolean).join(' · ') }}</span>
+            <span v-if="d.stage === 'lost'" class="row-sub">{{ d.lostReason ?? 'No reason noted' }}</span>
+            <span v-if="d.valueEstimate !== null" class="row-sub">{{ formatMoney(d.valueEstimate) }}</span>
+            <MoveStage v-if="session.isOwner" :id="`rfp-${d.dealId}`" :stage="d.stage" :name="d.organizationName" is-rfp @move="(s, r) => move(d, s, r)" />
+          </article>
+          <p v-if="!col.cards.length" class="empty-note">Nothing here.</p>
+        </section>
+      </div>
+    </section>
     <section v-if="sideCol" class="side-list" role="dialog" aria-modal="false" aria-labelledby="side-title" @keydown.esc="sideList = null">
       <h2 id="side-title">{{ STAGE_LABEL[sideCol.stage] }}: all {{ sideCol.cards.length }}</h2>
       <ul>
         <li v-for="d in sideCol.cards" :key="d.dealId">
           <router-link :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
           <span class="row-sub">{{ [d.contactName, d.source].filter(Boolean).join(' · ') }}</span>
-          <MoveStage v-if="session.isOwner" :id="`side-${d.dealId}`" :stage="d.stage" :name="d.organizationName" @move="(s, r) => move(d, s, r)" />
+          <MoveStage v-if="session.isOwner" :id="`side-${d.dealId}`" :stage="d.stage" :name="d.organizationName" :is-rfp="d.isRfp" @move="(s, r) => move(d, s, r)" />
         </li>
       </ul>
       <BaseButton type="button" variant="secondary" @click="sideList = null" icon="close">Close</BaseButton>
@@ -428,4 +450,8 @@ async function moveQuiet() {
   .board-hint { display: none; }
   .phone-hint { display: block; }
 }
+
+.rfp-board { margin-top: var(--space-6, 2rem); }
+.rfp-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-3, 1rem); align-items: start; }
+.rfp-cols h3 { display: flex; justify-content: space-between; }
 </style>
