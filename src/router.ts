@@ -81,6 +81,7 @@ export const router = createRouter({
     { path: '/admin/today', name: 'admin-today', component: () => import('./views/admin/TodayView.vue') },
     { path: '/admin/calendar', name: 'admin-calendar', component: () => import('./views/admin/CalendarView.vue') },
     { path: '/admin/messages', name: 'admin-messages', component: () => import('./views/admin/MessagesView.vue') },
+    { path: '/admin/notifications', name: 'admin-notifications', component: () => import('./views/admin/NotificationsView.vue') },
     { path: '/admin/funnel', name: 'admin-funnel', component: () => import('./views/admin/FunnelView.vue') },
     { path: '/admin/projects', name: 'admin-projects', component: () => import('./views/admin/ProjectStagesView.vue') },
     { path: '/admin/invoices', redirect: { name: 'admin-accounting-invoices' } },

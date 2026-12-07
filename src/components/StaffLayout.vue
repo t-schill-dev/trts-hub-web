@@ -21,7 +21,7 @@ const team = useTeamUnread();
 // Unread team messages: checked on load and every 30 seconds while the tab is visible.
 onMounted(() => team.load());
 usePolling(() => team.load(), 30_000);
-const badge = (i: StaffItem) => (i.name === 'admin-messages' ? team.total : 0);
+const badge = (i: StaffItem) => (i.name === 'admin-messages' ? team.teamTotal : i.name === 'admin-notifications' ? team.notificationsTotal : 0);
 
 const isCurrent = (i: StaffItem) => i.current.includes(String(route.name));
 
@@ -124,7 +124,7 @@ async function signOut() {
             :aria-current="isMore ? 'page' : undefined">
             <PortalIcon name="more" />
             <span>More</span>
-            <span v-if="team.total" class="nav-badge">{{ team.total }}<span class="sr-only"> unread messages</span></span>
+            <span v-if="team.teamTotal + team.notificationsTotal" class="nav-badge">{{ team.teamTotal + team.notificationsTotal }}<span class="sr-only"> unread</span></span>
           </router-link>
         </li>
       </ul>

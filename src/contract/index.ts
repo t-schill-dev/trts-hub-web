@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: d5c4b3dcf10abf637db6459ce43319a6d91effc501cc710ed8a40addbca4496a
+// Do not edit here: change the API's contract, then sync. sha256: 86da17c78e4e28bd7b21211a57fa2e2e2566a86830767afa2dc594ce24e7ee75
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -1138,6 +1138,24 @@ export const createChannelRequest = z.object({ name: requiredText(40) });
 export const createChannelResponse = z.object({ id: z.string() });
 /** PATCH /admin/team/channels/:id (owner only). */
 export const renameChannelRequest = z.object({ name: requiredText(40) });
+/** Team notifications (staff only): one row per person and team message or comment. */
+export const teamNotification = z.object({
+  id: z.string(),
+  kind: z.enum(['message', 'comment']),
+  mentioned: z.boolean(),
+  title: z.string(),
+  preview: z.string(),
+  /** A path inside the portal. */
+  link: z.string(),
+  createdAt: z.string(),
+  read: z.boolean(),
+});
+export const teamNotificationsResponse = z.object({ unread: z.number(), items: z.array(teamNotification) });
+/** POST /admin/team/notifications/read: no ids = all of mine. */
+export const markTeamNotificationsRequest = z.object({ ids: z.array(z.string().uuid()).max(200).default([]), read: z.boolean() });
+/** POST /admin/team/notifications/delete */
+export const deleteTeamNotificationsRequest = z.object({ ids: z.array(z.string().uuid()).min(1).max(200) });
+export type TeamNotification = z.output<typeof teamNotification>;
 export type TeamMessage = z.output<typeof teamMessage>;
 export type TeamSummaryResponse = z.output<typeof teamSummaryResponse>;
 
