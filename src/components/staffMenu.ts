@@ -42,3 +42,17 @@ export const STAFF_BOTTOM: StaffItem[] = [
 const TAB_NAMES = ['admin-today', 'admin-pipeline', 'admin-contacts', 'admin-messages'];
 export const STAFF_TABS = STAFF_MAIN.filter((i) => TAB_NAMES.includes(i.name));
 export const STAFF_MORE = [...STAFF_MAIN.filter((i) => !TAB_NAMES.includes(i.name)), ...STAFF_BOTTOM];
+
+/** Phone More page: the items sit under the bottom tab they belong with, in the tab order. */
+const MORE_GROUPS: { heading: string; names: string[] }[] = [
+  { heading: 'Today', names: ['admin-calendar'] },
+  { heading: 'Pipeline', names: ['admin-funnel', 'admin-marketing'] },
+  { heading: 'Contacts', names: ['admin', 'admin-projects', 'admin-notifications'] },
+  { heading: 'Finance', names: ['admin-accounting-invoices', 'admin-accounting-books', 'admin-reports'] },
+  { heading: 'Messages', names: ['admin-email'] },
+  { heading: 'Account', names: STAFF_BOTTOM.map((i) => i.name) },
+];
+export const STAFF_MORE_GROUPS = MORE_GROUPS.map((g) => ({
+  heading: g.heading,
+  items: g.names.map((n) => STAFF_MORE.find((i) => i.name === n)).filter((i): i is StaffItem => !!i),
+})).filter((g) => g.items.length);

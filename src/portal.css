@@ -191,7 +191,9 @@
 
 .facts-list dt { font-weight: 700; }
 .facts-list dd { margin: 0 0 .75rem; }
-.more-list { list-style: none; padding: 0; }
+.more-list { list-style: none; padding: 0; margin: 0; }
+.more-group { margin: 0 0 1rem; }
+.more-heading { margin: 1rem 0 0; font-family: var(--font-body); font-size: var(--text-micro); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 /* Phone "More": menu rows, not underlined web links. A drawn chevron marks each row. */
 .more-list a { display: flex; gap: .75rem; align-items: center; min-height: 52px; padding: .5rem 0; border-bottom: 1px solid var(--row-line); text-decoration: none; font-weight: 700; }
 .more-list a::after, .more-list button.link::after {

@@ -376,7 +376,11 @@ td button.compact { margin: 0.25rem 0; }
 tr.editing > td { border-bottom: 0; }
 .pick-col { width: 1%; }
 .pick-col input[type='checkbox'] { width: 1.5rem; height: 1.5rem; min-height: 0; }
-@media (max-width: 47.99rem) { .pick-col input[type='checkbox'] { width: 2.75rem; height: 2.75rem; } }
+@media (max-width: 47.99rem) {
+  /* The narrow 1% desktop column must not squeeze the stacked "Select:" row. */
+  .stack-table td.pick-col { width: 100%; display: flex; align-items: center; gap: 0.5rem; }
+  .pick-col input[type='checkbox'] { width: 2.75rem; height: 2.75rem; flex: none; }
+}
 .select-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.75rem; margin: 0 0 0.75rem; background: var(--sand-bg); border: 1px solid var(--sand-edge); border-radius: 8px; }
 .select-bar select { width: auto; }
 .confirm-limit { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
