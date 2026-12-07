@@ -89,5 +89,6 @@ describe('client inbox', () => {
     expect(s.teamTotal).toBe(2);
     expect(s.clientTotal).toBe(1);
     expect(s.total).toBe(3);
+    expect(s.notificationsTotal).toBe(1);
   });
 });

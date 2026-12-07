@@ -8,7 +8,7 @@ import '../../preview/preview.css';
 // so talk about a lead stays with the lead. The owner makes, renames and archives
 // channels; the assistant reads and posts in all of them. Clients never see any of this.
 import { computed, onMounted, ref } from 'vue';
-import ClientInbox from '../../components/ClientInbox.vue';
+import { useRoute } from 'vue-router';
 import TeamThread from '../../components/TeamThread.vue';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
@@ -20,7 +20,9 @@ const check = useFormCheck();
 const unread = useTeamUnread();
 const session = useSession();
 const channels = computed(() => unread.summary?.channels ?? []);
-const chosen = ref<string | null>(null);
+const route = useRoute() as ReturnType<typeof useRoute> | undefined;
+/** A notification can open a channel with ?channel=<id>. */
+const chosen = ref<string | null>(typeof route?.query.channel === 'string' ? route.query.channel : null);
 const current = computed(() => channels.value.find((c) => c.id === chosen.value) ?? channels.value[0] ?? null);
 
 const problem = ref('');
@@ -68,11 +70,9 @@ const archive = () => run(async () => {
     <header class="page-head">
       <div>
         <h1>Messages</h1>
-        <p class="lead-line">Client messages first, then team messages. Team messages are only for you and your assistant. Clients never see them.</p>
+        <p class="lead-line">Team messages are only for you and your assistant. Clients never see them.</p>
       </div>
     </header>
-
-    <ClientInbox />
 
     <div class="channels-layout">
       <nav class="panel channel-list" aria-label="Channels">
