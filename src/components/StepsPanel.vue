@@ -336,7 +336,7 @@ const suggestionText = computed(() => {
     <div v-if="project.phase === 'onboarding' && session.isOwner" class="note">
       <template v-if="allFinished">
         <p>Every step is done or skipped. Move the project on when you are ready; the client then sees the Project phase.</p>
-        <BaseButton type="button" :disabled="busy" @click="moveToProject" icon="arrowRight">To Project phase</BaseButton>
+        <BaseButton type="button" :disabled="busy" @click="moveToProject" icon="arrowRight" title="Move this client from onboarding to the project phase">To Project phase</BaseButton>
       </template>
       <p v-else>When every step is done or skipped, you can move this project to the Project phase here.</p>
     </div>

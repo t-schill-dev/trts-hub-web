@@ -47,7 +47,7 @@ async function open(id: string) {
         <span :class="['tag', i.status === 'paid' ? 'tag-done' : 'tag-waiting']">{{ i.status === 'paid' ? 'Paid' : 'Unpaid' }}</span>
         <span class="inv-open">
           <a v-if="i.link && i.status !== 'paid'" :href="i.link" target="_blank" rel="noopener noreferrer">Open invoice</a>
-          <BaseButton v-if="i.document" type="button" class="link-button" @click="open(i.document.id)">Download invoice<span class="sr-only">: {{ i.document.name }}</span></BaseButton>
+          <BaseButton v-if="i.document" type="button" class="link-button" @click="open(i.document.id)" title="Open the Files page to download your invoice">Download invoice<span class="sr-only">: {{ i.document.name }}</span></BaseButton>
         </span>
       </li>
     </ul>

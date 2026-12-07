@@ -139,11 +139,11 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <p v-if="!record && !problem" role="status">Loading…</p>
     <template v-if="record">
-      <p v-if="record.organization.lifecycle === 'lead' && !hasPortal && session.isOwner" class="row-actions">
-        <router-link class="button-link" :class="{ secondary: record.deals[0]?.stage !== 'won' }" :to="{ name: 'admin-invite', params: { leadId: record.organization.id } }"><PortalIcon name="send" />Invite</router-link>
+      <p v-if="record.organization.lifecycle === 'lead' && !hasPortal && session.isOwner && ['won', 'nurture'].includes(record.deals[0]?.stage ?? '')" class="row-actions">
+        <router-link class="button-link" :class="{ secondary: record.deals[0]?.stage !== 'won' }" :to="{ name: 'admin-invite', params: { leadId: record.organization.id } }" title="Invite to portal: set up this client's portal and email them an invitation"><PortalIcon name="send" />Invite</router-link>
       </p>
       <div v-if="session.isOwner" class="details-edit">
-        <BaseButton v-if="!details.open" type="button" variant="link" @click="editDetails">Edit details</BaseButton>
+        <BaseButton v-if="!details.open" type="button" variant="link" @click="editDetails" title="Change the name, source and origin">Edit details</BaseButton>
         <form v-else class="confirm" novalidate
           @submit.prevent="check.need('details', !!details.name.trim(), 'Type the organization name.', 'd-name') && saveDetails()">
           <h3>Edit details</h3>
@@ -220,8 +220,8 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
                 <td data-label="Portal">{{ portalStatus(c.email) }}</td>
                 <td class="actions-cell">
                   <div v-if="session.isOwner" class="row-actions">
-                    <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="editPerson(c)" icon="pencil" icon-only>Edit<span class="sr-only"> {{ c.name }}</span></BaseButton>
-                    <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="removePerson(c.id)" icon="trash" icon-only>Remove<span class="sr-only"> {{ c.name }}</span></BaseButton>
+                    <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="editPerson(c)" icon="pencil" icon-only title="Edit">Edit<span class="sr-only"> {{ c.name }}</span></BaseButton>
+                    <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="removePerson(c.id)" icon="trash" icon-only title="Remove">Remove<span class="sr-only"> {{ c.name }}</span></BaseButton>
                   </div>
                 </td>
               </tr>

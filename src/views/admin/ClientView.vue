@@ -363,7 +363,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       </p>
       <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" :role="notice.ok ? 'status' : 'alert'">{{ notice.text }}</p>
       <div class="client-tools">
-        <router-link class="button-link secondary compact" :to="{ name: 'admin-preview-client', query: { client: props.id } }"><PortalIcon name="eye" />Preview as client</router-link>
+        <router-link class="button-link secondary compact" :to="{ name: 'admin-preview-client', query: { client: props.id } }" title="See the portal exactly as this client sees it. Nothing is changed."><PortalIcon name="eye" />Preview as client</router-link>
         <BaseButton v-if="!renaming && session.isOwner" type="button" variant="secondary" class="compact" @click="(renaming = true), (newName = page.organization.name)" icon="pencil">Rename client</BaseButton>
       </div>
       <form v-if="renaming" class="confirm" novalidate @submit.prevent="check.need('rename', !!newName.trim(), 'Type the client name.', 'rename') && rename()">
@@ -425,7 +425,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
             <p class="note-body">{{ n.body }}</p>
             <p class="hint">{{ formatDateTime(n.updatedAt) }}</p>
             <div v-if="session.isOwner" class="row-actions">
-              <BaseButton type="button" variant="secondary" class="compact" @click="editing = { id: n.id, body: n.body }" icon="pencil" icon-only>Edit<span class="sr-only"> note from {{ formatDateTime(n.updatedAt) }}</span></BaseButton>
+              <BaseButton type="button" variant="secondary" class="compact" @click="editing = { id: n.id, body: n.body }" icon="pencil" icon-only title="Edit">Edit<span class="sr-only"> note from {{ formatDateTime(n.updatedAt) }}</span></BaseButton>
               <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="deleteNote(n.id)" icon="trash">Delete<span class="sr-only"> note from {{ formatDateTime(n.updatedAt) }}</span></BaseButton>
             </div>
           </template>
@@ -461,7 +461,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       <section v-if="project && session.isOwner" class="card" aria-labelledby="approvals-heading">
         <h2 id="approvals-heading">Approval record</h2>
         <p class="hint">One file with this client's approvals (who, what, when, round, the exact link or file shown, their note), the change requests with the impact note they saw, and the activity log. Each download is itself logged.</p>
-        <p><a class="button-link secondary" :href="`/api/admin/clients/${props.id}/approvals.csv`" download><PortalIcon name="download" />Approval record (CSV)</a></p>
+        <p><a class="button-link secondary" :href="`/api/admin/clients/${props.id}/approvals.csv`" download title="Download a record of every approval for this project"><PortalIcon name="download" />Approval record (CSV)</a></p>
       </section>
       </template>
       <template v-if="tab === 'requirements'">
@@ -545,13 +545,13 @@ watch(editing, (v) => { if (v) fold.notes = true; });
               </td>
               <td class="actions-cell">
                 <div v-if="p.active && session.isOwner" class="row-actions">
-                  <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="editPortalPerson(p)" icon="pencil" icon-only>
+                  <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="editPortalPerson(p)" icon="pencil" icon-only title="Edit">
                     Edit<span class="sr-only"> {{ p.displayName || p.email }}</span>
                   </BaseButton>
                   <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="resend(p)" icon="send">
                     {{ p.invitedAt ? 'Resend invite' : 'Send invite' }}<span class="sr-only"> to {{ p.displayName || p.email }}</span>
                   </BaseButton>
-                  <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="ask({ kind: 'remove', person: p })" icon="trash" icon-only>
+                  <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="ask({ kind: 'remove', person: p })" icon="trash" icon-only title="Remove">
                     Remove access<span class="sr-only"> for {{ p.displayName || p.email }}</span>
                   </BaseButton>
                 </div>

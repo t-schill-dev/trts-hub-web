@@ -41,12 +41,9 @@ export const BOARD_STAGES: CrmStage[] = ['to_contact', 'contacted', 'meeting_sch
 export const OTHER_STAGES: CrmStage[] = ['nurture'];
 /** Every stage a deal can be moved to, in order. */
 export const MOVE_STAGES: CrmStage[] = [...BOARD_STAGES, ...OTHER_STAGES, 'lost'];
-/** Where a card can be dropped, by the column it comes from. Lost is not a drop target: it needs a reason. */
-const DROP_OPTIONS: Partial<Record<CrmStage, CrmStage[]>> = {
-  meeting_scheduled: ['in_conversation', 'nurture'],
-};
+/** Where a card can be dropped: any other column, forward or back, from any column. Lost is not a drop target: it needs a reason. */
 export function dropTargets(from: CrmStage): CrmStage[] {
-  return DROP_OPTIONS[from] ?? [...BOARD_STAGES, ...OTHER_STAGES].filter((s) => s !== from);
+  return [...BOARD_STAGES, ...OTHER_STAGES].filter((s) => s !== from);
 }
 /**
  * A stage-change title from the timeline ("Stage: Call booked to Proposal sent") with the same

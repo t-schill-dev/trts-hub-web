@@ -249,14 +249,14 @@ async function moveQuiet() {
       <p class="lead-line">Lead, then Opportunity, then Client. Each move is logged on the record.</p>
     </div>
     <div v-if="session.isOwner" class="head-actions">
-      <router-link class="button-link" :to="{ name: 'admin-contacts' }"><PortalIcon name="plus" />Add from Contacts</router-link>
+      <router-link class="button-link" :to="{ name: 'admin-contacts' }" title="Pick contacts that are not on the board yet and add them"><PortalIcon name="plus" />Add from Contacts</router-link>
     </div>
   </div>
   <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
   <section v-if="session.isOwner && quiet.length" class="quiet-prompt" aria-labelledby="quiet-title">
     <h2 id="quiet-title">{{ quiet.length }} {{ quiet.length === 1 ? 'lead has' : 'leads have' }} been quiet for 21 days</h2>
     <p>Nothing has happened on them in three weeks. Moving them to Nurture makes room on the board. Nothing moves until you say so.</p>
-    <BaseButton v-if="!quietOpen" type="button" @click="quietOpen = true" icon="eye">Review</BaseButton>
+    <BaseButton v-if="!quietOpen" type="button" @click="quietOpen = true" icon="eye" title="Review leads with no activity for 21 days and choose which to move to Nurture">Review</BaseButton>
     <template v-else>
       <ul class="quiet-list">
         <li v-for="q in quiet" :key="q.dealId">
@@ -339,7 +339,7 @@ async function moveQuiet() {
             <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
             <span v-if="d.valueEstimate !== null" class="row-sub">{{ formatMoney(d.valueEstimate) }}</span>
             <router-link v-if="session.isOwner && d.lifecycle === 'lead'" draggable="false" class="button-link"
-              :to="{ name: 'admin-invite', params: { leadId: d.organizationId } }"><PortalIcon name="send" />Invite<span class="sr-only"> for {{ d.organizationName }}</span></router-link>
+              :to="{ name: 'admin-invite', params: { leadId: d.organizationId } }" title="Invite to portal: set up this client's portal and email them an invitation"><PortalIcon name="send" />Invite<span class="sr-only"> for {{ d.organizationName }}</span></router-link>
             <MoveStage v-if="session.isOwner" :id="d.dealId" :stage="d.stage" :name="d.organizationName" @move="(s, r) => move(d, s, r)" />
           </article>
           <p v-if="!closedWon.length" class="empty-note">Nothing here.</p>
@@ -352,7 +352,7 @@ async function moveQuiet() {
             <BaseSelect id="lost-pick" v-model="lostPick">
               <option v-for="r in LOST_REASONS" :key="r">{{ r }}</option>
             </BaseSelect>
-            <BaseButton type="submit" icon="ban">Mark as Lost</BaseButton>
+            <BaseButton type="submit" icon="ban" title="Close this deal as lost and record why">Mark as Lost</BaseButton>
             <BaseButton type="button" variant="secondary" @click="lostCard = null" icon="close">Cancel</BaseButton>
           </form>
           <article v-for="d in closedLost" :key="d.dealId" class="deal deal-compact m-settle-in"

@@ -142,8 +142,8 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
                 <td data-label="Last ran">{{ r.lastRunAt ? formatDateTime(r.lastRunAt) : 'Not yet' }}</td>
                 <td data-label="Actions" class="auto-actions">
                   <template v-if="canEdit">
-                    <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="openRuleForm(r.id)" icon="pencil" icon-only>Edit<span class="sr-only"> {{ r.name }}</span></BaseButton>
-                    <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="removeRule(r)" icon="trash" icon-only>Remove<span class="sr-only"> {{ r.name }}</span></BaseButton>
+                    <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="openRuleForm(r.id)" icon="pencil" icon-only title="Edit">Edit<span class="sr-only"> {{ r.name }}</span></BaseButton>
+                    <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="removeRule(r)" icon="trash" icon-only title="Remove">Remove<span class="sr-only"> {{ r.name }}</span></BaseButton>
                     <label class="auto-switch" :class="{ 'is-on': r.enabled }" :for="`auto-on-${r.id}`">
                       <input :id="`auto-on-${r.id}`" type="checkbox" role="switch" :checked="r.enabled" :disabled="busy" @change="toggleRule(r, $event)" />
                       <span>{{ r.enabled ? 'On' : 'Off' }}<span class="sr-only"> {{ r.name }}</span></span>
@@ -189,8 +189,8 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
                 <td data-label="Used by">{{ t.usedBy === 0 ? 'No rule' : `${t.usedBy} ${t.usedBy === 1 ? 'rule' : 'rules'}` }}</td>
                 <td data-label="Actions" class="auto-actions">
                   <template v-if="canEdit">
-                    <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="editTemplate(t)" icon="pencil" icon-only>Edit<span class="sr-only"> {{ t.name }}</span></BaseButton>
-                    <BaseButton type="button" variant="danger" class="compact" :disabled="busy || t.usedBy > 0" :title="t.usedBy > 0 ? 'A rule uses this email. Change the rule first.' : undefined" @click="removeTemplate(t)" icon="trash" icon-only>Remove<span class="sr-only"> {{ t.name }}</span></BaseButton>
+                    <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="editTemplate(t)" icon="pencil" icon-only title="Edit">Edit<span class="sr-only"> {{ t.name }}</span></BaseButton>
+                    <BaseButton type="button" variant="danger" class="compact" :disabled="busy || t.usedBy > 0" :title="t.usedBy > 0 ? 'A rule uses this email. Change the rule first.' : 'Remove'" @click="removeTemplate(t)" icon="trash" icon-only>Remove<span class="sr-only"> {{ t.name }}</span></BaseButton>
                   </template>
                 </td>
               </tr>
