@@ -136,8 +136,7 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
 
 <template>
   <div class="record">
-    <p class="back"><router-link :to="{ name: 'admin-settings' }"><PortalIcon name="arrowLeft" />Back to settings</router-link></p>
-    <h1>Automations</h1>
+    <h2>Automations</h2>
     <p class="record-sub">
       A rule reads like a sentence: when something happens, wait if you like, then do one thing. Every new rule starts Off.
       Emails go only to clients, and to leads who reached out or booked a call. Each email ends with a line that lets people ask you to stop.

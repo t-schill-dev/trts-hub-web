@@ -82,10 +82,9 @@ const status = (s: StaffMember) =>
 
 <template>
   <div class="record">
-    <p class="back"><router-link :to="{ name: 'admin-settings' }"><PortalIcon name="arrowLeft" />Back to settings</router-link></p>
     <div class="page-head">
       <div>
-        <h1>Team and roles</h1>
+        <h2>Team and roles</h2>
         <p class="lead-line">Who can open the staff side of the portal. Clients never appear here.</p>
       </div>
     </div>

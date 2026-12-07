@@ -80,8 +80,7 @@ function resetAll() {
 
 <template>
   <div class="record">
-    <p class="back"><router-link :to="{ name: 'admin-settings' }"><PortalIcon name="arrowLeft" />Back to settings</router-link></p>
-    <h1>Follow-up timing</h1>
+    <h2>Follow-up timing</h2>
     <p class="record-sub">
       How many days each follow-up waits, for everyone. A contact can have their own number on their page, and theirs wins.
       The rules themselves are switched On or Off under <router-link :to="{ name: 'admin-automations' }">Automations</router-link>.

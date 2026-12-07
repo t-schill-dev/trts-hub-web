@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SectionBar from '../../components/SectionBar.vue';
 import PortalIcon from '../../components/PortalIcon.vue';
 import BaseInput from '../../ui/BaseInput.vue';
 import BaseSelect from '../../ui/BaseSelect.vue';
@@ -144,19 +145,6 @@ const tabCount = (key: TabKey): { n: number; words: string } | null => {
   if (key === 'requirements') return waitingRequirements.value > 0 ? { n: waitingRequirements.value, words: 'waiting for the approver' } : null;
   return null;
 };
-const tabStrip = ref<HTMLElement | null>(null);
-/** True while more tabs wait off the right edge, so the strip fades there. */
-const moreTabs = ref(false);
-function checkTabs() {
-  const el = tabStrip.value;
-  moreTabs.value = !!el && el.scrollWidth - el.scrollLeft - el.clientWidth > 4;
-}
-/** Keep the open tab in view on a phone, and refresh the fade. */
-watch([tab, visibleTabs, page], async () => {
-  await nextTick();
-  tabStrip.value?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
-  checkTabs();
-}, { flush: 'post' });
 /** Opened from a notification: ?step=, ?deliverable= or ?requirement= names the place to scroll to. */
 const focusOf = (kind: 'step' | 'deliverable' | 'requirement') => {
   const v = route.query[kind];
@@ -394,9 +382,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       </form>
       <ClientStageMirror v-if="project" :organization-id="props.id" :steps-done="project.steps.filter((s) => s.status !== 'open').length" :steps-total="project.steps.length" />
 
-      <nav ref="tabStrip" class="client-tabs" :class="{ 'has-more': moreTabs }" aria-label="Client sections" @scroll.passive="checkTabs">
-        <router-link v-for="t in visibleTabs" :key="t.key" :to="tabTo(t.key)" class="client-tab" :aria-current="tab === t.key ? 'page' : undefined">{{ t.label }}<span v-if="tabCount(t.key)" class="tab-count"><span aria-hidden="true">{{ tabCount(t.key)!.n }}</span><span class="sr-only">{{ tabCount(t.key)!.n }} {{ tabCount(t.key)!.words }}</span></span></router-link>
-      </nav>
+      <SectionBar :items="visibleTabs.map((t) => ({ key: t.key, label: t.label, to: tabTo(t.key), count: tabCount(t.key) }))" :current="tab" label="Client sections" />
 
       <template v-if="tab === 'overview'">
       <section v-if="project" class="card next-step" aria-labelledby="next-step-heading">
@@ -708,11 +694,5 @@ watch(editing, (v) => { if (v) fold.notes = true; });
 <style scoped>
 .client-tools { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0 0; }
 .client-tools .button-link { margin: 0; }
-.client-tabs.has-more { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); }
 .note-body { white-space: pre-wrap; margin: 0; }
-.client-tabs { display: flex; gap: 1.25rem; border-bottom: 1px solid var(--row-line); margin: 1rem 0; overflow-x: auto; white-space: nowrap; }
-.client-tab { padding: .6rem 0; min-height: 44px; display: inline-flex; align-items: center; color: inherit; text-decoration: none; border-bottom: 3px solid transparent; }
-.client-tab[aria-current='page'] { font-weight: 700; border-bottom-color: currentColor; }
-.client-tab:hover { text-decoration: underline; }
-.tab-count { margin-left: .4rem; min-width: 1.4rem; padding: 0 .4rem; border-radius: 999px; border: 1px solid currentColor; font-size: var(--text-caption); font-weight: 700; text-align: center; }
 </style>

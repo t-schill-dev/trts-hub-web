@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PortalIcon from '../../components/PortalIcon.vue';
+import SectionBar from '../../components/SectionBar.vue';
 // One record per organization: a shared header and two tabs, Sales (the CRM
 // record) and Client portal (people, steps, files). Each tab is the page it
 // was before, under the same route name, so every existing link still lands
@@ -75,10 +76,10 @@ const portalLine = computed(() => {
     </header>
     <h1 v-else-if="failed" class="sr-only">Record</h1>
 
-    <nav v-if="hasPortal" class="record-tabs" aria-label="Parts of this record">
-      <router-link :to="{ name: 'admin-contact', params: { id: props.id } }" :aria-current="!onPortal ? 'page' : undefined">Sales</router-link>
-      <router-link :to="{ name: 'admin-client', params: { id: props.id } }" :aria-current="onPortal ? 'page' : undefined">Client portal</router-link>
-    </nav>
+    <SectionBar v-if="hasPortal" label="Parts of this record" :current="onPortal ? 'portal' : 'sales'" :items="[
+      { key: 'sales', label: 'Sales', to: { name: 'admin-contact', params: { id: props.id } } },
+      { key: 'portal', label: 'Client portal', to: { name: 'admin-client', params: { id: props.id } } },
+    ]" />
 
     <router-view :key="String(route.name)" />
   </div>
@@ -88,12 +89,4 @@ const portalLine = computed(() => {
 .record-head { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: flex-start; justify-content: space-between; }
 .record-head h1 { margin-bottom: .25rem; }
 .record-head .button-link { margin: .5rem 0 0; }
-.record-tabs { display: flex; gap: .25rem; margin: 1.25rem 0 0; border-bottom: 1px solid var(--line); }
-.record-tabs a {
-  display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.1rem; margin-bottom: -1px;
-  color: var(--muted); font-weight: 700; text-decoration: none;
-  border: 1px solid transparent; border-bottom: 0; border-radius: var(--radius-nav) var(--radius-nav) 0 0;
-}
-.record-tabs a:hover { color: var(--navy); background: var(--white); }
-.record-tabs a[aria-current='page'] { color: var(--navy); background: var(--white); border-color: var(--line); border-bottom: 1px solid var(--white); }
 </style>

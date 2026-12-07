@@ -98,13 +98,22 @@ export const router = createRouter({
     { path: '/admin/marketing', name: 'admin-marketing', component: () => import('./views/admin/MarketingView.vue') },
     { path: '/admin/reports', name: 'admin-reports', component: () => import('./views/admin/ReportsView.vue') },
     { path: '/admin/preview-client', name: 'admin-preview-client', component: () => import('./views/admin/PreviewClientView.vue') },
-    { path: '/admin/settings', name: 'admin-settings', component: () => import('./views/admin/SettingsView.vue') },
+    // Settings: one shell with the bar of pages on top; each page keeps its own address.
+    {
+      path: '/admin/settings',
+      component: () => import('./views/admin/SettingsShell.vue'),
+      children: [
+        { path: '', name: 'admin-settings', redirect: { name: 'admin-steps' } },
+        { path: 'steps', name: 'admin-steps', component: () => import('./views/admin/DefaultStepsView.vue') },
+        { path: 'team', name: 'admin-team', component: () => import('./views/admin/TeamView.vue') },
+        { path: 'security', name: 'admin-security', component: () => import('./views/admin/SecurityView.vue') },
+        { path: 'follow-up-timing', name: 'admin-follow-up-timing', component: () => import('./views/admin/FollowUpTimingView.vue') },
+        { path: 'automations', name: 'admin-automations', component: () => import('./views/admin/AutomationsView.vue') },
+        { path: 'later', name: 'admin-settings-later', component: () => import('./views/admin/SettingsView.vue') },
+      ],
+    },
+    { path: '/admin/steps', redirect: { name: 'admin-steps' } },
     { path: '/admin/more', name: 'admin-more', component: () => import('./views/admin/StaffMoreView.vue') },
-    { path: '/admin/settings/team', name: 'admin-team', component: () => import('./views/admin/TeamView.vue') },
-    { path: '/admin/settings/follow-up-timing', name: 'admin-follow-up-timing', component: () => import('./views/admin/FollowUpTimingView.vue') },
-    { path: '/admin/settings/automations', name: 'admin-automations', component: () => import('./views/admin/AutomationsView.vue') },
-    { path: '/admin/settings/security', name: 'admin-security', component: () => import('./views/admin/SecurityView.vue') },
-    { path: '/admin/steps', name: 'admin-steps', component: () => import('./views/admin/DefaultStepsView.vue') },
     // Relationship-management preview: sample data only, never on prod (see previewGate).
     { path: '/preview/client', name: 'preview-client', component: () => import('./preview/ClientPreviewView.vue'), meta: { preview: true } },
     {
