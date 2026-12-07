@@ -13,3 +13,14 @@ describe('where a notification opens', () => {
     expect((itemLink({ ...base, area: 'requirement', targetId: 'r1' }) as { query: unknown }).query).toEqual({ tab: 'requirements', requirement: 'r1' });
   });
 });
+
+describe('project name in the headline', () => {
+  it('shows the project beside the area when the row is given one', async () => {
+    const { mount } = await import('@vue/test-utils');
+    const { default: ClientItemRow } = await import('../components/ClientItemRow.vue');
+    const w = mount(ClientItemRow, { props: { item: { ...base, area: 'message', targetId: null }, project: 'Website rebuild' } });
+    expect(w.find('.item-project').text()).toBe('Website rebuild');
+    const none = mount(ClientItemRow, { props: { item: { ...base, area: 'message', targetId: null } } });
+    expect(none.find('.item-project').exists()).toBe(false);
+  });
+});

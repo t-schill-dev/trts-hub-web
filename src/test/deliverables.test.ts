@@ -596,6 +596,23 @@ describe('the project conversation', () => {
     expect(reader.find('textarea').exists()).toBe(false);
     expect(reader.findAll('.entry')).toHaveLength(1);
   });
+
+  it('staff: a Delete shows on the client\'s messages only, and calls remove with that message', async () => {
+    const { default: ConversationPanel } = await import('../components/ConversationPanel.vue');
+    const { mount } = await import('@vue/test-utils');
+    const load = async () => ({ comments: [m('1', 'client', 'Lee Park', 'Hello', '2026-12-08T14:00:00Z'), m('2', 'owner', null, 'Hi Lee', '2026-12-08T15:00:00Z')] });
+    const remove = vi.fn(async () => undefined);
+    const w = mount(ConversationPanel, { props: { load, post: async () => ({ comments: [] }), ownerName: 'Saige', initial: 'S', canWrite: true, label: 'Project conversation', remove } });
+    await flushPromises();
+    const buttons = w.findAll('.remove-row button');
+    expect(buttons).toHaveLength(1);
+    await buttons[0]!.trigger('click');
+    await flushPromises();
+    expect(remove).toHaveBeenCalledWith('1');
+    const client = mount(ConversationPanel, { props: { load, post: async () => ({ comments: [] }), ownerName: 'Saige', initial: 'S', canWrite: true, label: 'Project conversation' } });
+    await flushPromises();
+    expect(client.find('.remove-row').exists()).toBe(false);
+  });
 });
 
 describe('folding deliverables', () => {

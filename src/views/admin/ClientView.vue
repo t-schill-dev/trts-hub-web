@@ -108,6 +108,17 @@ async function archiveClient() {
     busy.value = false;
   }
 }
+/** The project conversation without the client messages I deleted from my own view. My notification list holds the
+ *  client messages I still have (it reaches back 60 days), so a recent client message missing from it was deleted.
+ *  Older ones, or a full list, are shown as they are. The client always keeps every message. */
+async function loadConversation() {
+  const r = await adminApi.projectComments(project.value!.id);
+  const list = await adminApi.clientItems().catch(() => null);
+  if (!list || list.items.length >= 200) return r;
+  const mine = new Set(list.items.map((i) => i.id));
+  const cutoff = Date.now() - 55 * 86_400_000;
+  return { ...r, comments: r.comments.filter((c) => c.authorKind !== 'client' || mine.has(c.id) || Date.parse(c.createdAt) < cutoff) };
+}
 // ---- tabs: one client's page split into seven, each with its own address (?tab=). Only the open tab loads its panels.
 const TABS = [
   { key: 'overview', label: 'Overview', needsProject: false },
@@ -483,7 +494,8 @@ watch(editing, (v) => { if (v) fold.notes = true; });
         <p class="hint">What the client team wrote to you and what you answered. Comments on a step, a part or a requirement are on that tab.</p>
         <ConversationPanel
           :key="project.id"
-          :load="() => adminApi.projectComments(project!.id)"
+          :load="loadConversation"
+          :remove="(id: string) => adminApi.clientItemsDelete([id])"
           :post="(body: string) => adminApi.addProjectComment(project!.id, body)"
           :owner-name="site.ownerFirstName"
           :initial="site.ownerFirstName[0]!.toUpperCase()"

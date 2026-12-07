@@ -5,6 +5,7 @@
 // comments from the newer ones, and says how it ended. Who spoke shows in words (name and role) as well
 // as in the circle colour.
 import { computed } from 'vue';
+import BaseButton from '../ui/BaseButton.vue';
 import { site } from '../config/site';
 import { formatDate, formatDateTime } from '../lib/format';
 
@@ -27,7 +28,10 @@ const props = defineProps<{
   /** What to call the practice's side: the owner's name. */
   ownerName: string;
   label: string;
+  /** Show a Delete on the client's comments (hides them from my own view only). */
+  removable?: boolean;
 }>();
+const emit = defineEmits<{ remove: [string] }>();
 
 const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') || '?';
@@ -71,6 +75,9 @@ const groups = computed(() =>
             </p>
             <p class="text">{{ c.body }}</p>
             <span v-if="c.asked" class="tag tag-waiting asked">Changes asked for</span>
+            <p v-if="removable && c.authorKind === 'client'" class="remove-row">
+              <BaseButton type="button" variant="secondary" icon="trash" title="Remove from my view. The client still sees it." @click="emit('remove', c.id)">Delete<span class="sr-only"> this message from my view</span></BaseButton>
+            </p>
           </div>
         </li>
       </ul>
@@ -93,6 +100,7 @@ const groups = computed(() =>
 .author strong { font-weight: 700; }
 .when { color: var(--muted); font-size: var(--text-caption); }
 .text { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }
+.remove-row { margin: 8px 0 0; }
 .asked { display: block; width: fit-content; margin-top: 8px; }
 .round-divider { display: flex; align-items: center; gap: 12px; margin: 6px 0 0; font-size: var(--text-caption); font-weight: 700; color: var(--muted); }
 .round-divider::before, .round-divider::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
