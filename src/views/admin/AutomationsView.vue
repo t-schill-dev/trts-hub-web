@@ -8,6 +8,7 @@ import BaseButton from '../../ui/BaseButton.vue';
 import { computed, nextTick, onMounted, ref } from 'vue';
 import type { z } from 'zod';
 import AutomationRuleForm from '../../components/AutomationRuleForm.vue';
+import RowMenu from '../../components/RowMenu.vue';
 import { adminApi, explain, formatDateTime } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import { onlyIfWords, resultLine, ruleSentence, thenWords, whenWords, type AutomationLogRow, type AutomationRule } from '../../lib/automationWords';
@@ -76,9 +77,10 @@ async function saveRule(body: Parameters<typeof adminApi.saveAutomationRule>[0])
   const id = formFor.value === 'new' ? undefined : formFor.value;
   if (await change(() => adminApi.saveAutomationRule(body, id), id ? 'Saved.' : 'Rule added. It is Off until you switch it on.')) formFor.value = 'none';
 }
+const rulesUsing = (templateId: string) => data.value?.rules.filter((r) => r.templateId === templateId) ?? [];
 const removeRule = (r: AutomationRule) => {
-  if (!window.confirm(`Remove the rule "${r.name}"? Its past runs stay in the run log.`)) return;
-  return change(() => adminApi.removeAutomationRule(r.id), `"${r.name}" was removed.`);
+  if (!window.confirm(`Delete the rule "${r.name}"? Its past runs stay in the run log.`)) return;
+  return change(() => adminApi.removeAutomationRule(r.id), `"${r.name}" was deleted.`);
 };
 
 function editTemplate(t: Screen['templates'][number] | null) {
@@ -143,12 +145,11 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
                 <td data-label="Last ran">{{ r.lastRunAt ? formatDateTime(r.lastRunAt) : 'Not yet' }}</td>
                 <td data-label="Actions" class="auto-actions">
                   <template v-if="canEdit">
-                    <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="openRuleForm(r.id)" icon="pencil" icon-only title="Edit">Edit<span class="sr-only"> {{ r.name }}</span></BaseButton>
-                    <BaseButton type="button" variant="danger" class="compact" :disabled="busy" @click="removeRule(r)" icon="trash" icon-only title="Remove">Remove<span class="sr-only"> {{ r.name }}</span></BaseButton>
                     <label class="auto-switch" :class="{ 'is-on': r.enabled }" :for="`auto-on-${r.id}`">
                       <input :id="`auto-on-${r.id}`" type="checkbox" role="switch" :checked="r.enabled" :disabled="busy" @change="toggleRule(r, $event)" />
                       <span>{{ r.enabled ? 'On' : 'Off' }}<span class="sr-only"> {{ r.name }}</span></span>
                     </label>
+                    <RowMenu :label="`More for ${r.name}`" :disabled="busy" :actions="[{ label: 'Edit', run: () => openRuleForm(r.id) }, { label: 'Delete', danger: true, run: () => removeRule(r) }]" />
                   </template>
                   <span v-else class="tag" :class="r.enabled ? 'tag-done' : 'tag-later'">{{ r.enabled ? 'On' : 'Off' }}</span>
                 </td>
@@ -187,7 +188,10 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
                   <pre class="auto-body">{{ t.body }}</pre>
                 </th>
                 <td data-label="Subject">{{ t.subject }}</td>
-                <td data-label="Used by">{{ t.usedBy === 0 ? 'No rule' : `${t.usedBy} ${t.usedBy === 1 ? 'rule' : 'rules'}` }}</td>
+                <td data-label="Used by">
+                  <span v-if="t.usedBy === 0">No rule</span>
+                  <ul v-else class="auto-used"><li v-for="r in rulesUsing(t.id)" :key="r.id">{{ r.name }} <span class="tag" :class="r.enabled ? 'tag-done' : 'tag-later'">{{ r.enabled ? 'On' : 'Off' }}</span></li></ul>
+                </td>
                 <td data-label="Actions" class="auto-actions">
                   <template v-if="canEdit">
                     <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="editTemplate(t)" icon="pencil" icon-only title="Edit">Edit<span class="sr-only"> {{ t.name }}</span></BaseButton>
@@ -229,6 +233,7 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
 @media (max-width: 47.99rem) { .auto-actions { white-space: normal; } }
 .auto-actions > * { vertical-align: middle; margin-right: .5rem; }
 .auto-if { display: block; }
+.auto-used { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
 .auto-switch.is-on span { color: var(--done-fg); }
 .auto-rules { list-style: none; padding: 0; margin: 1rem 0 0; }
 .auto-rule { padding: .9rem 0; border-top: 1px solid var(--row-line); }

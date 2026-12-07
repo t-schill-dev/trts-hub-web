@@ -64,11 +64,12 @@ async function callMissed() {
 }
 const anyCustom = computed(() => !!card.value?.moments.some((m) => m.custom));
 const summary = (m: Card['moments'][number]) => (m.none ? 'No follow-up' : m.custom ? `Their own: ${dayWords(m.days ?? 0)}` : `Default: ${dayWords(m.defaultDays)}`);
+const ownCount = computed(() => card.value?.moments.filter((m) => m.custom).length ?? 0);
 </script>
 
 <template>
   <details v-if="card" class="card fold fu-card">
-    <summary><h2 id="fu-heading">Follow-up timing</h2><span class="hint">{{ anyCustom ? 'Has their own timing' : 'Uses the defaults' }}</span></summary>
+    <summary><h2 id="fu-heading">Follow-up timing</h2><span class="hint">{{ anyCustom ? `${ownCount} ${ownCount === 1 ? 'moment has' : 'moments have'} their own timing` : 'Uses the defaults' }}</span></summary>
     <p class="hint">
       How long each follow-up waits for this contact. The defaults are under
       <router-link :to="{ name: 'admin-follow-up-timing' }">Settings > Follow-up timing</router-link>. A number set here wins over the default.
@@ -79,18 +80,19 @@ const summary = (m: Card['moments'][number]) => (m.none ? 'No follow-up' : m.cus
           <strong>{{ m.label }}</strong>
           <span class="tag" :class="m.custom ? 'tag-waiting' : 'tag-later'">{{ summary(m) }}</span>
           <p class="hint">{{ m.what }}</p>
+          <p v-if="m.custom" class="hint">The default is {{ dayWords(m.defaultDays) }}. This contact differs: {{ m.none ? 'no follow-up' : dayWords(m.days ?? 0) }}.</p>
         </div>
         <div v-if="canEdit" class="fu-edit">
           <label class="sr-only" :for="`fu-${m.key}`">Days for {{ m.label }}</label>
           <BaseInput :id="`fu-${m.key}`" v-model.number="draft[m.key]" class="fu-days" type="number" min="0" max="60" inputmode="numeric" :disabled="busy" />
           <BaseButton type="button" class="compact" :disabled="busy" @click="setDays(m)">Set days<span class="sr-only"> for {{ m.label }}</span></BaseButton>
           <BaseButton type="button" variant="secondary" class="compact" :disabled="busy || m.none" @click="setNone(m)">No follow-up<span class="sr-only"> for {{ m.label }}</span></BaseButton>
-          <BaseButton v-if="m.custom" type="button" variant="secondary" class="compact" :disabled="busy" @click="useDefault(m)">Use default<span class="sr-only"> for {{ m.label }}</span></BaseButton>
+          <BaseButton v-if="m.custom" type="button" variant="secondary" class="compact" :disabled="busy" @click="useDefault(m)">Reset to default ({{ dayWords(m.defaultDays) }})<span class="sr-only"> for {{ m.label }}</span></BaseButton>
         </div>
       </li>
     </ul>
     <div v-if="canEdit" class="row-actions">
-      <BaseButton v-if="anyCustom" type="button" variant="secondary" :disabled="busy" @click="useAllDefaults">Use the defaults for everything</BaseButton>
+      <BaseButton v-if="anyCustom" type="button" variant="secondary" :disabled="busy" @click="useAllDefaults">Reset everything to the defaults</BaseButton>
     </div>
     <div v-if="canEdit" class="fu-missed">
       <h3 id="fu-missed-h">A call did not happen?</h3>
