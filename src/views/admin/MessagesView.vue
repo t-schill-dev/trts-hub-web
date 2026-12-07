@@ -8,7 +8,7 @@ import '../../preview/preview.css';
 // with unread comments. Comments themselves are written on each contact's page,
 // so talk about a lead stays with the lead. The owner makes, renames and archives
 // channels; the assistant reads and posts in all of them. Clients never see any of this.
-import { computed, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import TeamThread from '../../components/TeamThread.vue';
 import { adminApi, explain } from '../../lib/adminApi';
@@ -38,6 +38,25 @@ function open(id: string) {
   mode.value = 'none';
   problem.value = '';
 }
+/** The channel whose Rename / Remove menu is open (right-click, or the ⋯ button that shows on hover). */
+const menuFor = ref<string | null>(null);
+function openMenu(id: string) {
+  if (!session.isOwner) return;
+  menuFor.value = menuFor.value === id ? null : id;
+}
+function pick(id: string, m: 'rename' | 'archive') {
+  open(id);
+  start(m);
+  menuFor.value = null;
+}
+function closeMenu(e: Event) {
+  if (menuFor.value && !(e.target as HTMLElement).closest('.channel-item')) menuFor.value = null;
+}
+onMounted(() => {
+  document.addEventListener('click', closeMenu);
+  document.addEventListener('keydown', (e) => e.key === 'Escape' && (menuFor.value = null));
+});
+onBeforeUnmount(() => document.removeEventListener('click', closeMenu));
 function start(m: 'new' | 'rename' | 'archive') {
   problem.value = '';
   mode.value = m;
@@ -79,15 +98,17 @@ const archive = () => run(async () => {
       <nav class="panel channel-list" aria-label="Channels">
         <h2>Channels</h2>
         <ul class="channel-nav">
-          <li v-for="c in channels" :key="c.id">
+          <li v-for="c in channels" :key="c.id" class="channel-item" @contextmenu.prevent="openMenu(c.id)">
             <div class="channel-row">
               <BaseButton type="button" class="channel-btn" :class="{ 'has-unread': c.unread > 0 }" :aria-current="c.id === current?.id ? 'true' : undefined" @click="open(c.id)">
                 <span class="channel-name"># {{ c.name }}</span>
                 <span v-if="c.unread" class="count"><span class="sr-only">Unread: </span>{{ c.unread }}</span>
               </BaseButton>
-              <BaseButton v-if="session.isOwner && !c.isGeneral" type="button" variant="secondary" class="channel-del" title="Remove this channel. Its messages are kept." @click="open(c.id); start('archive')">
-                <PortalIcon name="trash" /><span class="sr-only">Remove {{ c.name }}</span>
-              </BaseButton>
+              <BaseButton v-if="session.isOwner" type="button" variant="secondary" class="channel-more" icon-only icon="more" title="Rename or remove this channel" :aria-expanded="menuFor === c.id" @click.stop="openMenu(c.id)">Channel options</BaseButton>
+            </div>
+            <div v-if="menuFor === c.id" class="channel-menu" role="menu">
+              <BaseButton type="button" variant="secondary" icon="pencil" role="menuitem" @click="pick(c.id, 'rename')">Rename</BaseButton>
+              <BaseButton v-if="!c.isGeneral" type="button" variant="secondary" icon="trash" role="menuitem" title="Remove this channel from the list. Its messages are kept." @click="pick(c.id, 'archive')">Remove</BaseButton>
             </div>
           </li>
         </ul>
@@ -108,10 +129,6 @@ const archive = () => run(async () => {
       <section class="panel channel-main" aria-labelledby="chat">
         <div class="channel-head">
           <h2 id="chat"># {{ current?.name ?? 'General' }}</h2>
-          <div v-if="session.isOwner && current && mode === 'none'" class="form-actions">
-            <BaseButton type="button" variant="secondary" @click="start('rename')" icon="pencil">Rename</BaseButton>
-            <BaseButton v-if="!current.isGeneral" type="button" variant="secondary" @click="start('archive')" icon="trash" title="Remove this channel from the list. Its messages are kept.">Remove</BaseButton>
-          </div>
         </div>
         <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
         <form v-if="mode === 'rename'" class="channel-form" novalidate @submit.prevent="check.need('rename-channel', !!nameDraft.trim(), 'Type the new name.', 'rename-channel') && rename()">
@@ -167,8 +184,13 @@ const archive = () => run(async () => {
 .channel-name { overflow-wrap: anywhere; }
 .channel-row { display: flex; align-items: center; gap: 2px; }
 .channel-row .channel-btn { flex: 1; min-width: 0; }
-.channel-del { flex: none; width: 40px; min-width: 40px; min-height: 40px; padding: 0; justify-content: center; gap: 0; background: transparent; border-color: transparent; color: var(--on-navy-muted); }
-.channel-del:hover { background: var(--navy-hover); color: var(--white); }
+.channel-more { flex: none; width: 36px; min-width: 36px; min-height: 36px; padding: 0; justify-content: center; gap: 0; background: transparent; border-color: transparent; color: var(--on-navy-muted); opacity: 0; }
+.channel-row:hover .channel-more, .channel-row:focus-within .channel-more, .channel-more[aria-expanded='true'] { opacity: 1; }
+.channel-more:hover { background: var(--navy-hover); color: var(--white); }
+@media (hover: none) { .channel-more { opacity: 1; } }
+.channel-item { position: relative; }
+.channel-menu { display: grid; gap: 4px; margin: 2px 0 6px 10px; padding: 6px; background: var(--white); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.25); }
+.channel-menu button { justify-content: flex-start; min-height: 40px; }
 .count { background: var(--accent); color: var(--white); border-radius: 999px; padding: 0 8px; font-size: var(--text-caption); font-weight: 700; min-width: 24px; text-align: center; }
 .channel-list .secondary { background: transparent; color: var(--white); border-color: var(--navy-line); width: 100%; }
 .channel-list .secondary:hover:not(:disabled) { background: var(--navy-hover); color: var(--white); }
