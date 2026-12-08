@@ -44,6 +44,7 @@ function makeRouter() {
       { path: '/admin/records/:id', name: 'admin-contact', component: Empty },
       { path: '/admin/preview-client', name: 'admin-preview-client', component: Empty },
       { path: '/admin/steps', name: 'admin-steps', component: Empty },
+      { path: '/admin/contacts', name: 'admin-contacts', component: Empty },
       { path: '/admin/clients/:id/start-project', name: 'admin-start-project', component: Empty },
     ],
   });
