@@ -1,7 +1,16 @@
 # Client tabs, favorites and progress tracker (plan, 8 December 2026)
 
-Status: plan only. No app code, no migration applied, nothing built. Owner picked option A of the mockup (`mockups/client-tabs` in the project files): each favorite client gets its own entry in the sidebar.
+Status: plan only. Owner decisions of 8 December are in the section "Decisions" below and are already worked into the plan. No app code, no migration applied, nothing built. Owner picked option A of the mockup (`mockups/client-tabs` in the project files): each favorite client gets its own entry in the sidebar.
 Repos: `trts-hub-web` (screens) and `trts-hub-service` (favorites storage, one migration). Branches: `feature/<topic>` into `uat`.
+
+## Decisions (owner, 8 December 2026)
+
+| # | Decision | Effect on the plan |
+|---|---|---|
+| D1 | **Add tooltips.** | Allowed in the hub on truncated names, icon-only buttons and menu items. DESIGN.md "not used on purpose" line changes (see "Rules to update"). |
+| D2 | **Breadcrumb everywhere**, not only on the client page. | One shared `Breadcrumb` component used on every sub-page (list below). Slice 1 grows. |
+| D3 | **Favorite per company/client.** | A favorite is one organization (company), not a person or contact. One row per organization, whoever on the team you talk to. |
+| D4 | **Maximum 5 favorites.** | Hard cap of 5 per staff account, enforced by the screen and by the database function. |
 
 ## What the owner asked for
 
@@ -33,11 +42,11 @@ All names below were checked against the installed `reka-ui` 2.12 exports.
 
 | # | Current piece | Change | Reka UI component |
 |---|---|---|---|
-| 1 | "Back to all clients" link (`RecordShell.vue`) | Replace with breadcrumb: `All clients / Sample client`. First crumb is a link, last is plain text. Phone: shows only "All clients" with a back arrow. | None. Reka has no breadcrumb. Use `<nav><ol>` with `PortalIcon chevron`, like the SectionBar. |
+| 1 | "Back to ..." links on record and sub-pages | Replaced everywhere by one shared breadcrumb (see "Breadcrumb on every page"). Client page: `All clients / Sample client`. First crumbs are links, the last is plain text. Phone: only the parent crumb with a back arrow. | None. Reka has no breadcrumb. New `src/ui/BaseBreadcrumb.vue` on `<nav><ol>` with `PortalIcon chevron`, like the SectionBar. Tooltip on a crumb that is cut short. |
 | 2 | Static "Clients" sidebar item | Stays. A new section "Favorite clients" sits right under it, one row per favorite. | Row: native `router-link` (keeps keyboard and aria-current). `Avatar` (`AvatarRoot`, `AvatarFallback`) for the colored initial tile. |
 | 3 | Favorite star (new) | Star icon button in the client header and on each row of All clients. Filled = favorite. | `Toggle` (`ToggleRoot`, `pressed` state). New `star` and `starFilled` icons in `PortalIcon.vue`. |
 | 4 | Unread badge (new) | Round copper number on the sidebar entry, same `nav-badge` look as Messages. Counts unread client messages and comments for that client. Clicking the entry opens the client; the badge itself opens the client's Messages tab. | None (existing badge style). |
-| 5 | Full client name | Sidebar rows truncate; hover shows the full name. | `Tooltip` (`TooltipProvider`, `TooltipRoot`, `TooltipTrigger`, `TooltipContent`). Replaces native `title` only on these rows. |
+| 5 | Full client name | Sidebar rows truncate; hover shows the full name. | `Tooltip` (`TooltipProvider`, `TooltipRoot`, `TooltipTrigger`, `TooltipContent`). Replaces native `title` on these rows. |
 | 6 | Row actions on a favorite | Right-click (long-press on phone) and a hover "⋯" button open: Open, Open messages, Preview as client, Move up, Move down, Remove from favorites. | `ContextMenu` for right-click and long-press; `DropdownMenu` for the "⋯" button. Same item list, one shared list component. |
 | 7 | Summary tracker (`ClientStageMirror.vue` sentence) | Becomes a slim bar under the header: "5 of 8 steps done", phase name, who has the ball (client / you / approver). Click or Enter opens the details. | `Progress` through the existing `BaseProgress`. `Collapsible` (`CollapsibleRoot`, `Trigger`, `Content`) replaces the native `<details>`. |
 | 8 | Details view (phases and steps list) | Phase path with green checkmark on done phases, filled dot on the current one, grey ring on later. Under it, the step list with green checkmarks on done steps. Same data as now (`clientPreview`), read only. | `Stepper` (`StepperRoot`, `StepperItem`, `StepperIndicator`, `StepperTitle`, `StepperDescription`, `StepperSeparator`) for the phase path, set read-only (not clickable). Step list stays a plain list with the `check` icon. Green = existing `--done-*` tokens. |
@@ -54,7 +63,9 @@ Not replaced on purpose: `SectionBar`, `BaseButton`, `BaseInput`, `BaseSelect`, 
 
 **What it does.** Star a client and a row appears in the sidebar under Clients. Unstar to remove. The order is the order you chose (Move up / Move down in the menu).
 
-**The 4-client cap.** Still makes sense, with a change. The sidebar already holds about 17 rows, and a laptop screen fits roughly 5 more before it scrolls. Recommendation: soft cap of **5**, one constant in code (easy to change). Starring a sixth shows a short note: "Remove one first." Phone has no sidebar, so the cap only protects the desktop.
+**Per company (D3).** The star belongs to the organization record (`organization_id`). Every contact at that company opens the same favorite. A lead that is not yet a client can be starred too if it has a client page; archived and past clients drop out (see below).
+
+**Cap of 5 (D4).** Decided. The sidebar already holds about 17 rows and a laptop screen fits roughly 5 more before it scrolls. The limit is one constant on the screen and is checked again in the database function, so it cannot be bypassed. Starring a sixth shows a short note: "You have 5 favorites. Remove one first." and the star stays unfilled. The cap is per staff account. Phone has no sidebar, but the same cap applies so the list stays the same on both.
 
 **Where it is stored: per staff account.** The owner and the assistant each keep their own list; no one sees the other's. Reasons: it is a personal view setting, and the assistant is read-only for client data but should still arrange their own sidebar.
 - Browser-only storage (localStorage) is the zero-migration shortcut, but it does not follow the owner between laptop and phone, so I do not recommend it except as a stand-in while slice 2 waits for approval.
@@ -62,7 +73,7 @@ Not replaced on purpose: `SectionBar`, `BaseButton`, `BaseInput`, `BaseSelect`, 
 
 **What the migration would need (NOT applied, owner approves first):**
 - New table `portal.staff_favorite_clients`: `staff_id` (staff.id), `organization_id` (organizations.id, delete cascade), `position` (integer), `created_at`. Primary key (`staff_id`, `organization_id`). Same access pattern as `portal.client_item_states` (staff-scoped functions only).
-- Functions: list mine, add (rejects a sixth), remove, set order.
+- Functions: list mine, add (rejects a sixth with a clear error code), remove, set order.
 - API (`trts-hub-service`): `GET /admin/favorites`, `PUT /admin/favorites/:organizationId`, `DELETE /admin/favorites/:organizationId`, `PUT /admin/favorites/order`. Allowed for the assistant too, because they change only the caller's own list (the read-only guard needs a named exception and a test).
 - Contract: one zod schema in `src/contract` plus the service copy (`npm run sync-contract`).
 - Archived or past clients drop out of the sidebar list automatically; the row stays, so restoring the client brings the favorite back.
@@ -90,34 +101,60 @@ Not replaced on purpose: `SectionBar`, `BaseButton`, `BaseInput`, `BaseSelect`, 
 - The admin authenticator and sign-in rules.
 - `SectionBar` look for the client's tabs.
 
+## Breadcrumb on every page (D2)
+
+One shared component, one look, replaces each "Back to ..." link. Current page is the last crumb, plain text, `aria-current="page"`.
+
+| Page | Breadcrumb |
+|---|---|
+| Client page (every tab) | All clients / Client name |
+| Start project | All clients / Client name / Start project |
+| Add client | All clients / Add client (from a won lead: Pipeline / Lead name / Add client) |
+| Contact record (Sales part) | Contacts / Contact name |
+| Invite to portal | Contacts / Contact name / Invite to portal |
+| Import contacts | Contacts / Import |
+| Preview as client | All clients / Client name / Preview as client |
+| Settings sub-pages (Steps, Team, Security, Follow-up timing, Automations) | Settings / Page name |
+| Finance sub-pages (Invoices, Books) | Finance / Page name |
+| Project stages detail, if any | Clients / Project stages |
+
+Top-level pages (Today, Pipeline, Funnel, Messages and so on) get no breadcrumb. The client-facing frame is untouched (D2 is staff only). Crumbs are links, so keyboard use works with no extra code.
+
+## Tooltips (D1)
+
+- Component: Reka `Tooltip` wrapped once as `src/ui/BaseTooltip.vue`; one `TooltipProvider` in `StaffLayout`. Delay 400 ms, no tooltip on touch (phone keeps visible labels).
+- Where: truncated sidebar and list names, all icon-only buttons (edit, delete, send, star, Preview as client), tracker steps and phase dots, the unread badge ("3 unread from this client"), cut-short crumbs.
+- Replaces native `title` attributes on those elements, so users never get two tips. Existing tests that look for `title` get updated.
+- Text: a few words, no sentences. Tooltips never carry the only copy of important information.
+
 ## Rules to update in DESIGN.md (when the build starts)
 
 - "Staff items never move or reorder" gets one exception: the Favorite clients section is the owner's own list.
-- "Not used on purpose: custom tooltips" becomes "tooltips only on truncated names and icon-only buttons". Modals, toasts and underlined tabs stay off.
+- "Not used on purpose: custom tooltips" is replaced by the Tooltip rules above (D1). Modals, toasts and underlined tabs stay off.
+- Add the Breadcrumb section (D2) and replace every "Back to" link rule.
 - Add the star, favorite row, breadcrumb and tracker to the icon table.
 
 ## Effort and build order (stop after any slice)
 
 | Slice | What you get | Needs migration | Hours |
 |---|---|---|---|
-| 1 | Breadcrumb, summary tracker bar, details with green checkmarks (Stepper + Collapsible). | No | 4 to 6 |
+| 1 | Shared breadcrumb on every sub-page (D2), summary tracker bar, details with green checkmarks (Stepper + Collapsible). | No | 6 to 9 |
 | 2 | Favorites: star, sidebar section, phone More group and chip row, context menu and "⋯", soft cap. Web and service. | Yes (one table) | 6 to 9 |
 | 3 | Unread badge on each favorite, on the All clients rows, and the Messages tab count. Web only, reads `clientItems`. | No | 2 to 3 |
 | 4 | Per-client Messages inbox polish: opens at newest, mark read on view, unread divider, right-click on rows, empty state. | No | 3 to 4 |
 | 5 | Optional: a read-only "Comments" list per client that links to each step, part or requirement. | No | 2 to 3 |
-| 6 | Tooltips and hover menus pass, DESIGN.md update, tests, axe check on client-facing pages, 390 px screenshots. | No | 2 to 3 |
+| 6 | Tooltips (D1) on all icon buttons and truncated names, hover menus pass, DESIGN.md update, tests, axe check on client-facing pages, 390 px screenshots. | No | 2 to 3 |
 
-Total 19 to 28 hours, about 4 of them in the service repo. Slices 1, 3, 4 and 6 need no migration; only slice 2 does, and it waits for an explicit yes from the owner. Slice 3 before slice 2 is possible but then only the All clients list shows badges.
+Total 21 to 31 hours, about 4 of them in the service repo. Slices 1, 3, 4 and 6 need no migration; only slice 2 does, and it waits for an explicit yes from the owner. Slice 3 before slice 2 is possible but then only the All clients list shows badges.
 
 Quality gates for every slice: unit tests for the new components, existing tests still green (run only the failed ones while fixing), phone and desktop screenshots, no change to the client frame, no secrets, no copy that names the old repo.
 
-## Open questions
+## Open questions (still open)
 
-1. Soft cap 5 (recommended), keep 4, or no cap?
-2. Favorites per staff account (recommended) or shared by everyone?
-3. Should the badge count comments too, or messages only? Recommended: both (anything a client wrote), with the Messages tab count showing messages only.
-4. One conversation per client (today, recommended) or several threads per client like the mockup? Threads need a new table and more work; the mockup tied threads to steps, which would blur the line with comments.
-5. Add the optional Comments list (slice 5), or leave comments only where they are?
-6. Where should the Favorite clients section sit: under Clients (recommended) or at the very top above Today?
-7. Tooltips: OK to allow them in the hub, given the earlier "not used" rule?
-8. Do you want the favorite's color tile (initial on a colored square, as in the mockup) or a plain initial?
+1. Badge counts comments too? Recommended yes, with the Messages tab count showing messages only.
+2. One conversation per client (today, recommended) or several threads like the mockup? Threads need a new table and blur the line with comments.
+3. Add the optional read-only Comments list (slice 5)?
+4. Where does the Favorite clients section sit: under Clients (recommended) or above Today?
+5. Colored initial tile (as in the mockup) or a plain initial?
+
+Answered: favorites per staff account is still the recommendation, now with D3 and D4 fixed. Tell me if you want them shared instead.
