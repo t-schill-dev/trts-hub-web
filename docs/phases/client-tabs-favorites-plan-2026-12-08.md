@@ -14,6 +14,8 @@ Repos: `trts-hub-web` (screens) and `trts-hub-service` (favorites storage, one m
 | D5 | **Badges include unread comments too.** | Sidebar badge = unread messages + unread comments for that client. The Messages tab count stays messages only. |
 | D6 | **One conversation per client, archived with the client.** | No threads table. When a client is archived, its conversation becomes read-only history and leaves the sidebar and Notifications; restoring the client brings it back. No new migration beyond favorites (archive state already exists on the organization). |
 | D7 | **Favorites sit under Clients.** | New "Favorite clients" section directly below the Clients group in the sidebar. |
+| D8 | **Sidebar tile: one sea-teal rounded square with the client's first letter, same for every client.** | Nothing stored, no color picker, no migration. Row 2 uses `Avatar` with this tile. |
+| D9 | **Comments tab per client (slice 5 is in).** | Read-only list of all comments on steps, project parts and requirements, newest first, grouped by area, unread dot, each row jumps to its step, part or requirement. Messages stay separate. |
 
 ## What the owner asked for
 
@@ -145,16 +147,13 @@ Top-level pages (Today, Pipeline, Funnel, Messages and so on) get no breadcrumb.
 | 2 | Favorites: star, sidebar section, phone More group and chip row, context menu and "⋯", soft cap. Web and service. | Yes (one table) | 6 to 9 |
 | 3 | Unread badge on each favorite, on the All clients rows, and the Messages tab count. Web only, reads `clientItems`. | No | 2 to 3 |
 | 4 | Per-client Messages inbox polish: opens at newest, mark read on view, unread divider, right-click on rows, empty state. | No | 3 to 4 |
-| 5 | Optional: a read-only "Comments" list per client that links to each step, part or requirement. | No | 2 to 3 |
+| 5 | Decided (D9): a read-only "Comments" list per client that links to each step, part or requirement. | No | 2 to 3 |
 | 6 | Tooltips (D1) on all icon buttons and truncated names, hover menus pass, DESIGN.md update, tests, axe check on client-facing pages, 390 px screenshots. | No | 2 to 3 |
 
 Total 21 to 31 hours, about 4 of them in the service repo. Slices 1, 3, 4 and 6 need no migration; only slice 2 does, and it waits for an explicit yes from the owner. Slice 3 before slice 2 is possible but then only the All clients list shows badges.
 
 Quality gates for every slice: unit tests for the new components, existing tests still green (run only the failed ones while fixing), phone and desktop screenshots, no change to the client frame, no secrets, no copy that names the old repo.
 
-## Open questions (still open)
+## Open questions
 
-1. Row tile in the sidebar: a small rounded square with the client's first letter. Recommended: one calm sea color for every client (no color to store, no migration). Alternative: a different color per client, which needs a color column and a picker.
-2. Comments section: recommended a "Comments" tab per client (slice 5, now recommended, 2 to 3 h). It is a read-only list of every comment on steps, project parts and requirements, newest first, grouped by area, with an unread dot. Clicking one opens the exact step, part or requirement (the existing jump links) where you reply. Messages stay untouched. Say yes to keep slice 5 in.
-
-Answered: favorites per staff account is still the recommendation, now with D3 and D4 fixed. Tell me if you want them shared instead.
+None left. Favorites per staff account is the working assumption (not shared); change it before slice 2 if you want it shared.
