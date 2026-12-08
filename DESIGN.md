@@ -482,6 +482,8 @@ On a client's page "What the client sees now" is one white card (16px radius, 1p
 ### Favorite star (owner rule, 8 December 2026)
 A little star next to the client's name marks a favorite: no button box, a 44px tap area around a 22px star, muted outline when off, filled dark copper when on. It sits after the name in the client's page title and in each row of All clients, never among the action buttons. A favorite belongs to the company, never to one person; at most 5 per signed-in person, and a sixth shows "You have 5 favorites. Remove one first." and stays off. Archived and past clients leave the sidebar; the favorite returns if they are restored. On a phone favorites show as a scrolling row of chips at the top of All clients and as the first group on More.
 
+**In the code:** the star is `src/components/FavoriteStar.vue`; the sidebar row is `src/components/FavoriteNavRow.vue`, shown by `src/components/StaffLayout.vue`; the list, the 5-favorite limit and the "You have 5 favorites" message live in `src/stores/favorites.ts` (tested in `src/test/favorites.test.ts`). Favorites are kept in this browser for now; the plan for moving them to the database is `docs/phases/client-tabs-favorites-plan-2026-12-08.md`.
+
 ### Header actions (owner rule, 8 December 2026)
 Actions in a client's header (Preview as client, Rename client) are icon-only 44px squares in one row on one centre line, each with a tooltip; the words stay for screen readers. The staff menu calls the two lists **All clients** and **All projects**.
 
