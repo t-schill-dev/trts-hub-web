@@ -4,6 +4,7 @@
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import SectionBar from '../../components/SectionBar.vue';
+import BaseBreadcrumb from '../../ui/BaseBreadcrumb.vue';
 
 const route = useRoute();
 const ITEMS = [
@@ -16,10 +17,12 @@ const ITEMS = [
 ];
 const items = ITEMS.map((i) => ({ key: i.key, label: i.label, to: { name: i.key } }));
 const current = computed(() => String(route.name));
+const crumbs = computed(() => [{ label: 'Settings', to: { name: 'admin-steps' } }, { label: ITEMS.find((i) => i.key === current.value)?.label ?? 'Settings' }]);
 </script>
 
 <template>
   <div class="record">
+    <BaseBreadcrumb :items="crumbs" />
     <header class="page-head">
       <h1>Settings</h1>
     </header>

@@ -22,6 +22,7 @@ function routerAt(query: Record<string, string>) {
     history: createMemoryHistory(),
     routes: [
       { path: '/admin/preview-client', name: 'admin-preview-client', component: PreviewClientView },
+      { path: '/admin', name: 'admin', component: { template: '<p />' } },
       { path: '/admin/clients/:id', name: 'admin-client', component: { template: '<p />' } },
     ],
   });

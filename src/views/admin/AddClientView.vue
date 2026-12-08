@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import PortalIcon from '../../components/PortalIcon.vue';
+import BaseBreadcrumb from '../../ui/BaseBreadcrumb.vue';
 import BaseInput from '../../ui/BaseInput.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 // Add client wizard (plan section 5, step 0). One section at a time, with
@@ -240,8 +240,8 @@ async function submit(send: boolean) {
 
 <template>
   <div class="wizard">
-    <p v-if="leadId"><router-link :to="{ name: 'admin-contact', params: { id: leadId } }"><PortalIcon name="arrowLeft" />Back to the contact</router-link></p>
-    <p v-else class="back"><router-link :to="{ name: 'admin' }"><PortalIcon name="arrowLeft" />Back to all clients</router-link></p>
+    <BaseBreadcrumb v-if="leadId" :items="[{ label: 'Contacts', to: { name: 'admin-contacts' } }, { label: form.name || 'Contact', to: { name: 'admin-contact', params: { id: leadId } } }, { label: 'Invite to portal' }]" />
+    <BaseBreadcrumb v-else :items="[{ label: 'All clients', to: { name: 'admin' } }, { label: 'Add client' }]" />
 
     <template v-if="result">
       <h1 ref="heading" tabindex="-1">{{ form.name }} is set up</h1>

@@ -179,7 +179,9 @@ describe('CRM screens by role', () => {
     const mirror = mount(ClientStageMirror, { props: { organizationId: ORG, stepsDone: 1, stepsTotal: 3 } });
     await flushPromises();
     expect(mirror.text()).toContain('What the client sees now');
-    expect(mirror.find('[aria-current="step"]').text()).toContain('Onboarding');
+    expect(mirror.text()).toContain('Onboarding');
+    await mirror.find('button.tracker-bar').trigger('click');
+    expect(mirror.find('.phase[data-state="active"]').text()).toContain('Onboarding');
     expect(mirror.text()).toContain('Sign the Services Agreement');
     expect(mirror.text()).toContain('Not started');
     expect(mirror.text()).toContain('Waiting on the client');

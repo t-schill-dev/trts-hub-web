@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PortalIcon from '../../components/PortalIcon.vue';
 import BaseSelect from '../../ui/BaseSelect.vue';
+import BaseBreadcrumb from '../../ui/BaseBreadcrumb.vue';
 // Preview client view: Home and Getting started as one person of a client sees
 // them, with that client's real data. Read only: nothing here can be pressed
 // or changed, and nothing is logged as the client. Staff only (the API checks).
@@ -87,6 +88,7 @@ const phaseWord = (i: number) =>
 
 <template>
   <div class="record">
+    <BaseBreadcrumb v-if="clientId" :items="[{ label: 'All clients', to: { name: 'admin' } }, { label: clients.find((c) => c.id === clientId)?.name ?? 'Client', to: { name: 'admin-client', params: { id: clientId } } }, { label: 'Preview as client' }]" />
     <div class="page-head">
       <div>
         <h1>Preview client view</h1>

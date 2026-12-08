@@ -6,9 +6,13 @@ import PortalIcon from '../../components/PortalIcon.vue';
 import { STAFF_MORE_GROUPS } from '../../components/staffMenu';
 import { useSession } from '../../stores/session';
 import { useOverview } from '../../stores/overview';
+import { useFavorites } from '../../stores/favorites';
+import { useTeamUnread } from '../../stores/teamUnread';
 
 const router = useRouter();
 const session = useSession();
+const favorites = useFavorites();
+const team = useTeamUnread();
 async function signOut() {
   await session.signOut();
   useOverview().clear();
@@ -18,6 +22,17 @@ async function signOut() {
 
 <template>
   <h1>More</h1>
+  <section v-if="favorites.shown.length" aria-labelledby="more-favorites" class="more-group">
+    <h2 id="more-favorites" class="more-heading">Favorite clients</h2>
+    <ul class="more-list">
+      <li v-for="f in favorites.shown" :key="f.id">
+        <router-link :to="{ name: 'admin-client', params: { id: f.id } }">
+          <PortalIcon name="star" /> {{ f.name }}
+          <span v-if="team.byClient[f.id]" class="nav-badge">{{ team.byClient[f.id] }}<span class="sr-only"> unread</span></span>
+        </router-link>
+      </li>
+    </ul>
+  </section>
   <section v-for="g in STAFF_MORE_GROUPS" :key="g.heading" :aria-labelledby="`more-${g.heading}`" class="more-group">
     <h2 :id="`more-${g.heading}`" class="more-heading">{{ g.heading }}</h2>
     <ul class="more-list">

@@ -35,7 +35,7 @@
 .bar.navy { background: var(--navy); }
 
 /* Pipeline board: columns scroll sideways inside their own box. */
-.board { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: .5rem; }
+.board { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 1fr); gap: 12px; overflow-x: auto; padding: 8px 8px .5rem; margin-inline: -8px; } /* room for the dashed drop outline, which overflow would otherwise cut off at the top and sides */
 .board-col { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-panel); padding: 12px; min-height: 12rem; }
 .board-col.won { background: var(--done-bg); }
 .board-group { margin: 0 0 .25rem; font-size: var(--text-caption); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }

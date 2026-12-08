@@ -44,7 +44,7 @@ const ballTone = (c: ClientSummary) => (!c.phase ? 'later' : c.overdueSteps ? 'o
   <div class="record">
     <header class="page-head">
       <div>
-        <h1>Project stages</h1>
+        <h1>All projects</h1>
         <p class="lead-line">Every client project, by the phase the client sees in their portal. Change steps on the client page; this page and their portal follow.</p>
       </div>
     </header>

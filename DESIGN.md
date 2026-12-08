@@ -360,7 +360,7 @@ Every size is one of eight `--text-*` tokens in `src/tokens.css`, set in rem so 
 - **Tablet, 768 to 1023px:** sidebar narrows to 216px; content padding 28px.
 - **Phone, below 768px:** the sidebar is replaced by a navy top bar (logo and name, 3px sea rule underneath) and a fixed 64px bottom tab bar with five labelled tabs. Content padding 16px, with room at the bottom for the tab bar. Navigation never hides behind a hamburger.
 
-**Sidebar order.** The logo block, then (client) the organization and project or (staff) the "Staff" marker, then the main items, then a bottom group pushed to the foot of the sidebar by a divider. Client main items: Home, Getting started, Your project, Requests, Messages, Files, Invoices. Client bottom group: Updates, Help and contact, Your account. Staff: Clients items, then Sign out and the signed-in person. Items never move or reorder with progress; later items open a calm "Coming soon" page.
+**Sidebar order.** The logo block, then (client) the organization and project or (staff) the "Staff" marker, then the main items, then a bottom group pushed to the foot of the sidebar by a divider. Client main items: Home, Getting started, Your project, Requests, Messages, Files, Invoices. Client bottom group: Updates, Help and contact, Your account. Staff: Clients items, then Sign out and the signed-in person. Items never move or reorder with progress; later items open a calm "Coming soon" page. The one exception is **Favorite clients**: a section directly under the Clients group that is the signed-in person's own list, at most 5 clients, in the order they chose.
 
 **Client Home.** A main column and a 280px side column (for "Your contact") from 1024px up; one column below.
 
@@ -442,6 +442,9 @@ A tinted panel with the 12px panel radius and 12px by 16px padding, with no bord
 ### Navigation
 - **Sidebar item:** at least 44px tall (40px in the desktop staff menu, so every item fits a laptop screen), 18px outline icon plus label, 15px linen text, 8px radius, no fill. Hover: Navy Hover. Current: linen fill, navy bold text, `aria-current="page"`, and no ring, so it is never confused with the focus outline. The client and staff menus use exactly the same item style.
 - **Staff menu groups:** Today and Calendar, then Sales (Pipeline, Funnel, Contacts), Clients (Clients, Project stages), Team (Messages) and Planned (Email, Marketing, Reports, Accounting). Planned items are muted with a "Soon" note and open the "Not built yet" page.
+- **Favorite client row (staff sidebar, 8 December 2026):** favorites are a plain bulleted list directly under the **All clients** item (not a section of their own): a muted bullet, the name cut short with the full name in a tooltip, the unread count (messages plus comments for that client) as the usual copper badge, and a "..." button that shows on hover or focus. Right-click or a long press opens the same menu: Open, Open messages, Preview as client, Move up, Move down, Remove from favorites. When one of these clients is open its row is the current item and All clients is not also filled.
+- **Tooltip:** `BaseTooltip` (Reka UI Tooltip). A navy chip, caption-size white text, 8px radius, no shadow, no arrow, a few words, after 400ms on hover or keyboard focus. None on touch screens. Used on truncated names, icon-only buttons, the star and the unread badge. It never carries the only copy of something important.
+- **Menu:** one look for the right-click and "..." menus (`ui-menu`): white panel, 1px `line` edge, 10px radius, rows 40px tall with an 18px icon and a label, the highlighted row tinted `sea-soft`, 1px dividers between groups.
 - **Focus on navy:** 3px linen outline, offset 2px.
 - **Phone tab bar:** fixed, 64px, navy, five equal tabs with a 22px icon over a 13px label. Current tab: linen fill, navy bold text. The page scroll padding keeps the focused item clear of the bar.
 - **Skip link:** "Skip to main content" sits before the sidebar and appears on focus.
@@ -454,7 +457,7 @@ A tinted panel with the 12px panel radius and 12px by 16px padding, with no bord
 
 ### Section bar (owner rule, 7 December 2026)
 Wherever a page has more than one sub-page, they sit in a **section bar** at the top, under the page title: `src/components/SectionBar.vue`. Each sub-page is its **own box**, never a plain link or a tab line: white fill, 1px control edge (`pebble`), 10px radius, at least 48px tall with 20px side padding and body-size text, 8px between boxes. The current box is filled navy with white bold text; the others are navy text, and hover tints the box `sea-soft` with a navy edge. On desktop the boxes wrap onto a second row rather than hide; on a phone they stay on one line, scroll sideways, keep the current box in view and fade at the edge where more waits. A "needs you" count can sit beside a label (only above zero). No underlines, no underlined tab line, no small headings, no shadows.
-Used for: Settings (Default onboarding steps, Team and roles, Sign-in security, Follow-up timing, Automations, Coming later), a record's Sales and Client portal parts, the client page's sections, a contact's Overview, Proposal, Comments and timeline and Danger zone, and Finance (Invoices, Books). A new page with two or more sub-pages uses the same component; its own title becomes the heading of the page below the bar, and there is no "Back to" link to the list.
+Used for: Settings (Default onboarding steps, Team and roles, Sign-in security, Follow-up timing, Automations, Coming later), a record's Sales and Client portal parts, the client page's sections, a contact's Overview, Proposal, Comments and timeline and Danger zone, and Finance (Invoices, Books). A new page with two or more sub-pages uses the same component; its own title becomes the heading of the page below the bar, and the breadcrumb above the title takes the place of a "Back to" link.
 
 ### Stage sections (owner rule, 8 December 2026)
 Used by **All clients** and **Project stages**: a list is cut into plain sections by stage, so a stage is found by its heading, not by reading a pill on each row. Mockups: `docs/mockups/all-clients.html` and `docs/mockups/project-stages.html`.
@@ -469,6 +472,18 @@ Used by **All clients** and **Project stages**: a list is cut into plain section
 
 ### Funnel (staff, 7 December 2026)
 The pipeline is drawn as one **tapering funnel**, `src/components/LivingFunnel.vue`: each stage is a slice as wide as its count, narrowing toward the next stage, filled in its category colour with the count centred in it and the stage name, value and a Contacts box either side. Clicking a slice hides or shows that stage. The one authored moment is the first opening: slices open from the centre top-down (90ms apart) while the counts climb (`CountUp.vue`, 650ms, ease-out). After that, changing a filter morphs the slices to their new widths in 600ms with no stagger. Both are off under reduced motion. Stage counts are by current stage, so the funnel shows no "percent of the stage above" figure: it would be wrong for contacts who moved on.
+
+### Breadcrumb (owner rule, 8 December 2026)
+Every staff sub-page starts with one breadcrumb, `src/ui/BaseBreadcrumb.vue`, in place of a "Back to" link: the parent pages as links, then the current page as bold plain text (`aria-current="page"`), with a small chevron between. Examples: All clients / Harbor Health; All clients / Harbor Health / Start project; Contacts / Import; Settings / Team and roles; Finance / Invoices. Links are navy with a thin sea-coloured underline that darkens on hover; each crumb is a 32px target. On a phone only the nearest parent shows, with a left arrow, as a 44px target. Top-level pages (Today, Pipeline, Funnel, Messages and so on) have no breadcrumb. The client frame has none.
+
+### Progress tracker (owner rule, 8 December 2026)
+On a client's page "What the client sees now" is one white card (16px radius, 1px `line` edge) opened by a slim bar: "3 of 8 steps done" with the progress bar, a phase tag, a "who has the ball" tag and Details. The bar is a single button (Reka UI Collapsible). Open, it shows the phase path (Reka UI Stepper, read only: a **green check** on finished phases, a filled navy dot on the current one, a grey ring on later ones, joined by a line that is green up to the current phase), the next step and who has the ball, then every step with a **green check** when done and an empty ring when not, each with its status word. The words stay; the check is the picture. On a phone the path stacks and the bar wraps. The Getting started list uses the same marks: a green check on each finished step, with the line up to it in green.
+
+### Favorite star (owner rule, 8 December 2026)
+A little star next to the client's name marks a favorite: no button box, a 44px tap area around a 22px star, muted outline when off, filled dark copper when on. It sits after the name in the client's page title and in each row of All clients, never among the action buttons. A favorite belongs to the company, never to one person; at most 5 per signed-in person, and a sixth shows "You have 5 favorites. Remove one first." and stays off. Archived and past clients leave the sidebar; the favorite returns if they are restored. On a phone favorites show as a scrolling row of chips at the top of All clients and as the first group on More.
+
+### Header actions (owner rule, 8 December 2026)
+Actions in a client's header (Preview as client, Rename client) are icon-only 44px squares in one row on one centre line, each with a tooltip; the words stay for screen readers. The staff menu calls the two lists **All clients** and **All projects**.
 
 ### Settings and option pages (owner rule, 7 December 2026)
 - **Options are a list of big links on top.** A settings page (and any page that offers several areas, such as Settings, Sign-in security or a record's sections) opens with the choices as boxes (the section bar) at normal body size or bigger. The choice itself is the main thing on the row; its one-line explanation sits under it in muted text and is never the larger of the two.
@@ -514,7 +529,7 @@ Decided with the owner while building the "UI revamp" (web PRs #191 to #196). Th
 
 **Fewer, shorter calls to action.** Labels are short (verb plus one object). Repeated row actions become icon-only squares at the right of the card: move up and down (arrows), edit (pencil), remove (trash). Step rows hold all four in the row header, so there is no second row of buttons.
 
-**Back arrows.** Every back link and back button starts with a left arrow.
+**Back arrows.** Every back link and back button starts with a left arrow. Sub-pages use the breadcrumb instead of a "Back to" link; on a phone its parent crumb starts with the left arrow.
 
 **Phones.** Stand-alone links in lists, tables and headers get a 44px tap area below 768px, the same as buttons.
 
@@ -522,4 +537,6 @@ Decided with the owner while building the "UI revamp" (web PRs #191 to #196). Th
 
 **Admin accessibility.** The admin (internal) hub is not optimised for screen readers; do not add extra hidden labels or markup there. Hidden labels that already exist stay. The client pages keep full WCAG 2.2 AA and screen-reader support.
 
-**Not used on purpose.** Toasts (the 144 status messages sit beside the action that caused them, steadier and harder to miss), underlined tab lines (sub-pages use the section bar boxes) and custom tooltip pop-ups (icon-only buttons carry the browser's own `title` tooltip), and modal dialogs (the three pop-ups are inline confirmations or non-modal panels so cards can still be dragged).
+**Tooltips (8 December 2026).** The owner allowed tooltips on truncated names and icon-only buttons (see Navigation, Tooltip). They replace the browser's own `title` tip on those elements, so no one sees two.
+
+**Not used on purpose.** Toasts (the 144 status messages sit beside the action that caused them, steadier and harder to miss), underlined tab lines (sub-pages use the section bar boxes) and modal dialogs (the three pop-ups are inline confirmations or non-modal panels so cards can still be dragged).

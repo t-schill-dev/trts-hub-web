@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import PortalIcon from './PortalIcon.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
+import FavoriteStar from './FavoriteStar.vue';
+import { useFavorites } from '../stores/favorites';
+import { useTeamUnread } from '../stores/teamUnread';
 import '../preview/preview.css';
 import { computed, onMounted, ref } from 'vue';
 import { adminApi, clientProgress, explain, formatDate, type ClientSummary } from '../lib/adminApi';
@@ -13,6 +16,8 @@ const clients = ref<ClientSummary[] | null>(null);
 /** Won leads not yet added as a client: they wait here, on top, until "Add client" is done. */
 const pending = ref<CrmBoardCard[]>([]);
 const problem = ref('');
+const favorites = useFavorites();
+const team = useTeamUnread();
 
 /** Late items (3 or more business days overdue) per client, from the owner's overdue list. */
 const lateBy = ref<Record<string, number>>({});
@@ -66,6 +71,13 @@ onMounted(async () => {
     <h1 id="clients-heading">All clients</h1>
   </div>
   <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+  <!-- Phones have no sidebar, so favorites sit here as a row of chips that scrolls sideways. -->
+  <nav v-if="favorites.shown.length" class="fav-chips" aria-label="Favorite clients">
+    <router-link v-for="f in favorites.shown" :key="f.id" class="fav-chip" :to="{ name: 'admin-client', params: { id: f.id } }">
+      <span class="fav-chip-tile" aria-hidden="true">{{ f.name.trim().charAt(0).toUpperCase() }}</span>{{ f.name }}
+      <span v-if="team.byClient[f.id]" class="nav-badge">{{ team.byClient[f.id] }}<span class="sr-only"> unread</span></span>
+    </router-link>
+  </nav>
   <div class="stage-bar" role="group" aria-label="Late items, sort and add">
     <template v-if="clients !== null && clients.length > 0">
       <label class="archive-toggle"><input v-model="onlyLate" type="checkbox" /> Only clients with late items ({{ lateClients }})</label>
@@ -105,6 +117,7 @@ onMounted(async () => {
           <div class="stage-main">
             <span class="client-name">
               <router-link :to="{ name: 'admin-client', params: { id: c.id } }">{{ c.name }}</router-link>
+              <FavoriteStar :organization-id="c.id" :name="c.name" />
               <span class="badge" :class="`stage-${progress(c).tone}`">{{ progress(c).label }}</span>
               <span v-if="lateOf(c) > 0" class="tag tag-overdue">Late items: {{ lateOf(c) }}</span>
               <span v-if="c.overdueSteps > 0" class="tag tag-overdue">Overdue steps: {{ c.overdueSteps }}</span>
