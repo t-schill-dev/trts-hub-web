@@ -24,14 +24,14 @@
     "services": [{ "binding": "API", "service": "trts-hub-service" }]
   },
   "env": {
-    // Same Worker as today (portal address) until Phase 8 gives uat its own.
+    // Own Worker per environment (trts-hub-web-uat, trts-hub-web-prod) so secrets and domains are separate.
     "uat": {
-      "name": "trts-hub-web",
-      "services": [{ "binding": "API", "service": "trts-hub-service" }]
+      "name": "trts-hub-web-uat",
+      "services": [{ "binding": "API", "service": "trts-hub-service-uat" }]
     },
     "prod": {
-      "name": "trts-hub-web",
-      "services": [{ "binding": "API", "service": "trts-hub-service" }]
+      "name": "trts-hub-web-prod",
+      "services": [{ "binding": "API", "service": "trts-hub-service-prod" }]
     }
   }
   // Route (Phase 0): <portal address>/* goes to this Worker (the address is PORTAL_URL
