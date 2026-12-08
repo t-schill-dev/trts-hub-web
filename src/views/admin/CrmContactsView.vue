@@ -4,6 +4,7 @@ import BaseInput from '../../ui/BaseInput.vue';
 import BaseSelect from '../../ui/BaseSelect.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 import { computed, onMounted, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { CrmContactRow, CrmStage } from '../../contract';
@@ -12,6 +13,7 @@ import { CATEGORY_LABEL, ORIGIN_SHORT, STAGE_LABEL, categoryOf, followUp, portal
 import { formatDateShort } from '../../lib/format';
 import AddLeadForm from '../../components/AddLeadForm.vue';
 import ContactQuickEdit from '../../components/ContactQuickEdit.vue';
+import { site } from '../../config/site';
 import { useSession } from '../../stores/session';
 import '../../preview/preview.css';
 
@@ -32,8 +34,24 @@ const loading = ref(true);
 const problem = ref('');
 const tab = ref<'all' | Category>('all');
 const q = ref('');
-const stageFilter = ref('');
-const sourceFilter = ref('');
+// Opened from the Funnel page, the filters arrive preselected in the address (?source=&stage=&year=&month=) and stay editable.
+const route = useRoute() as ReturnType<typeof useRoute> | undefined;
+const qs = (k: string) => (typeof route?.query[k] === 'string' ? (route.query[k] as string) : '');
+const NONE = '__none__';
+const MULTI = '__multi__';
+const fromFunnel = qs('from') === 'funnel';
+const stagesFromFunnel = qs('stage').split(',').filter((x) => x in STAGE_LABEL);
+const stageFilter = ref(stagesFromFunnel.length > 1 ? MULTI : (stagesFromFunnel[0] ?? ''));
+const sourceFilter = ref(qs('source'));
+const yearFilter = ref(/^\d{4}$/.test(qs('year')) ? qs('year') : '');
+const monthFilter = ref(/^(1[0-2]|[1-9])$/.test(qs('month')) ? qs('month') : '');
+/** The year and month a contact entered the funnel, in the business time zone like the Funnel page. */
+const created = (r: CrmContactRow) => {
+  if (!r.createdAt) return null;
+  const p = new Intl.DateTimeFormat('en-US', { timeZone: site.timeZone, year: 'numeric', month: 'numeric' }).formatToParts(new Date(r.createdAt));
+  return { y: p.find((x) => x.type === 'year')?.value ?? '', m: p.find((x) => x.type === 'month')?.value ?? '' };
+};
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const tagFilter = ref('');
 const boardFilter = ref<'' | 'off' | 'on'>('');
 const emailFilter = ref<'' | 'has' | 'none'>('');
@@ -71,6 +89,7 @@ const CATEGORY_ORDER: Category[] = ['lead', 'opportunity', 'client', 'past_clien
 const STAGE_ORDER = Object.keys(STAGE_LABEL);
 const tags = computed(() => [...new Set(rows.value.flatMap((r) => r.tags))].sort());
 const followFilter = ref<'' | 'overdue' | 'today' | 'soon'>('');
+const years = computed(() => [...new Set([...rows.value.map((r) => created(r)?.y ?? ''), yearFilter.value, String(new Date().getFullYear())].filter(Boolean))].sort().reverse());
 const sources = computed(() => [...new Set(rows.value.map((r) => r.source).filter((x): x is string => !!x))].sort());
 const stageOptions = Object.entries(STAGE_LABEL) as [CrmStage, string][];
 
@@ -98,8 +117,10 @@ const shown = computed(() =>
   rows.value.filter((r) =>
     inTab(r, tab.value) &&
     (!q.value || `${r.name} ${r.contactName ?? ''} ${r.emails.join(' ')} ${r.tags.join(' ')}`.toLowerCase().includes(q.value.toLowerCase())) &&
-    (!stageFilter.value || r.stage === stageFilter.value) &&
-    (!sourceFilter.value || (r.source ?? '') === sourceFilter.value) &&
+    (!stageFilter.value || (stageFilter.value === MULTI ? !!r.stage && stagesFromFunnel.includes(r.stage) : r.stage === stageFilter.value)) &&
+    (!sourceFilter.value || (sourceFilter.value === NONE ? !r.source : r.source === sourceFilter.value)) &&
+    (!yearFilter.value || created(r)?.y === yearFilter.value) &&
+    (!monthFilter.value || created(r)?.m === monthFilter.value) &&
     (!tagFilter.value || r.tags.includes(tagFilter.value)) &&
     (!rfpOnly.value || isRfpRow(r)) &&
     (!boardFilter.value || (boardFilter.value === 'on') === onBoard(r)) &&
@@ -132,9 +153,9 @@ const PAGE = 50;
 const page = ref(1);
 const pages = computed(() => Math.max(1, Math.ceil(shown.value.length / PAGE)));
 const pageRows = computed(() => sorted.value.slice((page.value - 1) * PAGE, page.value * PAGE));
-watch([tab, q, stageFilter, sourceFilter, followFilter, tagFilter, boardFilter, emailFilter, sortKey, sortDir, rfpOnly], () => { page.value = 1; });
-const filtering = computed(() => !!(q.value || stageFilter.value || sourceFilter.value || followFilter.value || tagFilter.value || boardFilter.value || emailFilter.value || rfpOnly.value));
-function clearFilters() { q.value = ''; stageFilter.value = ''; sourceFilter.value = ''; followFilter.value = ''; tagFilter.value = ''; boardFilter.value = ''; emailFilter.value = ''; rfpOnly.value = false; }
+watch([tab, q, stageFilter, sourceFilter, yearFilter, monthFilter, followFilter, tagFilter, boardFilter, emailFilter, sortKey, sortDir, rfpOnly], () => { page.value = 1; });
+const filtering = computed(() => !!(q.value || stageFilter.value || sourceFilter.value || yearFilter.value || monthFilter.value || followFilter.value || tagFilter.value || boardFilter.value || emailFilter.value || rfpOnly.value));
+function clearFilters() { q.value = ''; stageFilter.value = ''; sourceFilter.value = ''; yearFilter.value = ''; monthFilter.value = ''; followFilter.value = ''; tagFilter.value = ''; boardFilter.value = ''; emailFilter.value = ''; rfpOnly.value = false; }
 watch(pages, (n) => { if (page.value > n) page.value = n; });
 /** On the board: has a deal that is not Lost. A lead with no deal, or only a Lost one, can be added. */
 const onBoard = (r: CrmContactRow) => !!r.stage && r.stage !== 'lost';
@@ -230,11 +251,13 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
         <span class="sort-arrows" aria-hidden="true">{{ sortKey === b.key ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span>{{ b.label }}<span class="sr-only">{{ sortWords(b) }}</span>
       </BaseButton>
     </div>
+    <p v-if="fromFunnel" class="hint">Opened from the Funnel with its filters. Change any of them below.</p>
     <div class="filter-bar">
       <div><label for="q">Search</label><BaseInput id="q" v-model="q" type="search" aria-describedby="q-hint" /><span id="q-hint" class="hint">Name, company, email or tag</span></div>
       <div><label for="source-filter">Source</label>
         <BaseSelect id="source-filter" v-model="sourceFilter">
           <option value="">All sources</option>
+          <option :value="NONE">No source set</option>
           <option v-for="s2 in sources" :key="s2" :value="s2">{{ s2 }}</option>
         </BaseSelect>
       </div>
@@ -269,9 +292,20 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
       <div><label for="stage-filter">Stage</label>
         <BaseSelect id="stage-filter" v-model="stageFilter">
           <option value="">All stages</option>
+          <option v-if="stageFilter === MULTI" :value="MULTI">{{ stagesFromFunnel.length }} stages (from Funnel)</option>
           <option v-for="[key, label] in stageOptions" :key="key" :value="key">{{ label }}</option>
         </BaseSelect>
       </div>
+      <div><label for="year-filter">Year added</label>
+        <BaseSelect id="year-filter" v-model="yearFilter">
+          <option value="">All years</option>
+          <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
+        </BaseSelect></div>
+      <div><label for="month-filter">Month added</label>
+        <BaseSelect id="month-filter" v-model="monthFilter">
+          <option value="">All months</option>
+          <option v-for="(m, i) in MONTH_NAMES" :key="m" :value="String(i + 1)">{{ m }}</option>
+        </BaseSelect></div>
       <div class="filter-check"><label class="radio"><input v-model="rfpOnly" type="checkbox" /> RFP only</label></div>
       <div v-if="filtering" class="filter-clear"><BaseButton type="button" variant="secondary" class="compact" @click="clearFilters" icon="close">Clear filters</BaseButton></div>
     </div>
