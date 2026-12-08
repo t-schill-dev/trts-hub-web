@@ -260,7 +260,13 @@ export const adminApi = {
   teamRenameChannel: (id: string, name: string) =>
     api(`/admin/team/channels/${id}`, json('PATCH', requestBody(c.renameChannelRequest, { name })), c.okResponse),
   teamArchiveChannel: (id: string) => api(`/admin/team/channels/${id}`, json('DELETE', {}), c.okResponse),
-  crmFunnel: () => api('/admin/crm/funnel', {}, c.crmFunnelResponse),
+  /** Optional period: a deal counts in the month it was created. No year and no month means everything. */
+  crmFunnel: (period: { year?: number | null; month?: number | null } = {}) => {
+    const q = new URLSearchParams();
+    if (period.year) q.set('year', String(period.year));
+    if (period.month) q.set('month', String(period.month));
+    return api(`/admin/crm/funnel${q.size ? `?${q}` : ''}`, {}, c.crmFunnelResponse);
+  },
 
   // Calendar (hub plan step 1b): each person's own iCal links, plus Cal.com calls.
   calendarEvents: (from: string, to: string) =>
