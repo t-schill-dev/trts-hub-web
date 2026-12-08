@@ -7,6 +7,7 @@ Trauma Responsive Training Solutions LLC · 25 November 2026 · Agreed with the 
 > - **Name:** the app is renamed **trts-business-hub** (was trts-business-hub). Repos keep their current names until the rename step.
 > - **Books:** a link from the hub to the Ledgerline platform only. Section 7 (summary page, numbers, handoff pass, shared client ID, paid status) is not planned. The assistant uses Ledgerline directly with their own login.
 > - **Email (section 5):** later. If the integration needs Google Workspace, the move happens then.
+> - **Update 8 December 2026 (owner): Email starts now.** Steps, the rules layer (no AI), the later Claude connector and internal chat are in `docs/phases/email-steps-and-rules-2026-12-08.md`. An inbox shell is built first; Workspace comes at step 2 of that file.
 > - **Claude (section 9):** works from outside the hub. After all clients are imported, a summary and a daily brief read from the database or from Drive, whichever is easier. Claude inside the hub stays paused.
 > - **RFP tracker:** a Claude scheduled job adds RFP leads to Macro for now; no portal screen.
 > - **Macro import:** production data only, into the production database, towards the end.
