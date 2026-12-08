@@ -1,12 +1,14 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+const routeQuery = vi.hoisted(() => ({ value: undefined as undefined | { query: Record<string, string> } }));
+vi.mock('vue-router', async (orig) => ({ ...(await orig<typeof import('vue-router')>()), useRoute: () => routeQuery.value }));
 import CrmContactsView from '../views/admin/CrmContactsView.vue';
 import { useSession } from '../stores/session';
 
 const row = (id: string, name: string, emails: string[]) => ({
   organizationId: id, name, lifecycle: 'lead', tags: [], source: null, origin: null, contactName: null, stage: null,
-  followUpOn: null, lastActivityAt: null, portalStage: null, active: true, emails, people: [], possibleDuplicateOf: null,
+  followUpOn: null, createdAt: null, lastActivityAt: null, portalStage: null, active: true, emails, people: [], possibleDuplicateOf: null,
 });
 
 describe('contacts email filter', () => {
@@ -144,5 +146,36 @@ describe('sortable column headers', () => {
     expect(w.findAll('.sort-btn').every((b) => b.attributes('aria-pressed') === 'false')).toBe(true);
     await w.findAll('.sort-btn').find((b) => b.text().includes('Name'))!.trigger('click');
     expect(head('Organization').element.closest('th')!.getAttribute('aria-sort')).toBe('ascending');
+  });
+});
+
+describe('contacts opened from the Funnel', () => {
+  const mk = (id: string, name: string, source: string | null, stage: string | null, createdAt: string) =>
+    ({ ...row(id, name, []), source, stage, createdAt });
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole: 'owner' };
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ contacts: [
+      mk('1', 'Unknown Co', null, 'to_contact', '2026-11-15T15:00:00Z'),
+      mk('2', 'Cal Co', 'Cal.com booking', 'to_contact', '2026-11-15T15:00:00Z'),
+      mk('3', 'Old Unknown Co', null, 'contacted', '2025-06-01T15:00:00Z'),
+      mk('4', 'Won Unknown Co', null, 'won', '2026-11-20T15:00:00Z'),
+    ] }), { status: 200, headers: { 'Content-Type': 'application/json' } })));
+  });
+  afterEach(() => { vi.restoreAllMocks(); routeQuery.value = undefined; });
+  it('starts with source, stages, year and month preselected, and they stay editable', async () => {
+    routeQuery.value = { query: { from: 'funnel', source: '__none__', stage: 'to_contact,contacted', year: '2026', month: '11' } };
+    const w = mount(CrmContactsView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
+    await flushPromises();
+    expect(w.text()).toContain('Opened from the Funnel');
+    expect((w.find('#source-filter').element as HTMLSelectElement).value).toBe('__none__');
+    expect((w.find('#year-filter').element as HTMLSelectElement).value).toBe('2026');
+    expect((w.find('#month-filter').element as HTMLSelectElement).value).toBe('11');
+    expect(w.text()).toContain('Unknown Co');
+    expect(w.text()).not.toContain('Cal Co');
+    expect(w.text()).not.toContain('Old Unknown Co');
+    expect(w.text()).not.toContain('Won Unknown Co');
+    await w.find('#stage-filter').setValue('');
+    expect(w.text()).toContain('Won Unknown Co');
   });
 });

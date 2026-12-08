@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 0ce040f75f1a146b12a458ed34cb304df105e374af8a13ed36997f94d105212e
+// Do not edit here: change the API's contract, then sync. sha256: a0f43b338100a32bc380681c6bcb2f6599a2033fdf3f3400afefedb3c6cd5ca7
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -800,6 +800,8 @@ export const crmContactRow = z.object({
   contactName: z.string().nullable(),
   stage: z.enum(CRM_STAGES).nullable(),
   followUpOn: z.string().nullable(),
+  /** When the contact entered the funnel (its deal's created date); the Contacts page filters year and month by it. */
+  createdAt: z.string().nullish().transform((s) => s ?? null),
   lastActivityAt: z.string().nullable(),
   portalStage: portalStage.nullable(),
   /** False while the client is archived (no portal access). */

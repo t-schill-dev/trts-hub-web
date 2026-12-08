@@ -119,8 +119,8 @@ const funnel = computed(() => {
   return rows.map((r) => ({ ...r, width: Math.max(6, Math.round((r.n / widest) * 100)), color: CAT_COLOR[r.category] }));
 });
 const side = computed(() => [
-  { key: 'later' as Category, name: 'Later (Nurture)', n: stageN('nurture'), value: stageV('nurture'), hint: 'Waiting for a later follow-up', on: stageShown('nurture') },
-  { key: 'closed' as Category, name: 'Lost', n: stageN('lost') + stageN('rfp_expired'), value: stageV('lost') + stageV('rfp_expired'), hint: 'not won', on: stageShown('lost') },
+  { key: 'later' as Category, stages: ['nurture'], name: 'Later (Nurture)', n: stageN('nurture'), value: stageV('nurture'), hint: 'Waiting for a later follow-up', on: stageShown('nurture') },
+  { key: 'closed' as Category, stages: ['lost', 'rfp_expired'], name: 'Lost', n: stageN('lost') + stageN('rfp_expired'), value: stageV('lost') + stageV('rfp_expired'), hint: 'not won', on: stageShown('lost') },
 ]);
 const won = computed(() => sumBy(forSource.value.filter((c) => c.stage === 'won'), (c) => c.count));
 const openValue = computed(() => sumBy(forSource.value.filter((c) => c.stage === 'in_conversation' || c.stage === 'proposal_sent' || c.stage === 'rfp_applied'), (c) => c.value));
@@ -133,7 +133,7 @@ const sources = computed(() => {
   for (const c of cells.value) by.set(c.source, (by.get(c.source) ?? 0) + c.count);
   const all = sumBy(cells.value, (c) => c.count);
   return [...by.entries()].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .map(([name, n], i) => ({ name, n, share: all ? n / all : 0, color: SOURCE_COLORS[i % SOURCE_COLORS.length]! }));
+    .map(([name, n], i) => ({ name, n, share: all ? n / all : 0, color: name === NO_SOURCE ? '#b4bdbf' : SOURCE_COLORS[i % SOURCE_COLORS.length]! }));
 });
 const R = 80, r = 48, C = 100;
 const pt = (rad: number, a: number) => `${(C + rad * Math.cos(a)).toFixed(2)} ${(C + rad * Math.sin(a)).toFixed(2)}`;
@@ -149,6 +149,20 @@ const slices = computed(() => {
   });
 });
 const pickSource = (name: string) => { source.value = source.value === name ? null : name; };
+
+// ---- links to the Contacts page with the same filters preselected (it reads them from the address)
+const ALL_STAGES = ['to_contact', 'contacted', 'meeting_scheduled', 'in_conversation', 'proposal_sent', 'rfp_applied', 'won', 'nurture', 'lost', 'rfp_expired'];
+const NO_SOURCE = 'No source';
+function contactsLink(opts: { source?: string | null; stages?: string[] } = {}) {
+  const query: Record<string, string> = { from: 'funnel' };
+  const src = opts.source === undefined ? source.value : opts.source;
+  if (src) query.source = src === NO_SOURCE ? '__none__' : src;
+  const stages = opts.stages ?? ALL_STAGES.filter((st) => stageShown(st));
+  if (stages.length && stages.length < ALL_STAGES.length) query.stage = stages.join(',');
+  if (year.value) query.year = String(year.value);
+  if (month.value) query.month = String(month.value);
+  return { name: 'admin-contacts', query };
+}
 
 const origins = computed(() => (['inbound', 'outbound', 'unknown'] as const).map((o) => ({ origin: o, n: sumBy(forSource.value.filter((c) => c.origin === o), (c) => c.count) })).filter((o) => o.n > 0));
 const trend = computed(() => {
@@ -181,6 +195,9 @@ void rate;
     <FilterBar label="Stages shown" :items="catItems" :selected="catShown" @pick="toggleCat" />
     <p v-if="source" class="hint">Showing only <strong>{{ source }}</strong>. <BaseButton type="button" variant="secondary" @click="source = null">Show all sources</BaseButton></p>
 
+    <p class="open-contacts"><router-link class="button-link" :to="contactsLink()">See these {{ total }} {{ total === 1 ? 'contact' : 'contacts' }}</router-link>
+      <span class="hint">Opens Contacts with this year, month, stages and source already picked. You can change them there.</span></p>
+
     <div class="funnel-tiles">
       <div class="card"><strong class="big">{{ total }}</strong><span>{{ total === 1 ? 'contact' : 'contacts' }}</span></div>
       <div class="card"><strong class="big">{{ won }}</strong><span>became clients</span></div>
@@ -195,24 +212,28 @@ void rate;
         <p class="hint">Contacts per stage, with the proposal value in each. Click a stage to hide or show it.</p>
         <p v-if="!total && !data.cells.length" class="note">No deals in this period. Pick another month or year.</p>
         <div v-else class="funnel-rows">
-          <ToggleButton v-for="s in funnel" :key="s.stage" class="funnel-row" :aria-pressed="s.on" @click="clickStage(s.stage)">
+          <div v-for="s in funnel" :key="s.stage" class="funnel-line">
+          <ToggleButton class="funnel-row" :aria-pressed="s.on" @click="clickStage(s.stage)">
             <span class="funnel-name"><strong>{{ s.name }}</strong><small>{{ CATEGORY_LABEL[s.category] }}</small></span>
             <span class="funnel-track"><span class="funnel-fill" :class="{ light: s.category === 'lead' }" :style="{ width: `${s.width}%`, background: s.color }">{{ s.n }}</span></span>
             <span class="funnel-money">{{ s.value ? formatMoney(s.value) : 'No value yet' }}<small v-if="s.stage === 'won'">won</small><small v-else-if="s.category === 'opportunity'">open</small></span>
           </ToggleButton>
+          <router-link class="row-link" :to="contactsLink({ stages: [s.stage] })">Contacts<span class="sr-only"> in {{ s.name }}</span></router-link>
+          </div>
         </div>
         <div class="funnel-side">
           <div v-for="x in side" :key="x.name">
             <strong>{{ x.name }}</strong>
             <span class="side-n">{{ x.on ? x.n : 'hidden' }}</span>
             <span class="hint">{{ x.value ? `${formatMoney(x.value)} ${x.hint}` : x.hint }}</span>
+            <router-link class="row-link" :to="contactsLink({ stages: x.stages })">Contacts<span class="sr-only"> in {{ x.name }}</span></router-link>
           </div>
         </div>
       </section>
 
       <section class="card" aria-labelledby="dh">
         <h2 id="dh">By source</h2>
-        <p class="hint">Click a slice or a name to look at one source only.</p>
+        <p class="hint">Click a slice or a name to look at one source only. “No source” are contacts added without a source; open them from the Contacts link and set one.</p>
         <p v-if="!sources.length" class="note">No contacts for this period and these stages.</p>
         <div v-else class="donut-wrap">
           <svg viewBox="0 0 200 200" role="img" :aria-label="`Contacts by source: ${sources.map((s) => `${s.name} ${s.n}`).join(', ')}`">
@@ -221,10 +242,11 @@ void rate;
             <text x="100" y="116" text-anchor="middle" class="donut-s">contacts</text>
           </svg>
           <ul class="legend">
-            <li v-for="s in sources" :key="s.name">
+            <li v-for="s in sources" :key="s.name" class="legend-line">
               <ToggleButton class="source-row" :aria-pressed="source === s.name" @click="pickSource(s.name)">
                 <span class="swatch" :style="{ background: s.color }" aria-hidden="true" /><span>{{ s.name }}</span><span>{{ s.n }} · {{ Math.round(s.share * 100) }}%</span>
               </ToggleButton>
+              <router-link class="row-link" :to="contactsLink({ source: s.name })">Contacts<span class="sr-only"> from {{ s.name }}</span></router-link>
             </li>
           </ul>
         </div>
@@ -330,6 +352,12 @@ void rate;
 .funnel-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 1rem; }
 @media (max-width: 859px) { .funnel-grid { grid-template-columns: 1fr; } }
 .funnel-rows { display: grid; gap: 6px; }
+.open-contacts { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: .25rem 0 0; }
+.open-contacts .button-link { margin: 0; }
+.funnel-line { display: grid; grid-template-columns: 1fr auto; gap: .5rem; align-items: center; }
+.legend-line { display: grid; grid-template-columns: 1fr auto; gap: .25rem; align-items: center; }
+.row-link { min-height: 44px; display: inline-flex; align-items: center; padding: 0 1rem; color: var(--navy); font-weight: 400; text-decoration: none; background: var(--white); border: 1px solid var(--pebble); border-radius: var(--radius-button); }
+.row-link:hover { background: var(--sea-soft); border-color: var(--navy); }
 .funnel-row { display: grid; grid-template-columns: 8.5rem 1fr 8.5rem; gap: .75rem; align-items: center; background: none; border: 0; padding: 0; margin: 0; min-height: 48px; text-align: left; color: inherit; font: inherit; cursor: pointer; }
 .funnel-row:focus-visible, .source-row:focus-visible, .slice:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
 .funnel-name strong, .funnel-money small { display: block; }

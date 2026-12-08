@@ -21,6 +21,7 @@ const data = {
   monthly: [{ month: 11, source: 'Website form', stage: 'to_contact', count: 2 }],
 };
 const urls: string[] = [];
+const stubs = { RouterLink: { props: ['to'], template: '<a :data-to="JSON.stringify(to)"><slot /></a>' } };
 
 beforeEach(() => {
   setActivePinia(createPinia());
@@ -41,7 +42,7 @@ const btn = (w: ReturnType<typeof mount>, text: string) => w.findAll('button').f
 describe('Funnel', () => {
   it('starts on the current year and all months, and shows stages, revenue, sources and tracked links', async () => {
     as('owner');
-    const w = mount(FunnelView);
+    const w = mount(FunnelView, { global: { stubs } });
     await flushPromises();
     expect(urls[0]).toBe(`/api/admin/crm/funnel?year=${year}`);
     expect(btn(w, String(year)).attributes('aria-pressed')).toBe('true');
@@ -58,7 +59,7 @@ describe('Funnel', () => {
 
   it('asks again with the picked year and month', async () => {
     as('owner');
-    const w = mount(FunnelView);
+    const w = mount(FunnelView, { global: { stubs } });
     await flushPromises();
     await btn(w, 'Nov').trigger('click');
     await flushPromises();
@@ -70,7 +71,7 @@ describe('Funnel', () => {
 
   it('a stage box and a source click change the numbers on the page', async () => {
     as('owner');
-    const w = mount(FunnelView);
+    const w = mount(FunnelView, { global: { stubs } });
     await flushPromises();
     expect(w.find('.funnel-tiles').text()).toContain('6');
     await btn(w, 'Lead').trigger('click');
@@ -84,9 +85,27 @@ describe('Funnel', () => {
     expect(w.find('.funnel-tiles').text()).toContain('6');
   });
 
+  it('links to Contacts with the same filters preselected', async () => {
+    as('owner');
+    const w = mount(FunnelView, { global: { stubs } });
+    await flushPromises();
+    const to = (el: { attributes: (k: string) => string | undefined }) => JSON.parse(el.attributes('data-to')!);
+    // whole page: this year, all months, every stage shown
+    expect(to(w.find('.open-contacts a'))).toEqual({ name: 'admin-contacts', query: { from: 'funnel', year: String(year) } });
+    // one stage
+    const won = w.findAll('.funnel-line').find((l) => l.text().includes('Won'))!;
+    expect(to(won.find('a')).query).toMatchObject({ stage: 'won', year: String(year) });
+    // one source
+    const ref = w.findAll('.legend-line').find((l) => l.text().includes('Referral'))!;
+    expect(to(ref.find('a')).query).toMatchObject({ source: 'Referral' });
+    // a hidden stage drops out of the whole-page link
+    await btn(w, 'Later').trigger('click');
+    expect(to(w.find('.open-contacts a')).query.stage).not.toContain('nurture');
+  });
+
   it('the assistant reads it and cannot create links', async () => {
     as('assistant');
-    const w = mount(FunnelView);
+    const w = mount(FunnelView, { global: { stubs } });
     await flushPromises();
     expect(w.text()).toContain('Website form');
     expect(w.find('#link-label').exists()).toBe(false);
