@@ -60,16 +60,25 @@ const ballTone = (c: ClientSummary) => (!c.phase ? 'later' : c.overdueSteps ? 'o
         <ul v-else class="stage-rows">
           <li v-for="c in g.rows" :key="c.id" class="stage-row project-row">
             <div class="stage-main">
-              <router-link class="project-name" :to="{ name: 'admin-client', params: { id: c.id } }">{{ c.name }}</router-link>
+              <span class="client-name">
+                <router-link :to="{ name: 'admin-client', params: { id: c.id } }">{{ c.name }}</router-link>
+                <span v-if="c.overdueSteps > 0" class="tag tag-overdue">{{ c.overdueSteps }} late</span>
+              </span>
               <span class="row-sub">{{ c.projectName ?? 'No open project' }}{{ c.lastClientSignIn ? ` · last signed in ${formatDate(c.lastClientSignIn)}` : '' }}</span>
               <span v-if="g.key !== 'draft'"><span class="tag" :class="`tag-${ballTone(c)}`">{{ portalStageText(c) }}</span></span>
             </div>
-            <span />
+            <dl class="stage-stats">
+              <div class="stat"><dt>People</dt><dd>{{ c.peopleActive }}<span class="sr-only"> of {{ c.peopleLimit }}</span></dd></div>
+              <div class="stat"><dt>Sign-ins this month</dt><dd>{{ c.signInsThisMonth }}</dd></div>
+              <div class="stat"><dt>Open steps</dt><dd>{{ c.openSteps }}</dd></div>
+            </dl>
             <div class="stage-action">
-              <router-link class="button-link" :to="{ name: 'admin-client', params: { id: c.id } }"><PortalIcon name="list" />Steps<span class="sr-only"> for {{ c.name }}</span></router-link>
               <BaseButton type="button" variant="secondary" icon-only icon="eye" :aria-expanded="!!opened[c.id]" :title="opened[c.id] ? 'Hide what the client sees' : 'What the client sees'" @click="opened[c.id] = !opened[c.id]">
                 {{ opened[c.id] ? 'Hide what the client sees' : 'What the client sees' }}: {{ c.name }}
               </BaseButton>
+              <router-link class="button-link secondary icon-only" title="Open the steps" :to="{ name: 'admin-client', params: { id: c.id } }">
+                <PortalIcon name="arrowRight" /><span class="sr-only">Open the steps for {{ c.name }}</span>
+              </router-link>
             </div>
             <ClientStageMirror v-if="opened[c.id]" class="project-mirror" :organization-id="c.id" />
           </li>
@@ -80,7 +89,6 @@ const ballTone = (c: ClientSummary) => (!c.phase ? 'later' : c.overdueSteps ? 'o
 </template>
 
 <style scoped>
-.project-row .stage-main .project-name { font-family: var(--font-serif); font-weight: 600; font-size: var(--text-subtitle); }
 .project-row .tag { white-space: normal; }
 .project-mirror { grid-column: 1 / -1; }
 .tag-you { color: var(--accent); background: var(--sand-bg); }

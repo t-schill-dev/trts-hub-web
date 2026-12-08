@@ -447,6 +447,7 @@ A tinted panel with the 12px panel radius and 12px by 16px padding, with no bord
 - **Skip link:** "Skip to main content" sits before the sidebar and appears on focus.
 
 ### Lists and tables
+- **Grouped client lists** (All clients, Project stages): a group heading in its tone colour with a count pill and **no rule under it**, then one white row per client: the name in bold serif (not underlined, underline on hover) with pill tags beside it, a muted line under it, People, Sign-ins this month and Open steps as three numbers with labels, and the action boxes at the right (an open arrow; Project stages adds the eye). Both pages use the same `stage-row` markup and styles.
 - **Row lists** (clients, tasks, steps): rows divided by 1px `row-line`, the main link in bold at about 18px, a muted facts line underneath.
 - **Tables:** full width, 0.95rem text, header cells in bold muted 0.85rem, 8px cell padding, `row-line` dividers.
 - **Comments:** each comment on a linen panel with an 8px radius: the name in bold, the time muted, then the text. Under the list, the form stays folded behind a secondary "Add a comment" button, so a long step list stays short. Opening it moves focus to the field; it holds the field, a hint, a primary "Post comment" and a "Cancel". Cancel and Escape fold it and keep the draft; posting folds it and returns focus to the button.
@@ -489,6 +490,7 @@ The pipeline is drawn as one **tapering funnel**, `src/components/LivingFunnel.v
 
 ### Don't:
 - **Don't** make the main option small with the subtext underneath it, and don't use a small header that is an underlined link. See "Settings and option pages".
+- **Don't** draw a rule or underline under a group heading (All clients, Project stages). The colour and the count carry it.
 - **Don't** leave a card that holds only a collapsed title. Show the content open under a heading, or fold it inside its parent card behind a sand button-style summary.
 - **Don't** add shadows, gradients, blur, glass or dot-grid backgrounds to any surface. (The one exception is the lift of a card being dragged on the Pipeline.)
 - **Don't** mark a notice, card or list item with a coloured edge on one side; use the tinted ground and a word.

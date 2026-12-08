@@ -31,6 +31,7 @@ function makeRouter() {
     routes: [
       { path: '/admin', name: 'admin', component: Empty },
       { path: '/admin/clients/new', name: 'admin-new-client', component: Empty },
+      { path: '/admin/contacts', name: 'admin-contacts', component: Empty },
       { path: '/admin/clients/:id', name: 'admin-client', component: Empty },
       { path: '/admin/records/:id', name: 'admin-contact', component: Empty },
       { path: '/admin/preview-client', name: 'admin-preview-client', component: Empty },

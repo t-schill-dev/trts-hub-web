@@ -448,18 +448,17 @@ describe('client list', () => {
     expect(w.text()).toContain('Last client sign-in: Never');
   });
 
-  it('shows archived clients in an Archive section at the bottom, with Restore', async () => {
+  it('keeps archived clients off the list and points to Contacts, Past clients', async () => {
     const archivedClient = { id: 'o2', name: 'Old Co', status: 'active', peopleLimit: 3, peopleActive: 1, notInvited: 0, projectId: null, projectName: null, phase: null, lastClientSignIn: null, codesThisMonth: 0, signInsThisMonth: 0, openSteps: 0, overdueSteps: 0, waitingOn: null, lastActivityAt: null, createdAt: '2026-10-01T00:00:00Z', archivedAt: '2026-11-10T00:00:00Z' };
     const active = { id: 'o1', name: 'Harbor Health', status: 'active', peopleLimit: 3, peopleActive: 2, notInvited: 0, projectId: null, projectName: null, phase: null, lastClientSignIn: null, codesThisMonth: 0, signInsThisMonth: 0, openSteps: 0, overdueSteps: 0, waitingOn: null, lastActivityAt: null, createdAt: '2026-11-12T15:00:00Z', archivedAt: null };
     mockApi({ 'GET /api/admin/clients': () => json(200, { clients: [active, archivedClient] }) });
     const w = mountWith(ClientList);
     await flushPromises();
-    const heads = w.findAll('.stage-section > h2').map((h) => h.text());
-    expect(heads.at(-1)).toContain('Archive');
-    const archive = w.findAll('.stage-section').at(-1)!;
-    expect(archive.text()).toContain('Old Co');
-    expect(archive.text()).toContain('Restore');
-    expect(w.findAll('.stage-section')[0]!.text()).not.toContain('Old Co');
+    expect(w.text()).toContain('Harbor Health');
+    expect(w.text()).not.toContain('Old Co');
+    expect(w.text()).not.toContain('Restore');
+    expect(w.findAll('.stage-section > h2').map((h) => h.text()).join(' ')).not.toContain('Archive');
+    expect(w.text()).toContain('Archived clients are in');
     // Default onboarding steps lives in Settings, not on this page.
     expect(w.text()).not.toContain('Default onboarding steps');
   });
