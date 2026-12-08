@@ -6,41 +6,82 @@ import { useSession } from '../stores/session';
 
 const json = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
+const cell = (source: string, origin: string, stage: string, count: number, value = 0) => ({ source, origin, stage, count, value });
 const data = {
-  sources: [
-    { source: 'Website form', lead: 2, opportunity: 1, client: 1, closed: 0, later: 0, total: 4, clientValue: 0 },
-    { source: 'No source', lead: 1, opportunity: 0, client: 0, closed: 0, later: 0, total: 1, clientValue: 0 },
-  ],
-  origins: [
-    { origin: 'inbound', lead: 2, opportunity: 1, client: 1, closed: 0, later: 0, total: 4, clientValue: 0 },
-    { origin: 'outbound', lead: 1, opportunity: 0, client: 0, closed: 0, later: 0, total: 1, clientValue: 0 },
-  ],
+  sources: [],
+  origins: [],
   links: [{ id: 'l1', slug: 'linkedin-post-accessibility', label: 'LinkedIn post: accessibility', createdAt: '2026-11-24T12:00:00Z', leads: 3 }],
+  cells: [
+    cell('Website form', 'inbound', 'to_contact', 2),
+    cell('Website form', 'inbound', 'proposal_sent', 1, 3000),
+    cell('Website form', 'inbound', 'won', 1, 5000),
+    cell('Referral', 'outbound', 'to_contact', 1),
+    cell('Referral', 'outbound', 'nurture', 1),
+  ],
+  monthly: [{ month: 11, source: 'Website form', stage: 'to_contact', count: 2 }],
 };
+const urls: string[] = [];
 
 beforeEach(() => {
   setActivePinia(createPinia());
-  vi.spyOn(globalThis, 'fetch').mockImplementation((url) =>
-    String(url) === '/api/admin/crm/funnel' ? json(200, data) : json(404, { error: 'not_found' }));
+  urls.length = 0;
+  vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
+    urls.push(String(url));
+    return String(url).startsWith('/api/admin/crm/funnel') ? json(200, data) : json(404, { error: 'not_found' });
+  });
 });
 afterEach(() => vi.restoreAllMocks());
 const as = (role: 'owner' | 'assistant') => {
   useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole: role };
 };
 
+const year = new Date().getFullYear();
+const btn = (w: ReturnType<typeof mount>, text: string) => w.findAll('button').find((b) => b.text().trim() === text)!;
+
 describe('Funnel', () => {
-  it('shows counts by source, the won share and tracked links with a copy button', async () => {
+  it('starts on the current year and all months, and shows stages, revenue, sources and tracked links', async () => {
     as('owner');
     const w = mount(FunnelView);
     await flushPromises();
+    expect(urls[0]).toBe(`/api/admin/crm/funnel?year=${year}`);
+    expect(btn(w, String(year)).attributes('aria-pressed')).toBe('true');
+    expect(btn(w, 'All months').attributes('aria-pressed')).toBe('true');
+    expect(w.text()).toContain('Proposal');
+    expect(w.text()).toContain('$5,000');
     expect(w.text()).toContain('Website form');
-    expect(w.text()).toContain('25%');
+    expect(w.text()).toContain('Referral');
     expect(w.text()).toContain('3 leads');
-    expect(w.text()).toContain('Opportunity');
-    expect(w.text()).toContain('Inbound (they reached out)');
-    expect(w.text()).toContain('Outbound (you reached out)');
     expect(w.text()).toContain('?src=linkedin-post-accessibility');
     expect(w.find('#link-label').exists()).toBe(true);
+    expect(w.text()).not.toContain('Newsletter');
+  });
+
+  it('asks again with the picked year and month', async () => {
+    as('owner');
+    const w = mount(FunnelView);
+    await flushPromises();
+    await btn(w, 'Nov').trigger('click');
+    await flushPromises();
+    expect(urls.filter((u) => u.includes("funnel")).at(-1)).toBe(`/api/admin/crm/funnel?year=${year}&month=11`);
+    await btn(w, 'All years').trigger('click');
+    await flushPromises();
+    expect(urls.filter((u) => u.includes("funnel")).at(-1)).toBe("/api/admin/crm/funnel?month=11");
+  });
+
+  it('a stage box and a source click change the numbers on the page', async () => {
+    as('owner');
+    const w = mount(FunnelView);
+    await flushPromises();
+    expect(w.find('.funnel-tiles').text()).toContain('6');
+    await btn(w, 'Lead').trigger('click');
+    expect(btn(w, 'Lead').attributes('aria-pressed')).toBe('false');
+    expect(w.find('.funnel-tiles').text()).toContain('3contacts');
+    await btn(w, 'Lead').trigger('click');
+    await w.findAll('.source-row').find((b) => b.text().includes('Referral'))!.trigger('click');
+    expect(w.text()).toContain('Showing only Referral');
+    expect(w.find('.funnel-tiles').text()).toContain('2');
+    await w.findAll('button').find((b) => b.text() === 'Show all sources')!.trigger('click');
+    expect(w.find('.funnel-tiles').text()).toContain('6');
   });
 
   it('the assistant reads it and cannot create links', async () => {

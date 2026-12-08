@@ -27,7 +27,7 @@ beforeEach(() => {
     }
     if (p === '/api/admin/crm/board') return json(200, { cards });
     if (p === '/api/admin/crm/today') return json(200, { tasks: [], calls: [], clientSteps: [], events: [] });
-    if (p === '/api/admin/crm/funnel') return json(200, { sources: [{ source: 'LinkedIn', lead: 1, opportunity: 0, client: 2, closed: 0, later: 0, total: 3, clientValue: 8400 }], origins: [], links: [] });
+    if (p.startsWith('/api/admin/crm/funnel')) return json(200, { sources: [], origins: [], links: [], monthly: [], cells: [{ source: 'LinkedIn', origin: 'inbound', stage: 'to_contact', count: 1, value: 0 }, { source: 'LinkedIn', origin: 'inbound', stage: 'won', count: 2, value: 8400 }] });
     if (p === '/api/admin/crm/revenue') return json(200, {
       months: [{ month: '2026-12', wonCount: 2, wonValue: 8400, lostCount: 1, lostValue: 1500 }],
       openValue: 6000, openWithoutValue: 1, wonWithoutValue: 0,
@@ -77,7 +77,7 @@ describe('Proposal value, Closed column and revenue', () => {
     expect(w.text()).toContain('December 2026');
     expect(w.text()).toContain('$8,400');
     expect(w.text()).toContain('1 without a value yet');
-    expect(w.find('td[data-label="Client value"]').text()).toBe('$8,400');
+    expect(w.find('.funnel-tiles').text()).toContain('$8,400');
   });
 });
 

@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 02ccd083d36c96cb50374efe61e46e15c71bad08f9ed44896b17438fe23908cf
+// Do not edit here: change the API's contract, then sync. sha256: 0ce040f75f1a146b12a458ed34cb304df105e374af8a13ed36997f94d105212e
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -1032,6 +1032,10 @@ export const crmFunnelResponse = z.object({
   sources: z.array(funnelRow),
   origins: z.array(funnelOriginRow),
   links: z.array(trackedLink),
+  /** Count and proposal value per source, origin and stage, for the chosen period (slice on the screen). */
+  cells: z.array(z.object({ source: z.string(), origin: z.string(), stage: z.string(), count: z.number(), value: z.number() })),
+  /** New contacts per month of the chosen year, by source and stage. */
+  monthly: z.array(z.object({ month: z.number(), source: z.string(), stage: z.string(), count: z.number() })),
 });
 
 /** POST /admin/crm/links. The slug is made from the label (lowercase words joined by hyphens). */
