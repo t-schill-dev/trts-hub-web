@@ -11,6 +11,9 @@ Repos: `trts-hub-web` (screens) and `trts-hub-service` (favorites storage, one m
 | D2 | **Breadcrumb everywhere**, not only on the client page. | One shared `Breadcrumb` component used on every sub-page (list below). Slice 1 grows. |
 | D3 | **Favorite per company/client.** | A favorite is one organization (company), not a person or contact. One row per organization, whoever on the team you talk to. |
 | D4 | **Maximum 5 favorites.** | Hard cap of 5 per staff account, enforced by the screen and by the database function. |
+| D5 | **Badges include unread comments too.** | Sidebar badge = unread messages + unread comments for that client. The Messages tab count stays messages only. |
+| D6 | **One conversation per client, archived with the client.** | No threads table. When a client is archived, its conversation becomes read-only history and leaves the sidebar and Notifications; restoring the client brings it back. No new migration beyond favorites (archive state already exists on the organization). |
+| D7 | **Favorites sit under Clients.** | New "Favorite clients" section directly below the Clients group in the sidebar. |
 
 ## What the owner asked for
 
@@ -151,10 +154,7 @@ Quality gates for every slice: unit tests for the new components, existing tests
 
 ## Open questions (still open)
 
-1. Badge counts comments too? Recommended yes, with the Messages tab count showing messages only.
-2. One conversation per client (today, recommended) or several threads like the mockup? Threads need a new table and blur the line with comments.
-3. Add the optional read-only Comments list (slice 5)?
-4. Where does the Favorite clients section sit: under Clients (recommended) or above Today?
-5. Colored initial tile (as in the mockup) or a plain initial?
+1. Row tile in the sidebar: a small rounded square with the client's first letter. Recommended: one calm sea color for every client (no color to store, no migration). Alternative: a different color per client, which needs a color column and a picker.
+2. Comments section: recommended a "Comments" tab per client (slice 5, now recommended, 2 to 3 h). It is a read-only list of every comment on steps, project parts and requirements, newest first, grouped by area, with an unread dot. Clicking one opens the exact step, part or requirement (the existing jump links) where you reply. Messages stay untouched. Say yes to keep slice 5 in.
 
 Answered: favorites per staff account is still the recommendation, now with D3 and D4 fixed. Tell me if you want them shared instead.
