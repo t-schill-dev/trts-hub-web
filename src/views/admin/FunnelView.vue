@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import PortalIcon from '../../components/PortalIcon.vue';
 import BaseInput from '../../ui/BaseInput.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 import ToggleButton from '../../ui/ToggleButton.vue';
 import FilterBar from '../../components/FilterBar.vue';
+import LivingFunnel from '../../components/LivingFunnel.vue';
+import CountUp from '../../components/CountUp.vue';
 import { useFormCheck } from '../../lib/formCheck';
 // Funnel: how many contacts are in which stage, what each stage is worth, and where they came from.
 // Everything on the page follows the year and month, the stage boxes and the picked source.
@@ -10,9 +13,12 @@ import { useFormCheck } from '../../lib/formCheck';
 import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
-import type { CrmStage, FunnelRow, TrackedLink } from '../../contract';
+import type { CrmStage, FunnelRow, overdueItem, QuietLead, TrackedLink } from '../../contract';
+import type { z } from 'zod';
 import { CATEGORY_LABEL, ORIGIN_LABEL, STAGE_CATEGORY, STAGE_LABEL, type Category } from '../../lib/crm';
-import { formatMoney } from '../../lib/format';
+import { formatCalendarDate, formatMoney } from '../../lib/format';
+import { downloadReport, periodDates } from '../../lib/reportDownload';
+import type { ReportName } from '../../contract';
 import { site } from '../../config/site';
 import { useSession } from '../../stores/session';
 import '../../preview/preview.css';
@@ -23,8 +29,8 @@ const session = useSession();
 type Funnel = Awaited<ReturnType<typeof adminApi.crmFunnel>>;
 const data = ref<Funnel | null>(null);
 const links = ref<TrackedLink[]>([]);
-const revenue = ref<Awaited<ReturnType<typeof adminApi.crmRevenue>> | null>(null);
-const monthName = (m: string) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const quiet = ref<QuietLead[]>([]);
+const late = ref<z.infer<typeof overdueItem>[]>([]);
 const loading = ref(true);
 const problem = ref('');
 const busy = ref(false);
@@ -54,14 +60,17 @@ async function load() {
     const r = await adminApi.crmFunnel({ year: year.value, month: month.value });
     data.value = r;
     links.value = r.links;
-    if (!revenue.value) revenue.value = await adminApi.crmRevenue().catch(() => null);
   } catch (e) {
     problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not load the funnel. Please reload.';
   } finally {
     loading.value = false;
   }
 }
-onMounted(load);
+onMounted(() => {
+  void load();
+  adminApi.crmQuietLeads().then((r) => { quiet.value = r; }).catch(() => { quiet.value = []; });
+  adminApi.overdue().then((r) => { late.value = r.items; }).catch(() => { late.value = []; });
+});
 function pickYear(y: number | null) { year.value = y; source.value = null; void load(); }
 function pickMonth(m: number | null) { month.value = m; source.value = null; void load(); }
 function flip<T>(set: Set<T>, k: T): Set<T> {
@@ -94,6 +103,23 @@ async function addLink() {
   }
 }
 
+// ---- exports: the owner's CSV downloads for the pipeline side. Money reports live on the Reports page.
+const exporting = ref('');
+const exported = ref('');
+const EXPORTS: { name: ReportName; title: string; follows: boolean }[] = [
+  { name: 'pipeline', title: 'Open deals', follows: true },
+  { name: 'source_performance', title: 'Source performance', follows: true },
+  { name: 'contacts', title: 'Contacts', follows: false },
+  { name: 'quiet_leads', title: 'Quiet leads', follows: false },
+  { name: 'overdue_late', title: 'Overdue and late', follows: false },
+];
+async function exportCsv(x: (typeof EXPORTS)[number]) {
+  exporting.value = x.name; exported.value = ''; problem.value = '';
+  const res = await downloadReport(x.name, x.follows ? periodDates(year.value, month.value) : {});
+  if (res.ok) exported.value = `${x.title} downloaded.`; else problem.value = res.message;
+  exporting.value = '';
+}
+
 const urlFor = (l: TrackedLink) => `${site.websiteUrl}/?src=${encodeURIComponent(l.slug)}`;
 async function copy(l: TrackedLink) {
   try {
@@ -115,9 +141,9 @@ const FUNNEL_STAGES: CrmStage[] = ['to_contact', 'contacted', 'meeting_scheduled
 const funnel = computed(() => {
   const rows = FUNNEL_STAGES.map((s) => ({ stage: s, name: STAGE_LABEL[s], category: STAGE_CATEGORY[s], n: stageN(s), value: stageV(s), on: stageShown(s) }))
     .filter((r) => r.stage !== 'rfp_applied' || r.n > 0 || !r.on);
-  const widest = Math.max(1, ...rows.filter((r) => r.on).map((r) => r.n));
-  return rows.map((r) => ({ ...r, width: Math.max(6, Math.round((r.n / widest) * 100)), color: CAT_COLOR[r.category] }));
+  return rows.map((r) => ({ ...r, categoryLabel: CATEGORY_LABEL[r.category], color: CAT_COLOR[r.category] ?? '#85abab' }));
 });
+const funnelRows = computed(() => funnel.value);
 const side = computed(() => [
   { key: 'later' as Category, stages: ['nurture'], name: 'Later (Nurture)', n: stageN('nurture'), value: stageV('nurture'), hint: 'Waiting for a later follow-up', on: stageShown('nurture') },
   { key: 'closed' as Category, stages: ['lost', 'rfp_expired'], name: 'Lost', n: stageN('lost') + stageN('rfp_expired'), value: stageV('lost') + stageV('rfp_expired'), hint: 'not won', on: stageShown('lost') },
@@ -125,7 +151,8 @@ const side = computed(() => [
 const won = computed(() => sumBy(forSource.value.filter((c) => c.stage === 'won'), (c) => c.count));
 const openValue = computed(() => sumBy(forSource.value.filter((c) => c.stage === 'in_conversation' || c.stage === 'proposal_sent' || c.stage === 'rfp_applied'), (c) => c.value));
 const wonValue = computed(() => sumBy(forSource.value.filter((c) => c.stage === 'won'), (c) => c.value));
-const wonShare = computed(() => (total.value ? `${Math.round((won.value / total.value) * 100)}%` : 'None yet'));
+/** Won as a share of every contact in the period. Nothing to show until there is a contact. */
+const conversion = computed(() => (total.value ? `${Math.round((won.value / total.value) * 100)}%` : ''));
 
 // donut: sources, following the period and the stage boxes (not the picked source, so you can switch)
 const sources = computed(() => {
@@ -199,11 +226,10 @@ void rate;
       <span class="hint">Opens Contacts with this year, month, stages and source already picked. You can change them there.</span></p>
 
     <div class="funnel-tiles">
-      <div class="card"><strong class="big">{{ total }}</strong><span>{{ total === 1 ? 'contact' : 'contacts' }}</span></div>
-      <div class="card"><strong class="big">{{ won }}</strong><span>became clients</span></div>
-      <div class="card"><strong class="big">{{ wonShare }}</strong><span>share who became clients</span></div>
-      <div class="card"><strong class="big">{{ formatMoney(wonValue) }}</strong><span>client value (Won)</span></div>
+      <div class="card"><strong class="big"><CountUp :value="total" /></strong><span>{{ total === 1 ? 'contact' : 'contacts' }}</span></div>
       <div class="card"><strong class="big">{{ formatMoney(openValue) }}</strong><span>open in Qualified and Proposal</span></div>
+      <div class="card"><strong class="big"><CountUp :value="won" /><small v-if="conversion" class="rate">{{ conversion }}</small></strong><span>became clients{{ conversion ? ' (conversion rate)' : '' }}</span></div>
+      <div class="card"><strong class="big">{{ formatMoney(wonValue) }}</strong><span>deal and project value (Won)</span></div>
     </div>
 
     <div class="funnel-grid">
@@ -211,24 +237,32 @@ void rate;
         <h2 id="fh">Pipeline funnel</h2>
         <p class="hint">Contacts per stage, with the proposal value in each. Click a stage to hide or show it.</p>
         <p v-if="!total && !data.cells.length" class="note">No deals in this period. Pick another month or year.</p>
-        <div v-else class="funnel-rows">
-          <div v-for="s in funnel" :key="s.stage" class="funnel-line">
-          <ToggleButton class="funnel-row" :aria-pressed="s.on" @click="clickStage(s.stage)">
-            <span class="funnel-name"><strong>{{ s.name }}</strong><small>{{ CATEGORY_LABEL[s.category] }}</small></span>
-            <span class="funnel-track"><span class="funnel-fill" :class="{ light: s.category === 'lead' }" :style="{ width: `${s.width}%`, background: s.color }">{{ s.n }}</span></span>
-            <span class="funnel-money">{{ s.value ? formatMoney(s.value) : 'No value yet' }}<small v-if="s.stage === 'won'">won</small><small v-else-if="s.category === 'opportunity'">open</small></span>
-          </ToggleButton>
-          <router-link class="row-link" :to="contactsLink({ stages: [s.stage] })">Contacts<span class="sr-only"> in {{ s.name }}</span></router-link>
-          </div>
-        </div>
+        <LivingFunnel v-else :rows="funnelRows" @pick="clickStage">
+          <template #link="{ row }">
+            <router-link class="row-link" :to="contactsLink({ stages: [row.stage] })"><PortalIcon name="external" /><span class="sr-only">Open contacts in {{ row.name }}</span></router-link>
+          </template>
+        </LivingFunnel>
         <div class="funnel-side">
           <div v-for="x in side" :key="x.name">
             <strong>{{ x.name }}</strong>
             <span class="side-n">{{ x.on ? x.n : 'hidden' }}</span>
             <span class="hint">{{ x.value ? `${formatMoney(x.value)} ${x.hint}` : x.hint }}</span>
-            <router-link class="row-link" :to="contactsLink({ stages: x.stages })">Contacts<span class="sr-only"> in {{ x.name }}</span></router-link>
+            <router-link class="row-link" :to="contactsLink({ stages: x.stages })"><PortalIcon name="external" /><span class="sr-only">Open contacts in {{ x.name }}</span></router-link>
           </div>
         </div>
+        <details class="numbers-fold">
+          <summary>Show the numbers as a table</summary>
+          <div class="table-wrap">
+            <table class="scroll-table">
+              <caption class="sr-only">Contacts and proposal value by stage</caption>
+              <thead><tr><th>Stage</th><th>Contacts</th><th>Proposal value</th></tr></thead>
+              <tbody>
+                <tr v-for="s in funnel" :key="s.stage"><td>{{ s.name }}</td><td>{{ s.n }}</td><td>{{ s.value ? formatMoney(s.value) : 'None' }}</td></tr>
+                <tr v-for="x in side" :key="x.name"><td>{{ x.name }}</td><td>{{ x.n }}</td><td>{{ x.value ? formatMoney(x.value) : 'None' }}</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
       </section>
 
       <section class="card" aria-labelledby="dh">
@@ -246,7 +280,7 @@ void rate;
               <ToggleButton class="source-row" :aria-pressed="source === s.name" @click="pickSource(s.name)">
                 <span class="swatch" :style="{ background: s.color }" aria-hidden="true" /><span>{{ s.name }}</span><span>{{ s.n }} · {{ Math.round(s.share * 100) }}%</span>
               </ToggleButton>
-              <router-link class="row-link" :to="contactsLink({ source: s.name })">Contacts<span class="sr-only"> from {{ s.name }}</span></router-link>
+              <router-link class="row-link" :to="contactsLink({ source: s.name })"><PortalIcon name="external" /><span class="sr-only">Open contacts from {{ s.name }}</span></router-link>
             </li>
           </ul>
         </div>
@@ -272,43 +306,44 @@ void rate;
       </ol>
     </section>
 
-    <section class="card wide-card">
-      <details>
-        <summary>Show the numbers as a table</summary>
-        <div class="table-wrap">
-          <table class="scroll-table">
-            <caption class="sr-only">Contacts and proposal value by stage</caption>
-            <thead><tr><th>Stage</th><th>Contacts</th><th>Proposal value</th></tr></thead>
-            <tbody>
-              <tr v-for="s in funnel" :key="s.stage"><td>{{ s.name }}</td><td>{{ s.n }}</td><td>{{ s.value ? formatMoney(s.value) : 'None' }}</td></tr>
-              <tr v-for="x in side" :key="x.name"><td>{{ x.name }}</td><td>{{ x.n }}</td><td>{{ x.value ? formatMoney(x.value) : 'None' }}</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </details>
-    </section>
+    <div class="funnel-grid even">
+      <section class="card" aria-labelledby="qh">
+        <h2 id="qh">Quiet leads</h2>
+        <p class="hint">Open leads with nothing happening for 21 days or more.</p>
+        <p v-if="!quiet.length" class="note">No quiet leads. Everyone has been in touch recently.</p>
+        <ul v-else class="row-list">
+          <li v-for="q in quiet" :key="q.dealId">
+            <span class="row-main">
+              <router-link class="row-title" :to="{ name: 'admin-contact', params: { id: q.organizationId } }"><strong>{{ q.organizationName }}</strong></router-link>
+              <span class="row-sub">{{ STAGE_LABEL[q.stage] }}{{ q.contactName ? ` · ${q.contactName}` : '' }}</span>
+            </span>
+            <span class="row-end"><span class="tag tag-waiting">{{ q.daysQuiet }} days quiet</span></span>
+          </li>
+        </ul>
+      </section>
+      <section class="card" aria-labelledby="oh">
+        <h2 id="oh">Overdue and late</h2>
+        <p class="hint">Client steps and actions 3 or more business days late. They have had their one reminder.</p>
+        <p v-if="!late.length" class="note">Nothing is late.</p>
+        <ul v-else class="row-list">
+          <li v-for="o in late" :key="o.kind + o.targetId">
+            <span class="row-main">
+              <router-link class="row-title" :to="{ name: 'admin-client', params: { id: o.organizationId } }"><strong>{{ o.title }}</strong></router-link>
+              <span class="row-sub">{{ o.organizationName }} · due {{ formatCalendarDate(o.dueOn) }}</span>
+            </span>
+            <span class="row-end"><span class="tag tag-overdue">{{ o.businessDaysOverdue }} business days late</span></span>
+          </li>
+        </ul>
+      </section>
+    </div>
 
-    <section v-if="revenue" class="card wide-card" aria-labelledby="rev">
-      <details>
-        <summary id="rev">Won and lost by month, all time</summary>
-        <p class="hint">Won deals count on the day they were won; Lost deals show what was not won. Open is what is still in Qualified or Proposal.</p>
-        <p><strong>Open in the pipeline: {{ formatMoney(revenue.openValue) }}</strong>
-          <template v-if="revenue.openWithoutValue"> · {{ revenue.openWithoutValue }} without a value yet</template></p>
-        <div class="table-wrap">
-          <table class="scroll-table">
-            <caption class="sr-only">Revenue by month</caption>
-            <thead><tr><th>Month</th><th>Won</th><th>Won value</th><th>Lost</th><th>Lost value</th></tr></thead>
-            <tbody>
-              <tr v-for="m in revenue.months" :key="m.month">
-                <td data-label="Month"><strong>{{ monthName(m.month) }}</strong></td>
-                <td data-label="Won">{{ m.wonCount }}</td><td data-label="Won value">{{ formatMoney(m.wonValue) }}</td>
-                <td data-label="Lost">{{ m.lostCount }}</td><td data-label="Lost value">{{ formatMoney(m.lostValue) }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <p v-if="revenue.wonWithoutValue" class="hint">{{ revenue.wonWithoutValue }} Won {{ revenue.wonWithoutValue === 1 ? 'deal has' : 'deals have' }} no value, so they count as $0. Add the value on the contact record.</p>
-      </details>
+    <section v-if="session.isOwner" class="card wide-card" aria-labelledby="exh">
+      <h2 id="exh">Export from the funnel</h2>
+      <p class="hint">CSV files for Excel, Numbers and Google Sheets. Open deals and Source performance follow the year and month picked above. Money reports, such as revenue by month and invoices, are on the Reports page.</p>
+      <p v-if="exported" class="ok" role="status">{{ exported }}</p>
+      <div class="export-row">
+        <BaseButton v-for="x in EXPORTS" :key="x.name" type="button" variant="secondary" icon="download" :disabled="exporting === x.name" @click="exportCsv(x)">{{ exporting === x.name ? 'Building…' : x.title }}<span class="sr-only"> as CSV</span></BaseButton>
+      </div>
     </section>
 
     <div class="today-grid">
@@ -349,26 +384,18 @@ void rate;
 .funnel-tiles .card { margin: 0; display: grid; gap: .1rem; }
 .big { font-family: var(--font-display, Georgia, serif); font-size: 1.9rem; line-height: 1.2; }
 .funnel-tiles span { color: var(--muted); }
-.funnel-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 1rem; }
+.rate { margin-left: .6rem; font-family: var(--font-body); font-size: var(--text-subtitle); font-weight: 700; color: var(--muted); }
+.funnel-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; }
 @media (max-width: 859px) { .funnel-grid { grid-template-columns: 1fr; } }
-.funnel-rows { display: grid; gap: 6px; }
 .open-contacts { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: .25rem 0 0; }
 .open-contacts .button-link { margin: 0; }
-.funnel-line { display: grid; grid-template-columns: 1fr auto; gap: .5rem; align-items: center; }
 .legend-line { display: grid; grid-template-columns: 1fr auto; gap: .25rem; align-items: center; }
-.row-link { min-height: 44px; display: inline-flex; align-items: center; padding: 0 1rem; color: var(--navy); font-weight: 400; text-decoration: none; background: var(--white); border: 1px solid var(--pebble); border-radius: var(--radius-button); }
+.row-link { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; width: 44px; padding: 0; color: var(--navy); text-decoration: none; background: var(--white); border: 1px solid var(--pebble); border-radius: var(--radius-button); }
 .row-link:hover { background: var(--sea-soft); border-color: var(--navy); }
-.funnel-row { display: grid; grid-template-columns: 8.5rem 1fr 8.5rem; gap: .75rem; align-items: center; background: none; border: 0; padding: 0; margin: 0; min-height: 48px; text-align: left; color: inherit; font: inherit; cursor: pointer; }
-.funnel-row:focus-visible, .source-row:focus-visible, .slice:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
-.funnel-name strong, .funnel-money small { display: block; }
-.funnel-name small, .funnel-money small { color: var(--muted); font-weight: 400; }
-.funnel-money { text-align: right; font-weight: 700; }
-.funnel-track { display: flex; justify-content: center; }
-.funnel-fill { height: 44px; min-width: 44px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--white); font-weight: 700; transition: width .3s; }
-.funnel-fill.light { color: var(--navy); }
-.funnel-row[aria-pressed='false'] { color: var(--muted); }
-.funnel-row[aria-pressed='false'] .funnel-fill { opacity: .25; }
+.source-row:focus-visible, .slice:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
 .funnel-side { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--row-line); }
+.funnel-side > div { display: grid; gap: .25rem; justify-items: start; align-content: start; }
+.source-row:focus-visible, .slice:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
 .funnel-side strong, .side-n { display: block; }
 .side-n { font-size: 1.6rem; font-family: var(--font-display, Georgia, serif); }
 .donut-wrap { display: grid; justify-items: center; gap: 1rem; }
@@ -389,6 +416,13 @@ void rate;
 .trend-bar { display: block; width: 100%; background: var(--sea); border-radius: 4px 4px 0 0; }
 .trend li.picked .trend-bar { background: var(--navy); }
 .trend-name { position: absolute; bottom: -1.5rem; left: 50%; transform: translateX(-50%); font-size: .75rem; color: var(--muted); }
-details summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
-@media (prefers-reduced-motion: reduce) { .funnel-fill, .slice { transition: none; } }
+.funnel-grid.even { grid-template-columns: 1fr 1fr; margin: 1rem 0; }
+@media (max-width: 859px) { .funnel-grid.even { grid-template-columns: 1fr; } }
+.export-row { display: flex; flex-wrap: wrap; gap: .5rem; }
+.numbers-fold { margin-top: 1rem; }
+/* The disclosure sits inside its card and looks like the button it is, never a card of its own. */
+.numbers-fold summary { cursor: pointer; font-weight: 700; min-height: 44px; display: inline-flex; align-items: center; padding: 0 1rem; background: var(--sand-bg); border: 1px solid var(--sand-edge); border-radius: var(--radius-button); }
+.numbers-fold summary:hover { background: var(--sand-hover); }
+.numbers-fold[open] summary { margin-bottom: .75rem; }
+@media (prefers-reduced-motion: reduce) { .slice { transition: none; } }
 </style>
