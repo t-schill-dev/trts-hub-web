@@ -44,6 +44,7 @@ function makeRouter() {
       { path: '/admin/records/:id', name: 'admin-contact', component: Empty },
       { path: '/admin/preview-client', name: 'admin-preview-client', component: Empty },
       { path: '/admin/steps', name: 'admin-steps', component: Empty },
+      { path: '/admin/contacts', name: 'admin-contacts', component: Empty },
       { path: '/admin/clients/:id/start-project', name: 'admin-start-project', component: Empty },
     ],
   });
@@ -444,11 +445,11 @@ describe('client list', () => {
     await flushPromises();
     expect(w.text()).toContain('Harbor Health');
     expect(w.text()).toContain('Not invited yet');
-    expect(w.text()).toContain('People: 2 of 3');
+    expect(w.text()).toContain('People2 of 3');
     expect(w.text()).toContain('Last client sign-in: Never');
   });
 
-  it('hides archived clients until asked, and archives from the list', async () => {
+  it('keeps archived clients off the list and points to Contacts, Past clients', async () => {
     const archivedClient = { id: 'o2', name: 'Old Co', status: 'active', peopleLimit: 3, peopleActive: 1, notInvited: 0, projectId: null, projectName: null, phase: null, lastClientSignIn: null, codesThisMonth: 0, signInsThisMonth: 0, openSteps: 0, overdueSteps: 0, waitingOn: null, lastActivityAt: null, createdAt: '2026-10-01T00:00:00Z', archivedAt: '2026-11-10T00:00:00Z' };
     const active = { id: 'o1', name: 'Harbor Health', status: 'active', peopleLimit: 3, peopleActive: 2, notInvited: 0, projectId: null, projectName: null, phase: null, lastClientSignIn: null, codesThisMonth: 0, signInsThisMonth: 0, openSteps: 0, overdueSteps: 0, waitingOn: null, lastActivityAt: null, createdAt: '2026-11-12T15:00:00Z', archivedAt: null };
     mockApi({ 'GET /api/admin/clients': () => json(200, { clients: [active, archivedClient] }) });
@@ -456,7 +457,10 @@ describe('client list', () => {
     await flushPromises();
     expect(w.text()).toContain('Harbor Health');
     expect(w.text()).not.toContain('Old Co');
-    await w.find('input[type="checkbox"]').setValue(true);
-    expect(w.text()).toContain('Old Co');
+    expect(w.text()).not.toContain('Restore');
+    expect(w.findAll('.stage-section > h2').map((h) => h.text()).join(' ')).not.toContain('Archive');
+    expect(w.text()).toContain('Archived clients are in');
+    // Default onboarding steps lives in Settings, not on this page.
+    expect(w.text()).not.toContain('Default onboarding steps');
   });
 });

@@ -447,6 +447,7 @@ A tinted panel with the 12px panel radius and 12px by 16px padding, with no bord
 - **Skip link:** "Skip to main content" sits before the sidebar and appears on focus.
 
 ### Lists and tables
+- **Grouped client lists** (All clients, Project stages): a group heading in its tone colour with a count pill and **no rule under it**, then one white row per client: the name in bold serif (not underlined, underline on hover) with pill tags beside it, a muted line under it, People, Sign-ins this month and Open steps as three numbers with labels, and the action boxes at the right (an open arrow; Project stages adds the eye). Both pages use the same `stage-row` markup and styles.
 - **Row lists** (clients, tasks, steps): rows divided by 1px `row-line`, the main link in bold at about 18px, a muted facts line underneath.
 - **Tables:** full width, 0.95rem text, header cells in bold muted 0.85rem, 8px cell padding, `row-line` dividers.
 - **Comments:** each comment on a linen panel with an 8px radius: the name in bold, the time muted, then the text. Under the list, the form stays folded behind a secondary "Add a comment" button, so a long step list stays short. Opening it moves focus to the field; it holds the field, a hint, a primary "Post comment" and a "Cancel". Cancel and Escape fold it and keep the draft; posting folds it and returns focus to the button.
@@ -454,6 +455,17 @@ A tinted panel with the 12px panel radius and 12px by 16px padding, with no bord
 ### Section bar (owner rule, 7 December 2026)
 Wherever a page has more than one sub-page, they sit in a **section bar** at the top, under the page title: `src/components/SectionBar.vue`. Each sub-page is its **own box**, never a plain link or a tab line: white fill, 1px control edge (`pebble`), 10px radius, at least 48px tall with 20px side padding and body-size text, 8px between boxes. The current box is filled navy with white bold text; the others are navy text, and hover tints the box `sea-soft` with a navy edge. On desktop the boxes wrap onto a second row rather than hide; on a phone they stay on one line, scroll sideways, keep the current box in view and fade at the edge where more waits. A "needs you" count can sit beside a label (only above zero). No underlines, no underlined tab line, no small headings, no shadows.
 Used for: Settings (Default onboarding steps, Team and roles, Sign-in security, Follow-up timing, Automations, Coming later), a record's Sales and Client portal parts, the client page's sections, a contact's Overview, Proposal, Comments and timeline and Danger zone, and Finance (Invoices, Books). A new page with two or more sub-pages uses the same component; its own title becomes the heading of the page below the bar, and there is no "Back to" link to the list.
+
+### Stage sections (owner rule, 8 December 2026)
+Used by **All clients** and **Project stages**: a list is cut into plain sections by stage, so a stage is found by its heading, not by reading a pill on each row. Mockups: `docs/mockups/all-clients.html` and `docs/mockups/project-stages.html`.
+- **Top bar (All clients):** one navy bar under the title with the filters (the late-items checkbox, Sort by) on the left and **+ Add client** on the right as a sand button with a plus icon. Project stages has no bar and no Add button: projects are created from a client.
+- **Section:** a big serif heading in the stage colour, a count pill (navy, white number) and a 3px rule underneath in the same colour. Waiting stages use the waiting ink, work in progress the working ink, Project the done ink, and "Not invited yet", "Not sent yet" and Archive the later ink. The colour is a reinforcement; the heading is the word.
+- **All clients order:** Waiting on you (only when something waits on the owner), Waiting on the client, Project in progress, Not invited yet, **Archive** always last. Archived clients stay on the page in the Archive section on a ground-tinted row with a Restore button; there is no "Show archived" tick box. A section with no rows is not drawn.
+- **Project stages order:** Portal not sent yet, then the phases Onboarding, Project, Wrap-up, then No open project.
+- **Row:** white, 1px line, 12px panel radius. Left: the client name in serif (a link), a status badge and any late tags beside it, and a muted line with the project and the last sign-in. Middle: labelled numbers, the figure large in serif with its label beneath it (People, Sign-ins this month, Open steps), so each count can be read on its own. Right: the action.
+- **Actions are icons.** The open action is an icon-only 44px square with an arrow; "What the client sees" is an icon-only eye; Steps stays a labelled primary button. Every icon-only button has the native `title` tooltip, and its name stays in the page for screen readers. Never an underlined link in a row.
+- **Phone:** rows stack to one column, the numbers spread across the width, and the action buttons share the row width.
+- **Default onboarding steps** lives in Settings (first section of the Settings section bar), never on the clients list.
 
 ### Funnel (staff, 7 December 2026)
 The pipeline is drawn as one **tapering funnel**, `src/components/LivingFunnel.vue`: each stage is a slice as wide as its count, narrowing toward the next stage, filled in its category colour with the count centred in it and the stage name, value and a Contacts box either side. Clicking a slice hides or shows that stage. The one authored moment is the first opening: slices open from the centre top-down (90ms apart) while the counts climb (`CountUp.vue`, 650ms, ease-out). After that, changing a filter morphs the slices to their new widths in 600ms with no stagger. Both are off under reduced motion. Stage counts are by current stage, so the funnel shows no "percent of the stage above" figure: it would be wrong for contacts who moved on.
@@ -478,6 +490,7 @@ The pipeline is drawn as one **tapering funnel**, `src/components/LivingFunnel.v
 
 ### Don't:
 - **Don't** make the main option small with the subtext underneath it, and don't use a small header that is an underlined link. See "Settings and option pages".
+- **Don't** draw a rule or underline under a group heading (All clients, Project stages). The colour and the count carry it.
 - **Don't** leave a card that holds only a collapsed title. Show the content open under a heading, or fold it inside its parent card behind a sand button-style summary.
 - **Don't** add shadows, gradients, blur, glass or dot-grid backgrounds to any surface. (The one exception is the lift of a card being dragged on the Pipeline.)
 - **Don't** mark a notice, card or list item with a coloured edge on one side; use the tinted ground and a word.
@@ -509,4 +522,4 @@ Decided with the owner while building the "UI revamp" (web PRs #191 to #196). Th
 
 **Admin accessibility.** The admin (internal) hub is not optimised for screen readers; do not add extra hidden labels or markup there. Hidden labels that already exist stay. The client pages keep full WCAG 2.2 AA and screen-reader support.
 
-**Not used on purpose.** Toasts (the 144 status messages sit beside the action that caused them, steadier and harder to miss), underlined tab lines and tooltips (the app has none; sub-pages use the section bar boxes), and modal dialogs (the three pop-ups are inline confirmations or non-modal panels so cards can still be dragged).
+**Not used on purpose.** Toasts (the 144 status messages sit beside the action that caused them, steadier and harder to miss), underlined tab lines (sub-pages use the section bar boxes) and custom tooltip pop-ups (icon-only buttons carry the browser's own `title` tooltip), and modal dialogs (the three pop-ups are inline confirmations or non-modal panels so cards can still be dragged).

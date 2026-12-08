@@ -37,6 +37,8 @@ const q = ref('');
 // Opened from the Funnel page, the filters arrive preselected in the address (?source=&stage=&year=&month=) and stay editable.
 const route = useRoute() as ReturnType<typeof useRoute> | undefined;
 const qs = (k: string) => (typeof route?.query[k] === 'string' ? (route.query[k] as string) : '');
+// The Clients page links here with ?tab=past_client, where archived clients are restored.
+if (qs('tab') === 'past_client') tab.value = 'past_client';
 const NONE = '__none__';
 const MULTI = '__multi__';
 const fromFunnel = qs('from') === 'funnel';
@@ -309,7 +311,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
       <div class="filter-check"><label class="radio"><input v-model="rfpOnly" type="checkbox" /> RFP only</label></div>
       <div v-if="filtering" class="filter-clear"><BaseButton type="button" variant="secondary" class="compact" @click="clearFilters" icon="close">Clear filters</BaseButton></div>
     </div>
-    <section class="card wide-card">
+    <section class="wide-card contact-list">
       <p class="hint" role="status">{{ shown.length }} contacts. Select a name to open the record.</p>
       <p v-if="addNote" class="ok" role="status">{{ addNote }}</p>
       <p v-if="session.isOwner && shown.length && !allEligible.length" class="hint" id="why-no-select">
@@ -336,7 +338,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
         </div>
       </div>
       <div class="table-wrap">
-        <table class="stack-table">
+        <table class="stack-table" :class="{ 'no-pick': !session.isOwner }">
           <thead><tr><th v-if="session.isOwner" class="pick-col"><input id="pick-page" type="checkbox" :checked="pageAllPicked" :disabled="!pageEligible.length" :aria-describedby="allEligible.length ? undefined : 'why-no-select'" :title="pageEligible.length ? undefined : 'Only leads that are not on the pipeline yet can be selected'" @change="togglePage(($event.target as HTMLInputElement).checked)" /><label for="pick-page" class="sr-only">Select everyone on this page who can be added</label></th><th :aria-sort="ariaSort('name')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.name)">{{ HEADS.name.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'name' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th class="hide-phone" :aria-sort="ariaSort('contact')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.contact)">{{ HEADS.contact.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'contact' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th class="hide-phone" :aria-sort="ariaSort('category')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.category)">{{ HEADS.category.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'category' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th :aria-sort="ariaSort('stage')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.stage)">{{ HEADS.stage.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'stage' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th class="hide-phone" :aria-sort="ariaSort('source')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.source)">{{ HEADS.source.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'source' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th :aria-sort="ariaSort('follow')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.follow)">{{ HEADS.follow.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'follow' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th class="hide-phone" :aria-sort="ariaSort('activity')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.activity)">{{ HEADS.activity.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'activity' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th v-if="tab === 'past_client'"><span class="sr-only">Restore</span></th><th v-else-if="session.isOwner" class="hide-phone"><span class="sr-only">Edit</span></th></tr></thead>
           <tbody>
             <template v-for="r in pageRows" :key="r.organizationId">
@@ -395,8 +397,7 @@ thead th { vertical-align: middle; }
 th[aria-sort='ascending'] .th-sort, th[aria-sort='descending'] .th-sort { color: var(--navy); }
 th[aria-sort='none'] .sort-arrows { opacity: 0.55; }
 .sort-toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; margin: 0 0 1rem; }
-/* Wide screens sort from the column headers; the buttons stay for phones, where the headers are hidden. */
-@media (min-width: 768px) { .sort-toggle { display: none; } }
+/* The sort buttons show at every width: the header row is gone (see the row cards below). */
 .sort-label { font-size: var(--text-caption); font-weight: 600; margin-right: 0.25rem; }
 .sort-btn { margin: 0; display: inline-flex; align-items: center; gap: 0.375rem; }
 /* A fixed box, so the button does not change width when the arrow flips. */
@@ -434,4 +435,39 @@ td.nowrap { white-space: nowrap; }
 }
 .quick-edit-row > td { padding-top: 0; }
 @media (max-width: 48rem) { .quick-edit-row > td::before { display: none; } }
+
+/* ---- Row cards (same look as All clients and Project stages): no header row, no card around the list. ----
+   Each contact is one white row; the values carry their own small label. The column headers stay in the page
+   for screen readers, hidden the same way as on a phone. */
+.contact-list { background: none; border: 0; padding: 0; }
+.contact-list .table-wrap { overflow: visible; }
+.contact-list > .hint { margin-bottom: .75rem; }
+@media (min-width: 768px) {
+  .stack-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .stack-table, .stack-table tbody { display: block; width: 100%; }
+  .stack-table tr {
+    display: grid; grid-template-columns: 2.75rem minmax(0, 1.75fr) minmax(0, .9fr) 6.5rem minmax(0, 1fr) minmax(0, 1.7fr) 6.5rem 5.5rem auto;
+    gap: .25rem 1.25rem; align-items: center; margin: 0 0 .5rem; padding: .875rem 1.25rem;
+    background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-panel);
+  }
+  .stack-table.no-pick tr { grid-template-columns: minmax(0, 1.75fr) minmax(0, .9fr) 6.5rem minmax(0, 1fr) minmax(0, 1.7fr) 6.5rem 5.5rem auto; }
+  .stack-table .tag { border-radius: 999px; padding: 0 .6rem; }
+  .stack-table td[data-label='Source'] .row-sub { white-space: nowrap; }
+  .stack-table td { display: block; padding: 0; border: 0; min-width: 0; }
+  .stack-table td.blank { display: block; }
+  .stack-table td[data-label='Select'] { width: auto; }
+  /* The small label above each value, instead of a column header. */
+  .stack-table td[data-label='Main contact']::before, .stack-table td[data-label='Category']::before, .stack-table td[data-label='Stage']::before,
+  .stack-table td[data-label='Source']::before, .stack-table td[data-label='Next follow-up']::before, .stack-table td[data-label='Last activity']::before {
+    content: attr(data-label); display: block; font-size: var(--text-caption); font-weight: 400; color: var(--muted); margin-bottom: .15rem;
+  }
+  .stack-table td[data-label='Edit'], .stack-table td[data-label='Restore'] { width: auto; text-align: right; }
+  .stack-table td[data-label='Edit'] button, .stack-table td[data-label='Restore'] button { margin: 0; }
+  .stack-table td[data-label='Organization'] { align-self: center; }
+  .stack-table td[data-label='Organization'] > a { text-decoration: none; font-family: var(--font-serif); font-size: var(--text-subtitle); }
+  .stack-table td[data-label='Organization'] > a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .stack-table tr.quick-edit-row { display: block; margin: -.25rem 0 .5rem; padding: .75rem 1.25rem; background: var(--ground); }
+  .stack-table tr.quick-edit-row > td { padding: 0; }
+  .stack-table tr.editing { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+}
 </style>

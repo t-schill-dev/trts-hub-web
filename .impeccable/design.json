@@ -952,6 +952,7 @@
     ],
     "donts": [
       "Don't make the main option small with the subtext underneath it, and don't use a small header that is an underlined link. See \"Settings and option pages\".",
+      "Don't draw a rule or underline under a group heading (All clients, Project stages). The colour and the count carry it.",
       "Don't leave a card that holds only a collapsed title. Show the content open under a heading, or fold it inside its parent card behind a sand button-style summary.",
       "Don't add shadows, gradients, blur, glass or dot-grid backgrounds to any surface. (The one exception is the lift of a card being dragged on the Pipeline.)",
       "Don't mark a notice, card or list item with a coloured edge on one side; use the tinted ground and a word.",

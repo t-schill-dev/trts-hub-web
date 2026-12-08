@@ -163,6 +163,13 @@ describe('contacts opened from the Funnel', () => {
     ] }), { status: 200, headers: { 'Content-Type': 'application/json' } })));
   });
   afterEach(() => { vi.restoreAllMocks(); routeQuery.value = undefined; });
+  it('opens on Past clients when the Clients page sends ?tab=past_client', async () => {
+    routeQuery.value = { query: { tab: 'past_client' } };
+    const w = mount(CrmContactsView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
+    await flushPromises();
+    const chip = w.findAll('.seg button').find((b) => b.text().startsWith('Past clients'))!;
+    expect(chip.attributes('aria-pressed')).toBe('true');
+  });
   it('starts with source, stages, year and month preselected, and they stay editable', async () => {
     routeQuery.value = { query: { from: 'funnel', source: '__none__', stage: 'to_contact,contacted', year: '2026', month: '11' } };
     const w = mount(CrmContactsView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
