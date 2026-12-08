@@ -31,9 +31,9 @@ onMounted(async () => {
 const groups = computed(() => {
   const all = clients.value ?? [];
   return [
-    { key: 'draft', label: 'Portal not sent yet', rows: all.filter((c) => c.status === 'draft') },
-    ...PHASES.map((p) => ({ key: p.key, label: p.label, rows: all.filter((c) => c.status !== 'draft' && c.phase === p.key) })),
-    { key: 'none', label: 'No open project', rows: all.filter((c) => c.status !== 'draft' && !c.phase) },
+    { key: 'draft', label: 'Portal not sent yet', tone: 'later', rows: all.filter((c) => c.status === 'draft') },
+    ...PHASES.map((p) => ({ key: p.key, label: p.label, tone: p.key === 'onboarding' ? 'waiting' : p.key === 'project' ? 'working' : 'done', rows: all.filter((c) => c.status !== 'draft' && c.phase === p.key) })),
+    { key: 'none', label: 'No open project', tone: 'later', rows: all.filter((c) => c.status !== 'draft' && !c.phase) },
   ].filter((g) => g.rows.length || PHASES.some((p) => p.key === g.key));
 });
 // One hue for "waiting on you" (the accent) and a neutral for "waiting on the client". The words always say which.
@@ -54,22 +54,23 @@ const ballTone = (c: ClientSummary) => (!c.phase ? 'later' : c.overdueSteps ? 'o
     <p v-else-if="!clients.length" class="note">No client projects yet. Invite a won lead to the portal from the Pipeline to start one.</p>
 
     <template v-else>
-      <section v-for="g in groups" :key="g.key" class="card" :aria-labelledby="`ph-${g.key}`">
-        <h2 :id="`ph-${g.key}`">{{ g.label }} <span class="row-sub">{{ g.rows.length }}</span></h2>
+      <section v-for="g in groups" :key="g.key" class="stage-section" :class="`tone-${g.tone}`" :aria-labelledby="`ph-${g.key}`">
+        <h2 :id="`ph-${g.key}`">{{ g.label }} <span class="stage-count">{{ g.rows.length }}</span></h2>
         <p v-if="!g.rows.length" class="hint">Nothing here.</p>
-        <ul v-else class="row-list">
-          <li v-for="c in g.rows" :key="c.id" class="project-row">
-            <span class="row-main">
-              <router-link :to="{ name: 'admin-client', params: { id: c.id } }"><strong>{{ c.name }}</strong></router-link>
+        <ul v-else class="stage-rows">
+          <li v-for="c in g.rows" :key="c.id" class="stage-row project-row">
+            <div class="stage-main">
+              <router-link class="project-name" :to="{ name: 'admin-client', params: { id: c.id } }">{{ c.name }}</router-link>
               <span class="row-sub">{{ c.projectName ?? 'No open project' }}{{ c.lastClientSignIn ? ` · last signed in ${formatDate(c.lastClientSignIn)}` : '' }}</span>
               <span v-if="g.key !== 'draft'"><span class="tag" :class="`tag-${ballTone(c)}`">{{ portalStageText(c) }}</span></span>
-            </span>
-            <span class="row-actions">
+            </div>
+            <span />
+            <div class="stage-action">
               <router-link class="button-link" :to="{ name: 'admin-client', params: { id: c.id } }"><PortalIcon name="list" />Steps<span class="sr-only"> for {{ c.name }}</span></router-link>
-              <BaseButton type="button" variant="link" :aria-expanded="!!opened[c.id]" @click="opened[c.id] = !opened[c.id]">
-                {{ opened[c.id] ? 'Hide' : 'What they see' }}<span class="sr-only"> for {{ c.name }}</span>
+              <BaseButton type="button" variant="secondary" icon-only icon="eye" :aria-expanded="!!opened[c.id]" :title="opened[c.id] ? 'Hide what the client sees' : 'What the client sees'" @click="opened[c.id] = !opened[c.id]">
+                {{ opened[c.id] ? 'Hide what the client sees' : 'What the client sees' }}: {{ c.name }}
               </BaseButton>
-            </span>
+            </div>
             <ClientStageMirror v-if="opened[c.id]" class="project-mirror" :organization-id="c.id" />
           </li>
         </ul>
@@ -79,11 +80,8 @@ const ballTone = (c: ClientSummary) => (!c.phase ? 'later' : c.overdueSteps ? 'o
 </template>
 
 <style scoped>
-.project-row { flex-wrap: wrap; }
-.project-row .row-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.project-row .stage-main .project-name { font-family: var(--font-serif); font-weight: 600; font-size: var(--text-subtitle); }
 .project-row .tag { white-space: normal; }
-.project-mirror { flex-basis: 100%; }
+.project-mirror { grid-column: 1 / -1; }
 .tag-you { color: var(--accent); background: var(--sand-bg); }
-.project-row .row-actions { align-items: center; }
-.project-row .row-actions .button-link, .project-row .row-actions button.link { min-height: 44px; margin-top: 0; }
 </style>

@@ -1,0 +1,66 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project stages mockup, option C</title>
+<meta name="claude:search" content="Static design mockup of a client list page for a staff web app, with sample clients, status pills, a late-items filter and a sort dropdown. Shown on a navy sidebar and cream background. Also called a list layout comparison.">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#14212D;--navyh:#2A4359;--sea:#85ABAB;--seas:#DCE8E7;--cream:#F8F4EB;--linen:#F6F3EE;--ink:#1F2A36;--slate:#4F5B66;--sand:#D6D1C6;--peb:#7A838C;--link:#2E5E5E;
+--doneI:#2F6B4F;--doneS:#E2EFE8;--waitI:#8A5420;--waitS:#F6E7D6;--workI:#3D5A73;--workS:#E3EAF0;--laterI:#5E6670;--laterS:#ECEAE6;--odI:#9B3B32;--odS:#F6DEDA}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font:400 16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;margin:0;line-height:1.2}
+.side{position:fixed;inset:0 auto 0 0;width:248px;background:var(--navy);color:var(--linen);padding:20px 12px}
+.side .logo{font-family:"Source Serif 4",serif;font-weight:700;font-size:18px;padding:0 10px}
+.side .staff{font-size:13px;color:var(--sea);padding:0 10px 18px}
+.side a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;color:var(--linen);text-decoration:none;font-weight:700;margin-bottom:2px}
+.side a.cur{background:var(--sea);color:var(--ink)}
+main{margin-left:248px;padding:32px;max-width:1440px}
+.tabbar{display:none}
+.ctx{color:var(--slate);margin:4px 0 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:10px;font:700 16px "Atkinson Hyperlegible",sans-serif;text-decoration:none;border:2px solid var(--navy);cursor:pointer}
+.btn.pri{background:var(--navy);color:#fff}.btn.sec{background:#fff;color:var(--navy)}
+.pill{display:inline-block;padding:3px 12px;border-radius:999px;font-weight:700;font-size:14px;white-space:nowrap}
+.wait{background:var(--waitS);color:var(--waitI)}.work{background:var(--workS);color:var(--workI)}.not{background:var(--laterS);color:var(--laterI)}
+.done{background:var(--doneS);color:var(--doneI)}.late{background:var(--odS);color:var(--odI)}
+select,input[type=checkbox]{accent-color:var(--navy)}
+select{min-height:44px;border:1px solid var(--peb);border-radius:6px;padding:0 10px;font:16px "Atkinson Hyperlegible",sans-serif;background:#fff}
+.chk{display:inline-flex;align-items:center;gap:10px;min-height:44px;font-weight:700;cursor:pointer}
+.chk input{width:22px;height:22px}
+.lbl{font-weight:700;font-size:14px;color:var(--slate)}
+:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+@media(max-width:767px){.side{display:none}main{margin:0;padding:16px 16px 96px}
+.tabbar{display:flex;position:fixed;bottom:0;left:0;right:0;background:var(--navy);padding:6px}
+.tabbar a{flex:1;text-align:center;color:var(--linen);text-decoration:none;font-weight:700;font-size:13px;padding:10px 2px;border-radius:10px}
+.tabbar a.cur{background:var(--sea);color:var(--ink)}}
+h1{font-size:30px}
+.bar{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;background:var(--navy);color:#fff;border-radius:10px;padding:6px 20px;margin:20px 0 24px}
+.bar .chk,.bar .lbl{color:#fff}.bar select{border-color:var(--sea)}.bar .sp{flex:1}
+.bar a.btn{min-height:40px;background:var(--sea);border-color:var(--sea);color:var(--ink)}
+.grp{margin-bottom:28px}.grp h2{font-size:24px;display:flex;align-items:center;gap:12px;padding-bottom:8px;border-bottom:3px solid var(--navy);margin-bottom:10px}
+.grp h2 .n{font:700 16px "Atkinson Hyperlegible";background:var(--navy);color:#fff;border-radius:999px;padding:1px 12px}
+.g-not h2{border-color:var(--laterI);color:var(--laterI)}.g-onb h2{border-color:var(--waitI);color:var(--waitI)}.g-proj h2{border-color:var(--doneI);color:var(--doneI)}
+.go2{display:flex;gap:10px;flex-wrap:wrap}.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;background:#fff;border:1px solid var(--sand);border-radius:10px;padding:12px 18px;margin-bottom:8px}
+.ib{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border:2px solid var(--navy);border-radius:10px;color:var(--navy);background:#fff}.ib:hover{background:var(--seas)}.g-arch h2{border-color:var(--peb);color:var(--slate)}.g-arch .row{background:var(--linen)}.bar a.btn{gap:4px}.row h3{font-size:20px}.row p{margin:0;color:var(--slate);font-size:14px}
+.num{text-align:center;font-size:13px;color:var(--slate)}.num b{display:block;font:700 20px "Source Serif 4",serif;color:var(--ink)}
+.empty{color:var(--slate)}
+@media(max-width:767px){.row{grid-template-columns:repeat(3,1fr)}.row{grid-template-columns:1fr}.go2 .btn{flex:1}.row .go .ib{width:100%}h1{font-size:26px}.bar .sp{display:none}.bar a.btn{width:100%}}
+</style></head><body>
+<nav class="side" aria-label="Main"><div class="logo">Trauma Responsive Training Solutions</div><div class="staff">Staff</div>
+<a href="#">Today</a><a href="#">Pipeline</a><a href="#">Contacts</a><a class="cur" href="#" aria-current="page">Clients</a><a href="#">Messages</a><a href="#">Funnel</a><a href="#">Settings</a></nav>
+<nav class="tabbar" aria-label="Main"><a href="#">Today</a><a href="#">Pipeline</a><a href="#">Contacts</a><a class="cur" href="#">Clients</a><a href="#">More</a></nav>
+<main>
+<div style="font-size:13px;font-weight:700;color:#fff;background:var(--link);display:inline-block;padding:2px 10px;border-radius:6px;margin-bottom:12px">Mockup: Project stages: sample data, buttons do nothing</div>
+<h1>Project stages</h1><p class="ctx">Clients grouped by where they are · Sample data</p>
+<div class="bar"><label class="chk"><input type="checkbox" id="late"> Only clients with late items</label>
+<label class="lbl" style="display:flex;align-items:center;gap:10px">Sort by <select id="sort"><option value="stage">Stage</option><option value="name">Name</option><option value="late">Late items</option></select></label><span class="sp"></span><a class="btn" href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>&nbsp;Add client</a></div><div id="out"></div>
+</main>
+<script>const DATA=[{"n": "Test", "p": "Onboarding", "s": "not", "signed": "", "chip": "", "ck": "", "late": 0}, {"n": "Test three", "p": "Test onboarding", "s": "onb", "signed": "Dec 3, 2026", "chip": "Onboarding · waiting on the client", "ck": "not", "late": 0}, {"n": "Test Client Co", "p": "Onboarding", "s": "onb", "signed": "Dec 5, 2026", "chip": "Onboarding · waiting on the client", "ck": "not", "late": 0}, {"n": "New Panda", "p": "Panda Onboarding", "s": "proj", "signed": "Dec 5, 2026", "chip": "Project · nothing open", "ck": "done", "late": 0}, {"n": "Old Pilot Co", "p": "Finished course", "s": "arch", "signed": "Oct 14, 2026", "chip": "Finished", "ck": "not", "late": 0}];const SL={not:"Portal not sent yet",onb:"Onboarding",proj:"Project",arch:"Archive"};
+const $=s=>document.querySelector(s);
+function list(){let d=DATA.slice();if($("#late").checked)d=d.filter(x=>x.late>0);
+const v=$("#sort").value;const o={not:0,onb:1,proj:2,arch:3};
+d.sort((a,b)=>v=="name"?a.n.localeCompare(b.n):v=="late"?b.late-a.late:o[a.s]-o[b.s]);return d}
+function lateTxt(x){return x.late?'<span class="pill late">'+x.late+' late</span>':''}
+$("#late").onchange=$("#sort").onchange=render;
+function render(){const d=list();let h="";
+for(const k of ["not","onb","proj","arch"]){const g=d.filter(x=>x.s==k);if(!g.length)continue;
+h+=`<section class="grp g-${k}"><h2>${SL[k]} <span class="n">${g.length}</span></h2>`+g.map(x=>`<div class="row"><div class="nm"><h3>${x.n}</h3><p>${x.p}${x.signed?' · last signed in '+x.signed:''}</p>${x.chip?'<span class="pill '+x.ck+'" style="margin-top:6px">'+x.chip+'</span>':''}</div>
+<div class="go2"><a class="btn pri" href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>&nbsp;Steps</a><a class="btn sec" href="#">What they see</a></div></div>`).join("")+"</section>"}
+$("#out").innerHTML=h||'<p class="empty">No clients match. Clear filters.</p>'}render();</script></body></html>

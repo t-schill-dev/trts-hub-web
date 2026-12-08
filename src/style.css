@@ -171,6 +171,41 @@ th { font-weight: 700; font-size: var(--text-caption); color: var(--muted); }
 .record .card > .two-col, .record .card > .contact { margin-top: 1.5rem; }
 .record .card > h2 + .hint { margin: -.25rem 0 .75rem; }
 
+/* Stage sections (owner rule, 8 December 2026): All clients and Project stages share this look.
+   A big plain heading with a count and a rule in the stage colour, then one row per client:
+   name and detail on the left, labelled numbers, then icon-only actions on the right. */
+.stage-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.5rem; background: var(--navy); color: var(--white); border-radius: var(--radius-panel); padding: .375rem 1.25rem; margin: 1rem 0 1.5rem; }
+.stage-bar label { margin: 0; color: inherit; display: inline-flex; align-items: center; gap: .625rem; min-height: 44px; }
+.stage-bar select { width: auto; }
+.stage-bar .bar-spacer { flex: 1; }
+.stage-section { margin: 0 0 2rem; --stage-rule: var(--navy); }
+.stage-section.tone-waiting { --stage-rule: var(--waiting-fg); }
+.stage-section.tone-working { --stage-rule: var(--working-fg); }
+.stage-section.tone-done { --stage-rule: var(--done-fg); }
+.stage-section.tone-later { --stage-rule: var(--later-fg); }
+.stage-section > h2 { display: flex; align-items: center; gap: .75rem; margin: 0 0 .75rem; padding-bottom: .5rem; border-bottom: 3px solid var(--stage-rule); color: var(--stage-rule); }
+.stage-count { font-family: var(--font-body); font-size: var(--text-ui); font-weight: 700; background: var(--navy); color: var(--white); border-radius: 999px; padding: 0 .75rem; }
+.stage-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.stage-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .5rem 1.5rem; align-items: center; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-panel); padding: .875rem 1.25rem; }
+.stage-row.is-archived { background: var(--ground); }
+.stage-main { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+.stage-main .client-name > a:first-child { font-family: var(--font-serif); font-weight: 600; font-size: var(--text-subtitle); }
+.stage-stats { display: flex; gap: 1.5rem; margin: 0; }
+.stage-stats .stat { text-align: center; min-width: 4.5rem; }
+.stage-stats dt { order: 2; font-size: var(--text-caption); color: var(--muted); font-weight: 400; }
+.stage-stats dd { margin: 0; font-family: var(--font-serif); font-weight: 600; font-size: 1.375rem; line-height: 1.2; }
+.stage-stats .stat { display: flex; flex-direction: column; }
+.stage-action { display: flex; gap: .5rem; align-items: center; justify-content: flex-end; }
+.stage-action > * { margin-top: 0 !important; }
+@media (max-width: 47.99rem) {
+  .stage-row { grid-template-columns: minmax(0, 1fr); }
+  .stage-stats { justify-content: space-between; gap: .5rem; }
+  .stage-action { justify-content: stretch; }
+  .stage-action > * { flex: 1; }
+  .stage-bar .bar-spacer { display: none; }
+  .stage-bar .button-link { width: 100%; }
+}
+
 /* All clients: name and status, then the facts; the row action sits to the right. */
 ul.card.client-list { padding: .5rem 1.5rem; }
 .client-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem 1.5rem; align-items: start; }

@@ -45,8 +45,13 @@ describe('Project stages', () => {
     const w = mount(ProjectStagesView, { global: { stubs } });
     await flushPromises();
     expect(urls.some((u) => u.includes('/preview'))).toBe(false);
-    await w.findAll('button').find((b) => b.text().includes('for Harbor Health'))!.trigger('click');
+    await w.findAll('button').find((b) => b.text().includes('sees: Harbor Health'))!.trigger('click');
     await flushPromises();
     expect(urls.some((u) => u.startsWith('/api/admin/clients/o1/preview'))).toBe(true);
+    // An eye icon with a tooltip, never a text button or an Add client button on this page.
+    const eye = w.findAll('button').find((b) => b.text().includes('sees: Harbor Health'))!;
+    expect(eye.classes()).toContain('icon-only');
+    expect(eye.attributes('title')).toBeTruthy();
+    expect(w.text()).not.toContain('Add client');
   });
 });
