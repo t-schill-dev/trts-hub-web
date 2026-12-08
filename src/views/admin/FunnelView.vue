@@ -41,7 +41,6 @@ const copied = ref('');
 const thisYear = new Date().getFullYear();
 const year = ref<number | null>(thisYear);
 const month = ref<number | null>(null);
-const hiddenCats = ref(new Set<Category>());
 const hiddenStages = ref(new Set<string>());
 const source = ref<string | null>(null);
 const YEARS = [null, thisYear, thisYear - 1];
@@ -50,7 +49,6 @@ const yearItems = YEARS.map((y) => ({ key: y, label: y === null ? 'All years' : 
 const monthItems = [{ key: null as number | null, label: 'All months' }, ...MONTHS.map((m, i) => ({ key: i + 1 as number | null, label: m }))];
 /** Colors by category: Lead sea, Opportunity blue, Client green, Later copper, Lost red (DESIGN.md tokens). */
 const CAT_COLOR: Record<string, string> = { lead: '#85abab', opportunity: '#3d5a73', client: '#2f6b4f', later: '#a9773f', closed: '#9b3b32' };
-const catItems = (['lead', 'opportunity', 'client', 'later', 'closed'] as Category[]).map((k) => ({ key: k, label: CATEGORY_LABEL[k], swatch: CAT_COLOR[k] }));
 const SOURCE_COLORS = ['#3d5a73', '#85abab', '#a9773f', '#2f6b4f', '#7a838c', '#8a5a28', '#9b3b32'];
 
 async function load() {
@@ -78,14 +76,15 @@ function flip<T>(set: Set<T>, k: T): Set<T> {
   if (n.has(k)) n.delete(k); else n.add(k);
   return n;
 }
-const toggleCat = (k: Category) => { hiddenCats.value = flip(hiddenCats.value, k); };
-const catShown = (k: Category) => !hiddenCats.value.has(k);
-const stageShown = (s: string) => !hiddenCats.value.has(STAGE_CATEGORY[s as CrmStage] ?? 'lead') && !hiddenStages.value.has(s);
+const stageShown = (s: string) => !hiddenStages.value.has(s);
+/** Lost covers two stages, so one click on it hides or shows both. */
+const GROUP: Record<string, string[]> = { lost: ['lost', 'rfp_expired'] };
 function clickStage(s: string) {
-  // Clicking a stage of a hidden category brings the category back.
-  const c = STAGE_CATEGORY[s as CrmStage];
-  if (c && hiddenCats.value.has(c)) toggleCat(c);
-  else hiddenStages.value = flip(hiddenStages.value, s);
+  const all = GROUP[s] ?? [s];
+  const on = stageShown(s);
+  let next = hiddenStages.value;
+  for (const st of all) next = on ? new Set(next).add(st) : (() => { const n = new Set(next); n.delete(st); return n; })();
+  hiddenStages.value = next;
 }
 
 async function addLink() {
@@ -143,7 +142,11 @@ const funnel = computed(() => {
     .filter((r) => r.stage !== 'rfp_applied' || r.n > 0 || !r.on);
   return rows.map((r) => ({ ...r, categoryLabel: CATEGORY_LABEL[r.category], color: CAT_COLOR[r.category] ?? '#85abab' }));
 });
-const funnelRows = computed(() => funnel.value);
+// Later and Lost sit under the funnel as flat bars in the same list, in their own colours, so one click hides or shows any stage.
+const funnelRows = computed(() => [
+  ...funnel.value,
+  ...side.value.map((x) => ({ stage: x.stages[0]!, stages: x.stages, name: x.name, categoryLabel: x.hint, category: x.key, n: x.n, value: x.value, on: x.on, color: CAT_COLOR[x.key] ?? '#85abab', flat: true })),
+]);
 const side = computed(() => [
   { key: 'later' as Category, stages: ['nurture'], name: 'Later (Nurture)', n: stageN('nurture'), value: stageV('nurture'), hint: 'Waiting for a later follow-up', on: stageShown('nurture') },
   { key: 'closed' as Category, stages: ['lost', 'rfp_expired'], name: 'Lost', n: stageN('lost') + stageN('rfp_expired'), value: stageV('lost') + stageV('rfp_expired'), hint: 'not won', on: stageShown('lost') },
@@ -218,8 +221,6 @@ void rate;
     <FilterBar label="Year" :items="yearItems" :selected="(k) => year === k" @pick="pickYear" />
     <p id="f-month" class="filter-label">Month</p>
     <FilterBar label="Month" :items="monthItems" :selected="(k) => month === k" @pick="pickMonth" />
-    <p id="f-cat" class="filter-label">Stages shown</p>
-    <FilterBar label="Stages shown" :items="catItems" :selected="catShown" @pick="toggleCat" />
     <p v-if="source" class="hint">Showing only <strong>{{ source }}</strong>. <BaseButton type="button" variant="secondary" @click="source = null">Show all sources</BaseButton></p>
 
     <p class="open-contacts"><router-link class="button-link" :to="contactsLink()">See these {{ total }} {{ total === 1 ? 'contact' : 'contacts' }}</router-link>
@@ -235,21 +236,13 @@ void rate;
     <div class="funnel-grid">
       <section class="card" aria-labelledby="fh">
         <h2 id="fh">Pipeline funnel</h2>
-        <p class="hint">Contacts per stage, with the proposal value in each. Click a stage to hide or show it.</p>
+        <p class="hint">Contacts per stage, with the proposal value in each. Click any stage to hide or show it; everything on the page follows.</p>
         <p v-if="!total && !data.cells.length" class="note">No deals in this period. Pick another month or year.</p>
         <LivingFunnel v-else :rows="funnelRows" @pick="clickStage">
           <template #link="{ row }">
-            <router-link class="row-link" :to="contactsLink({ stages: [row.stage] })"><PortalIcon name="external" /><span class="sr-only">Open contacts in {{ row.name }}</span></router-link>
+            <router-link class="row-link" :to="contactsLink({ stages: row.stages ?? [row.stage] })"><PortalIcon name="external" /><span class="sr-only">Open contacts in {{ row.name }}</span></router-link>
           </template>
         </LivingFunnel>
-        <div class="funnel-side">
-          <div v-for="x in side" :key="x.name">
-            <strong>{{ x.name }}</strong>
-            <span class="side-n">{{ x.on ? x.n : 'hidden' }}</span>
-            <span class="hint">{{ x.value ? `${formatMoney(x.value)} ${x.hint}` : x.hint }}</span>
-            <router-link class="row-link" :to="contactsLink({ stages: x.stages })"><PortalIcon name="external" /><span class="sr-only">Open contacts in {{ x.name }}</span></router-link>
-          </div>
-        </div>
         <details class="numbers-fold">
           <summary>Show the numbers as a table</summary>
           <div class="table-wrap">
@@ -393,11 +386,7 @@ void rate;
 .row-link { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; width: 44px; padding: 0; color: var(--navy); text-decoration: none; background: var(--white); border: 1px solid var(--pebble); border-radius: var(--radius-button); }
 .row-link:hover { background: var(--sea-soft); border-color: var(--navy); }
 .source-row:focus-visible, .slice:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
-.funnel-side { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--row-line); }
-.funnel-side > div { display: grid; gap: .25rem; justify-items: start; align-content: start; }
 .source-row:focus-visible, .slice:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
-.funnel-side strong, .side-n { display: block; }
-.side-n { font-size: 1.6rem; font-family: var(--font-display, Georgia, serif); }
 .donut-wrap { display: grid; justify-items: center; gap: 1rem; }
 .donut-wrap svg { max-width: 260px; width: 100%; }
 .slice { cursor: pointer; transition: opacity .2s; }

@@ -79,10 +79,15 @@ describe('Funnel', () => {
     const w = mount(FunnelView, { global: { stubs } });
     await flushPromises();
     expect(w.find('.funnel-tiles').text()).toContain('6');
-    await btn(w, 'Lead').trigger('click');
-    expect(btn(w, 'Lead').attributes('aria-pressed')).toBe('false');
+    const slice = (name: string) => w.findAll('.funnel-row').find((b) => b.text().startsWith(name))!;
+    await slice('New').trigger('click');
+    expect(slice('New').attributes('aria-pressed')).toBe('false');
     expect(w.find('.funnel-tiles').text()).toContain('3contacts');
-    await btn(w, 'Lead').trigger('click');
+    await slice('New').trigger('click');
+    // Later sits under the funnel and filters the same way.
+    await slice('Later').trigger('click');
+    expect(w.find('.funnel-tiles').text()).toContain('5contacts');
+    await slice('Later').trigger('click');
     await w.findAll('.source-row').find((b) => b.text().includes('Referral'))!.trigger('click');
     expect(w.text()).toContain('Showing only Referral');
     expect(w.find('.funnel-tiles').text()).toContain('2');
@@ -104,7 +109,7 @@ describe('Funnel', () => {
     const ref = w.findAll('.legend-line').find((l) => l.text().includes('Referral'))!;
     expect(to(ref.find('a')).query).toMatchObject({ source: 'Referral' });
     // a hidden stage drops out of the whole-page link
-    await btn(w, 'Later').trigger('click');
+    await w.findAll('.funnel-row').find((b) => b.text().startsWith('Later'))!.trigger('click');
     expect(to(w.find('.open-contacts a')).query.stage).not.toContain('nurture');
   });
 
