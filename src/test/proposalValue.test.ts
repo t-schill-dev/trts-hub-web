@@ -70,13 +70,10 @@ describe('Proposal value, Closed column and revenue', () => {
     expect(w.get('.closed-lost article').attributes('draggable')).toBe('true');
   });
 
-  it('the Funnel shows revenue by month and what is open', async () => {
+  it('the Funnel shows what is won and open; revenue by month now lives on the Reports page', async () => {
     const w = mount(FunnelView, { global: { stubs } });
     await flushPromises();
-    expect(w.text()).toContain('Open in the pipeline: $6,000');
-    expect(w.text()).toContain('December 2026');
-    expect(w.text()).toContain('$8,400');
-    expect(w.text()).toContain('1 without a value yet');
+    expect(w.text()).not.toContain('Won and lost by month');
     expect(w.find('.funnel-tiles').text()).toContain('$8,400');
   });
 });

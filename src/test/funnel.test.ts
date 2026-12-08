@@ -28,7 +28,12 @@ beforeEach(() => {
   urls.length = 0;
   vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
     urls.push(String(url));
-    return String(url).startsWith('/api/admin/crm/funnel') ? json(200, data) : json(404, { error: 'not_found' });
+    const u = String(url);
+    if (u.startsWith('/api/admin/crm/funnel')) return json(200, data);
+    if (u === '/api/admin/crm/quiet-leads') return json(200, { leads: [{ dealId: 'd1', organizationId: 'o1', organizationName: 'Quiet Co', stage: 'contacted', contactName: 'Pat', lastActivityAt: '2026-10-01T00:00:00Z', daysQuiet: 40 }] });
+    if (u === '/api/admin/overdue') return json(200, { items: [{ kind: 'step', targetId: 's1', organizationId: 'o2', organizationName: 'Late Co', title: 'Send logo', dueOn: '2026-11-20', businessDaysOverdue: 5 }] });
+    if (u.startsWith('/api/admin/reports/')) return Promise.resolve(new Response('a,b\r\n', { status: 200, headers: { 'Content-Type': 'text/csv' } }));
+    return json(404, { error: 'not_found' });
   });
 });
 afterEach(() => vi.restoreAllMocks());
@@ -74,10 +79,15 @@ describe('Funnel', () => {
     const w = mount(FunnelView, { global: { stubs } });
     await flushPromises();
     expect(w.find('.funnel-tiles').text()).toContain('6');
-    await btn(w, 'Lead').trigger('click');
-    expect(btn(w, 'Lead').attributes('aria-pressed')).toBe('false');
+    const slice = (name: string) => w.findAll('.funnel-row').find((b) => b.text().startsWith(name))!;
+    await slice('New').trigger('click');
+    expect(slice('New').attributes('aria-pressed')).toBe('false');
     expect(w.find('.funnel-tiles').text()).toContain('3contacts');
-    await btn(w, 'Lead').trigger('click');
+    await slice('New').trigger('click');
+    // Later sits under the funnel and filters the same way.
+    await slice('Later').trigger('click');
+    expect(w.find('.funnel-tiles').text()).toContain('5contacts');
+    await slice('Later').trigger('click');
     await w.findAll('.source-row').find((b) => b.text().includes('Referral'))!.trigger('click');
     expect(w.text()).toContain('Showing only Referral');
     expect(w.find('.funnel-tiles').text()).toContain('2');
@@ -99,7 +109,7 @@ describe('Funnel', () => {
     const ref = w.findAll('.legend-line').find((l) => l.text().includes('Referral'))!;
     expect(to(ref.find('a')).query).toMatchObject({ source: 'Referral' });
     // a hidden stage drops out of the whole-page link
-    await btn(w, 'Later').trigger('click');
+    await w.findAll('.funnel-row').find((b) => b.text().startsWith('Later'))!.trigger('click');
     expect(to(w.find('.open-contacts a')).query.stage).not.toContain('nurture');
   });
 
@@ -109,5 +119,31 @@ describe('Funnel', () => {
     await flushPromises();
     expect(w.text()).toContain('Website form');
     expect(w.find('#link-label').exists()).toBe(false);
+  });
+
+  it('shows quiet leads and what is late, and the owner can export from here with the picked year', async () => {
+    as('owner');
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
+    const w = mount(FunnelView, { global: { stubs } });
+    await flushPromises();
+    expect(w.text()).toContain('Quiet Co');
+    expect(w.text()).toContain('40 days quiet');
+    expect(w.text()).toContain('Late Co');
+    expect(w.text()).toContain('5 business days late');
+    // Money reports are not here any more.
+    expect(w.text()).not.toContain('Won and lost by month');
+    await w.findAll('button').find((b) => b.text().startsWith('Open deals'))!.trigger('click');
+    await flushPromises();
+    expect(urls).toContain(`/api/admin/reports/pipeline.csv?from=${year}-01-01&to=${year}-12-31`);
+    expect(w.text()).toContain('Open deals downloaded.');
+  });
+
+  it('the assistant sees the lists but no export', async () => {
+    as('assistant');
+    const w = mount(FunnelView, { global: { stubs } });
+    await flushPromises();
+    expect(w.text()).toContain('Quiet Co');
+    expect(w.text()).not.toContain('Export from the funnel');
   });
 });

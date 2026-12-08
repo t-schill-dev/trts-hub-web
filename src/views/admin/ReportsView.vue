@@ -1,75 +1,67 @@
 <script setup lang="ts">
 import BaseInput from '../../ui/BaseInput.vue';
 import BaseButton from '../../ui/BaseButton.vue';
-import { reactive, ref } from 'vue';
-import { explain } from '../../lib/adminApi';
-import { REPORT_NAMES, type ReportName } from '../../contract';
+import FilterBar from '../../components/FilterBar.vue';
+import { computed, onMounted, reactive, ref } from 'vue';
+import { adminApi } from '../../lib/adminApi';
+import type { ReportName } from '../../contract';
+import { downloadReport, periodDates } from '../../lib/reportDownload';
+import { formatMoney } from '../../lib/format';
 import { useSession } from '../../stores/session';
 import '../../preview/preview.css';
 
+// Reports are for money and records, mostly for tax time: revenue by month, invoices, closed deals, clients and
+// projects. Pipeline lists (open deals, quiet leads, overdue, sources, contacts) are exported from the Funnel page.
 const session = useSession();
 
-type Card = { name: ReportName; title: string; text: string; range?: string; days?: boolean };
-const GROUPS: { heading: string; cards: Card[] }[] = [
-  {
-    heading: 'Your lists',
-    cards: [
-      { name: 'clients', title: 'Clients', text: 'One row per client: phase, who has the ball, open and overdue steps, people, last sign-in.' },
-      { name: 'pipeline', title: 'Pipeline', text: 'One row per open deal: stage, days in stage, value, next step, follow-up, source, tags.', range: 'Created between' },
-      { name: 'closed_deals', title: 'Closed deals', text: 'Won and lost deals with value, closed date, lost reason and days to close.', range: 'Closed between' },
-      { name: 'projects', title: 'Projects', text: 'One row per project: steps, deliverables in review, requirements, change requests, invoices outstanding.', range: 'Started between' },
-      { name: 'invoices', title: 'Invoices', text: 'One row per invoice with amount, status, dates and days past the follow-up date.', range: 'Sent between' },
-      { name: 'contacts', title: 'Contacts', text: 'One row per person with organization, category, stage, source, tags and the do not contact flag.' },
-    ],
-  },
-  {
-    heading: 'More views',
-    cards: [
-      { name: 'revenue_by_month', title: 'Revenue by month', text: 'New, won and lost deals and their value, month by month. Good for your accountant.', range: 'Months between' },
-      { name: 'source_performance', title: 'Source performance', text: 'For each source: leads, deals, how far they got, and how many were won.', range: 'Deals created between' },
-      { name: 'quiet_leads', title: 'Quiet leads', text: 'Open leads with nothing happening for a number of days.', days: true },
-      { name: 'overdue_late', title: 'Overdue and late', text: 'Steps and invoices past their date, and who they are waiting on.' },
-    ],
-  },
+type Card = { name: ReportName; title: string; text: string; range?: string };
+const CARDS: Card[] = [
+  { name: 'invoices', title: 'Invoices', text: 'One row per invoice with amount, status, dates and days past the follow-up date.', range: 'Sent between' },
+  { name: 'revenue_by_month', title: 'Revenue by month', text: 'New, won and lost deals and their value, month by month.', range: 'Months between' },
+  { name: 'closed_deals', title: 'Closed deals', text: 'Won and lost deals with value, closed date, lost reason and days to close.', range: 'Closed between' },
+  { name: 'clients', title: 'Clients', text: 'One row per client: phase, who has the ball, open and overdue steps, people, last sign-in.' },
+  { name: 'projects', title: 'Projects', text: 'One row per project: steps, deliverables in review, requirements, change requests, invoices outstanding.', range: 'Started between' },
 ];
 
-const form = reactive<Record<string, { from: string; to: string; days: number }>>({});
-for (const n of REPORT_NAMES) form[n] = { from: '', to: '', days: 21 };
+// ---- the period. It starts on last year, which is what a tax return usually needs.
+const thisYear = new Date().getFullYear();
+const year = ref<number | null>(thisYear - 1);
+const periodItems = [
+  { key: thisYear - 1 as number | null, label: String(thisYear - 1) },
+  { key: thisYear as number | null, label: String(thisYear) },
+  { key: thisYear - 2 as number | null, label: String(thisYear - 2) },
+  { key: null as number | null, label: 'All time' },
+];
+const range = reactive({ from: '', to: '' });
+function applyYear() {
+  const p = periodDates(year.value, null);
+  range.from = p.from ?? ''; range.to = p.to ?? '';
+}
+applyYear();
+function pickYear(y: number | null) { year.value = y; applyYear(); }
+const customDates = computed(() => !!year.value && (range.from !== `${year.value}-01-01` || range.to !== `${year.value}-12-31`));
+
+// ---- revenue by month, shown here and exported below. Won deals count on the day they were won.
+type Revenue = Awaited<ReturnType<typeof adminApi.crmRevenue>>;
+const revenue = ref<Revenue | null>(null);
+const loadProblem = ref('');
+const monthName = (m: string) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+onMounted(async () => {
+  if (!session.isOwner) return;
+  try { revenue.value = await adminApi.crmRevenue(); } catch { loadProblem.value = 'We could not load the revenue. Please reload.'; }
+});
+const months = computed(() => (revenue.value?.months ?? []).filter((m) =>
+  (!range.from || m.month >= range.from.slice(0, 7)) && (!range.to || m.month <= range.to.slice(0, 7))));
+const sum = (f: (m: Revenue['months'][number]) => number) => months.value.reduce((n, m) => n + f(m), 0);
+
 const busy = ref('');
 const done = ref('');
 const problem = ref('');
-
 async function download(card: Card) {
   busy.value = card.name; done.value = ''; problem.value = '';
-  const f = form[card.name]!;
-  const qs = new URLSearchParams();
-  if (card.range && f.from) qs.set('from', f.from);
-  if (card.range && f.to) qs.set('to', f.to);
-  if (card.days) qs.set('days', String(f.days));
-  try {
-    const res = await fetch(`/api/admin/reports/${card.name}.csv${qs.size ? `?${qs}` : ''}`, { credentials: 'same-origin' });
-    if (!res.ok) {
-      const data = (await res.json().catch(() => ({}))) as { error?: string; field?: string };
-      problem.value = data.error === 'too_many_rows'
-        ? 'That report has more than 10,000 rows. Choose a shorter date range and try again.'
-        : data.error === 'invalid_input' ? 'Check the dates: the first date must not be after the last.' : explain(data.error ?? 'unknown_error', data.field);
-      return;
-    }
-    const blob = await res.blob();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = (res.headers.get('Content-Disposition') ?? '').match(/filename="([^"]+)"/)?.[1] ?? `${card.name}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-    done.value = `${card.title} downloaded.`;
-  } catch {
-    problem.value = 'We could not build that report. Please try again.';
-  } finally {
-    busy.value = '';
-  }
+  const res = await downloadReport(card.name, card.range ? { from: range.from || undefined, to: range.to || undefined } : {});
+  if (res.ok) done.value = `${card.title} downloaded.`; else problem.value = res.message;
+  busy.value = '';
 }
 </script>
 
@@ -77,31 +69,54 @@ async function download(card: Card) {
   <div class="page-head">
     <div>
       <h1>Reports</h1>
-      <p class="lead-line">Download your data as a CSV file that opens in Excel, Numbers and Google Sheets. Each file is built when you ask and is not kept on the server.</p>
+      <p class="lead-line">What you need for your taxes and your accountant: revenue, invoices, closed deals, clients and projects. Open deals, quiet leads, overdue items and sources are on the Funnel page.</p>
     </div>
   </div>
   <p v-if="!session.isOwner" class="note">Only the owner can download reports.</p>
   <template v-else>
-    <p class="hint">Private notes are never included. Each download is written to the activity log. Do not use these lists for sales email without checking the do not contact column. A report can hold up to 10,000 rows. Dates are US Eastern time.</p>
-    <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+    <p id="period-label" class="filter-label">Period</p>
+    <FilterBar label="Period" :items="periodItems" :selected="(k) => year === k && !customDates" @pick="pickYear" />
+    <div class="period-dates">
+      <label for="period-from">From</label><BaseInput id="period-from" v-model="range.from" type="date" />
+      <label for="period-to">To</label><BaseInput id="period-to" v-model="range.to" type="date" />
+    </div>
+    <p class="hint">The period fills the dates of every report that has them. You can change the dates by hand. Dates are US Eastern time.</p>
+    <p v-if="problem || loadProblem" class="problem" role="alert">{{ problem || loadProblem }}</p>
     <p v-if="done" class="ok" role="status">{{ done }}</p>
-    <section v-for="g in GROUPS" :key="g.heading" class="report-group">
-      <h2>{{ g.heading }}</h2>
+
+    <section v-if="revenue" class="card wide-card" aria-labelledby="rev">
+      <h2 id="rev">Revenue by month</h2>
+      <p class="hint">Won deals count on the day they were won. Lost deals show what was not won.</p>
+      <div class="rev-totals">
+        <div><strong class="big">{{ formatMoney(sum((m) => m.wonValue)) }}</strong><span>won in this period ({{ sum((m) => m.wonCount) }} deals)</span></div>
+        <div><strong class="big">{{ formatMoney(sum((m) => m.lostValue)) }}</strong><span>lost in this period ({{ sum((m) => m.lostCount) }} deals)</span></div>
+        <div><strong class="big">{{ formatMoney(revenue.openValue) }}</strong><span>still open in Qualified and Proposal</span></div>
+      </div>
+      <p v-if="!months.length" class="note">No won or lost deals in this period.</p>
+      <div v-else class="table-wrap">
+        <table class="scroll-table">
+          <caption class="sr-only">Revenue by month</caption>
+          <thead><tr><th>Month</th><th>Won</th><th>Won value</th><th>Lost</th><th>Lost value</th></tr></thead>
+          <tbody>
+            <tr v-for="m in months" :key="m.month">
+              <td data-label="Month"><strong>{{ monthName(m.month) }}</strong></td>
+              <td data-label="Won">{{ m.wonCount }}</td><td data-label="Won value">{{ formatMoney(m.wonValue) }}</td>
+              <td data-label="Lost">{{ m.lostCount }}</td><td data-label="Lost value">{{ formatMoney(m.lostValue) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p v-if="revenue.wonWithoutValue" class="hint">{{ revenue.wonWithoutValue }} Won {{ revenue.wonWithoutValue === 1 ? 'deal has' : 'deals have' }} no value, so they count as $0. Add the value on the contact record before you file.</p>
+    </section>
+
+    <section class="report-group" aria-labelledby="dl">
+      <h2 id="dl">Download as CSV</h2>
+      <p class="hint">Opens in Excel, Numbers and Google Sheets. Each file is built when you ask and is not kept on the server. Private notes are never included, and each download is written to the activity log. A report can hold up to 10,000 rows.</p>
       <div class="report-cards">
-        <form v-for="c in g.cards" :key="c.name" class="report-card" @submit.prevent="download(c)">
+        <form v-for="c in CARDS" :key="c.name" class="report-card" @submit.prevent="download(c)">
           <h3>{{ c.title }}</h3>
           <p>{{ c.text }}</p>
-          <div v-if="c.range" class="report-range">
-            <span class="range-label">{{ c.range }} (optional)</span>
-            <label :for="`rf-${c.name}`" class="sr-only">{{ c.title }}: first date</label>
-            <BaseInput :id="`rf-${c.name}`" v-model="form[c.name]!.from" type="date" />
-            <label :for="`rt-${c.name}`" class="sr-only">{{ c.title }}: last date</label>
-            <BaseInput :id="`rt-${c.name}`" v-model="form[c.name]!.to" type="date" />
-          </div>
-          <div v-if="c.days" class="report-range">
-            <label :for="`rd-${c.name}`">Quiet for at least (days)</label>
-            <BaseInput :id="`rd-${c.name}`" v-model.number="form[c.name]!.days" type="number" min="1" max="3650" />
-          </div>
+          <p v-if="c.range" class="range-label">{{ c.range }}: {{ range.from || 'the start' }} to {{ range.to || 'today' }}</p>
           <BaseButton type="submit" :disabled="busy === c.name" icon="download">{{ busy === c.name ? 'Building…' : 'Download CSV' }}<span class="sr-only"> for {{ c.title }}</span></BaseButton>
         </form>
       </div>
@@ -110,12 +125,17 @@ async function download(card: Card) {
 </template>
 
 <style scoped>
+.filter-label { font-weight: 700; margin: .5rem 0 0; }
+.period-dates { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-bottom: .5rem; }
+.period-dates input { width: auto; }
+.rev-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; margin: 1rem 0; }
+.rev-totals > div { display: grid; gap: .1rem; }
+.rev-totals span { color: var(--muted); }
+.big { font-family: var(--font-display, Georgia, serif); font-size: 1.9rem; line-height: 1.2; }
 .report-group { margin: 1.5rem 0; }
 .report-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: 1rem; }
-.report-card { border: 1px solid var(--sand-edge); border-radius: 8px; padding: 1rem; display: flex; flex-direction: column; gap: 0.5rem; background: #fff; }
+.report-card { border: 1px solid var(--line); border-radius: var(--radius-card); padding: 1.25rem; display: flex; flex-direction: column; gap: .5rem; background: var(--white); }
 .report-card h3 { margin: 0; }
 .report-card p { margin: 0; flex: 1; }
-.report-range { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-.range-label { flex-basis: 100%; font-size: 0.875rem; }
-.report-range input { width: auto; flex: 1 1 8rem; }
+.report-card .range-label { flex: none; font-size: var(--text-caption); color: var(--muted); }
 </style>

@@ -4,16 +4,16 @@
 @media (prefers-reduced-motion: reduce) { .ui-progress-fill { transition: none; } }
 
 /* Buttons and link-buttons: a small step up on hover, a small sink on press (fine pointers only). Motion tokens are 0ms
-   under reduced motion, so the move disappears there; the colour change stays. Menu items, chips, sort headers and
+   under reduced motion, so the move disappears there; the colour change stays. Menu items, chips, funnel slices, sort headers and
    plain text links are not buttons in this sense and do not move. */
-button:not(.link):not(.nav-button):not(.chip):not(.th-sort):not(.fold-btn):not(.reaction):not(:disabled),
+button:not(.link):not(.nav-button):not(.chip):not(.th-sort):not(.fold-btn):not(.reaction):not(.funnel-row):not(:disabled),
 .button-link { transition: transform var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out); }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  button:not(.link):not(.nav-button):not(.chip):not(.th-sort):not(.fold-btn):not(.reaction):not(:disabled):hover,
+  button:not(.link):not(.nav-button):not(.chip):not(.th-sort):not(.fold-btn):not(.reaction):not(.funnel-row):not(:disabled):hover,
   .button-link:hover { transform: translateY(-1px); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  button:not(.link):not(.nav-button):not(.chip):not(.th-sort):not(.fold-btn):not(.reaction):not(:disabled):active,
+  button:not(.link):not(.nav-button):not(.chip):not(.th-sort):not(.fold-btn):not(.reaction):not(.funnel-row):not(:disabled):active,
   .button-link:active { transform: translateY(1px) scale(.985); }
 }
 

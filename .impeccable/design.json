@@ -877,6 +877,14 @@
       "description": "The sub-pages of a page, each as its own box; the current one filled navy.",
       "html": "<nav class=\"ds-section-bar\" aria-label=\"Settings sections\"><a class=\"ds-section-link\" href=\"#\">Default onboarding steps</a><a class=\"ds-section-link\" href=\"#\" aria-current=\"page\">Team and roles</a><a class=\"ds-section-link\" href=\"#\">Sign-in security</a><a class=\"ds-section-link\" href=\"#\">Automations<span class=\"ds-section-count\">3</span></a></nav>",
       "css": ".ds-section-bar{display:flex;flex-wrap:wrap;gap:.5rem} .ds-section-link{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 1.25rem;color:var(--navy);font-size:var(--text-body);text-decoration:none;white-space:nowrap;background:var(--white);border:1px solid var(--pebble);border-radius:var(--radius-button);transition:background-color .15s ease-out,border-color .15s ease-out} .ds-section-link:hover{background:var(--sea-soft);border-color:var(--navy)} .ds-section-link[aria-current='page']{background:var(--navy);border-color:var(--navy);color:var(--white);font-weight:700} .ds-section-link:focus-visible{outline:3px solid var(--accent);outline-offset:2px} .ds-section-count{margin-left:.6rem;min-width:1.4rem;padding:0 .4rem;border-radius:999px;border:1px solid currentColor;font-size:var(--text-caption);font-weight:700;text-align:center}"
+    },
+    {
+      "name": "Funnel slice",
+      "kind": "custom",
+      "refersTo": "funnel-slice",
+      "description": "One stage of the tapering funnel: a trapezoid as wide as its count, narrowing to the next stage, with the count centred.",
+      "html": "<div class=\"ds-funnel\"><div class=\"ds-slice\" style=\"--w1:1;--w2:.7\"><b>38</b></div><div class=\"ds-slice\" style=\"--w1:.7;--w2:.4\"><b>14</b></div></div>",
+      "css": "@property --w1{syntax:'<number>';inherits:true;initial-value:0} @property --w2{syntax:'<number>';inherits:true;initial-value:0} .ds-funnel{display:grid;gap:3px;width:260px} .ds-slice{position:relative;height:60px;background:var(--sea);clip-path:polygon(calc(50% - var(--w1)*50%) 0,calc(50% + var(--w1)*50%) 0,calc(50% + var(--w2)*50%) 100%,calc(50% - var(--w2)*50%) 100%);transition:--w1 .6s cubic-bezier(.2,.8,.2,1),--w2 .6s cubic-bezier(.2,.8,.2,1)} .ds-slice b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--navy);font-size:var(--text-subtitle)}"
     }
   ],
   "narrative": {
@@ -944,6 +952,7 @@
     ],
     "donts": [
       "Don't make the main option small with the subtext underneath it, and don't use a small header that is an underlined link. See \"Settings and option pages\".",
+      "Don't leave a card that holds only a collapsed title. Show the content open under a heading, or fold it inside its parent card behind a sand button-style summary.",
       "Don't add shadows, gradients, blur, glass or dot-grid backgrounds to any surface. (The one exception is the lift of a card being dragged on the Pipeline.)",
       "Don't mark a notice, card or list item with a coloured edge on one side; use the tinted ground and a word.",
       "Don't use dark copper as a fill, a band or body text.",
