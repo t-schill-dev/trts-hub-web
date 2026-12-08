@@ -51,12 +51,12 @@ describe('one record, two tabs', () => {
   it('a client has one header and a Sales and a Client portal tab', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(200, record('client')));
     const w = await open(`/admin/records/${ORG}/portal`);
-    expect(w.get('h1').text()).toBe('Youth camp nonprofit');
+    expect(w.get('h1').text()).toContain('Youth camp nonprofit');
     expect(w.text()).toContain('Sales: Won');
     expect(w.text()).toContain('Staff training course, 2 of 7 steps done');
     // The portal tab carries its own Preview link beside Rename; the shell shows it on the Sales tab.
     expect(w.text()).not.toContain('Preview as client');
-    expect(w.text()).toContain('Back to all clients');
+    expect(w.text()).toContain('All clients');
     const tabs = w.findAll('.section-link');
     expect(tabs.map((t) => t.text())).toEqual(['Sales', 'Client portal']);
     expect(tabs[1]!.attributes('aria-current')).toBe('page');
@@ -73,7 +73,7 @@ describe('one record, two tabs', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(200, record('lead')));
     const w = await open(`/admin/records/${ORG}`);
     expect(w.find('.record-tabs').exists()).toBe(false);
-    expect(w.text()).toContain('Back to contacts');
+    expect(w.text()).toContain('Contacts');
     expect(w.text()).not.toContain('Preview as client');
     expect(w.get('.tab-body').text()).toBe('sales tab');
   });
@@ -82,7 +82,7 @@ describe('one record, two tabs', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(200, { ...record('lead'), deals: [{ ...record('lead').deals[0], stage: 'won' }] }));
     const w = await open(`/admin/records/${ORG}`);
     expect(w.find('.record-tabs').exists()).toBe(false);
-    expect(w.text()).toContain('Back to contacts');
+    expect(w.text()).toContain('Contacts');
   });
 
   it('old contact and client addresses land on the right tab', async () => {

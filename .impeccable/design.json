@@ -885,6 +885,22 @@
       "description": "One stage of the tapering funnel: a trapezoid as wide as its count, narrowing to the next stage, with the count centred.",
       "html": "<div class=\"ds-funnel\"><div class=\"ds-slice\" style=\"--w1:1;--w2:.7\"><b>38</b></div><div class=\"ds-slice\" style=\"--w1:.7;--w2:.4\"><b>14</b></div></div>",
       "css": "@property --w1{syntax:'<number>';inherits:true;initial-value:0} @property --w2{syntax:'<number>';inherits:true;initial-value:0} .ds-funnel{display:grid;gap:3px;width:260px} .ds-slice{position:relative;height:60px;background:var(--sea);clip-path:polygon(calc(50% - var(--w1)*50%) 0,calc(50% + var(--w1)*50%) 0,calc(50% + var(--w2)*50%) 100%,calc(50% - var(--w2)*50%) 100%);transition:--w1 .6s cubic-bezier(.2,.8,.2,1),--w2 .6s cubic-bezier(.2,.8,.2,1)} .ds-slice b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--navy);font-size:var(--text-subtitle)}"
+    },
+    {
+      "name": "Breadcrumb",
+      "kind": "nav",
+      "refersTo": "breadcrumb",
+      "description": "Where you are on a staff sub-page: parent pages as links, the current page in bold plain text. A phone shows only the parent with a back arrow.",
+      "html": "<nav class=\"ds-crumb\" aria-label=\"Breadcrumb\"><a href=\"#\">All clients</a><i></i><a href=\"#\">Harbor Health</a><i></i><b aria-current=\"page\">Start project</b></nav>",
+      "css": ".ds-crumb{display:flex;align-items:center;gap:.5rem;font-size:var(--text-ui);color:var(--navy)} .ds-crumb a{color:var(--navy);text-decoration:underline;text-decoration-color:var(--sea);text-underline-offset:3px;text-decoration-thickness:1px} .ds-crumb a:hover{text-decoration-color:var(--navy)} .ds-crumb i{width:.45rem;height:.45rem;border-right:1.8px solid var(--muted);border-top:1.8px solid var(--muted);transform:rotate(45deg)} .ds-crumb b{font-weight:700}"
+    },
+    {
+      "name": "Progress tracker",
+      "kind": "custom",
+      "refersTo": "progress-tracker",
+      "description": "A slim bar with steps done, phase and who has the ball; it opens into the phase path and every step, with green checks on what is done.",
+      "html": "<div class=\"ds-track\"><div class=\"ds-bar\"><span><b>3 of 8</b> steps done</span><i class=\"ds-fill\"></i><em>Onboarding</em></div><div class=\"ds-path\"><span class=\"ds-dot done\">✓</span><u></u><span class=\"ds-dot now\"></span><u></u><span class=\"ds-dot\"></span></div></div>",
+      "css": ".ds-track{background:var(--white);border:1px solid var(--line);border-radius:var(--radius-card);overflow:hidden;width:420px} .ds-bar{display:flex;align-items:center;gap:.75rem;padding:.75rem 1rem;color:var(--navy)} .ds-fill{flex:1;height:.5rem;border-radius:999px;background:linear-gradient(to right,var(--navy) 40%,var(--sand-bg) 40%);border:1px solid var(--sand-edge)} .ds-bar em{font-style:normal;font-size:var(--text-caption);font-weight:700;padding:.1rem .6rem;border-radius:999px;background:var(--working-bg);color:var(--working-fg)} .ds-path{display:flex;align-items:center;gap:.5rem;padding:1rem;border-top:1px solid var(--row-line)} .ds-dot{width:2rem;height:2rem;border-radius:50%;border:2px solid var(--pebble);display:grid;place-content:center;color:var(--white)} .ds-dot.done{background:var(--done-fg);border-color:var(--done-fg)} .ds-dot.now{border-color:var(--navy);background:var(--navy);box-shadow:inset 0 0 0 5px var(--white)} .ds-path u{flex:1;height:2px;background:var(--pebble)}"
     }
   ],
   "narrative": {

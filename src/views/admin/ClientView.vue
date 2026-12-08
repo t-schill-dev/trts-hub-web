@@ -7,6 +7,7 @@ import BaseTextarea from '../../ui/BaseTextarea.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 import { useFormCheck } from '../../lib/formCheck';
 import ClientStageMirror from '../../components/ClientStageMirror.vue';
+import BaseTooltip from '../../ui/BaseTooltip.vue';
 // Client page: people, approver, people limit, sign-in counts, invitations,
 // private notes, onboarding steps and recent activity.
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, type Ref } from 'vue';
@@ -368,8 +369,14 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       </p>
       <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" :role="notice.ok ? 'status' : 'alert'">{{ notice.text }}</p>
       <div class="client-tools">
-        <router-link class="button-link secondary compact" :to="{ name: 'admin-preview-client', query: { client: props.id } }" title="See the portal exactly as this client sees it. Nothing is changed."><PortalIcon name="eye" />Preview as client</router-link>
-        <BaseButton v-if="!renaming && session.isOwner" type="button" variant="secondary" class="compact" @click="(renaming = true), (newName = page.organization.name)" icon="pencil">Rename client</BaseButton>
+        <BaseTooltip text="Preview as client">
+          <router-link class="button-link secondary icon-only" :to="{ name: 'admin-preview-client', query: { client: props.id } }">
+            <PortalIcon name="eye" /><span class="sr-only">Preview as client</span>
+          </router-link>
+        </BaseTooltip>
+        <BaseTooltip v-if="!renaming && session.isOwner" text="Rename client">
+          <BaseButton type="button" variant="secondary" icon="pencil" icon-only @click="(renaming = true), (newName = page.organization.name)">Rename client</BaseButton>
+        </BaseTooltip>
       </div>
       <form v-if="renaming" class="confirm" novalidate @submit.prevent="check.need('rename', !!newName.trim(), 'Type the client name.', 'rename') && rename()">
         <label for="rename">Client name</label>

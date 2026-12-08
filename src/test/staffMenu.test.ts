@@ -26,7 +26,7 @@ describe('staff menu', () => {
     // Links only: the sign-out button is also a nav item but is not a link.
     const labels = w.findAll('.sidebar a.nav-item').map((a) => a.find('span').text());
     expect(labels).toEqual([
-      'Today', 'Calendar', 'Pipeline', 'Funnel', 'Contacts', 'Marketing', 'Clients', 'Project stages', 'Notifications', 'Invoices', 'Books', 'Reports', 'Messages', 'Email',
+      'Today', 'Calendar', 'Pipeline', 'Funnel', 'Contacts', 'Marketing', 'All clients', 'All projects', 'Notifications', 'Invoices', 'Books', 'Reports', 'Messages', 'Email',
       'Settings', 'Preview client view',
     ]);
     const headings = w.findAll('.sidebar .group-label').map((h) => h.text());
@@ -38,7 +38,7 @@ describe('staff menu', () => {
 
   it('the phone bar holds Today, Pipeline, Contacts and Messages, with the rest under More', () => {
     expect(STAFF_TABS.map((i) => i.label)).toEqual(['Today', 'Pipeline', 'Contacts', 'Messages']);
-    expect(STAFF_MORE.map((i) => i.label)).toContain('Clients');
+    expect(STAFF_MORE.map((i) => i.label)).toContain('All clients');
     expect(STAFF_MORE.map((i) => i.label)).toContain('Settings');
   });
 

@@ -31,6 +31,7 @@ const page = computed(() => STAFF_COMING_SOON[props.area] ?? { title: 'Coming so
 </template>
 
 <style scoped>
-.shell-tabs { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; border-bottom: 1px solid var(--row-line); margin-bottom: 1rem; }
-.shell-tab { padding: .6rem 0; cursor: default; }
+/* Sections that are not built yet: the same boxes as the section bar, greyed with a dashed edge like any field you cannot use. */
+.shell-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0 1.5rem; }
+.shell-tab { display: inline-flex; align-items: center; gap: .5rem; min-height: 48px; padding: 0 1.25rem; background: var(--later-bg); color: var(--muted); border: 1px dashed var(--pebble); border-radius: var(--radius-button); cursor: default; }
 </style>

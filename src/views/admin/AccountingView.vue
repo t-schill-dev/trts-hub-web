@@ -4,6 +4,7 @@
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import SectionBar from '../../components/SectionBar.vue';
+import BaseBreadcrumb from '../../ui/BaseBreadcrumb.vue';
 
 const route = useRoute();
 const heading = computed(() => (route.name === 'admin-accounting-books' ? 'Books' : 'Invoices'));
@@ -11,6 +12,7 @@ const heading = computed(() => (route.name === 'admin-accounting-books' ? 'Books
 
 <template>
   <div class="record">
+    <BaseBreadcrumb :items="[{ label: 'Finance', to: { name: 'admin-accounting-invoices' } }, { label: heading }]" />
     <header class="page-head">
       <div>
         <h1>{{ heading }}</h1>

@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import PortalIcon from '../../components/PortalIcon.vue';
 import SectionBar from '../../components/SectionBar.vue';
+import BaseBreadcrumb from '../../ui/BaseBreadcrumb.vue';
+import FavoriteStar from '../../components/FavoriteStar.vue';
+import BaseTooltip from '../../ui/BaseTooltip.vue';
 // One record per organization: a shared header and two tabs, Sales (the CRM
 // record) and Client portal (people, steps, files). Each tab is the page it
 // was before, under the same route name, so every existing link still lands
@@ -41,10 +44,13 @@ const onPortal = computed(() => route.name === 'admin-client');
 // Every organization has a client page, leads included, so it is not a
 // signal. A portal exists once the record has one or the lead was invited.
 const hasPortal = computed(() => !!portal.value || (!!org.value && org.value.lifecycle !== 'lead') || onPortal.value);
-const back = computed(() =>
+/** Clients come from All clients; leads and past contacts come from Contacts. */
+const crumbs = computed(() => [
   hasPortal.value || org.value?.lifecycle === 'client'
-    ? { to: { name: 'admin' }, text: 'Back to all clients' }
-    : { to: { name: 'admin-contacts' }, text: 'Back to contacts' });
+    ? { label: 'All clients', to: { name: 'admin' } }
+    : { label: 'Contacts', to: { name: 'admin-contacts' } },
+  { label: org.value?.name ?? 'Record' },
+]);
 const portalLine = computed(() => {
   const p = portal.value;
   if (!p) return '';
@@ -57,10 +63,10 @@ const portalLine = computed(() => {
 
 <template>
   <div class="record">
-    <p class="back"><router-link :to="back.to"><PortalIcon name="arrowLeft" />{{ back.text }}</router-link></p>
+    <BaseBreadcrumb :items="crumbs" />
     <header v-if="org" class="record-head">
       <div>
-        <h1>{{ org.name }}</h1>
+        <h1>{{ org.name }} <FavoriteStar v-if="hasPortal" :organization-id="props.id" :name="org.name" /></h1>
         <p class="record-sub">
           <span class="tag" :class="`tag-${category.replace('_', '-')}`">{{ CATEGORY_LABEL[category] }}</span>
           <span v-if="deal"> · Sales: {{ STAGE_LABEL[deal.stage] }}</span>
@@ -70,9 +76,13 @@ const portalLine = computed(() => {
           <span v-if="org.origin"> · {{ ORIGIN_SHORT[org.origin] }}</span>
         </p>
       </div>
-      <router-link v-if="hasPortal && !onPortal" class="button-link secondary" :to="{ name: 'admin-preview-client', query: { client: props.id } }" title="See the portal exactly as this client sees it. Nothing is changed.">
-        <PortalIcon name="eye" />Preview as client
-      </router-link>
+      <div v-if="hasPortal && !onPortal" class="record-actions">
+        <BaseTooltip text="Preview as client">
+          <router-link class="button-link secondary icon-only" :to="{ name: 'admin-preview-client', query: { client: props.id } }">
+            <PortalIcon name="eye" /><span class="sr-only">Preview as client</span>
+          </router-link>
+        </BaseTooltip>
+      </div>
     </header>
     <h1 v-else-if="failed" class="sr-only">Record</h1>
 
@@ -88,5 +98,6 @@ const portalLine = computed(() => {
 <style scoped>
 .record-head { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: flex-start; justify-content: space-between; }
 .record-head h1 { margin-bottom: .25rem; }
-.record-head .button-link { margin: .5rem 0 0; }
+.record-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: .5rem; }
+.record-actions .button-link, .record-actions :deep(button) { margin: 0; }
 </style>

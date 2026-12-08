@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PortalIcon from '../../components/PortalIcon.vue';
+import BaseBreadcrumb from '../../ui/BaseBreadcrumb.vue';
 import BaseInput from '../../ui/BaseInput.vue';
 import BaseSelect from '../../ui/BaseSelect.vue';
 import BaseButton from '../../ui/BaseButton.vue';
@@ -132,12 +133,12 @@ const flagged = computed(() => (result.value?.rows ?? []).filter((r) => r.status
 </script>
 
 <template>
+  <BaseBreadcrumb :items="[{ label: 'Contacts', to: { name: 'admin-contacts' } }, { label: 'Import' }]" />
   <div class="page-head">
     <div>
       <h1>Import contacts</h1>
       <p class="lead-line">Bring a CSV file into Contacts. Nothing is saved until you press Import, and you can undo an import for 7 days.</p>
     </div>
-    <div class="head-actions"><router-link class="button-link secondary" :to="{ name: 'admin-contacts' }"><PortalIcon name="arrowLeft" />Back to Contacts</router-link></div>
   </div>
 
   <p v-if="!session.isOwner" class="note" role="status">Only the owner can import. You can see past imports below.</p>
