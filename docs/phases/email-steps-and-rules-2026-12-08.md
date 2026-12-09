@@ -2,6 +2,27 @@
 
 Owner asked on 8 December 2026 to start Email, to add the rules build to the plan, and to add an AI connector (MCP) and an internal chat for later. This file records the research and the order. Hours are estimates. Nothing here needs a migration until step 4.
 
+## Update 9 December 2026 (owner): Workspace confirmed, folder layout decided
+
+The owner compared this plan with a Resend-only option (send and receive on the mail subdomain, the hub as the only mailbox) and chose to **keep Google Workspace hello@ with the Gmail API**. Resend-only stays rejected for business mail: it is not a mailbox (no phone mail app), has no spam filter, keeps data only 30 days, and the free plan allows 100 emails a day. The comparison is in the Drive doc "Resend email architecture for the Hub" (Client Portal Project folder). Resend stays for system mail only.
+
+**Folders in the hub inbox (recommended set, decided).** The hub shows its own layout on top of Gmail. Folders are saved filters over one message table, so one can be added or renamed later without a migration (design, not built yet).
+
+| Folder | What it shows |
+| --- | --- |
+| Clients | Mail from matched contacts, also shown on each client's page, with a combined list |
+| Needs reply | Anything waiting on the owner, filled by the rules layer flags |
+| Unknown senders | The general inbox: file to a contact, block, mark spam or delete |
+| Sent and Outbox | What went out, with status (queued, sent, failed) |
+| Trash | Soft-deleted mail, restorable for a set time |
+| Optional later | Leads, RFPs, Newsletters, using the existing lifecycle labels |
+
+**Matching and deleting.** A sender that matches a contact (address, then domain, then earlier thread) goes to Clients and that contact's page. No match goes to Unknown senders. Deleting in the hub moves the message to Gmail's Trash (two-way, so the hub and Gmail stay the same) and the hub keeps a restorable copy for a set time. The owner confirms this behaviour before step 5.
+
+**Where replies come from.** Replies written in the hub go out through the Gmail API as hello@ and land in Gmail Sent. Replies written in Gmail or a phone mail app also work, and the hub picks them up on the next sync. Spam filtering is Google's.
+
+**Step 1 (inbox shell) now uses this folder list** instead of the Inbox, Sent, Drafts, Templates tabs. Drafts and Templates stay as tabs in the compose view.
+
 ## What was decided
 
 - **Sync method:** Google Workspace hello@ and the Gmail API. The hub checks for new mail on a schedule (every 1 to 5 minutes, a scheduled Worker). Gmail push (Pub/Sub watch, renewed daily) can be added later for faster delivery. Push alone is not enough, because Google says notifications can be late or dropped, so the schedule stays as the safety net.
