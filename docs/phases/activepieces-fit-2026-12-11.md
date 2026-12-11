@@ -154,6 +154,9 @@ Examples: an RFP feed watcher that finds opportunities and posts a title, link a
 | Fits the free plan's credits | No for 5-minute jobs | Not applicable | Yes (low volume) |
 | Passes the build rule | No | Yes | Weak |
 | New thing to maintain | A whole app | One route | One app, small |
+| Manual work removed (owner priority) | Little more than (b): the gaps are the same, and the existing jobs stay on Workers anyway. Flows are easier to click together but need the service key or Gmail access to touch the hub | Covers M1 to M13 in section 7b, in order. Each runs next to the data, with the hub's own switches and run log | Same as (b) for the gaps, plus the RFP search without Claude. Little extra |
+
+**Manual work, in short:** the owner dislikes manual steps, so this was weighed as well as cost and risk. Activepieces mainly adds a no-code way to connect outside tools. The manual steps found here (section 7b) are inside the hub's own data, so building them in the hub removes the same work with less risk. That is why (b) still comes out ahead.
 
 ## 6. What option (b) means in practice
 
