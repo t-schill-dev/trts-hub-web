@@ -1,4 +1,4 @@
-// Typed calls to the admin console endpoints (trts-client-portal-service,
+// Typed calls to the admin console endpoints (trts-hub-service,
 // README "Admin console"). The API checks admin + authenticator step on every call.
 import type { z } from 'zod';
 import { api, requestBody } from './api';

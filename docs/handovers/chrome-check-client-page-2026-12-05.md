@@ -12,7 +12,7 @@ Trauma Responsive Training Solutions LLC · 5 December 2026 · for the person ru
 | Client status | A coloured label per stage: Not invited yet, Invitation pending, Signed in with no project, Onboarding in progress, Project in progress, Project closed, Closed | Clients list and the top of each client page |
 | **Client page tabs** | The client page is six tabs: Overview, Getting started, Project, Requirements, Files and invoices, People and settings | Clients, open a client, "Client portal" tab |
 
-The client page tabs are in web pull request 155 (branch `feature/client-page-tabs`). If it is not merged yet, check it on the branch preview or locally (`npm run dev` in `trts-client-portal-web` on that branch). Everything else is on `uat`.
+The client page tabs are in web pull request 155 (branch `feature/client-page-tabs`). If it is not merged yet, check it on the branch preview or locally (`npm run dev` in `trts-hub-web` on that branch). Everything else is on `uat`.
 
 ## 2. Ground rules (read first)
 

@@ -45,7 +45,7 @@ Two things a shared sales tool cannot do well here:
 
 ## Capabilities and Constraints
 
-- **Stack:** Vue 3 and TypeScript screens in `trts-client-portal-web`; a Hono API on a Cloudflare Worker in `trts-client-portal-service`; the browser never talks to the database directly. The CRM adds its own schema and routes in the same repositories. It is not a separate app.
+- **Stack:** Vue 3 and TypeScript screens in `trts-hub-web`; a Hono API on a Cloudflare Worker in `trts-hub-service`; the browser never talks to the database directly. The CRM adds its own schema and routes in the same repositories. It is not a separate app.
 - **Access:** deny by default. Three roles only: owner, assistant, client (approver is a flag on a client). Row-level security is tested for read, insert, update and delete, for each role, both allowed and refused.
 - **Sign-in:** emailed 6-digit code for clients; code plus authenticator app for the owner and assistant. No passwords, no magic links. Idle sign-out after 30 minutes.
 - **Live in the portal today:** sign-in, client Home, Getting started, Help and contact, Your account, More (phones); admin console (All clients, Add client wizard, client page, default onboarding steps, archive and restore).

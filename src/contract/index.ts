@@ -1,4 +1,4 @@
-// GENERATED: copied from trts-client-portal-service/src/contract/index.ts by npm run sync-contract.
+// GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
 // Do not edit here: change the API's contract, then sync. sha256: a0f43b338100a32bc380681c6bcb2f6599a2033fdf3f3400afefedb3c6cd5ca7
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
@@ -7,7 +7,7 @@
 //   reaches the database, and checks each response before it is sent, so the
 //   browser never gets a field that is not listed here.
 // - The web app uses a copy of this file (npm run sync-contract in
-//   trts-client-portal-web) for its types and checks responses with it too.
+//   trts-hub-web) for its types and checks responses with it too.
 //
 // Rules for this file: import nothing but zod, so it can be copied as is.
 // Change a shape here, then run the web app's sync script.

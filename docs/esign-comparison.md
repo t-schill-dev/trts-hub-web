@@ -1,6 +1,6 @@
 # Documenso (self-hosted) vs PandaDoc for the client portal
 
-> **Source of truth:** this file in the trts-client-portal-web repo. It was moved from the Google Doc of the same name on 18 November 2026; the Google Doc is no longer updated. Change this file in the same pull request as the change it describes.
+> **Source of truth:** this file in the trts-hub-web repo. It was moved from the Google Doc of the same name on 18 November 2026; the Google Doc is no longer updated. Change this file in the same pull request as the change it describes.
 
 *Research and recommendation · November 13, 2026 · No code changed. Prices checked on the vendors' pages on this date (USD, before tax).*
 

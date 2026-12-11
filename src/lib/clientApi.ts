@@ -1,4 +1,4 @@
-// Typed calls to the client endpoints (trts-client-portal-service, README
+// Typed calls to the client endpoints (trts-hub-service, README
 // "Steps and onboarding"). The API decides who the person is from the session
 // cookie; nothing here sends an organization or project id.
 import type { z } from 'zod';
