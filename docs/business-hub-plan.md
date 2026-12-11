@@ -9,6 +9,7 @@ Trauma Responsive Training Solutions LLC · 25 November 2026 · Agreed with the 
 > - **Email (section 5):** later. If the integration needs Google Workspace, the move happens then.
 > - **Update 8 December 2026 (owner): Email starts now.** Steps, the rules layer (no AI), the later Claude connector and internal chat are in `docs/phases/email-steps-and-rules-2026-12-08.md`. An inbox shell is built first; Workspace comes at step 2 of that file.
 > - **Update 9 December 2026 (owner): Workspace hello@ confirmed** (Resend-only for business mail was compared and not chosen). Recommended folders (Clients, Needs reply, Unknown senders, Sent and Outbox, Trash) are in the same file.
+> - **Update 11 December 2026 (owner): Workspace stays the email direction** (the 9 December idea of Resend instead of Workspace is superseded). The owner uses no automation tool besides Claude's own automations, and wants manual steps removed. Section 12 lists the automations to take on, all built in our own stack. Activepieces was assessed and is **not** added.
 > - **Claude (section 9):** works from outside the hub. After all clients are imported, a summary and a daily brief read from the database or from Drive, whichever is easier. Claude inside the hub stays paused.
 > - **RFP tracker:** a Claude scheduled job adds RFP leads to Macro for now; no portal screen.
 > - **Macro import:** production data only, into the production database, towards the end.
@@ -178,6 +179,34 @@ Each step ends with a test on UAT and the owner's go-ahead, as now. Steps 2 to 6
 
 **New work in steps 2 to 6: about 80 to 120 build hours (estimate).**
 
-## 11. Sources
+## 12. Automations to take on (11 December 2026)
+
+The owner dislikes manual steps and uses no automation tool besides Claude's own automations. This section is the list of automations the hub takes on. Every one is built in the existing Worker and Supabase stack, or runs as a Claude scheduled job. Hours are estimates. "Check" means it was not confirmed from the code whether it already exists. The owner ranks the order. Nothing here is built or approved yet. Anything that changes the database gets a decision card first, and nothing sends, deletes or changes a stage without a person's click unless the owner says so for that item.
+
+**Decision: Activepieces is not added.** Its free plan gives 1,000 credits a month with one credit per flow run, so the hub's 5-minute jobs (about 8,600 runs a month) cannot move to it. It would retire no app, which breaks the build rule of 24 November. To work on hub data it needs the Supabase service key or Gmail access held by a third party. Revisit if the owner starts using another automation tool that it could replace, or wants to change automations without a pull request.
+
+**What runs today** (all in the Worker, from `trts-hub-service`): the Cal.com booking webhook, the website and estimator lead route (on at go-live), rule-based follow-ups and the timing list (5-minute schedule), team message alerts, event emails and reminders, file expiry, the Documenso signature webhook, daily keep-awake, the iCal calendar read-in, and the nightly backup (GitHub Actions).
+
+| # | Manual step today | Automation | Runs in | Est. hours | Migration |
+| --- | --- | --- | --- | --- | --- |
+| A1 | Adding RFP leads by hand, or into Macro | A token-protected lead intake route; the RFP Claude job posts to it. Needed before Macro closes | Worker route, Claude job | 3 to 5 | Yes (token table) |
+| A2 | Noticing a failed scheduled job | Failure flag on Today and one email a day per job | Worker | 2 to 3 | Maybe |
+| A3 | Cleaning bad addresses | Resend bounce and complaint webhook sets do-not-contact (check first) | Worker | 3 to 5 | Maybe |
+| A4 | Ticking "Book kickoff" | A signed client's Cal.com booking ticks the step (v3 plan Q9, check) | Worker | 2 to 3 | No |
+| A5 | Setting up a project after a deal is won | Moving a deal to Client creates the project from the step template, drafts the welcome email, adds a Today task (check what the stage move does now) | Worker | 4 to 6 | Maybe |
+| A6 | Checking that the backup restores | Monthly scheduled restore check that reports pass or fail | GitHub Actions | 3 to 4 | No |
+| A7 | Checking that uat and prod databases match | A check that lists applied migrations in each and flags a gap (0071 once missed prod) | GitHub Actions or script | 2 to 4 | No |
+| A8 | Marking an invoice Paid | A matching Ledgerline deposit suggests "Mark paid"; the owner confirms | Worker, read-only Ledgerline view | 4 to 6 | Yes |
+| A9 | Writing the client weekly update | Draft from steps done and files added; the owner edits and sends | Worker | 4 to 6 | No |
+| A10 | Chasing overdue client steps | Gentle reminder after a set number of days, using Settings > Follow-up timing (check against existing reminders) | Worker | 3 to 5 | Maybe |
+| A11 | Sorting business mail | Email rules layer (already planned, section 5 and `docs/phases/email-steps-and-rules-2026-12-08.md`) | Worker, Gmail API | 8 to 14 | Yes |
+| A12 | Typing notes after calls | Claude connector writes "Summary by Claude" notes and adds leads (section 9, later) | Claude connector | 12 to 20 | Later |
+| A13 | Starting the day | Daily brief from the database or Drive, after the Macro import | Claude scheduled job | 3 to 5 | No |
+
+**Suggested order:** A1 to A3 close real gaps. A4 and A5 remove steps done for every client. A6 and A7 protect the data. A8 to A10 follow. A11 to A13 follow the email and Macro steps already planned. The work for A1 to A10 is about 30 to 45 hours.
+
+**Owner to decide:** the order, any item to drop, and any manual step missing from this list.
+
+## 13. Sources
 
 Business Hub Plan (27 October 2026) and Hub Suite Plan (19 November 2026), both superseded; `docs/client-portal-plan.md` and `docs/phases/crm-phases-2026-11-24.md`; the API's Cal.com webhook (migration 0015); Ledgerline's code on uat (no two-step sign-in, single-owner access rules). Google's 7-day limit for unreviewed apps and Resend's ban on cold email come from earlier project research and weren't re-checked on 25 November.
