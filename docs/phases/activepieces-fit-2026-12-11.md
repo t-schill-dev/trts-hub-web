@@ -171,7 +171,7 @@ The RFP scheduled Claude job then posts to B1 instead of writing into Macro. Thi
 
 ## 7. Email direction (settled 11 December 2026)
 
-The task note had said the owner might prefer Resend over Google Workspace. The owner settled it on 11 December 2026: **go with Workspace** (hello@ with the Gmail API, Resend for system mail only). This matches `docs/business-hub-plan.md` and `docs/phases/email-steps-and-rules-2026-12-08.md` (update of 9 December, web PR #232), so no plan file needs correcting.
+The owner's 9 December 2026 direction toward Resend for email (no Workspace) is **superseded**. The owner settled it on 11 December 2026: **go with Workspace** (hello@ with the Gmail API, Resend for system mail only). This matches `docs/business-hub-plan.md` and `docs/phases/email-steps-and-rules-2026-12-08.md` (update of 9 December, web PR #232), so no plan file needs correcting.
 
 For this plan it changes nothing: the email sync runs in our Worker every 1 to 5 minutes, which would not fit free Activepieces credits anyway. Activepieces is not needed for mail.
 
