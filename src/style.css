@@ -413,3 +413,8 @@ button.fold-btn:hover:not(:disabled) { background: none; color: inherit; }
   .files-panel .files-table td.file-actions { display: flex; flex-wrap: wrap; gap: .5rem .75rem; padding-top: .5rem; }
   .files-panel .files-table td.file-actions::before { content: none; }
 }
+
+/* The Cloudflare bot check on the sign-in screen. */
+.turnstile {
+  margin: 12px 0;
+}

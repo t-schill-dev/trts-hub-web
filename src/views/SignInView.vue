@@ -8,6 +8,8 @@ import PortalIcon from '../components/PortalIcon.vue';
 import { useSession } from '../stores/session';
 import { testModeAvailable } from '../lib/testMode';
 import { addressOfSide } from '../lib/addressSide';
+import { signInSiteKey } from '../lib/turnstile';
+import TurnstileWidget from '../components/TurnstileWidget.vue';
 
 const session = useSession();
 const router = useRouter();
@@ -20,6 +22,13 @@ const busy = ref(false);
 const message = ref('');
 const problem = ref('');
 const codeInput = ref<HTMLInputElement | null>(null);
+
+// The bot check (Cloudflare Turnstile). No site key means no check (your own computer).
+const siteKey = ref<string | null>(null);
+const checkToken = ref<string | null>(null);
+const checkBlocked = ref(false);
+const widget = ref<InstanceType<typeof TurnstileWidget> | null>(null);
+signInSiteKey().then((k) => (siteKey.value = k));
 
 const idleNotice = computed(() => route.query.reason === 'idle');
 // Signed in on the other side's address: the router signed the person out and sent them here.
@@ -39,9 +48,15 @@ async function sendCode() {
     document.getElementById('email')?.focus();
     return;
   }
+  if (siteKey.value && !checkToken.value) {
+    problem.value = checkBlocked.value
+      ? 'The security check could not load. Turn off any blocker for this page, reload, and try again.'
+      : 'Please wait for the security check to finish, then press Send code.';
+    return;
+  }
   busy.value = true;
   try {
-    await session.requestCode(email.value.trim());
+    await session.requestCode(email.value.trim(), checkToken.value ?? undefined);
     message.value =
       'If this email has access, a code is on its way. It can take a minute to arrive. If you cannot find it, please check your spam or junk folder.';
     step.value = 'code';
@@ -53,9 +68,12 @@ async function sendCode() {
         ? 'That email address does not look right. Please check it and try again.'
         : e instanceof ApiError && e.code === 'too_many_requests'
           ? TOO_MANY
-          : 'We could not send the code just now. Please try again in a moment.';
+          : e instanceof ApiError && e.code === 'captcha_failed'
+            ? 'The security check did not pass. Please try it again.'
+            : 'We could not send the code just now. Please try again in a moment.';
   } finally {
     busy.value = false;
+    widget.value?.reset(); // a check works once
   }
 }
 
@@ -135,6 +153,13 @@ function back() {
       <p>Enter the email address we invited. We will send you a 6-digit code. There is no password.</p>
       <label for="email">Email address</label>
       <BaseInput id="email" v-model="email" type="email" autocomplete="email" inputmode="email" required />
+      <TurnstileWidget
+        v-if="siteKey"
+        ref="widget"
+        :site-key="siteKey"
+        @token="checkToken = $event"
+        @unavailable="checkBlocked = true"
+      />
       <BaseButton type="submit" :disabled="busy" icon="send">Send code</BaseButton>
     </form>
 
