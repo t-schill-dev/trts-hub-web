@@ -1,6 +1,6 @@
 # trts-business-hub: architecture and dependencies
 
-> Working name since 5 December 2026: **trts-business-hub** (CRM and client portal). Repository, Worker and hostname names keep the old `trts-client-portal-*` text until the owner renames them (see `docs/phases/rename-and-second-project-steps.md`).
+> Name since 5 December 2026: **TRTS Hub** (CRM and client portal). The repositories and Workers carry the new names since 11 December 2026 (`trts-hub-web`, `trts-hub-service`, each with a `-uat` and a `-prod` Worker); see `docs/phases/rename-and-second-project-steps.md` for what was done.
 
 > **Source of truth:** this file in the trts-hub-web repo. It was moved from the Google Doc of the same name on 18 November 2026; the Google Doc is no longer updated. Change this file in the same pull request as the change it describes.
 
@@ -9,8 +9,8 @@
 | **Last updated** | 12 November 2026 (first version). Restyled 13 November 2026, content unchanged. Moved into the repo 18 November 2026. |
 |---|---|
 | **Repositories** | [trts-hub-service](https://github.com/t-schill-dev/trts-hub-service) (API)  ·  [trts-hub-web](https://github.com/t-schill-dev/trts-hub-web) (web app) |
-| **Portal address** | portal.traumaresponsive-trainingsolutions.com (planned route; previews use workers.dev) |
-| **Decided 5 December 2026, not built** | Name TRTS Hub. Staff on `hub.` and clients on `portal.` (see `docs/phases/naming-and-hostnames-2026-12-05.md`) |
+| **Addresses** | `hub.` (staff) and `portal.` (clients) on traumaresponsive-trainingsolutions.com. Both are routed to the UAT Workers today (`/api/*` to `trts-hub-service-uat`, the rest to `trts-hub-web-uat`); previews use workers.dev |
+| **Decided 5 December 2026** | Name TRTS Hub (done). Staff on `hub.` and clients on `portal.`: both addresses exist, but each does not yet serve only its own side (see `docs/phases/naming-and-hostnames-2026-12-05.md`) |
 | **Database** | [Supabase project evgtmsofjqlvulljppcl](https://supabase.com/dashboard/project/evgtmsofjqlvulljppcl) (free plan) |
 | **Hub plan** | [`docs/business-hub-plan.md`](business-hub-plan.md): the whole business hub (email, Books link to Ledgerline, Claude, lead sources), 25 November 2026 |
 | **Build plan** | [`docs/client-portal-plan.md`](client-portal-plan.md) (screen design: [`DESIGN.md`](../DESIGN.md)) |

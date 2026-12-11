@@ -2,6 +2,8 @@
 
 > **Update 5 December 2026 (owner): the name is now TRTS Hub, with `hub.` for staff and `portal.` for clients.** Read `docs/phases/naming-and-hostnames-2026-12-05.md` first. Where this file says trts-business-hub, the repository and Worker names, or a single portal address, the new decision wins; the steps below are the mechanics and are not yet updated.
 
+> **Status, 11 December 2026 (checked in Cloudflare and GitHub):** part 2 steps 1, 2 and 6 are done: both repositories are renamed, the four Workers (`trts-hub-web-uat`, `-prod`, `trts-hub-service-uat`, `-prod`) exist and no Worker with an old name is left. Step 4: `hub.` and `portal.` are routed to the UAT Workers. Step 3: the UAT API Worker has its secrets; the prod Workers have none yet. Build settings: each Worker's deploy command carries its `--env` (`--env uat` or `--env prod`); the build command of a Worker is `npm run build` for web and empty for the API.
+
 Written 5 December 2026 by the background run. These are steps for the owner. Nothing here has been done: the run changed code and docs only, and did not touch GitHub repository names, Cloudflare Workers, hostnames or Supabase projects. No step needs a secret in chat.
 
 Both Supabase projects (uat and production) stay on the **Free plan** (decision D1, changed 5 December 2026). There is no move to Pro. Free has no automatic backups you can rely on, so backups and the restore drill are done by hand (part 3).
