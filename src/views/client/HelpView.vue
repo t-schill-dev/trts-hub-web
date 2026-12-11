@@ -30,7 +30,7 @@ onMounted(() => {
       <li>Home always shows your one next step.</li>
       <li>Getting started lists every onboarding step and where it stands.</li>
       <li>Steps marked "Opens outside the portal" open in a new tab.</li>
-      <li>You sign in with a 6-digit code sent to your email. There is no password.</li>
+      <li>You sign in with a code sent to your email. There is no password.</li>
     </ul>
   </section>
 </template>

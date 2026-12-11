@@ -79,8 +79,8 @@ async function sendCode() {
 
 async function checkCode() {
   problem.value = '';
-  if (!/^\d{6}$/.test(code.value.trim())) {
-    problem.value = 'Type the 6-digit code. Only the numbers, no spaces.';
+  if (!/^\d{6,8}$/.test(code.value.trim())) {
+    problem.value = 'Type the code from the email. Only the numbers, no spaces.';
     document.getElementById('code')?.focus();
     return;
   }
@@ -150,7 +150,7 @@ function back() {
     </p>
 
     <form v-if="step === 'email'" novalidate @submit.prevent="sendCode">
-      <p>Enter the email address we invited. We will send you a 6-digit code. There is no password.</p>
+      <p>Enter the email address we invited. We will send you a sign-in code. There is no password.</p>
       <label for="email">Email address</label>
       <BaseInput id="email" v-model="email" type="email" autocomplete="email" inputmode="email" required />
       <TurnstileWidget
@@ -165,15 +165,15 @@ function back() {
 
     <form v-else novalidate @submit.prevent="checkCode">
       <p id="sent" class="ok-note" role="status"><PortalIcon name="check" /> {{ message }}</p>
-      <label for="code">6-digit code</label>
+      <label for="code">Code from the email</label>
       <BaseInput
         id="code"
         ref="codeInput"
         v-model="code"
         inputmode="numeric"
         autocomplete="one-time-code"
-        maxlength="6"
-        pattern="[0-9]{6}"
+        maxlength="8"
+        pattern="[0-9]{6,8}"
         aria-describedby="sent"
         required
       />

@@ -16,7 +16,7 @@ function mountView() {
 }
 
 describe('sign-in screen', () => {
-  it('asks for an email, then a 6-digit code, with the same calm message for everyone', async () => {
+  it('asks for an email, then an emailed code, with the same calm message for everyone', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
       json(202, { message: 'If this email has access, a code is on its way.' }),
     );
@@ -59,7 +59,7 @@ describe('sign-in screen', () => {
     await w.get('form').trigger('submit');
     await flushPromises();
     expect(fetch.mock.calls.length).toBe(calls);
-    expect(w.get('.problem').text()).toContain('6-digit code');
+    expect(w.get('.problem').text()).toContain('code from the email');
   });
 
   it('asks for an email address before sending a code', async () => {
