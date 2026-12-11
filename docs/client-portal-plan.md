@@ -1323,6 +1323,8 @@ Pick these up one at a time, in this order. Hours are build hours (mostly Claude
 - [x] 18. Follow-up timing settings (owner request 7 December 2026). **Done 7 December 2026:** service PRs 118 and 122 (migrations 0069 and 0070, both applied), web PRs 210, 211, 212 and 214, checked by the owner on UAT. Each rule now chooses its wait in the rule form: a timing from the list (number greyed out, set in Settings), its own number, or a new timing added on the spot. Owners can add timings and delete the ones they added when no rule uses them. a Settings section that holds the default wait for every follow-up moment, plus a per-contact override that can be reset to the default. Also fixes the starter rules so a check-in stops when the stage has moved. About 10 to 15 build hours. **Migration** (timing defaults, contact overrides; decision card first). See addendum "December 7, 2026".
 - [x] 19. Three more starter rules, all Off (owner request 7 December 2026). **Done 7 December 2026** (migration 0069 seeded five rules and two emails, all Off; applied): A, rebooking email after a cancelled or missed call; B, task on Today when a deal goes quiet; C, a gentle referral ask after a project closes. About 6 to 11 build hours, in the same migration as item 18. See the same addendum.
 
+- [ ] 20. Automations to take on (owner request 11 December 2026): the list A1 to A13 in `docs/business-hub-plan.md` section 12. You: rank the order and add any manual step that is missing. Each item that changes the database gets a decision card first. Activepieces is not added.
+
 </details>
 
 ## Addendum, November 13, 2026: Backup signing provider
