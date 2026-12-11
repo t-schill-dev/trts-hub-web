@@ -1,9 +1,9 @@
 {
-  "name": "trts-business-hub-web",
+  "name": "trts-hub-web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "trts-business-hub web app (Vue 3): CRM and client portal. Talks only to the API.",
+  "description": "TRTS Hub web app (Vue 3): CRM and client portal. Talks only to the API.",
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
