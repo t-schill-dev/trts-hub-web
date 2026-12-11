@@ -1,0 +1,26 @@
+// Wording for staff areas that are planned but not built yet. The staff menu
+// always shows every planned item (PRODUCT.md: keep the menu still), so each
+// unbuilt area opens a short, honest page instead of being hidden.
+// Order of the build: docs/phases/crm-phases-2026-11-24.md, section 5.
+
+export type StaffSoon = { title: string; text: string; parts: string[]; tabs?: string[] };
+
+export const STAFF_COMING_SOON: Record<string, StaffSoon> = {
+  email: {
+    title: 'Email',
+    text: 'Your hello@ mailbox, inside the hub. Email is planned for later.',
+    parts: ['Read and send from hello@, with each thread kept on the client record'],
+    tabs: ['Inbox', 'Sent', 'Templates'],
+  },
+  'preview-client': {
+    title: 'Preview client view',
+    text: 'See the portal exactly as one client sees it, without signing in as them.',
+    parts: ['Pick a client and open their Home, Getting started and project screens, read only'],
+  },
+};
+
+/** Settings rows that are planned but not built yet. */
+export const SETTINGS_SOON: { title: string; text: string }[] = [
+  { title: 'Lead sources and tags', text: 'The source list used on contacts and in the funnel.' },
+  { title: 'Website form and Cal.com', text: 'Connection status for the website contact form and Cal.com bookings.' },
+];

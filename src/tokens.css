@@ -1,0 +1,77 @@
+/* Design tokens (DESIGN.md: Colors, Typography, Layout, Shapes). The one set for every screen:
+   client, owner and assistant. Components use these names, never a raw hex. */
+:root {
+  /* Navy surfaces */
+  --navy: #1f3345;
+  --navy-deep: #16283a;
+  --navy-hover: #2b4459;
+  --navy-line: #36506a;
+  --on-navy-muted: #b3c6c7;
+
+  /* Sea and linen grounds */
+  --sea: #85abab;
+  --sea-soft: #dce8e8;
+  --linen: #f6f3ee; /* text and the current menu item on navy */
+  --ground: #efeae1; /* page ground and inset tiles: a step deeper than linen so white cards separate */
+  --white: #ffffff;
+  --warm-soft: #fbf7ef;
+  --warm-line: #e3d3bc;
+  --avatar: #f3e6d7;
+  --bg: var(--ground);
+
+  /* Text, lines and the one accent */
+  --ink: var(--navy);
+  --muted: #51666a;
+  --line: #b4bdbf;      /* card, panel and fieldset edges: 1.9:1 on white, 1.6:1 on the ground */
+  --row-line: #d3d9d8;  /* dividers between rows inside a card: 1.4:1 on white */
+  --pebble: #7a838c;    /* control edges (inputs, outlined controls): 3.2:1 or more */
+  --accent: #8a5a28; /* dark copper: eyebrow text, link hover, focus ring */
+
+  /* Status pairs. Always shown with a word. */
+  --done-fg: #2f6b4f; --done-bg: #e2efe8;
+  --waiting-fg: #8a5420; --waiting-bg: #f6e7d6;
+  --working-fg: #3d5a73; --working-bg: #e3eaf0;
+  --later-fg: #5e6670; --later-bg: #ecebe6;
+  --problem-fg: #8a3b12; --problem-bg: #fbf3ec;
+  --overdue-fg: #9b3b32; --overdue-bg: #f6deda; /* staff screens only */
+  /* Client stage pairs (staff screens). Each is 4.5:1 or more and always shown with its words. */
+  --stage-signedin-fg: #58478a; --stage-signedin-bg: #ece8f4;
+  --stage-project-fg: #1d605b; --stage-project-bg: #d9eeec;
+  --stage-closed-fg: #2f363c; --stage-closed-bg: #dcdfe2;
+  /* Danger zone buttons (staff only). Caution: can be undone (close, archive). Danger: cannot (delete). */
+  /* Secondary buttons: warm sand with a copper edge, the palette's one non-blue family.
+     Navy text 11:1 on the fill; the edge is 3.3:1 on the ground and 3.9:1 on white. */
+  --sand-bg: #f8ecdc; --sand-hover: #f1dcc0; --sand-edge: #a9773f;
+  --caution-fg: #5c4700; --caution-bg: #fbf0c2; --caution-hover: #f7e6a6; --caution-edge: #a88a1c;
+  --danger-fg: #9b3b32; --danger-bg: #f6deda; --danger-hover: #f1cdc7; --danger-edge: #b46f65;
+
+  /* Type */
+  --font-body: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --font-serif: 'Source Serif 4', Georgia, serif;
+
+  /* Type scale (DESIGN.md: Typography). In rem, so browser text size and zoom
+     carry through. Nothing smaller than --text-micro. */
+  --text-display: 2.25rem;   /* 36px page title (h1); 28px on phones */
+  --text-headline: 1.625rem; /* 26px next-step title */
+  --text-title: 1.375rem;    /* 22px card and section headings (h2) */
+  --text-subtitle: 1.125rem; /* 18px headings inside a card (h3), lead lines */
+  --text-body: 1rem;         /* 16px running text */
+  --text-ui: 0.9375rem;      /* 15px menu items, tables, dense facts */
+  --text-caption: 0.875rem;  /* 14px hints, tags, counts, timestamps */
+  --text-micro: 0.8125rem;   /* 13px eyebrow, group labels, tab labels */
+
+  /* Shape */
+  --radius-card: 16px;   /* two radii for the whole app: containers 16, controls 10 */
+  --radius-panel: 16px;
+  --radius-button: 10px;
+  --radius-nav: 10px;
+  --radius-input: 10px;
+
+  /* Layout */
+  --sidebar: 248px;
+  --tabbar: 64px;
+}
+
+@media (max-width: 47.99rem) {
+  :root { --text-display: 1.75rem; }
+}

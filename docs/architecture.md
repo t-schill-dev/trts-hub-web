@@ -1,0 +1,380 @@
+# trts-business-hub: architecture and dependencies
+
+> Name since 5 December 2026: **TRTS Hub** (CRM and client portal). The repositories and Workers carry the new names since 11 December 2026 (`trts-hub-web`, `trts-hub-service`, each with a `-uat` and a `-prod` Worker); see `docs/phases/rename-and-second-project-steps.md` for what was done.
+
+> **Source of truth:** this file in the trts-hub-web repo. It was moved from the Google Doc of the same name on 18 November 2026; the Google Doc is no longer updated. Change this file in the same pull request as the change it describes.
+
+*Personal reference. Each section records a decision, why it was made, and how we use it.*
+
+| **Last updated** | 12 November 2026 (first version). Restyled 13 November 2026, content unchanged. Moved into the repo 18 November 2026. |
+|---|---|
+| **Repositories** | [trts-hub-service](https://github.com/t-schill-dev/trts-hub-service) (API)  ·  [trts-hub-web](https://github.com/t-schill-dev/trts-hub-web) (web app) |
+| **Addresses** | `hub.` (staff) and `portal.` (clients) on traumaresponsive-trainingsolutions.com. Both are routed to the UAT Workers today (`/api/*` to `trts-hub-service-uat`, the rest to `trts-hub-web-uat`); previews use workers.dev |
+| **Decided 5 December 2026** | Name TRTS Hub (done). Staff on `hub.` and clients on `portal.`: both addresses exist, but each does not yet serve only its own side (see `docs/phases/naming-and-hostnames-2026-12-05.md`) |
+| **Database** | [Supabase project evgtmsofjqlvulljppcl](https://supabase.com/dashboard/project/evgtmsofjqlvulljppcl) (free plan) |
+| **Hub plan** | [`docs/business-hub-plan.md`](business-hub-plan.md): the whole business hub (email, Books link to Ledgerline, Claude, lead sources), 25 November 2026 |
+| **Build plan** | [`docs/client-portal-plan.md`](client-portal-plan.md) (screen design: [`DESIGN.md`](../DESIGN.md)) |
+
+## 1. What the portal is
+
+A private portal for each client. The owner creates a client, its people and its onboarding steps in an admin console. From 24 November 2026 the same app also holds the owner's sales work (contacts, pipeline, team messages with the assistant); see section 16. Each person signs in with a 6-digit email code and sees their own project.
+
+> **DECISION**  **Two repositories.**
+>
+> **Why**  The browser never holds a secret or touches the database, so client data stays behind the API.
+>
+> **How**  [trts-hub-service](https://github.com/t-schill-dev/trts-hub-service) is the API (Cloudflare Worker, TypeScript, Hono). [trts-hub-web](https://github.com/t-schill-dev/trts-hub-web) is the Vue 3 web app. The web app only calls `/api`; the API is the only part with the Supabase service key.
+
+## 2. Where things run
+
+*Figure 1 (How the pieces connect) was a picture in the Google Doc; the text version is in section 14.*
+
+> **DECISION**  **One portal address.**
+>
+> **Why**  The page and the API share one origin, so the sign-in cookie works without CORS.
+>
+> **How**  portal.traumaresponsive-trainingsolutions.com sends `/*` to the web Worker and `/api/*` to the API Worker, with a route per path in the Cloudflare dashboard. Pull request previews use workers.dev addresses; the web Worker forwards `/api/*` to the API through a service binding.
+
+| **Service** | **What it does** | **Why** | **How** |
+|---|---|---|---|
+| [Cloudflare Workers](https://developers.cloudflare.com/workers/) | Two Workers: trts-hub-web (screens) and trts-hub-service (API). | One platform for both sites and the portal. | One route per path (see the decision above). |
+| [Supabase](https://supabase.com/docs) **(free plan, one project)** | Postgres for data, Auth for sign-in codes and authenticator codes, PostgREST for the API's calls to the database, and public signing keys the API uses to check tokens. | A managed database with built-in Auth, so we do not write our own code or password system. | See sections 5 and 6. |
+| [Resend](https://resend.com/docs) | Sends the welcome email through its API, and the sign-in codes through its SMTP, which is configured inside Supabase. | One sending provider with a verified domain (mail.traumaresponsive-trainingsolutions.com); the sign-in codes come from the same domain. | The API sends welcome emails with an idempotency key, so a retry never sends twice. |
+| [Cloudflare Email Routing](https://developers.cloudflare.com/email-routing/) | hello@traumaresponsive-trainingsolutions.com forwards to the owner's Gmail. | Clients see a business address, and the owner's Gmail stays private. | This is the contact address in the welcome email. Replies go to it too. |
+| [GitHub](https://github.com/t-schill-dev) | Both repositories, pull requests, Actions and Dependabot. | Changes are reviewed on uat before they go live. | See section 8. |
+
+## 3. Environments
+
+> **DECISION**  **Four names everywhere: local, dev, uat and prod.**
+>
+> **Why**  They match how the owner talks about the work, and they are not confused with Cloudflare's own names for previews.
+
+*Figure 2 (The four environments) was a picture in the Google Doc; the text version is in section 14.*
+
+| **Environment** | **Where it comes from** | **How to deploy** |
+|---|---|---|
+| **local** | `wrangler dev` with `.dev.vars` (ENVIRONMENT=local). Plain http is allowed here only. | Runs on your computer. |
+| **dev** | The top-level settings in `wrangler.jsonc`, and every pull request preview. | Automatic for each pull request. |
+| **uat** | The uat branch. Used for the owner's testing. | `npx wrangler deploy --env uat` |
+| **prod** | The main branch. | `npx wrangler deploy --env prod` |
+
+**Why each block repeats every variable:** Cloudflare copies nothing between blocks. A test checks that every block is complete.
+
+## 4. Configuration: where each value lives
+
+> **DECISION**  **No business value or URL in the code.**
+>
+> **Why**  The owner can change a name, an email or a limit without touching logic, and the repositories stay maintainable.
+>
+> **How**  Each kind of value has one home, listed below.
+
+| **Value** | **Lives in** | **Notes** |
+|---|---|---|
+| **Service, per environment** | `wrangler.jsonc` vars | ENVIRONMENT, SUPABASE_URL, SUPABASE_ANON_KEY (public), PORTAL_URL, MAIL_FROM. |
+| **Service, all environments** | `config/site.json` | brandName, ownerName, ownerTitle, contactEmail. Read and checked by `src/config.ts`. |
+| **Service secrets** | `wrangler secret put` | SUPABASE_SERVICE_KEY and RESEND_API_KEY. Never in a file or in chat. |
+| **Service limits** | `src/policy.ts` | For example 10 sign-in codes a day per person. |
+| **Service email wording** | `src/emails/welcome.copy.ts` | Text blocks with {placeholders}. Layout and colours: `src/emails/layout.ts`. Filling and sending: `src/lib/mailer.ts`. |
+| **Service rate limit** | `wrangler.jsonc` | Cloudflare rate-limiting binding AUTH_RATE_LIMIT (10 sign-in requests a minute per visitor). |
+| **Web, public values** | `.env` (VITE_*) | Brand name, owner name, reply days, time zone, and DEV_API_URL for local development. Read by `src/config/site.ts`. Vite copies these into the built pages, so they are never secret. |
+| **Web Worker bindings** | `wrangler.jsonc` | The API service binding, and run_worker_first for `/api/*`. |
+| **Database objects** | `supabase/migrations` (0001 to 0004) | **Why:** a fixed order that the tests replay on an in-memory Postgres. **How:** applied by hand in the Supabase SQL Editor, then recorded. |
+
+## 5. Service: what each piece does and why
+
+Repository: [trts-hub-service](https://github.com/t-schill-dev/trts-hub-service)
+
+### Libraries and tools
+
+| **Piece** | **Role** | **Why / how** |
+|---|---|---|
+| [Hono](https://hono.dev) | Routing and middleware in the Worker. | Small, built for Workers. |
+| [zod](https://zod.dev) | Request and response shapes, in `src/contract/index.ts`. | One definition for both sides. Requests are checked before use. Responses are checked before sending, and fields that are not listed are dropped. A mismatch is logged and returned as a server error, so a wrong shape never reaches the browser. |
+| [jose](https://github.com/panva/jose) | Checks sign-in tokens against the Supabase public keys (`src/lib/tokens.ts`). | The API never trusts a token it has not verified. |
+| [wrangler](https://developers.cloudflare.com/workers/wrangler/) | Local development, deploys and secrets. |  |
+| [vitest](https://vitest.dev) **with** [@electric-sql/pglite](https://pglite.dev) | Tests. | The database tests run the real migration SQL in an in-memory Postgres, so they check the database rules, not a mock. |
+
+### Modules
+
+| **File** | **What it does** |
+|---|---|
+| `src/index.ts` | The entry point. Builds the real dependencies from the environment. |
+| `src/app.ts` | The routes. `/api/health` answers before config is read, so it works even when a variable is missing. `/api/auth/*` is sign-in. `/api/me` and `/api/admin/*` need a session. |
+| `src/middleware.ts` | Security headers, JSON-only writes, and the session check. |
+| `src/config.ts` | Reads the environment and site.json. A missing setting is named in the error log, never its value. |
+| `src/routes/auth.ts` | Request a code, check a code, set up and check the authenticator. |
+| `src/routes/adminConsole.ts` | Clients, people, approver, people limit, steps, notes and invitations. |
+| `src/lib/supabaseAuth.ts` | Calls Supabase Auth over HTTP. **Why:** Supabase makes and checks the codes, so the API never invents one. Also creates the sign-in account for an invited email, and signs a user out everywhere when access is removed. |
+| `src/lib/db.ts` | Calls the portal.admin_* functions over PostgREST. **Why:** all admin reads and writes are in the database, where the rules sit next to the data. Refusals come back as plain reasons such as email_in_use or people_limit. |
+| `src/lib/mailer.ts` | The welcome email through Resend, with reply_to set to the contact address. |
+| `src/lib/cookies.ts` | The sign-in cookie, httpOnly, so the page cannot read it. |
+
+### API endpoints
+
+All under `/api`. Everything except health and sign-in needs a signed-in session, and admin routes need an admin session. Routes marked (code again) ask for the authenticator code again.
+
+| **Area** | **Method and path** | **Purpose** |
+|---|---|---|
+| **Health** | GET /api/health | Answers before config is read, so it works even when a variable is missing. Returns the environment. |
+| **Sign-in** | POST /api/auth/request-code | Sends a code. |
+|  | POST /api/auth/verify-code | Checks it and sets the session cookie. |
+|  | POST /api/auth/sign-out | Signs out. |
+| **Current person** | GET /api/me | Role and email; for a client, also whether they are the named approver. |
+| **Authenticator (admin)** | GET /api/admin/mfa | Status. |
+|  | POST /api/admin/mfa/enroll | Set-up QR code and secret. |
+|  | POST /api/admin/mfa/verify | Checks the code and raises the session to the second step. |
+|  | GET /api/admin/ping | Needs the second step; used as a check. |
+| **Clients** | GET /api/admin/clients | List. |
+|  | GET /api/admin/clients/:id | One client page. |
+|  | POST /api/admin/clients | Add client wizard. |
+|  | PATCH /api/admin/clients/:id | Rename. |
+| **Invitations and people** | POST /api/admin/clients/:id/invitations | Send to everyone not yet invited. |
+|  | POST /api/admin/clients/:id/people | Add a person, optionally invite. |
+|  | POST /api/admin/clients/:id/people-limit | Change the limit. (code again) |
+|  | POST /api/admin/people/:id/invitation | Resend. |
+|  | POST /api/admin/people/:id/remove | Remove access. (code again) |
+| **Approver** | POST /api/admin/projects/:id/approver | Change the named approver. (code again) |
+| **Notes** | POST /api/admin/clients/:id/notes | Add. |
+|  | PATCH /api/admin/notes/:id | Edit. |
+|  | DELETE /api/admin/notes/:id | Delete. |
+| **Default steps** | GET /api/admin/templates/default | Read the default onboarding steps. |
+|  | PUT /api/admin/templates/default | Save the default onboarding steps. |
+
+### Supabase endpoints the API calls
+
+Server to server, with the service key unless noted.
+
+| **Area** | **Endpoint** | **Purpose** |
+|---|---|---|
+| **Auth (/auth/v1)** | POST /otp | Send a sign-in code. |
+|  | POST /verify | Check a code. |
+|  | POST /token?grant_type=refresh_token | Refresh a session. |
+|  | POST /admin/users | Create the sign-in account for an invited email. |
+|  | POST /admin/users/:id/logout | Sign out everywhere. |
+|  | GET /user | The signed-in user, with the visitor's token. |
+|  | GET and POST /factors; POST /factors/:id/challenge and /factors/:id/verify; DELETE /factors/:id | Authenticator set-up and checks. |
+|  | GET /.well-known/jwks.json | Public keys for checking tokens (by jose; no call per request after the keys are cached). |
+| **Data (PostgREST, /rest/v1, schema portal)** | POST /rpc/portal.admin_* | Each admin read and write, one JSON argument. |
+|  | GET or POST on tables | Directory lookups (`src/lib/directory.ts`). |
+
+The API opens no direct database connection. Hyperdrive is not used.
+
+## 6. Database (Supabase Postgres)
+
+> **DECISION**  **All portal tables sit in a portal schema, with no access for the anon and authenticated roles.**
+>
+> **Why**  The browser can never query data directly.
+>
+> **How**  Only the API, with the service role, reads and writes. Row-level security stays on as a second lock. Every admin read and write is a portal.admin_* function that takes one JSON argument and returns JSON.
+
+| **Table** | **Holds** |
+|---|---|
+| **organizations** | The clients. |
+| **people** | One client per person; invited_at gates sign-in. |
+| **projects** | Each with the one named approver. |
+| **step templates** | With the seeded default steps. |
+| **steps** | Each project's onboarding steps. |
+| **private notes** | The owner's notes on a client. |
+| **activity log** | Cannot be changed. |
+| **sign-in log** | Sign-in records. |
+
+**Limits in the database:** 1 to 50 people per client, and a client's people cannot exceed its people limit. **Why:** the rule holds even if the API has a bug.
+
+## 7. Web app: what each piece does and why
+
+Repository: [trts-hub-web](https://github.com/t-schill-dev/trts-hub-web)
+
+| **Piece** | **What it does and why** |
+|---|---|
+| [Vue 3](https://vuejs.org) **and** [Vite](https://vitejs.dev) | The app and its build. **Why:** the owner's chosen frontend. Kept apart from the backend, so the API stays one Worker. |
+| [vue-router](https://router.vuejs.org) | Pages for home, sign-in, admin, the Add client wizard, the client page and default steps. |
+| [Pinia](https://pinia.vuejs.org) | The signed-in session (`src/stores/session.ts`). |
+| **zod** | The contract copy in `src/contract/index.ts`. Made by `npm run sync-contract`, and a test checks its checksum, so nobody edits it by hand. |
+| `src/lib/api.ts` | The one way to reach the API. Checks the request and response against the contract. A mismatch shows as unexpected_response, never as half-wrong data. |
+| `src/lib/adminApi.ts` | Admin calls and the plain-language message for each error code. |
+| `src/lib/idle.ts` | Signs the admin out after a period with no activity. |
+| `src/views/admin/AddClientView.vue` | The Add client wizard, six sections, with Back, Next and clickable section names. |
+| `src/views/admin/ClientView.vue` | One client's page. |
+| `worker/index.js` | Serves the built app through Workers static assets, with single-page routing. Forwards `/api/*` to the API only where no route does (previews). |
+| **Tests** | Vitest with jsdom and @vue/test-utils. |
+
+## 8. Hosting, branches and deploys
+
+> **DECISION**  **Feature branches go into uat by pull request. uat goes into main only at go-live, after the owner approves on uat.**
+>
+> **Why**  The owner tests the real site before anything is public.
+>
+> **How**  Workers Builds deploys uat with --env uat and each pull request gets a preview.
+
+*Figure 3 (Release path) was a picture in the Google Doc; the text version is in section 14.*
+
+The service repository's default branch is uat, so its scheduled workflows run. **Why:** GitHub runs scheduled workflows only from the default branch.
+
+## 9. Automation
+
+| **Workflow** | **Where and when** | **What it does** | **Why** |
+|---|---|---|---|
+| **ci.yml** | Both repositories, every change | npm ci, a security audit (service: fails on a high or critical issue in a shipped package), typecheck, tests and, for web, the build. | A broken or vulnerable change cannot pass review unnoticed. |
+| **keep-awake.yml** | Service, daily | Asks each environment's database API for a description. | Supabase's free plan pauses a project after 7 idle days. |
+| **nightly-backup.yml** | Service, daily | Dumps and encrypts the database, and uploads the result as a workflow artifact named portal-db-backup. | Supabase's free plan has no automatic backups. |
+| **dependabot.yml** | Service | Dependency update pull requests. |  |
+
+## 10. Sign-in flow
+
+*Figure 4 (Sign-in flow) was a picture in the Google Doc; the text version is in section 14.*
+
+1. The visitor enters an email. The web app calls `POST /api/auth/request-code`.
+1. The API asks Supabase Auth to send a code. Supabase sends it through Resend SMTP. Requests are rate limited per visitor by Cloudflare.
+1. The visitor enters the 6 digits. The web app calls `POST /api/auth/verify-code`. Supabase checks the code and returns tokens.
+1. The API verifies the access token (jose) and sets the httpOnly session cookie.
+1. Staff (the owner and the assistant) also need an authenticator app code before the staff screens open. The assistant's screens are read-only. The code is asked again for risky actions: removing a person, changing the approver, changing the people limit.
+1. Clients never see admin screens. The API decides on every request. The web app's route guard is only for convenience.
+
+> **DECISION**  **Codes, not passwords or magic links.**
+>
+> **Why**  Corporate email scanners open links early and break them, and a code needs no password to remember.
+
+## 11. Invitation flow (Add client wizard)
+
+*Figure 5 (Invitation flow) was a picture in the Google Doc; the text version is in section 14.*
+
+1. The admin fills in the wizard. The web app checks each section, and the whole form, before sending.
+1. `POST /api/admin/clients`: the API checks the body against the contract, then calls portal.admin_create_client. The database creates the client, project, people, links and steps in one transaction.
+1. The API makes sure each invited person has a sign-in account (Supabase Auth admin call).
+1. A welcome email goes to each person through Resend, with an idempotency key. If sending fails, the client is still saved as a draft and the page says so.
+1. Each invited person signs in with a code (section 10).
+
+## 12. Free plans in use
+
+| **Plan** | **Limits** | **Why we use it, and what covers the gaps** |
+|---|---|---|
+| [Supabase Free](https://supabase.com/pricing) | 500 MB database, 1 GB storage, no automatic backups, pauses after 7 idle days. | The portal starts with no running cost. The keep-awake and backup workflows cover its gaps. |
+| [Resend Free](https://resend.com/pricing) | 3,000 emails a month and 100 a day. | Enough for invitations and sign-in codes at the expected volume. |
+| **Cloudflare Workers and Email Routing** | Free plan. |  |
+
+## 13. Change log
+
+| **Date** | **Change** |
+|---|---|
+| **12 Nov 2026** | First version. Decisions recorded: two repositories and one portal address; four environments; configuration and email wording kept out of code; a shared zod contract; codes instead of links; Email Routing for the contact address. |
+| **13 Nov 2026** | Restyled into this formatted version with diagrams, tables and links. No decisions changed. The original plain-text doc is kept unchanged. |
+| **18 Nov 2026** | Moved into the web repo as `docs/architecture.md`; this file is now the source of truth. Figures kept as text (section 14). |
+
+- 24 Nov 2026: decisions S1 to S5 in the plan (section 2.4). CRM added inside the portal (section 16); `admins` becomes `staff` with roles owner and assistant; diagrams and sign-in text updated.
+
+## 14. Diagrams in text form
+
+The same flows as the figures above, in plain text, for quick copying or screen readers.
+
+### How the pieces connect
+
+```text
+Browser (client or admin) → portal address
+/*      → web Worker (Vue app, static files)
+/api/*  → API Worker (Hono, zod, jose)
+→ Supabase Auth: sends and checks sign-in codes, issues tokens
+→ Supabase PostgREST: calls portal.admin_* functions (service key)
+→ Resend API: welcome email
+→ Resend SMTP (inside Supabase): sign-in code emails
+Preview links: web Worker → service binding → API Worker
+Contact address: hello@ → Cloudflare Email Routing → owner's Gmail
+```
+
+### Sign-in
+
+```text
+email → POST /api/auth/request-code → Supabase Auth → code email
+6 digits → POST /api/auth/verify-code → Supabase tokens → API checks token (jose)
+→ httpOnly cookie → GET /api/me gives the role (owner, assistant or client)
+Owner and assistant: authenticator code before staff screens; asked again for risky actions (owner only for the risky ones)
+```
+
+### Invitation
+
+```text
+Add client wizard → POST /api/admin/clients → checked against the contract
+→ portal.admin_create_client (one transaction)
+→ Supabase Auth account per invited person → Resend welcome email per person
+```
+
+### Release
+
+```text
+feature/topic branch → pull request into uat → Workers Builds deploys uat (--env uat)
+→ owner tests on the portal address → approves → uat into main → --env prod
+```
+
+## 15. Phase 3 additions: steps and onboarding (approved November 17, 2026, being built)
+
+Added November 17, 2026. Scope, screens and the exit test are in phase-3-plan-2026-11-17.md (project files, client-portal folder). This section lists only the technical parts. It becomes final when the owner approves the plan; sections 5 to 7 are then updated to match what is built.
+
+### Database change 0005_onboarding_steps.sql
+
+- steps: add completed_by_admin (references admins), because steps marked done by the owner are not done by a client person. Exactly one of completed_by or completed_by_admin is set when status is done.
+- steps: add signing_provider (pandadoc or documenso, only on the agreement step) and link_sent_at (when the owner saved the link). The monthly counter counts agreement steps by provider and link_sent_at in the current month (US Eastern).
+- steps: add unlocks_after_step_id (optional). Book your kickoff points at the deposit step; the client sees "Can start after your deposit" until that step is done.
+- New table upload_request_items: step_id, label, sort_order, status (still_needed, received), received_at, document_id (empty until Phase 4 adds files).
+- New functions, same pattern as Phase 2 (jsonb in, jsonb out, called by the API through PostgREST rpc): client_overview, client_steps, client_acknowledge_step, admin_set_step_status, admin_set_step_link, admin_signing_counter, admin_upload_items_save, admin_mark_item_received, admin_move_to_project_phase. Each function checks that the person or admin is active and belongs to the project before it reads or writes.
+- Row-level security stays on as the second lock. Steps for_whom owner are never returned to clients. Every change writes one activity_log row.
+
+### New API endpoints (all deny by default, contract in src/contract)
+
+- GET /api/me/overview (client team): phase, next step, waiting-on summary, contact card values from config.
+- GET /api/me/steps (client team): steps grouped for Getting started, with status words and upload item lists.
+- POST /api/me/steps/:id/acknowledge (client team): only for acknowledge steps that are open; saves person and time.
+- PATCH /api/admin/steps/:id (admin): status done, skipped or open; link and signing provider.
+- GET /api/admin/clients/:id/signing-counter (admin): agreements sent this month per provider and the suggested provider.
+- PUT /api/admin/steps/:id/upload-items and POST /api/admin/upload-items/:id/received (admin).
+- POST /api/admin/projects/:id/phase (admin, authenticator re-check not needed): onboarding to project, only when no step is open.
+
+### Next step and status rules (tested with open, half-done, finished and empty projects)
+
+- Your next step = the first open step in sort order that is for this person (client_team, or approver when the person is the named approver) and is not locked. No open step = "Nothing needs you right now".
+- Status words come from the API, not the colour: Not started, Waiting on Saige (external link opened, owner has not marked it done), In progress (upload items partly received), Can start after your deposit, Done.
+
+### Web app
+
+- New client layout: navy sidebar with logo section, bottom tab bar under 768 px, Home and Getting started views, "Coming soon" view for later areas. One look for every screen, applied 24 November 2026 from the clickable mockup (navy sidebar, Source Serif 4 titles, Atkinson body, flat cards). The Playful and Soft modern variants and VITE_PORTAL_VARIANT were removed; colours, type and corners are tokens in `src/tokens.css`. The staff frame (`StaffLayout.vue`) uses the same sidebar as the client frame.
+- Admin client page: steps panel with Mark done, Skip, Reopen, Edit link, signing provider and counter, document request items, Move to Project phase.
+
+### Not in Phase 3
+
+- Files (proposal PDF, signed agreement, client uploads): Phase 4 with R2. Emails for step changes: Phase 7. Automatic status from PandaDoc, Documenso, invoices or Cal.com: not planned.
+
+## 16. CRM additions (decided 24 November 2026, not built yet)
+
+The sales CRM lives in this same app, same Supabase project, same Worker API and same web app. It replaces Macro for contacts, the pipeline and team messages. Build plan: `docs/phases/crm-phases-2026-11-24.md`.
+
+### 16.1 Roles
+
+Three roles: owner, assistant and client. The approver is a flag on a client, not a role. Staff (owner and assistant) sign in with an email code plus an authenticator code. Clients use an email code only. Who may do what: plan section 12.7.
+
+### 16.2 Database changes (proposed, one migration per phase)
+
+| Table | Change | Purpose |
+| :---- | :---- | :---- |
+| organizations | add lifecycle (lead, client, past_client), source, tags | One record for leads and clients |
+| people | add phone, title, linkedin, tags (optional) | Contact details for leads |
+| staff | replaces admins: auth_user_id, role (owner or assistant), active | Internal accounts |
+| deals, deal_stage_history | new; history is append-only | Pipeline and time in stage |
+| tasks | new | Follow-ups and Today |
+| timeline_entries | new (or extend activity_log) | Notes, calls, bookings, form messages |
+| channels, messages, message_mentions, message_reads | new; staff only | Team messages and comments on records |
+| sources, tracked_links | new | Source list and per-post links |
+| subscribers, newsletter_sends, email_events | new | Opt-in list with consent record; sends, opens, clicks |
+| inbound_events | new; raw website-form and Cal.com records, kept 30 days | Troubleshooting |
+
+Every new table has row-level security, tested for read, insert, update and delete, for each role, allowed and refused.
+
+### 16.3 New endpoints
+
+- `/api/crm/*`: contacts, deals, tasks, timeline (owner write; assistant read).
+- `/api/team/*`: team messages and comments (owner and assistant). Never shares a route or a table with client messages.
+- `/api/hooks/website-form` and `/api/hooks/calcom`: signed or verified, rate-limited, spam-checked. Deny by default.
+
+### 16.4 Separation rules
+
+- Client database rules never read team tables; team rules never return client-only rows.
+- The client menu never shows team messages, even in preview.
+- Owner-only components are not in the client bundle (checked in CI).
+

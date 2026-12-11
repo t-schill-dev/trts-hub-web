@@ -1,0 +1,321 @@
+/* App frame and client screens (DESIGN.md: Layout and Components).
+   One look for every screen. The navy sidebar frame is shared by the client
+   portal and the staff screens; only the items and the marker differ.
+   All values are tokens from tokens.css. */
+
+.portal {
+  font-family: var(--font-body);
+  color: var(--ink);
+  background: var(--bg);
+  min-height: 100vh;
+  display: flex;
+}
+.portal h1 { font-size: var(--text-display); font-weight: 600; margin: 0 0 .25rem; }
+.portal h2 { font-size: var(--text-title); font-weight: 600; margin: 0 0 .5rem; }
+.portal h3 { font-size: var(--text-subtitle); font-weight: 700; margin: 0 0 .25rem; font-family: var(--font-body); }
+.portal .hint { color: var(--muted); font-size: var(--text-caption); }
+
+/* ---------------------------------------------------------------- sidebar */
+.sidebar-col { width: var(--sidebar); flex: none; background: var(--navy); }
+.sidebar {
+  width: 100%;
+  background: var(--navy);
+  color: var(--linen);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 20px 14px;
+}
+.sidebar :focus-visible, .tabbar :focus-visible, .phone-top :focus-visible { outline: 3px solid var(--linen); outline-offset: 2px; }
+.logo {
+  display: flex; gap: .75rem; align-items: center;
+  padding: 12px; margin-bottom: 8px; background: var(--navy-deep); border-radius: 12px;
+  color: var(--linen) !important; text-decoration: none;
+}
+.logo-tile {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; flex: none; border-radius: var(--radius-button);
+  background: var(--sea); color: var(--navy);
+}
+.logo-tile .icon { width: 24px; height: 24px; }
+.site-header .logo-tile { width: 36px; height: 36px; }
+.logo-text { display: flex; flex-direction: column; line-height: 1.25; }
+.logo-brand { font-family: var(--font-serif); font-weight: 600; font-size: var(--text-ui); }
+.logo-sub { font-size: var(--text-caption); color: var(--on-navy-muted); }
+.staff-marker {
+  margin: 0 0 4px; padding: 0 12px; font-size: var(--text-micro); font-weight: 700; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--on-navy-muted);
+}
+
+.project-box { padding: 4px 12px 8px; display: flex; flex-direction: column; line-height: 1.35; }
+.project-org { font-weight: 700; }
+.project-name { color: var(--on-navy-muted); font-size: var(--text-caption); }
+
+.group-label {
+  font-size: var(--text-micro); letter-spacing: .08em; text-transform: uppercase;
+  color: var(--on-navy-muted); padding: 16px 12px 6px; margin: 0;
+}
+.nav-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.nav-bottom { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--navy-line); }
+.nav-item {
+  display: flex; gap: .625rem; align-items: center; min-height: 44px;
+  padding: 10px 12px; border-radius: var(--radius-nav);
+  color: var(--linen) !important; text-decoration: none; font-size: var(--text-ui);
+}
+.nav-item:hover { background: var(--navy-hover); }
+/* Current item: a solid linen fill with navy bold text (11:1 against the sidebar).
+   No ring, so it can never be mistaken for the focus outline. */
+.nav-item[aria-current='page'] { background: var(--linen); color: var(--navy) !important; font-weight: 700; }
+.nav-item.planned:not([aria-current='page']) { color: var(--on-navy-muted) !important; }
+.nav-note { margin-left: auto; font-size: var(--text-micro); color: var(--on-navy-muted); display: inline-flex; gap: .25rem; align-items: center; }
+.nav-item[aria-current='page'] .nav-note { color: var(--muted); }
+.nav-note .icon { width: 16px; height: 16px; }
+.nav-item .icon { width: 18px; height: 18px; flex: none; }
+.who { display: flex; align-items: center; gap: 10px; padding: 12px; margin-top: 8px; border-top: 1px solid var(--navy-line); }
+.who-avatar {
+  width: 36px; height: 36px; border-radius: 999px; background: var(--avatar); color: var(--navy);
+  display: flex; align-items: center; justify-content: center; font-weight: 700; flex: none;
+}
+.who-text { font-size: var(--text-caption); line-height: 1.3; display: flex; flex-direction: column; min-width: 0; }
+.who-role { color: var(--on-navy-muted); }
+.who-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: break-word; }
+/* Staff sidebar is wider on big screens so most of an email shows on the first line; the rest wraps to a second line. */
+@media (min-width: 64rem) { .portal.staff { --sidebar: 264px; } }
+.nav-button {
+  width: 100%; margin: 0; justify-content: flex-start; background: transparent; border: 0; font-weight: 400;
+}
+.nav-button:hover:not(:disabled) { background: var(--navy-hover); color: var(--linen); }
+
+/* ------------------------------------------------------------- content */
+.portal-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.portal-main { width: 100%; max-width: 1100px; padding: 32px 40px; margin: 0; flex: 1; }
+.phone-top { display: none; }
+
+.panel, .next-step, .contact-card, .step-group {
+  background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card);
+  padding: 22px 28px; margin: 0 0 24px;
+}
+.welcome { font-size: var(--text-body); color: var(--muted); margin: 0 0 1.5rem; }
+.home-grid { display: grid; grid-template-columns: 1fr; gap: 0 24px; }
+@media (min-width: 64rem) { .home-grid { grid-template-columns: minmax(0, 1fr) 280px; } }
+.panel > h2:first-child { margin-top: 0; }
+
+/* The one prominent card: a 2px navy outline, an eyebrow, one serif title. */
+.next-step { border: 2px solid var(--navy); padding: 24px 28px; }
+.next-step > h2 {
+  font-family: var(--font-body); font-size: var(--text-micro); font-weight: 700; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--accent); margin: 0 0 12px;
+}
+.next-step > h3 { font-family: var(--font-serif); font-size: var(--text-headline); font-weight: 600; margin: 0 0 12px; }
+.next-step p { max-width: 640px; }
+.where { display: flex; gap: .5rem; align-items: center; color: var(--muted); font-size: var(--text-caption); }
+.where .icon { flex: none; }
+.next-step > .hint { margin: 1rem 0 0; }
+.stand .two-col { row-gap: 1.25rem; }
+.stand .two-col ul + h3, .stand .two-col p + h3 { margin-top: 1.25rem; }
+.load-problem > p:first-child { margin-top: 0; }
+
+.main-button, .portal :where(button:not(.link):not(.nav-button), .button-link) { margin-top: .5rem; }
+/* :where() keeps the rule above at the lowest weight, so the row rules below (margin-top: 0 inside action rows) win. */
+.main-button {
+  display: inline-flex; gap: .5rem; align-items: center; min-height: 44px; padding: 0 1.125rem;
+  border-radius: var(--radius-button); border: 1px solid var(--navy); background: var(--navy);
+  color: var(--white) !important; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer;
+}
+.main-button:hover { background: var(--navy-hover); }
+
+.contact-card { background: var(--sea-soft); border-color: var(--sea); }
+.contact-card h2 { margin-top: 0; }
+.contact-card p { margin: .25rem 0; }
+.contact-name { font-weight: 700; font-size: var(--text-subtitle); }
+
+/* Where we are: tiles with the phase in words. The current tile is sea-soft. */
+.phase-strip {
+  list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px; padding: 0; margin: 0;
+}
+.phase-strip li {
+  display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 6px;
+  padding: 14px; border-radius: var(--radius-panel); background: var(--ground);
+}
+.phase-dot { display: none; }
+.phase-now { background: var(--sea-soft) !important; }
+.phase-label { font-weight: 700; }
+.phase-word { font-size: var(--text-caption); color: var(--muted); }
+.phase-done .phase-word { color: var(--done-fg); font-weight: 700; }
+.phase-now .phase-word { color: var(--navy); font-weight: 700; }
+
+.plain-list { margin: 0; padding-left: 1.25rem; }
+
+/* Status tags: the word, then the colour. */
+.tag { display: inline-block; padding: .1rem .65rem; border-radius: 999px; font-size: var(--text-caption); font-weight: 700; white-space: nowrap; }
+.tag-done { color: var(--done-fg); background: var(--done-bg); }
+.tag-waiting { color: var(--waiting-fg); background: var(--waiting-bg); }
+.tag-working { color: var(--working-fg); background: var(--working-bg); }
+.tag-later { color: var(--later-fg); background: var(--later-bg); }
+.tag-overdue { color: var(--overdue-fg); background: var(--overdue-bg); } /* staff screens only, next to the word "Overdue" */
+
+/* Getting started */
+.progress-line { font-size: var(--text-subtitle); }
+.ok-note { display: flex; gap: .5rem; align-items: center; color: var(--done-fg); background: var(--done-bg); padding: .5rem .75rem; border-radius: var(--radius-nav); }
+.step-group { padding: 0; }
+.step-group > summary {
+  display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; justify-content: space-between;
+  padding: 1rem 1.75rem 1rem 3.25rem; cursor: pointer; min-height: 44px; list-style: none; position: relative;
+}
+/* A drawn chevron shows the group opens (the native marker is lost on a flex summary). */
+.step-group > summary::-webkit-details-marker { display: none; }
+.step-group > summary::before {
+  content: ''; position: absolute; left: 1.6rem; top: 1.5rem; width: .55rem; height: .55rem;
+  border-right: 2px solid var(--navy); border-bottom: 2px solid var(--navy); transform: rotate(-45deg);
+}
+.step-group[open] > summary::before { transform: rotate(45deg); top: 1.35rem; }
+.step-group > summary h2 { display: inline; margin: 0; }
+.group-count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: var(--text-caption); }
+.task-list { list-style: none; margin: 0; padding: 0 1.75rem 1rem; }
+.task { border-top: 1px solid var(--row-line); padding: 1rem 0; }
+/* A step row can take focus only so the page can scroll to it; it is not a control, so it gets no frame
+   (clicking it must not draw one). Buttons and links inside it keep their own focus rings. */
+.task:focus, .task:focus-visible { outline: none; }
+.task-head { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; justify-content: space-between; }
+.task p { margin: .25rem 0; max-width: 70ch; }
+.item-list { list-style: none; padding: 0; margin: .5rem 0; }
+.item-list li { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; padding: .5rem 0; border-bottom: 1px solid var(--row-line); }
+.item-list li > :first-child { flex: 1 1 12rem; }
+.item-list .item-upload { flex: 0 0 auto; }
+.portal .files-panel .file-actions button:not(.link):not(.nav-button), .portal .item-upload .button-link { margin: 0; }
+
+.facts-list dt { font-weight: 700; }
+.facts-list dd { margin: 0 0 .75rem; }
+.more-list { list-style: none; padding: 0; margin: 0; }
+.more-group { margin: 0 0 1rem; }
+.more-heading { margin: 1rem 0 0; font-family: var(--font-body); font-size: var(--text-micro); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+/* Phone "More": menu rows, not underlined web links. A drawn chevron marks each row. */
+.more-list a { display: flex; gap: .75rem; align-items: center; min-height: 52px; padding: .5rem 0; border-bottom: 1px solid var(--row-line); text-decoration: none; font-weight: 700; }
+.more-list a::after, .more-list button.link::after {
+  content: ''; margin-left: auto; margin-right: .35rem; width: .5rem; height: .5rem; flex: none;
+  border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(-45deg);
+}
+.more-list a[aria-current='page'] { color: var(--navy); background: var(--white); border-radius: var(--radius-nav); padding-inline: .75rem; }
+
+/* Staff screens inside the frame */
+.staff-main .page-head { margin-bottom: 1rem; }
+.staff-main .card { margin-bottom: 24px; }
+
+/* ------------------------------------------------------------- tab bar */
+.tabbar { display: none; }
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .portal { --sidebar: 216px; }
+  .portal-main { padding: 28px 28px; }
+}
+@media (max-width: 47.99rem) {
+  .sidebar-col { display: none; }
+  .portal-main { padding: 1rem 1rem calc(var(--tabbar) + 1.5rem); }
+  .phone-top { display: flex; align-items: center; padding: .5rem 1rem; background: var(--navy); border-bottom: 3px solid var(--sea); }
+  .phone-logo { display: flex; gap: .5rem; align-items: center; color: var(--linen) !important; text-decoration: none; font-family: var(--font-serif); font-weight: 600; min-height: 44px; }
+  .phone-logo .logo-tile { width: 32px; height: 32px; border-radius: var(--radius-nav); }
+  .tabbar {
+    display: block; position: fixed; bottom: 0; left: 0; right: 0; height: var(--tabbar);
+    background: var(--navy); z-index: 5;
+  }
+  .tabbar ul { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: 100%; }
+  .tab {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%;
+    color: var(--linen) !important; text-decoration: none; font-size: var(--text-micro); gap: 2px;
+  }
+  .tab .icon { width: 22px; height: 22px; }
+  .tab-button { width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; font-weight: 400; }
+  .tab-button:hover:not(:disabled) { background: var(--navy-hover); color: var(--linen); }
+  .tab[aria-current='page'] { background: var(--linen); color: var(--navy) !important; font-weight: 700; }
+  /* The fixed bar never hides the focused item (WCAG 2.4.11). */
+  html { scroll-padding-bottom: calc(var(--tabbar) + 1rem); }
+}
+@media (prefers-reduced-motion: reduce) { .portal * { transition: none !important; } }
+
+/* Staff settings rows. */
+.settings-list { list-style: none; padding: 0; margin: 0; }
+.settings-list li { padding: .75rem 0; border-bottom: 1px solid var(--row-line); }
+.settings-list li:last-child { border-bottom: 0; }
+.settings-list .hint { margin: .25rem 0 0; }
+.more-list button.link { display: flex; gap: .75rem; align-items: center; width: 100%; min-height: 52px; margin: 0; padding: .5rem 0; border-bottom: 1px solid var(--row-line); text-align: left; text-decoration: none; font-weight: 700; }
+
+/* Today: a task row is one big tap target. */
+.task-row { display: flex; gap: .75rem; align-items: center; min-height: 44px; margin: 0; font-weight: 400; }
+.task-row input[type='checkbox'] { width: 24px; height: 24px; margin: 0; flex: none; }
+
+/* Unread count beside a menu item (Messages). */
+.nav-badge { margin-left: auto; min-width: 1.4rem; padding: 0 .4rem; border-radius: 999px; font-size: var(--text-caption); font-weight: 700; text-align: center; background: var(--waiting-bg); color: var(--waiting-fg); }
+.tab .nav-badge { margin-left: .25rem; }
+
+/* Staff menu: the same plain items as the client menu (no filled boxes), so
+   the one current item is the only solid shape in the sidebar. */
+.staff .group-label { padding: 12px 12px 2px; }
+/* Desktop staff menu: 40px rows so every item fits a laptop screen without scrolling.
+   Phones use the tab bar, which keeps its 64px targets. */
+@media (min-width: 48rem) { .staff .nav-item { min-height: 40px; padding-block: 8px; } }
+
+/* Phones: slightly tighter card padding so content keeps its width. */
+@media (max-width: 47.99rem) {
+  .card, .panel, .next-step, .contact-card { padding: 18px 20px; }
+  .step-group { padding: 0; }
+  .step-group > summary { padding: 1rem 1.25rem 1rem 2.75rem; }
+  .step-group > summary::before { left: 1.25rem; }
+  .task-list { padding: 0 1.25rem 1rem; }
+}
+
+/* Staff screens use the full width beside the menu: tables such as Contacts
+   need every column. Long text stays readable through its own max-widths. */
+@media (min-width: 64rem) {
+  .staff-main { max-width: none; padding-inline: 32px; }
+}
+
+/* Steps as a vertical timeline: a dot per step, and the line fills as steps are done. */
+.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline > li { position: relative; padding-left: 2.25rem; }
+.timeline > li::before { content: ''; position: absolute; top: 1.6rem; bottom: -.9rem; left: calc(.575rem - 4px); width: 8px; box-sizing: border-box; border-radius: 999px; background: var(--sand-bg); border: 1px solid var(--sand-edge); }
+.timeline > li:last-child::before { display: none; }
+.timeline > li.is-filled::before { background: var(--navy); border-color: var(--navy); }
+.timeline > li::after { content: ''; position: absolute; left: 0; top: .95rem; width: 1.15rem; height: 1.15rem; border-radius: 50%; background: var(--white); border: 3px solid var(--line); box-sizing: border-box; }
+.timeline > li.is-done::after { background: var(--navy); border-color: var(--navy); }
+.timeline > li.is-current::after { border-color: var(--navy); box-shadow: 0 0 0 3px var(--sea-soft); }
+/* Staff Getting started list: a green check on every finished step, and the line up to it in green. */
+.admin-steps.timeline > li.is-done::after {
+  background: var(--done-fg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E") center / 72% no-repeat;
+  border-color: var(--done-fg);
+}
+.admin-steps.timeline > li.is-filled::before { background: var(--done-fg); border-color: var(--done-fg); }
+.timeline > li { border-top: 0; }
+/* The step list inside a group card keeps its side padding (the plain .timeline rule above would zero it),
+   so the dots, the line and the status tags stay inside the card edge. */
+.task-list.timeline { padding: 0 1.75rem 1rem; }
+@media (max-width: 47.99rem) { .task-list.timeline { padding: 0 1.25rem 1rem; } }
+.step-toggle { all: unset; cursor: pointer; display: inline-flex; gap: .5rem; align-items: baseline; font: inherit; color: inherit; }
+.step-toggle:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; }
+.toggle-mark { width: 1rem; }
+.block-note { display: block; margin-top: .25rem; font-weight: 400; }
+
+/* Where we are: on a laptop, onboarding reads as one sentence; phones keep the three tiles. */
+.phase-line { display: none; margin: 0; }
+@media (min-width: 48rem) {
+  .phase-line { display: block; }
+  .phase-strip.is-onboarding { display: none; }
+}
+.more-count { font-weight: 400; color: var(--muted); }
+
+/* Favorite clients as chips: phones only (desktop has them in the sidebar). One row that scrolls sideways. */
+.fav-chips { display: none; }
+@media (max-width: 47.99rem) {
+  .fav-chips { display: flex; gap: .5rem; margin: 0 0 1rem; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); }
+  .fav-chips::-webkit-scrollbar { display: none; }
+  .fav-chip { flex: none; display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; padding: 0 .875rem 0 .5rem; border-radius: 999px;
+    background: var(--white); border: 1px solid var(--pebble); color: var(--navy); text-decoration: none; font-weight: 700; white-space: nowrap; }
+  .fav-chip-tile { display: inline-grid; place-content: center; width: 28px; height: 28px; border-radius: 8px; background: var(--sea); font-size: var(--text-caption); }
+  .fav-chip .nav-badge { margin-left: .125rem; }
+}
+/* The sidebar's own list sits a little apart from the groups above it. */
+.staff .fav-list { list-style: none; margin: 0 0 4px; padding: 0; display: flex; flex-direction: column; gap: 0; }

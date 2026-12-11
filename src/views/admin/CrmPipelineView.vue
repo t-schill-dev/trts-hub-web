@@ -1,0 +1,487 @@
+<script setup lang="ts">
+import PortalIcon from '../../components/PortalIcon.vue';
+import BaseInput from '../../ui/BaseInput.vue';
+import BaseSelect from '../../ui/BaseSelect.vue';
+import BaseButton from '../../ui/BaseButton.vue';
+import { useFormCheck } from '../../lib/formCheck';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { adminApi, explain } from '../../lib/adminApi';
+import { ApiError } from '../../lib/api';
+import type { CrmBoardCard, CrmStage, QuietLead } from '../../contract';
+import { BOARD_GROUPS, LOST_REASONS, RFP_STAGES, STAGE_LABEL, dropTargets, followUp, portalStageText } from '../../lib/crm';
+import { site } from '../../config/site';
+import { useSession } from '../../stores/session';
+import { formatMoney, formatDate, formatDateTime, formatCalendarShort } from '../../lib/format';
+import MoveStage from '../../components/MoveStage.vue';
+import ProposalSend from '../../components/ProposalSend.vue';
+import '../../preview/preview.css';
+
+/** Validate on submit: buttons stay enabled and say what is missing. */
+const check = useFormCheck();
+const session = useSession();
+const cards = ref<CrmBoardCard[]>([]);
+const loading = ref(true);
+const problem = ref('');
+const source = ref('');
+// Drag and drop (owner only). Picking a card up shows where it can go, stacked over the board.
+// The Move to menu on each card does the same job for keyboards and touch screens.
+const dragging = ref<CrmBoardCard | null>(null);
+const targets = computed(() => (dragging.value ? dropTargets(dragging.value.stage, dragging.value.isRfp) : []));
+const copied = ref('');
+function startDrag(card: CrmBoardCard, e: DragEvent) {
+  dragging.value = card;
+  if (e.dataTransfer) {
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', card.dealId);
+  }
+}
+function endDrag() {
+  dragging.value = null;
+}
+// Drop straight onto a column. The column under the pointer is highlighted while a card is held.
+const hoverStage = ref<CrmStage | null>(null);
+function overColumn(e: DragEvent, stage: CrmStage) {
+  if (!dragging.value) return;
+  if (!targets.value.includes(stage)) return;
+  e.preventDefault();
+  hoverStage.value = stage;
+}
+// Lost is not a normal drop target (it needs a reason). Dropping a card on the Lost list asks for one first.
+const lostCard = ref<CrmBoardCard | null>(null);
+const lostPick = ref<string>(LOST_REASONS[0]);
+function overLost(e: DragEvent) {
+  if (!dragging.value || dragging.value.stage === 'lost') return;
+  e.preventDefault();
+  hoverStage.value = 'lost';
+}
+function dropLost() {
+  hoverStage.value = null;
+  const card = dragging.value;
+  dragging.value = null;
+  if (card && card.stage !== 'lost') {
+    lostCard.value = card;
+    lostPick.value = LOST_REASONS[0];
+  }
+}
+async function confirmLost() {
+  const card = lostCard.value;
+  if (!card) return;
+  lostCard.value = null;
+  await move(card, 'lost', lostPick.value);
+}
+async function dropOn(stage: CrmStage) {
+  hoverStage.value = null;
+  const card = dragging.value;
+  dragging.value = null;
+  if (card && stage !== card.stage && dropTargets(card.stage, card.isRfp).includes(stage)) await move(card, stage);
+}
+// The RFP section has its own columns. Same rules: Lost asks for a reason first (the form shows in the Lost column).
+const hoverRfp = ref<CrmStage | null>(null);
+function overRfp(e: DragEvent, stage: CrmStage) {
+  const card = dragging.value;
+  if (!card || !card.isRfp || card.stage === stage) return;
+  if (stage !== 'lost' && !targets.value.includes(stage)) return;
+  e.preventDefault();
+  hoverRfp.value = stage;
+}
+async function dropRfp(stage: CrmStage) {
+  hoverRfp.value = null;
+  const card = dragging.value;
+  dragging.value = null;
+  if (!card || !card.isRfp || card.stage === stage) return;
+  if (stage === 'lost') { lostCard.value = card; lostPick.value = LOST_REASONS[0]; return; }
+  if (dropTargets(card.stage, true).includes(stage)) await move(card, stage);
+}
+async function copyProjectCall(id: string) {
+  try {
+    await navigator.clipboard.writeText(site.projectCallUrl);
+    copied.value = id;
+  } catch {
+    problem.value = 'Could not copy. The project call link is ' + site.projectCallUrl;
+  }
+}
+
+// Booked calls from Cal.com, by organization (the soonest one). Comes from the same list as Today.
+const nextCall = ref<Record<string, string>>({});
+async function load() {
+  try {
+    // Once a Won lead is added as a client it leaves the pipeline and lives in Clients.
+    cards.value = (await adminApi.crmBoard()).filter((c) => c.lifecycle === 'lead');
+    problem.value = '';
+    try {
+      const today = await adminApi.crmToday();
+      const map: Record<string, string> = {};
+      for (const k of [...today.calls].sort((a, b) => a.startsAt.localeCompare(b.startsAt))) {
+        map[k.organizationId] ??= k.startsAt;
+      }
+      nextCall.value = map;
+    } catch {
+      nextCall.value = {};
+    }
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not load the pipeline. Please reload.';
+  } finally {
+    loading.value = false;
+  }
+}
+onMounted(load);
+
+// Contacts with the RFP label have their own four stages and their own section below the board.
+const inRfp = (c: CrmBoardCard) => c.isRfp && RFP_STAGES.includes(c.stage);
+// One card per contact: an earlier Lost or expired deal is not shown while the same contact has an open one.
+const openRfpOrgs = computed(() => new Set(cards.value.filter((c) => inRfp(c) && c.stage !== 'lost' && c.stage !== 'rfp_expired').map((c) => c.organizationId)));
+const rfpCards = computed(() => cards.value.filter((c) => inRfp(c) && !((c.stage === 'lost' || c.stage === 'rfp_expired') && openRfpOrgs.value.has(c.organizationId)) && (!source.value || c.source === source.value)));
+const rfpColumns = computed(() => (['rfp_applied', 'rfp_expired', 'won', 'lost'] as CrmStage[]).map((stage) => ({ stage, cards: rfpCards.value.filter((c) => c.stage === stage) })));
+const regularCards = computed(() => cards.value.filter((c) => !inRfp(c)));
+const sources = computed(() => [...new Set(cards.value.map((c) => c.source).filter((s): s is string => !!s))]);
+// Nurture shows only leads with a follow-up date in the next 30 days (or overdue), unless "Show all" is on.
+const showAllNurture = ref(false);
+const NURTURE_WINDOW_DAYS = 30;
+function nurtureRelevant(c: CrmBoardCard): boolean {
+  if (!c.followUpOn) return true; // no date yet: still needs a decision, so it stays visible
+  const limit = new Date();
+  limit.setDate(limit.getDate() + NURTURE_WINDOW_DAYS);
+  return c.followUpOn <= limit.toISOString().slice(0, 10);
+}
+const nurtureHidden = computed(() =>
+  showAllNurture.value ? 0 : regularCards.value.filter((c) => c.stage === 'nurture' && !nurtureRelevant(c)).length);
+// Won and Lost share one small Closed column (both are only temporary on the board).
+const closedCards = (stage: CrmStage) => regularCards.value.filter((c) => c.stage === stage && (!source.value || c.source === source.value));
+const closedWon = computed(() => closedCards('won'));
+const closedLost = computed(() => closedCards('lost'));
+const columns = computed(() =>
+  BOARD_GROUPS.flatMap((g) => g.stages.filter((stage) => stage !== 'won').map((stage) => ({
+    stage,
+    group: g.label,
+    first: g.stages.filter((x) => x !== 'won')[0] === stage,
+    cards: regularCards.value.filter((c) =>
+      c.stage === stage
+      && (!source.value || c.source === source.value)
+      && (stage !== 'nurture' || showAllNurture.value || nurtureRelevant(c))),
+  }))),
+);
+
+// Phones: the board does not fit, so one stage shows at a time, picked from a row of
+// stage buttons with counts (hidden from 48rem up, where the whole board shows).
+// It starts on the first stage that has cards.
+const phonePick = ref<CrmStage | null>(null);
+const phoneStages = computed(() => [
+  ...columns.value.map((c) => ({ stage: c.stage, label: STAGE_LABEL[c.stage], count: c.cards.length })),
+  { stage: 'won' as CrmStage, label: 'Won', count: closedWon.value.length },
+  { stage: 'lost' as CrmStage, label: 'Lost', count: closedLost.value.length },
+]);
+const phoneStage = computed<CrmStage>(() => phonePick.value ?? phoneStages.value.find((s) => s.count)?.stage ?? 'to_contact');
+
+// Nurture popup: after a card lands in Nurture, set a follow-up or archive it with a reason.
+const nurtureCard = ref<CrmBoardCard | null>(null);
+const nurtureDate = ref('');
+const archiveReason = ref<string>(LOST_REASONS[0]);
+// A moved card arrives from the side it came from: from the left when it moves on, from the right when it goes
+// back, so a step forward and a step back animate the same way. (Only transform and opacity; off with reduced motion.)
+const STAGE_RANK = computed(() => [...columns.value.map((c) => c.stage), 'won', 'lost'] as CrmStage[]);
+const arrived = ref<{ dealId: string; from: 'left' | 'right' } | null>(null);
+let arrivedTimer: ReturnType<typeof setTimeout> | undefined;
+function noteArrival(card: CrmBoardCard, stage: CrmStage) {
+  const rank = STAGE_RANK.value;
+  arrived.value = { dealId: card.dealId, from: rank.indexOf(stage) >= rank.indexOf(card.stage) ? 'left' : 'right' };
+  clearTimeout(arrivedTimer);
+  arrivedTimer = setTimeout(() => { arrived.value = null; }, 600);
+}
+const arrivalClass = (d: CrmBoardCard) => (arrived.value?.dealId === d.dealId ? `m-from-${arrived.value.from}` : undefined);
+onBeforeUnmount(() => clearTimeout(arrivedTimer));
+
+async function move(card: CrmBoardCard, stage: CrmStage, lostReason?: string) {
+  problem.value = '';
+  try {
+    await adminApi.crmMoveStage(card.dealId, stage, lostReason);
+    noteArrival(card, stage);
+    await load();
+    if (stage === 'nurture') {
+      nurtureCard.value = card;
+      nurtureDate.value = '';
+    }
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not move that card. Please try again.';
+  }
+}
+async function saveNurtureFollowUp() {
+  const card = nurtureCard.value;
+  if (!card || !nurtureDate.value) return;
+  try {
+    await adminApi.crmSetFollowUp(card.dealId, nurtureDate.value, card.nextStep ?? '');
+    nurtureCard.value = null;
+    await load();
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not save the follow-up. Please try again.';
+  }
+}
+// Moved there by mistake: put the card back where it came from (the card still holds its earlier stage).
+async function undoNurture() {
+  const card = nurtureCard.value;
+  nurtureCard.value = null;
+  if (card && card.stage !== 'lost' && card.stage !== 'nurture') await move(card, card.stage);
+}
+async function archiveNurture() {
+  const card = nurtureCard.value;
+  if (!card) return;
+  nurtureCard.value = null;
+  await move(card, 'lost', archiveReason.value);
+}
+
+// ---- Short columns: 8 cards, the rest in a side list ("Show N more") ----
+const CARDS_SHOWN = 8;
+const sideList = ref<CrmStage | null>(null);
+const visibleCards = (stage: CrmStage, all: CrmBoardCard[]) => all.slice(0, CARDS_SHOWN);
+const sideCol = computed(() => columns.value.find((c) => c.stage === sideList.value) ?? null);
+function openSide(stage: CrmStage) { sideList.value = stage; }
+const LIMIT: Partial<Record<CrmStage, number>> = { to_contact: 25, contacted: 25 };
+const overLimit = (stage: CrmStage, n: number) => (LIMIT[stage] !== undefined && n > (LIMIT[stage] as number));
+
+// ---- Quiet leads: 21 days with nothing, offered for Nurture. Always one click, never automatic. ----
+const quiet = ref<QuietLead[]>([]);
+const quietOpen = ref(false);
+const quietOff = ref<Set<string>>(new Set());
+const quietBusy = ref(false);
+async function loadQuiet() {
+  try { quiet.value = await adminApi.crmQuietLeads(); } catch { quiet.value = []; }
+}
+onMounted(loadQuiet);
+const quietPicked = computed(() => quiet.value.filter((q) => !quietOff.value.has(q.dealId)));
+function toggleQuiet(id: string, on: boolean) {
+  const next = new Set(quietOff.value);
+  if (on) next.delete(id); else next.add(id);
+  quietOff.value = next;
+}
+async function moveQuiet() {
+  quietBusy.value = true; problem.value = '';
+  try {
+    await adminApi.crmMoveStages({ dealIds: quietPicked.value.map((q) => q.dealId), stage: 'nurture' });
+    quietOpen.value = false; quietOff.value = new Set();
+    await load(); await loadQuiet();
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not move them. Please try again.';
+  } finally {
+    quietBusy.value = false;
+  }
+}
+</script>
+
+<template>
+  <div class="page-head">
+    <div>
+      <h1>Pipeline</h1>
+      <p class="lead-line">Lead, then Opportunity, then Client. Each move is logged on the record.</p>
+    </div>
+    <div v-if="session.isOwner" class="head-actions">
+      <router-link class="button-link" :to="{ name: 'admin-contacts' }" title="Pick contacts that are not on the board yet and add them"><PortalIcon name="plus" />Add from Contacts</router-link>
+    </div>
+  </div>
+  <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+  <section v-if="session.isOwner && quiet.length" class="quiet-prompt" aria-labelledby="quiet-title">
+    <h2 id="quiet-title">{{ quiet.length }} {{ quiet.length === 1 ? 'lead has' : 'leads have' }} been quiet for 21 days</h2>
+    <p>Nothing has happened on them in three weeks. Moving them to Nurture makes room on the board. Nothing moves until you say so.</p>
+    <BaseButton v-if="!quietOpen" type="button" @click="quietOpen = true" icon="eye" title="Review leads with no activity for 21 days and choose which to move to Nurture">Review</BaseButton>
+    <template v-else>
+      <ul class="quiet-list">
+        <li v-for="q in quiet" :key="q.dealId">
+          <input :id="`q-${q.dealId}`" type="checkbox" :checked="!quietOff.has(q.dealId)" @change="toggleQuiet(q.dealId, ($event.target as HTMLInputElement).checked)" />
+          <label :for="`q-${q.dealId}`">{{ q.organizationName }} <span class="row-sub">{{ STAGE_LABEL[q.stage] }} · {{ q.daysQuiet }} days quiet</span></label>
+        </li>
+      </ul>
+      <div class="row-actions">
+        <BaseButton type="button" :disabled="quietBusy || !quietPicked.length" @click="moveQuiet" icon="arrowRight">Move {{ quietPicked.length }} to Nurture</BaseButton>
+        <BaseButton type="button" variant="secondary" @click="quietOpen = false" icon="close">Not now</BaseButton>
+      </div>
+    </template>
+  </section>
+
+  <p v-if="loading" role="status">Loading the pipeline…</p>
+  <template v-else>
+    <div v-if="sources.length" class="filter-bar single">
+      <div>
+        <label for="src">Source</label>
+        <BaseSelect id="src" v-model="source">
+          <option value="">All sources</option>
+          <option v-for="s in sources" :key="s">{{ s }}</option>
+        </BaseSelect>
+      </div>
+    </div>
+    <p v-if="!cards.length" class="note">No leads yet. {{ session.isOwner ? 'Open Contacts, tick the people you want, and choose Add to pipeline.' : 'Leads the owner adds show here.' }}</p>
+    <p v-if="nurtureHidden || showAllNurture" class="note">
+      <BaseButton type="button" variant="secondary" :aria-pressed="showAllNurture" @click="showAllNurture = !showAllNurture">
+        {{ showAllNurture ? 'Relevant only' : `Show all (${nurtureHidden} hidden)` }}
+      </BaseButton>
+    </p>
+    <nav class="phone-stages" aria-label="Show one stage">
+      <ul>
+        <li v-for="s in phoneStages" :key="s.stage">
+          <BaseButton type="button" class="chip" :aria-pressed="phoneStage === s.stage" @click="phonePick = s.stage">
+            {{ s.label }} <span class="count">{{ s.count }}</span>
+          </BaseButton>
+        </li>
+      </ul>
+    </nav>
+    <div class="board" role="group" aria-label="Pipeline stages">
+      <section v-for="col in columns" :key="col.stage" class="board-col m-column" :class="{ 'drop-hot': hoverStage === col.stage, 'phone-off': phoneStage !== col.stage }"
+        @dragover="overColumn($event, col.stage)" @dragleave="hoverStage = null" @drop.prevent="dropOn(col.stage)">
+        <p class="board-group" aria-hidden="true">{{ col.first ? col.group : '\u00a0' }}</p>
+        <h2><span><span class="sr-only">{{ col.group }}: </span>{{ STAGE_LABEL[col.stage] }}</span><span>{{ col.cards.length }}<span v-if="LIMIT[col.stage]" :class="{ 'over-limit': overLimit(col.stage, col.cards.length) }"> / {{ LIMIT[col.stage] }}</span></span></h2>
+        <p v-if="overLimit(col.stage, col.cards.length)" class="hint over-note">Over the limit of {{ LIMIT[col.stage] }}. Move some on, or to Nurture.</p>
+        <article v-for="d in visibleCards(col.stage, col.cards)" :key="d.dealId" class="deal m-card m-settle-in"
+          :class="[{ dragging: dragging?.dealId === d.dealId }, arrivalClass(d)]" :draggable="session.isOwner"
+          @dragstart="startDrag(d, $event)" @dragend="endDrag">
+          <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
+          <span class="row-sub">{{ [d.contactName && d.contactName !== d.organizationName ? d.contactName : d.contactName ? '' : 'No contact', d.source].filter(Boolean).join(' · ') }}</span>
+          <span v-if="d.valueEstimate !== null || d.followUpOn" class="row-sub deal-meta">{{ [d.valueEstimate !== null ? formatMoney(d.valueEstimate) : '', d.followUpOn ? formatCalendarShort(d.followUpOn) : ''].filter(Boolean).join(' · ') }}</span>
+          <span v-if="nextCall[d.organizationId] && !d.followUpOn" class="row-sub booked-call">Call booked: {{ formatDateTime(nextCall[d.organizationId] ?? null) }}</span>
+          <span v-if="d.followUpOn && followUp(d.followUpOn).tone !== 'soon'"><span class="tag" :class="`tag-${followUp(d.followUpOn).tone}`">{{ followUp(d.followUpOn).text }}</span></span>
+          <span v-if="d.stage === 'proposal_sent'" class="row-sub">{{ d.proposalSentAt ? `Proposal sent ${formatDate(d.proposalSentAt)}` : 'Proposal not sent yet' }}</span>
+          <MoveStage v-if="session.isOwner" :id="d.dealId" :stage="d.stage" :name="d.organizationName" :is-rfp="d.isRfp" @move="(s, r) => move(d, s, r)" />
+          <details v-if="session.isOwner && (d.stage === 'in_conversation' || d.stage === 'proposal_sent')" class="card-more">
+            <summary>More<span class="sr-only"> for {{ d.organizationName }}</span></summary>
+            <div v-if="d.stage === 'in_conversation'" class="project-call">
+              <a :href="site.projectCallUrl" target="_blank" rel="noopener" draggable="false">Project details call<span class="sr-only"> (opens in a new tab)</span></a>
+              <BaseButton type="button" variant="secondary" @click="copyProjectCall(d.dealId)" icon="link">{{ copied === d.dealId ? 'Link copied' : 'Copy link' }}</BaseButton>
+            </div>
+            <ProposalSend v-else :deal-id="d.dealId" :organization-name="d.organizationName" hide-state
+              :contact-name="d.contactName" :contact-email="d.contactEmail" :proposal-sent-at="d.proposalSentAt" :value="d.valueEstimate" @changed="load" />
+          </details>
+        </article>
+        <BaseButton v-if="col.cards.length > CARDS_SHOWN" type="button" variant="secondary" class="compact show-more" @click="openSide(col.stage)">
+          Show {{ col.cards.length - CARDS_SHOWN }} more<span class="sr-only"> in {{ STAGE_LABEL[col.stage] }}</span>
+        </BaseButton>
+        <p v-if="!col.cards.length" class="empty-note">Nothing here.</p>
+      </section>
+      <section class="board-col closed-col" :class="{ 'phone-off': phoneStage !== 'won' && phoneStage !== 'lost' }" aria-label="Closed">
+        <p class="board-group" aria-hidden="true">Closed</p>
+        <div class="closed-won" :class="{ 'drop-hot': hoverStage === 'won', 'phone-off': phoneStage === 'lost' }"
+          @dragover="overColumn($event, 'won')" @dragleave="hoverStage = null" @drop.prevent="dropOn('won')">
+          <h2><span>Won</span><span>{{ closedWon.length }}</span></h2>
+          <article v-for="d in closedWon" :key="d.dealId" class="deal deal-compact m-settle-in"
+            :class="[{ dragging: dragging?.dealId === d.dealId }, arrivalClass(d)]" :draggable="session.isOwner"
+            @dragstart="startDrag(d, $event)" @dragend="endDrag">
+            <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
+            <span v-if="d.valueEstimate !== null" class="row-sub">{{ formatMoney(d.valueEstimate) }}</span>
+            <router-link v-if="session.isOwner && d.lifecycle === 'lead'" draggable="false" class="button-link"
+              :to="{ name: 'admin-invite', params: { leadId: d.organizationId } }" title="Invite to portal: set up this client's portal and email them an invitation"><PortalIcon name="send" />Invite<span class="sr-only"> for {{ d.organizationName }}</span></router-link>
+            <MoveStage v-if="session.isOwner" :id="d.dealId" :stage="d.stage" :name="d.organizationName" :is-rfp="d.isRfp" @move="(s, r) => move(d, s, r)" />
+          </article>
+          <p v-if="!closedWon.length" class="empty-note">Nothing here.</p>
+        </div>
+        <div class="closed-lost" :class="{ 'drop-hot': hoverStage === 'lost', 'phone-off': phoneStage === 'won' }"
+          @dragover="overLost" @dragleave="hoverStage = null" @drop.prevent="dropLost">
+          <h2><span>Lost</span><span>{{ closedLost.length }}</span></h2>
+          <form v-if="lostCard && !lostCard.isRfp" class="lost-reason" @submit.prevent="confirmLost" @keydown.esc="lostCard = null">
+            <label for="lost-pick">Why is {{ lostCard.organizationName }} lost?</label>
+            <BaseSelect id="lost-pick" v-model="lostPick">
+              <option v-for="r in LOST_REASONS" :key="r">{{ r }}</option>
+            </BaseSelect>
+            <BaseButton type="submit" icon="ban" title="Close this deal as lost and record why">Mark as Lost</BaseButton>
+            <BaseButton type="button" variant="secondary" @click="lostCard = null" icon="close">Cancel</BaseButton>
+          </form>
+          <article v-for="d in closedLost" :key="d.dealId" class="deal deal-compact m-settle-in"
+            :class="[{ dragging: dragging?.dealId === d.dealId }, arrivalClass(d)]" :draggable="session.isOwner"
+            @dragstart="startDrag(d, $event)" @dragend="endDrag">
+            <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
+            <span class="row-sub">{{ d.lostReason ?? 'No reason noted' }}{{ d.valueEstimate !== null ? ` · ${formatMoney(d.valueEstimate)}` : '' }}</span>
+            <MoveStage v-if="session.isOwner" :id="d.dealId" :stage="d.stage" :name="d.organizationName" :is-rfp="d.isRfp" @move="(s, r) => move(d, s, r)" />
+          </article>
+          <p v-if="!closedLost.length" class="empty-note">Nothing here. Lost deals show for a few days (change it in Automations).</p>
+        </div>
+      </section>
+    </div>
+    <section v-if="rfpCards.length" class="rfp-board" aria-labelledby="rfp-h">
+      <h2 id="rfp-h">RFPs</h2>
+      <p class="hint">Contacts with the RFP label use their own stages. Drag a card to move it, or use its Move to menu.</p>
+      <div class="rfp-cols" role="group" aria-label="RFP stages">
+        <section v-for="col in rfpColumns" :key="col.stage" class="board-col" :class="{ 'drop-hot': hoverRfp === col.stage }" :aria-label="STAGE_LABEL[col.stage]"
+          @dragover="overRfp($event, col.stage)" @dragleave="hoverRfp = null" @drop.prevent="dropRfp(col.stage)">
+          <h3>{{ STAGE_LABEL[col.stage] }} <span>{{ col.cards.length }}</span></h3>
+          <form v-if="col.stage === 'lost' && lostCard?.isRfp" class="lost-reason" @submit.prevent="confirmLost" @keydown.esc="lostCard = null">
+            <label for="rfp-lost-pick">Why is {{ lostCard.organizationName }} lost?</label>
+            <BaseSelect id="rfp-lost-pick" v-model="lostPick">
+              <option v-for="r in LOST_REASONS" :key="r">{{ r }}</option>
+            </BaseSelect>
+            <BaseButton type="submit" icon="ban" title="Close this deal as lost and record why">Mark as Lost</BaseButton>
+            <BaseButton type="button" variant="secondary" @click="lostCard = null" icon="close">Cancel</BaseButton>
+          </form>
+          <article v-for="d in col.cards" :key="d.dealId" class="deal deal-compact" :class="{ dragging: dragging?.dealId === d.dealId }" :draggable="session.isOwner"
+            @dragstart="startDrag(d, $event)" @dragend="endDrag">
+            <router-link :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
+            <span class="row-sub">{{ [d.contactName && d.contactName !== d.organizationName ? d.contactName : '', d.source].filter(Boolean).join(' · ') }}</span>
+            <span v-if="d.stage === 'lost'" class="row-sub">{{ d.lostReason ?? 'No reason noted' }}</span>
+            <span v-if="d.valueEstimate !== null" class="row-sub">{{ formatMoney(d.valueEstimate) }}</span>
+            <MoveStage v-if="session.isOwner" :id="`rfp-${d.dealId}`" :stage="d.stage" :name="d.organizationName" is-rfp @move="(s, r) => move(d, s, r)" />
+          </article>
+          <p v-if="!col.cards.length" class="empty-note">Nothing here.</p>
+        </section>
+      </div>
+    </section>
+    <section v-if="sideCol" class="side-list" role="dialog" aria-modal="false" aria-labelledby="side-title" @keydown.esc="sideList = null">
+      <h2 id="side-title">{{ STAGE_LABEL[sideCol.stage] }}: all {{ sideCol.cards.length }}</h2>
+      <ul>
+        <li v-for="d in sideCol.cards" :key="d.dealId">
+          <router-link :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
+          <span class="row-sub">{{ [d.contactName, d.source].filter(Boolean).join(' · ') }}</span>
+          <MoveStage v-if="session.isOwner" :id="`side-${d.dealId}`" :stage="d.stage" :name="d.organizationName" :is-rfp="d.isRfp" @move="(s, r) => move(d, s, r)" />
+        </li>
+      </ul>
+      <BaseButton type="button" variant="secondary" @click="sideList = null" icon="close">Close</BaseButton>
+    </section>
+    <div v-if="nurtureCard" class="nurture-pop" role="dialog" aria-modal="false" aria-labelledby="nurture-title" @keydown.esc="nurtureCard = null">
+      <h2 id="nurture-title">{{ nurtureCard.organizationName }} is in Nurture</h2>
+      <div class="nurture-row">
+        <label for="nurture-date">Follow up on</label>
+        <BaseInput id="nurture-date" v-model="nurtureDate" type="date" />
+        <BaseButton type="button" @click="check.need('nurture-date', !!nurtureDate, 'Choose the follow-up date first.', 'nurture-date') && saveNurtureFollowUp()" icon="plus">Set follow-up</BaseButton>
+      </div>
+      <p v-if="check.missingFor('nurture-date')" class="problem" role="alert">{{ check.missingFor('nurture-date') }}</p>
+      <div class="nurture-row">
+        <label for="nurture-reason">Or archive, reason</label>
+        <BaseSelect id="nurture-reason" v-model="archiveReason">
+          <option v-for="r in LOST_REASONS" :key="r">{{ r }}</option>
+        </BaseSelect>
+        <BaseButton type="button" variant="secondary" @click="archiveNurture" icon="archive">Archive</BaseButton>
+      </div>
+      <div class="row-actions">
+        <BaseButton v-if="nurtureCard.stage !== 'lost' && nurtureCard.stage !== 'nurture'" type="button" variant="secondary" @click="undoNurture" icon="undo">
+          Undo, move back to {{ STAGE_LABEL[nurtureCard.stage] }}
+        </BaseButton>
+        <BaseButton type="button" variant="secondary" @click="nurtureCard = null" icon="close">Close</BaseButton>
+      </div>
+    </div>
+    <p class="hint board-hint">Drag a card to move it, or use its Move to menu, which works on every device.</p>
+    <p class="hint phone-hint">Pick a stage to see its cards. Use a card's Move to menu to change its stage.</p>
+  </template>
+</template>
+
+<style scoped>
+.quiet-prompt { border: 1px solid var(--sand-edge); background: var(--sand-bg); border-radius: 8px; padding: 1rem; margin: 0 0 1rem; }
+.quiet-prompt h2 { margin-top: 0; }
+.quiet-list { list-style: none; margin: 0.5rem 0; padding: 0; max-height: 18rem; overflow: auto; }
+.quiet-list li { display: flex; gap: 0.5rem; align-items: center; min-height: 2.75rem; }
+.quiet-list input { width: 1.5rem; height: 1.5rem; min-height: 0; }
+.over-limit { color: var(--danger, #8a1c1c); font-weight: 600; }
+.show-more { margin-top: 0.5rem; }
+.side-list { position: fixed; inset: 0 0 0 auto; width: min(26rem, 100%); background: #fff; border-left: 1px solid var(--sand-edge); padding: 1rem; overflow: auto; z-index: 20; box-shadow: -4px 0 16px rgba(0, 0, 0, 0.12); }
+.side-list ul { list-style: none; margin: 0 0 1rem; padding: 0; }
+.side-list li { display: flex; flex-direction: column; gap: 2px; padding: 0.5rem 0; border-bottom: 1px solid var(--sand-edge); }
+.phone-stages, .phone-hint { display: none; }
+@media (max-width: 47.99rem) {
+  .phone-stages { display: block; margin: 0 0 1rem; }
+  .phone-stages ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  /* One stage at a time, full width: no sideways board on a phone. */
+  .board { display: block; overflow: visible; min-height: 0 !important; }
+  .board-col { min-height: 0 !important; }
+  .phone-off { display: none; }
+  .closed-lost { margin-top: 0; padding-top: 0; border-top: 0; }
+  .board-group { display: none; }
+  .board-hint { display: none; }
+  .phone-hint { display: block; }
+}
+
+.rfp-board { margin-top: var(--space-6, 2rem); }
+.rfp-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-3, 1rem); align-items: start; }
+.rfp-cols .drop-hot { outline: 2px dashed var(--accent, #1f2a44); outline-offset: 2px; }
+.rfp-cols h3 { display: flex; justify-content: space-between; }
+</style>

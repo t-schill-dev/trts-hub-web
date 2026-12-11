@@ -1,0 +1,46 @@
+// Business-specific values, read once from the VITE_* variables in .env.
+// Change them there, not in components.
+
+function required(name: string, value: string | undefined): string {
+  if (!value || !value.trim()) throw new Error(`Missing ${name} in .env`);
+  return value.trim();
+}
+
+const env = import.meta.env;
+const days = Number(required('VITE_REPLY_BUSINESS_DAYS', env.VITE_REPLY_BUSINESS_DAYS));
+if (!Number.isInteger(days) || days < 1) throw new Error('VITE_REPLY_BUSINESS_DAYS must be a whole number');
+const timeZone = required('VITE_TIME_ZONE', env.VITE_TIME_ZONE);
+// Throws a RangeError right away on an unknown zone name.
+new Intl.DateTimeFormat('en-US', { timeZone });
+
+const websiteUrl = required('VITE_WEBSITE_URL', env.VITE_WEBSITE_URL).replace(/\/+$/, '');
+if (new URL(websiteUrl).protocol !== 'https:') throw new Error('VITE_WEBSITE_URL must start with https://');
+
+const ownerName = required('VITE_OWNER_NAME', env.VITE_OWNER_NAME);
+const projectCallUrl = required('VITE_PROJECT_CALL_URL', env.VITE_PROJECT_CALL_URL).replace(/\/+$/, '');
+if (new URL(projectCallUrl).protocol !== 'https:') throw new Error('VITE_PROJECT_CALL_URL must start with https://');
+
+const brandName = required('VITE_BRAND_NAME', env.VITE_BRAND_NAME);
+// The short form shown beside the owner's name in conversations ("Robin, ABC"). Optional:
+// without VITE_BRAND_SHORT_NAME it is the initials of the brand name.
+const brandShortName =
+  (env.VITE_BRAND_SHORT_NAME ?? '').trim() ||
+  brandName.split(/\s+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join('');
+
+// The address of the bookkeeping app (Books). Optional: without it the Books tab says it is not set.
+const ledgerlineRaw = (env.VITE_LEDGERLINE_URL ?? '').trim().replace(/\/+$/, '');
+if (ledgerlineRaw && new URL(ledgerlineRaw).protocol !== 'https:') throw new Error('VITE_LEDGERLINE_URL must start with https://');
+
+export const site = {
+  brandName,
+  ledgerlineUrl: ledgerlineRaw || null,
+  brandShortName,
+  ownerName,
+  ownerFirstName: ownerName.split(/\s+/)[0] ?? ownerName,
+  replyBusinessDays: days,
+  /** For example "Robin replies within 2 business days." */
+  replyPromise: `${ownerName.split(/\s+/)[0]} replies within ${days} business ${days === 1 ? 'day' : 'days'}.`,
+  timeZone,
+  websiteUrl,
+  projectCallUrl,
+} as const;

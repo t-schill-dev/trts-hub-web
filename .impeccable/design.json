@@ -1,0 +1,984 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-07T22:47:40.000Z",
+  "title": "Design System: TRTS Hub",
+  "extensions": {
+    "colorMeta": {
+      "navy": {
+        "role": "primary",
+        "displayName": "Harbour Navy",
+        "canonical": "#1f3345",
+        "oklch": "oklch(31.3% 0.042 246.7)",
+        "tonalRamp": [
+          "#040c14",
+          "#152634",
+          "#2d4255",
+          "#4b6074",
+          "#6d8398",
+          "#93a7bb",
+          "#beccda",
+          "#eaeff4"
+        ]
+      },
+      "navy-deep": {
+        "role": "primary",
+        "displayName": "Night Navy",
+        "canonical": "#16283a",
+        "oklch": "oklch(27.1% 0.041 249.6)",
+        "tonalRamp": [
+          "#040c15",
+          "#162534",
+          "#2f4255",
+          "#4c6074",
+          "#6e8398",
+          "#94a7bb",
+          "#bfccda",
+          "#eaeff4"
+        ]
+      },
+      "navy-hover": {
+        "role": "primary",
+        "displayName": "Navy Hover",
+        "canonical": "#2b4459",
+        "oklch": "oklch(37.6% 0.048 244.9)",
+        "tonalRamp": [
+          "#030c16",
+          "#122636",
+          "#294257",
+          "#476177",
+          "#69849b",
+          "#8fa8be",
+          "#bccddc",
+          "#e9eff5"
+        ]
+      },
+      "navy-line": {
+        "role": "primary",
+        "displayName": "Navy Rule",
+        "canonical": "#36506a",
+        "oklch": "oklch(42.2% 0.054 249.2)",
+        "tonalRamp": [
+          "#030c17",
+          "#112539",
+          "#28425b",
+          "#46607b",
+          "#6783a0",
+          "#8ea8c2",
+          "#bbcddf",
+          "#e9eff6"
+        ]
+      },
+      "on-navy-muted": {
+        "role": "primary",
+        "displayName": "Mist on Navy",
+        "canonical": "#b3c6c7",
+        "oklch": "oklch(81.2% 0.021 200.6)",
+        "tonalRamp": [
+          "#060d0d",
+          "#1a2727",
+          "#334344",
+          "#506162",
+          "#728485",
+          "#98a8a9",
+          "#c2cdce",
+          "#ebefef"
+        ]
+      },
+      "sea": {
+        "role": "secondary",
+        "displayName": "Sea Glass",
+        "canonical": "#85abab",
+        "oklch": "oklch(71.3% 0.041 196.3)",
+        "tonalRamp": [
+          "#010e0e",
+          "#0c292a",
+          "#234747",
+          "#416565",
+          "#638888",
+          "#8bacac",
+          "#b9d0d0",
+          "#e8f0f0"
+        ]
+      },
+      "sea-soft": {
+        "role": "secondary",
+        "displayName": "Sea Wash",
+        "canonical": "#dce8e8",
+        "oklch": "oklch(92.2% 0.013 196.9)",
+        "tonalRamp": [
+          "#080c0c",
+          "#1e2626",
+          "#384242",
+          "#566060",
+          "#788383",
+          "#9da7a7",
+          "#c5cccc",
+          "#ecefef"
+        ]
+      },
+      "accent": {
+        "role": "tertiary",
+        "displayName": "Dark Copper",
+        "canonical": "#8a5a28",
+        "oklch": "oklch(51.0% 0.091 64.2)",
+        "tonalRamp": [
+          "#190500",
+          "#3c1900",
+          "#603300",
+          "#81511e",
+          "#a67443",
+          "#c89a6f",
+          "#e4c4a7",
+          "#f8ece2"
+        ]
+      },
+      "linen": {
+        "role": "neutral",
+        "displayName": "Linen",
+        "canonical": "#f6f3ee",
+        "oklch": "oklch(96.5% 0.007 80.7)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262421",
+          "#423f3b",
+          "#605d59",
+          "#82807b",
+          "#a7a4a0",
+          "#cccac7",
+          "#efeeed"
+        ]
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "White",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#808080",
+          "#a4a4a4",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Slate Teal",
+        "canonical": "#51666a",
+        "oklch": "oklch(49.5% 0.026 210.5)",
+        "tonalRamp": [
+          "#050d0f",
+          "#17272a",
+          "#304447",
+          "#4d6266",
+          "#6f8589",
+          "#95a9ad",
+          "#c0cdd0",
+          "#ebeff0"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Card Line",
+        "canonical": "#b4bdbf",
+        "tonalRamp": [
+          "#090b0b",
+          "#212527",
+          "#3d4648",
+          "#596669",
+          "#75868a",
+          "#9ca8aa",
+          "#c8cfd0",
+          "#eceeee"
+        ]
+      },
+      "row-line": {
+        "role": "neutral",
+        "displayName": "Row Line",
+        "canonical": "#d3d9d8",
+        "tonalRamp": [
+          "#090b0b",
+          "#212625",
+          "#3d4746",
+          "#5a6866",
+          "#768986",
+          "#9caaa8",
+          "#c8d0ce",
+          "#eceeee"
+        ]
+      },
+      "pebble": {
+        "role": "neutral",
+        "displayName": "Pebble",
+        "canonical": "#7a838c",
+        "oklch": "oklch(60.6% 0.017 248.1)",
+        "tonalRamp": [
+          "#080c0f",
+          "#1f252b",
+          "#394149",
+          "#565f67",
+          "#78818a",
+          "#9da6ae",
+          "#c5cbd1",
+          "#edeff1"
+        ]
+      },
+      "warm-soft": {
+        "role": "neutral",
+        "displayName": "Warm Paper",
+        "canonical": "#fbf7ef",
+        "oklch": "oklch(97.7% 0.011 84.6)",
+        "tonalRamp": [
+          "#0c0b08",
+          "#26241f",
+          "#433f39",
+          "#615d56",
+          "#838079",
+          "#a7a49e",
+          "#cccac6",
+          "#efeeed"
+        ]
+      },
+      "warm-line": {
+        "role": "neutral",
+        "displayName": "Warm Rule",
+        "canonical": "#e3d3bc",
+        "oklch": "oklch(87.4% 0.036 77.1)",
+        "tonalRamp": [
+          "#100a03",
+          "#2c2213",
+          "#4a3d2a",
+          "#695b47",
+          "#8c7e69",
+          "#b0a28f",
+          "#d2c9bc",
+          "#f1eee9"
+        ]
+      },
+      "avatar": {
+        "role": "neutral",
+        "displayName": "Peach Avatar",
+        "canonical": "#f3e6d7",
+        "oklch": "oklch(93.1% 0.025 71.5)",
+        "tonalRamp": [
+          "#0f0a05",
+          "#2a2219",
+          "#483e32",
+          "#675c4f",
+          "#8a7e71",
+          "#ada396",
+          "#d1c9c1",
+          "#f1eeeb"
+        ]
+      },
+      "done-fg": {
+        "role": "status",
+        "displayName": "Done ink",
+        "canonical": "#2f6b4f",
+        "oklch": "oklch(47.9% 0.078 161.1)",
+        "tonalRamp": [
+          "#001006",
+          "#002d19",
+          "#084c32",
+          "#2f6b4f",
+          "#538f71",
+          "#7eb297",
+          "#b1d4c1",
+          "#e6f2eb"
+        ]
+      },
+      "done-bg": {
+        "role": "status",
+        "displayName": "Done ground",
+        "canonical": "#e2efe8",
+        "oklch": "oklch(94.0% 0.017 162.7)",
+        "tonalRamp": [
+          "#080c0a",
+          "#1e2622",
+          "#38433d",
+          "#56615b",
+          "#78837d",
+          "#9da8a2",
+          "#c5cdc9",
+          "#ecefee"
+        ]
+      },
+      "waiting-fg": {
+        "role": "status",
+        "displayName": "Waiting ink",
+        "canonical": "#8a5420",
+        "oklch": "oklch(49.8% 0.097 60.9)",
+        "tonalRamp": [
+          "#1a0400",
+          "#3f1700",
+          "#633000",
+          "#844f1a",
+          "#aa7240",
+          "#cd986c",
+          "#e7c3a5",
+          "#f9ece1"
+        ]
+      },
+      "waiting-bg": {
+        "role": "status",
+        "displayName": "Waiting ground",
+        "canonical": "#f6e7d6",
+        "oklch": "oklch(93.5% 0.028 70.9)",
+        "tonalRamp": [
+          "#0f0a05",
+          "#2b2217",
+          "#493d30",
+          "#685b4d",
+          "#8b7e6e",
+          "#afa294",
+          "#d2c9bf",
+          "#f1eeea"
+        ]
+      },
+      "working-fg": {
+        "role": "status",
+        "displayName": "Working ink",
+        "canonical": "#3d5a73",
+        "oklch": "oklch(45.5% 0.054 245.4)",
+        "tonalRamp": [
+          "#020c17",
+          "#0f2639",
+          "#26435a",
+          "#44617a",
+          "#66849f",
+          "#8ca8c1",
+          "#bacdde",
+          "#e9eff6"
+        ]
+      },
+      "working-bg": {
+        "role": "status",
+        "displayName": "Working ground",
+        "canonical": "#e3eaf0",
+        "oklch": "oklch(93.3% 0.011 243.7)",
+        "tonalRamp": [
+          "#090b0e",
+          "#202528",
+          "#3b4145",
+          "#585e64",
+          "#7b8186",
+          "#a0a5aa",
+          "#c7cbce",
+          "#edeff0"
+        ]
+      },
+      "later-fg": {
+        "role": "status",
+        "displayName": "Later ink",
+        "canonical": "#5e6670",
+        "oklch": "oklch(50.7% 0.019 254.0)",
+        "tonalRamp": [
+          "#080b10",
+          "#1f252c",
+          "#39404a",
+          "#575e68",
+          "#79818b",
+          "#9ea5af",
+          "#c6cbd2",
+          "#edeff1"
+        ]
+      },
+      "later-bg": {
+        "role": "status",
+        "displayName": "Later ground",
+        "canonical": "#ecebe6",
+        "oklch": "oklch(93.9% 0.007 97.4)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#252421",
+          "#41403c",
+          "#5e5e59",
+          "#81807c",
+          "#a5a5a0",
+          "#cbcac8",
+          "#efeeed"
+        ]
+      },
+      "problem-fg": {
+        "role": "status",
+        "displayName": "Problem ink",
+        "canonical": "#8a3b12",
+        "oklch": "oklch(45.3% 0.119 44.1)",
+        "tonalRamp": [
+          "#200000",
+          "#480900",
+          "#702300",
+          "#93431c",
+          "#ba6641",
+          "#dc8e6d",
+          "#f3bda5",
+          "#feeae1"
+        ]
+      },
+      "problem-bg": {
+        "role": "status",
+        "displayName": "Problem ground",
+        "canonical": "#fbf3ec",
+        "oklch": "oklch(96.8% 0.013 63.9)",
+        "tonalRamp": [
+          "#0d0b08",
+          "#28231f",
+          "#453e39",
+          "#635c56",
+          "#867f79",
+          "#aaa39d",
+          "#cecac6",
+          "#f0eeed"
+        ]
+      },
+      "overdue-fg": {
+        "role": "status",
+        "displayName": "Overdue ink (staff only)",
+        "canonical": "#9b3b32",
+        "oklch": "oklch(48.4% 0.130 28.2)",
+        "tonalRamp": [
+          "#220000",
+          "#4c0000",
+          "#761612",
+          "#9a3a31",
+          "#c25e52",
+          "#e4877b",
+          "#f9b8af",
+          "#ffe8e4"
+        ]
+      },
+      "overdue-bg": {
+        "role": "status",
+        "displayName": "Overdue ground (staff only)",
+        "canonical": "#f6deda",
+        "oklch": "oklch(91.9% 0.027 29.0)",
+        "tonalRamp": [
+          "#110908",
+          "#2e201e",
+          "#4d3b37",
+          "#6c5855",
+          "#907a77",
+          "#b39f9c",
+          "#d5c7c5",
+          "#f2edec"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Ground",
+        "canonical": "#efeae1",
+        "oklch": "oklch(93.8% 0.013 82.4)",
+        "tonalRamp": [
+          "#0d0b07",
+          "#292621",
+          "#48453e",
+          "#6a655e",
+          "#8d8981",
+          "#b1ada7",
+          "#d7d4ce",
+          "#f1eee9"
+        ]
+      },
+      "sand-bg": {
+        "role": "secondary",
+        "displayName": "Sand",
+        "canonical": "#f8ecdc",
+        "oklch": "oklch(94.8% 0.025 75.3)",
+        "tonalRamp": [
+          "#0f0a04",
+          "#2c251c",
+          "#4c4438",
+          "#6f6457",
+          "#91887b",
+          "#b5aca1",
+          "#dbd3c9",
+          "#f4ede4"
+        ]
+      },
+      "sand-hover": {
+        "role": "secondary",
+        "displayName": "Sand Deep",
+        "canonical": "#f1dcc0",
+        "oklch": "oklch(90.4% 0.044 75.1)",
+        "tonalRamp": [
+          "#120900",
+          "#302412",
+          "#52422d",
+          "#75634a",
+          "#978670",
+          "#bbab97",
+          "#e0d2c0",
+          "#f9ecdc"
+        ]
+      },
+      "sand-edge": {
+        "role": "secondary",
+        "displayName": "Sand Edge",
+        "canonical": "#a9773f",
+        "oklch": "oklch(60.9% 0.096 67.4)",
+        "tonalRamp": [
+          "#1c0300",
+          "#3e1d00",
+          "#633a00",
+          "#8a5a21",
+          "#ac7f4f",
+          "#cea57b",
+          "#f1cda8",
+          "#ffe8c6"
+        ]
+      },
+      "caution-fg": {
+        "role": "status",
+        "displayName": "Caution Ink",
+        "canonical": "#5c4700",
+        "oklch": "oklch(40.9% 0.084 89.3)",
+        "tonalRamp": [
+          "#150800",
+          "#332400",
+          "#554208",
+          "#796328",
+          "#9b8754",
+          "#bead7f",
+          "#e3d3ab",
+          "#fceec9"
+        ]
+      },
+      "caution-bg": {
+        "role": "status",
+        "displayName": "Caution Ground",
+        "canonical": "#fbf0c2",
+        "oklch": "oklch(95.2% 0.061 96.1)",
+        "tonalRamp": [
+          "#100b00",
+          "#2d2607",
+          "#4e4521",
+          "#70663d",
+          "#928964",
+          "#b6ae8d",
+          "#dcd5b7",
+          "#f5efd4"
+        ]
+      },
+      "caution-hover": {
+        "role": "status",
+        "displayName": "Caution Hover",
+        "canonical": "#f7e6a6",
+        "oklch": "oklch(92.4% 0.084 95.0)",
+        "tonalRamp": [
+          "#130a00",
+          "#312500",
+          "#524409",
+          "#756528",
+          "#978954",
+          "#bbae7f",
+          "#dfd5ab",
+          "#f9efca"
+        ]
+      },
+      "caution-edge": {
+        "role": "status",
+        "displayName": "Caution Edge",
+        "canonical": "#a88a1c",
+        "oklch": "oklch(64.3% 0.124 92.2)",
+        "tonalRamp": [
+          "#180700",
+          "#372200",
+          "#5a4100",
+          "#7f6200",
+          "#a1872f",
+          "#c3ac64",
+          "#e7d395",
+          "#ffeeb6"
+        ]
+      },
+      "danger-fg": {
+        "role": "status",
+        "displayName": "Danger Ink",
+        "canonical": "#9b3b32",
+        "oklch": "oklch(48.4% 0.130 28.2)",
+        "tonalRamp": [
+          "#260000",
+          "#4d0504",
+          "#77241e",
+          "#a3433a",
+          "#c56c61",
+          "#e7958a",
+          "#ffbfb4",
+          "#ffdcd2"
+        ]
+      },
+      "danger-bg": {
+        "role": "status",
+        "displayName": "Danger Ground",
+        "canonical": "#f6deda",
+        "oklch": "oklch(91.9% 0.027 29.0)",
+        "tonalRamp": [
+          "#120807",
+          "#302320",
+          "#51403e",
+          "#75615d",
+          "#978481",
+          "#bba9a6",
+          "#e0d0cd",
+          "#f9ebe8"
+        ]
+      },
+      "danger-hover": {
+        "role": "status",
+        "displayName": "Danger Hover",
+        "canonical": "#f1cdc7",
+        "oklch": "oklch(87.7% 0.042 29.1)",
+        "tonalRamp": [
+          "#150705",
+          "#35201d",
+          "#583e39",
+          "#7c5d58",
+          "#9e817c",
+          "#c2a7a2",
+          "#e6ceca",
+          "#ffe9e5"
+        ]
+      },
+      "danger-edge": {
+        "role": "status",
+        "displayName": "Danger Edge",
+        "canonical": "#b46f65",
+        "oklch": "oklch(61.4% 0.090 28.8)",
+        "tonalRamp": [
+          "#1f0000",
+          "#431611",
+          "#6a322b",
+          "#925148",
+          "#b4776e",
+          "#d79e95",
+          "#f9c6be",
+          "#ffe2da"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page title, one h1 per page. --text-display."
+      },
+      "display-phone": {
+        "displayName": "Display (phone)",
+        "purpose": "Page title below 768px; the same token, redefined."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The next-step card title only."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card and section headings (h2)."
+      },
+      "subtitle": {
+        "displayName": "Subtitle",
+        "purpose": "Headings inside a card (h3), names, the progress line."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "All running text; notes stop at 70ch."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Form labels, button text, bold list items."
+      },
+      "ui": {
+        "displayName": "UI",
+        "purpose": "Sidebar items, tables, facts lines: the dense staff size."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Hints, tags, counts, table headers, timestamps."
+      },
+      "micro": {
+        "displayName": "Micro",
+        "purpose": "Uppercase eyebrow and sidebar group labels; phone tab labels. The floor: nothing smaller."
+      }
+    },
+    "shadows": [
+      {
+        "name": "timeline-ring",
+        "value": "0 0 0 3px var(--sea-soft)",
+        "purpose": "The only shadow: a 3px ring on the current timeline marker. No blur, no offset, never used for lift."
+      }
+    ],
+    "focus": [
+      {
+        "name": "focus-light",
+        "value": "3px solid var(--accent); outline-offset: 2px",
+        "purpose": "Default focus on light grounds."
+      },
+      {
+        "name": "focus-input",
+        "value": "3px solid var(--navy); outline-offset: 2px",
+        "purpose": "Inputs, selects and textareas."
+      },
+      {
+        "name": "focus-on-navy",
+        "value": "3px solid var(--linen); outline-offset: 2px",
+        "purpose": "Sidebar, tab bar and phone top bar."
+      }
+    ],
+    "motion": [
+      {
+        "name": "motion-fast",
+        "value": "150ms",
+        "purpose": "Hover and small state changes."
+      },
+      {
+        "name": "motion-base",
+        "value": "220ms",
+        "purpose": "Cards, columns and list items moving or settling in (staff screens)."
+      },
+      {
+        "name": "motion-slow",
+        "value": "300ms",
+        "purpose": "Fades and progress fills."
+      },
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "Default easing. Transform and opacity only."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0ms",
+        "purpose": "All durations drop to 0ms under prefers-reduced-motion; the section bar and other transitions switch off."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "two-col-form",
+        "value": "40rem"
+      },
+      {
+        "name": "tablet",
+        "value": "48rem",
+        "note": "Sidebar appears at 216px; below this, phone top bar and 64px tab bar."
+      },
+      {
+        "name": "desktop",
+        "value": "64rem",
+        "note": "Sidebar 248px (264px on staff screens); client Home gains its 280px side column."
+      }
+    ],
+    "fontFiles": [
+      "@fontsource/atkinson-hyperlegible 400, 700",
+      "@fontsource/source-serif-4 500, 600"
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The default button on every screen, client and staff. One specific verb.",
+      "html": "<button class=\"ds-btn-primary\">Open the agreement</button>",
+      "css": ".ds-btn-primary { display:inline-flex; align-items:center; gap:.5rem; min-height:44px; padding:0 1.125rem; font-family:var(--font-body); font-size:var(--text-body); font-weight:700; color:#fff; background:var(--navy); border:1px solid var(--navy); border-radius:var(--radius-button); cursor:pointer; } .ds-btn-primary:hover { background:var(--navy-hover); } .ds-btn-primary:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "The quieter choice beside a primary button.",
+      "html": "<button class=\"ds-btn-secondary\">Cancel</button>",
+      "css": ".ds-btn-secondary { display:inline-flex; align-items:center; min-height:44px; padding:0 1.125rem; font-family:var(--font-body); font-size:var(--text-body); font-weight:700; color:var(--navy); background:var(--white); border:1px solid var(--navy); border-radius:var(--radius-button); cursor:pointer; } .ds-btn-secondary:hover { background:var(--sea-soft); } .ds-btn-secondary:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Persistent label above a white field with a pebble border.",
+      "html": "<label class=\"ds-label\" for=\"ds-email\">Email address</label><input id=\"ds-email\" class=\"ds-input\" type=\"email\" placeholder=\"name@organization.org\">",
+      "css": ".ds-label { display:block; font-family:var(--font-body); font-weight:700; color:var(--navy); margin:0 0 .25rem; } .ds-input { width:100%; max-width:22rem; min-height:44px; padding:.5rem .75rem; font-family:var(--font-body); font-size:var(--text-body); color:var(--navy); background:var(--white); border:1px solid var(--pebble); border-radius:var(--radius-input); } .ds-input:focus-visible { outline:3px solid var(--navy); outline-offset:2px; }"
+    },
+    {
+      "name": "Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "sidebar",
+      "description": "The fixed navy sidebar. Current item is linen with navy bold text.",
+      "html": "<nav class=\"ds-sidebar\" aria-label=\"Portal\"><a class=\"ds-nav-item\" href=\"#\" aria-current=\"page\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 10.5 12 3l9 7.5\"/><path d=\"M5 9.5V21h14V9.5\"/><path d=\"M10 21v-6h4v6\"/></svg><span>Home</span></a><a class=\"ds-nav-item\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 21V4\"/><path d=\"M5 4h11l-2 4 2 4H5\"/></svg><span>Getting started</span></a><a class=\"ds-nav-item\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z\"/></svg><span>Messages</span></a></nav>",
+      "css": ".ds-sidebar { width:248px; display:flex; flex-direction:column; gap:2px; padding:20px 14px; background:var(--navy); } .ds-nav-item { display:flex; gap:.625rem; align-items:center; min-height:44px; padding:10px 12px; border-radius:var(--radius-nav); color:var(--linen); text-decoration:none; font-family:var(--font-body); font-size:var(--text-ui); } .ds-nav-item:hover { background:var(--navy-hover); } .ds-nav-item[aria-current='page'] { background:var(--linen); color:var(--navy); font-weight:700; } .ds-nav-item:focus-visible { outline:3px solid var(--linen); outline-offset:2px; }"
+    },
+    {
+      "name": "Status Tags",
+      "kind": "chip",
+      "refersTo": "tag-done",
+      "description": "The status word on its soft ground. Never colour alone.",
+      "html": "<span class=\"ds-tag ds-tag-done\">Done</span> <span class=\"ds-tag ds-tag-waiting\">Waiting on you</span> <span class=\"ds-tag ds-tag-working\">Saige is working on it</span> <span class=\"ds-tag ds-tag-later\">Later</span>",
+      "css": ".ds-tag { display:inline-block; padding:.1rem .65rem; border-radius:999px; font-family:var(--font-body); font-size:var(--text-caption); font-weight:700; white-space:nowrap; } .ds-tag-done { color:var(--done-fg); background:var(--done-bg); } .ds-tag-waiting { color:var(--waiting-fg); background:var(--waiting-bg); } .ds-tag-working { color:var(--working-fg); background:var(--working-bg); } .ds-tag-later { color:var(--later-fg); background:var(--later-bg); }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Flat white card on linen with a 1px line. No shadow.",
+      "html": "<section class=\"ds-card\"><h2 class=\"ds-card-title\">Where things stand</h2><p class=\"ds-card-body\">Two steps are waiting on you. Saige is working on one.</p></section>",
+      "css": ".ds-card { background:var(--white); border:1px solid var(--line); border-radius:var(--radius-card); padding:22px 28px; max-width:36rem; } .ds-card-title { font-family:var(--font-serif); font-weight:600; font-size:var(--text-title); line-height:1.25; color:var(--navy); margin:0 0 .5rem; } .ds-card-body { font-family:var(--font-body); color:var(--navy); line-height:1.55; margin:0; }"
+    },
+    {
+      "name": "Next-step Card",
+      "kind": "custom",
+      "refersTo": "next-step-card",
+      "description": "The one prominent card on a client screen: navy outline, copper eyebrow, serif title, one button.",
+      "html": "<section class=\"ds-next\"><h2 class=\"ds-next-eyebrow\">Your next step</h2><h3 class=\"ds-next-title\">Sign the Services Agreement</h3><p class=\"ds-next-body\">This happens outside the portal, in the signing tool. Once it is signed, the signed copy appears under Signed documents.</p><a class=\"ds-next-btn\" href=\"#\">Open the agreement in PandaDoc</a><p class=\"ds-next-hint\">2 of 7 onboarding steps done.</p></section>",
+      "css": ".ds-next { background:var(--white); border:2px solid var(--navy); border-radius:var(--radius-card); padding:24px 28px; max-width:40rem; font-family:var(--font-body); color:var(--navy); } .ds-next-eyebrow { font-size:var(--text-micro); font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); margin:0 0 12px; } .ds-next-title { font-family:var(--font-serif); font-size:var(--text-headline); font-weight:600; line-height:1.25; margin:0 0 12px; } .ds-next-body { max-width:640px; line-height:1.55; margin:0 0 1rem; } .ds-next-btn { display:inline-flex; align-items:center; min-height:44px; padding:0 1.125rem; border-radius:var(--radius-button); background:var(--navy); color:#fff; font-weight:700; text-decoration:none; } .ds-next-btn:hover { background:var(--navy-hover); } .ds-next-btn:focus-visible { outline:3px solid var(--accent); outline-offset:2px; } .ds-next-hint { color:var(--muted); font-size:var(--text-caption); margin:1rem 0 0; }"
+    },
+    {
+      "name": "Phase Strip",
+      "kind": "custom",
+      "refersTo": "phase-tile",
+      "description": "Where the project stands, as tiles with the phase in words. Current tile is Sea Wash.",
+      "html": "<ol class=\"ds-phases\"><li class=\"ds-phase ds-phase-done\"><span class=\"ds-phase-label\">Onboarding</span><span class=\"ds-phase-word\">Done</span></li><li class=\"ds-phase ds-phase-now\" aria-current=\"step\"><span class=\"ds-phase-label\">Project</span><span class=\"ds-phase-word\">Now</span></li><li class=\"ds-phase\"><span class=\"ds-phase-label\">Wrap-up</span><span class=\"ds-phase-word\">Later</span></li></ol>",
+      "css": ".ds-phases { list-style:none; display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; padding:0; margin:0; max-width:40rem; font-family:var(--font-body); color:var(--navy); } .ds-phase { display:flex; flex-direction:column; gap:6px; padding:14px; border-radius:var(--radius-panel); background:var(--linen); } .ds-phase-now { background:var(--sea-soft); } .ds-phase-label { font-weight:700; } .ds-phase-word { font-size:var(--text-caption); color:var(--muted); } .ds-phase-done .ds-phase-word { color:var(--done-fg); font-weight:700; } .ds-phase-now .ds-phase-word { color:var(--navy); font-weight:700; }"
+    },
+    {
+      "name": "Notice",
+      "kind": "custom",
+      "refersTo": "notice-problem",
+      "description": "Tinted panel, no edge. Problems say what to do in a sentence.",
+      "html": "<p class=\"ds-notice ds-notice-problem\" role=\"alert\">That code has expired. Ask for a new code and try again.</p><p class=\"ds-notice ds-notice-ok\">Link saved.</p>",
+      "css": ".ds-notice { font-family:var(--font-body); padding:.75rem 1rem; margin:0 0 .5rem; max-width:36rem; border-radius:var(--radius-panel); } .ds-notice-problem { color:var(--problem-fg); background:var(--problem-bg); } .ds-notice-ok { color:var(--done-fg); background:var(--done-bg); }"
+    },
+    {
+      "name": "Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Every on/off choice: filters, stage buttons. An oval means \"pick one\".",
+      "html": "<button class=\"ds-chip\" aria-pressed=\"false\">Leads <span class=\"ds-count\">12</span></button> <button class=\"ds-chip\" aria-pressed=\"true\">Clients <span class=\"ds-count\">4</span></button>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:.4rem;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--white);color:var(--navy);font:700 1rem var(--font-body);cursor:pointer}.ds-chip:hover{background:var(--sea-soft);border-color:var(--navy)}.ds-chip:focus-visible{outline:3px solid var(--navy);outline-offset:2px}.ds-chip[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:var(--white)}.ds-chip .ds-count{color:var(--muted);font-weight:400}.ds-chip[aria-pressed=true] .ds-count{color:inherit}"
+    },
+    {
+      "name": "Caution Button",
+      "kind": "button",
+      "refersTo": "button-caution",
+      "description": "Staff action that can be undone (Close project, Archive). Lives in the Danger zone card.",
+      "html": "<button class=\"ds-btn-caution\">Close project</button>",
+      "css": ".ds-btn-caution{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--caution-edge);background:var(--caution-bg);color:var(--caution-fg);font:700 1rem var(--font-body);cursor:pointer}.ds-btn-caution:hover{background:var(--caution-hover)}.ds-btn-caution:focus-visible{outline:3px solid var(--accent);outline-offset:2px}"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Staff action that cannot be undone (Delete). Lives in the Danger zone card.",
+      "html": "<button class=\"ds-btn-danger\">Delete client</button>",
+      "css": ".ds-btn-danger{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--danger-edge);background:var(--danger-bg);color:var(--danger-fg);font:700 1rem var(--font-body);cursor:pointer}.ds-btn-danger:hover{background:var(--danger-hover)}.ds-btn-danger:focus-visible{outline:3px solid var(--accent);outline-offset:2px}"
+    },
+    {
+      "name": "Section Bar",
+      "kind": "nav",
+      "refersTo": "section-link",
+      "description": "The sub-pages of a page, each as its own box; the current one filled navy.",
+      "html": "<nav class=\"ds-section-bar\" aria-label=\"Settings sections\"><a class=\"ds-section-link\" href=\"#\">Default onboarding steps</a><a class=\"ds-section-link\" href=\"#\" aria-current=\"page\">Team and roles</a><a class=\"ds-section-link\" href=\"#\">Sign-in security</a><a class=\"ds-section-link\" href=\"#\">Automations<span class=\"ds-section-count\">3</span></a></nav>",
+      "css": ".ds-section-bar{display:flex;flex-wrap:wrap;gap:.5rem} .ds-section-link{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 1.25rem;color:var(--navy);font-size:var(--text-body);text-decoration:none;white-space:nowrap;background:var(--white);border:1px solid var(--pebble);border-radius:var(--radius-button);transition:background-color .15s ease-out,border-color .15s ease-out} .ds-section-link:hover{background:var(--sea-soft);border-color:var(--navy)} .ds-section-link[aria-current='page']{background:var(--navy);border-color:var(--navy);color:var(--white);font-weight:700} .ds-section-link:focus-visible{outline:3px solid var(--accent);outline-offset:2px} .ds-section-count{margin-left:.6rem;min-width:1.4rem;padding:0 .4rem;border-radius:999px;border:1px solid currentColor;font-size:var(--text-caption);font-weight:700;text-align:center}"
+    },
+    {
+      "name": "Funnel slice",
+      "kind": "custom",
+      "refersTo": "funnel-slice",
+      "description": "One stage of the tapering funnel: a trapezoid as wide as its count, narrowing to the next stage, with the count centred.",
+      "html": "<div class=\"ds-funnel\"><div class=\"ds-slice\" style=\"--w1:1;--w2:.7\"><b>38</b></div><div class=\"ds-slice\" style=\"--w1:.7;--w2:.4\"><b>14</b></div></div>",
+      "css": "@property --w1{syntax:'<number>';inherits:true;initial-value:0} @property --w2{syntax:'<number>';inherits:true;initial-value:0} .ds-funnel{display:grid;gap:3px;width:260px} .ds-slice{position:relative;height:60px;background:var(--sea);clip-path:polygon(calc(50% - var(--w1)*50%) 0,calc(50% + var(--w1)*50%) 0,calc(50% + var(--w2)*50%) 100%,calc(50% - var(--w2)*50%) 100%);transition:--w1 .6s cubic-bezier(.2,.8,.2,1),--w2 .6s cubic-bezier(.2,.8,.2,1)} .ds-slice b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--navy);font-size:var(--text-subtitle)}"
+    },
+    {
+      "name": "Breadcrumb",
+      "kind": "nav",
+      "refersTo": "breadcrumb",
+      "description": "Where you are on a staff sub-page: parent pages as links, the current page in bold plain text. A phone shows only the parent with a back arrow.",
+      "html": "<nav class=\"ds-crumb\" aria-label=\"Breadcrumb\"><a href=\"#\">All clients</a><i></i><a href=\"#\">Harbor Health</a><i></i><b aria-current=\"page\">Start project</b></nav>",
+      "css": ".ds-crumb{display:flex;align-items:center;gap:.5rem;font-size:var(--text-ui);color:var(--navy)} .ds-crumb a{color:var(--navy);text-decoration:underline;text-decoration-color:var(--sea);text-underline-offset:3px;text-decoration-thickness:1px} .ds-crumb a:hover{text-decoration-color:var(--navy)} .ds-crumb i{width:.45rem;height:.45rem;border-right:1.8px solid var(--muted);border-top:1.8px solid var(--muted);transform:rotate(45deg)} .ds-crumb b{font-weight:700}"
+    },
+    {
+      "name": "Progress tracker",
+      "kind": "custom",
+      "refersTo": "progress-tracker",
+      "description": "A slim bar with steps done, phase and who has the ball; it opens into the phase path and every step, with green checks on what is done.",
+      "html": "<div class=\"ds-track\"><div class=\"ds-bar\"><span><b>3 of 8</b> steps done</span><i class=\"ds-fill\"></i><em>Onboarding</em></div><div class=\"ds-path\"><span class=\"ds-dot done\">✓</span><u></u><span class=\"ds-dot now\"></span><u></u><span class=\"ds-dot\"></span></div></div>",
+      "css": ".ds-track{background:var(--white);border:1px solid var(--line);border-radius:var(--radius-card);overflow:hidden;width:420px} .ds-bar{display:flex;align-items:center;gap:.75rem;padding:.75rem 1rem;color:var(--navy)} .ds-fill{flex:1;height:.5rem;border-radius:999px;background:linear-gradient(to right,var(--navy) 40%,var(--sand-bg) 40%);border:1px solid var(--sand-edge)} .ds-bar em{font-style:normal;font-size:var(--text-caption);font-weight:700;padding:.1rem .6rem;border-radius:999px;background:var(--working-bg);color:var(--working-fg)} .ds-path{display:flex;align-items:center;gap:.5rem;padding:1rem;border-top:1px solid var(--row-line)} .ds-dot{width:2rem;height:2rem;border-radius:50%;border:2px solid var(--pebble);display:grid;place-content:center;color:var(--white)} .ds-dot.done{background:var(--done-fg);border-color:var(--done-fg)} .ds-dot.now{border-color:var(--navy);background:var(--navy);box-shadow:inset 0 0 0 5px var(--white)} .ds-path u{flex:1;height:2px;background:var(--pebble)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Working Desk",
+    "overview": "One desk for the practice's sales work and its client work. The staff side is dense enough to read a client list or a step list at a glance. The client side is quieter and shows one clear next step. Both sides sit in the same frame and use the same few pieces, so learning one side teaches the other.\n\nNavy holds the structure: the sidebar, the titles, the buttons and the outline on the one card that matters. Linen is the ground, white is the working surface, and sea marks where things are and who to talk to. Dark copper is the only accent. It is small, used for eyebrow words, link hovers and the focus ring, and never fills an area. The mood is calm, plain and sure, the same as the business website. Source Serif 4 gives the titles a considered, editorial voice; Atkinson Hyperlegible keeps everything else easy to read for anyone.\n\nComponents are plain and sure: flat, bordered, solid fills, no effects. Confidence comes from clear order and plain words, not from depth or motion. Every source code value comes from `src/tokens.css`. `src/style.css` (base and staff screens) and `src/portal.css` (the frame and client screens) use only those tokens.",
+    "keyCharacteristics": [
+      "A navy sidebar that never moves. Client and staff sidebars differ only in their items and the \"Staff\" marker.",
+      "Source Serif 4 for page and card titles, Atkinson Hyperlegible for all other text.",
+      "Flat white cards with 1px borders on linen. No shadows, gradients, blur or glass.",
+      "One prominent card per screen, outlined 2px in navy.",
+      "Every status is a word first, with colour second.",
+      "One look. There are no visual variants or themes."
+    ],
+    "rules": [
+      {
+        "name": "The Words Before Colour Rule",
+        "body": "Every status, phase, due date and badge carries a word. Colour only reinforces it. A screen that loses its colour must still say the same thing.",
+        "section": "colors"
+      },
+      {
+        "name": "The Copper Whisper Rule",
+        "body": "Dark copper is the only accent, and it stays small: eyebrow words, link hover, focus ring. It never fills a button, a band or a card.",
+        "section": "colors"
+      },
+      {
+        "name": "The Red Stays Home Rule",
+        "body": "`overdue-fg` appears only on staff screens, only next to the word \"Overdue\". Client screens never use red for money, progress, deadlines or errors. Errors use `problem-fg` with a sentence.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Token Set Rule",
+        "body": "Components never use a raw hex value. A new colour is added to `src/tokens.css` first, or it is not used.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Faces Rule",
+        "body": "Source Serif 4 for `h1`, `h2`, the next-step title and the brand name. Atkinson for everything else, including `h3`. No third family; no Montserrat, Anton or Roboto. Load only the weights in use: Source Serif 4 600, Atkinson 400 and 700.",
+        "section": "typography"
+      },
+      {
+        "name": "The Eight Steps Rule",
+        "body": "Font sizes come only from the eight `--text-*` tokens (display, headline, title, subtitle, body, ui, caption, micro). A new size is a new token and a line in this section, or it is not used.",
+        "section": "typography"
+      },
+      {
+        "name": "The Plain Words Rule",
+        "body": "Headings and labels say what the thing is (\"Your contact\", \"Where things stand\"). Sentence case everywhere. Uppercase is reserved for the small eyebrow and sidebar group labels.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Desk Rule",
+        "body": "Nothing floats, and no new shadow is added. If something needs more attention, give it a stronger border or a soft tinted ground, never a shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do take every colour, radius and font from `src/tokens.css`. Add a token before using a new value.",
+      "Do give each client screen one next step in the next-step card, or say plainly that nothing needs them.",
+      "Do write every status as a word, then add its colour pair.",
+      "Do keep the sidebar and tab bar items in the same place and order for every role and every stage.",
+      "Do keep text at WCAG 2.2 AA: body text in navy, secondary text in `muted`, never lighter.",
+      "Do keep tap targets at least 44 by 44px and show a 3px focus outline on every interactive element (dark copper on light, linen on navy, navy on inputs).",
+      "Do meet the WCAG 2.2 additions: the tab bar never covers the focused item, every drag has a button, targets are 44px, \"Help and contact\" stays in the same place, forms keep typed values after an error, and the sign-in code field allows paste and one-time-code autofill.",
+      "Do mark sample data \"(sample)\" in mockups and screenshots."
+    ],
+    "donts": [
+      "Don't make the main option small with the subtext underneath it, and don't use a small header that is an underlined link. See \"Settings and option pages\".",
+      "Don't draw a rule or underline under a group heading (All clients, Project stages). The colour and the count carry it.",
+      "Don't leave a card that holds only a collapsed title. Show the content open under a heading, or fold it inside its parent card behind a sand button-style summary.",
+      "Don't add shadows, gradients, blur, glass or dot-grid backgrounds to any surface. (The one exception is the lift of a card being dragged on the Pipeline.)",
+      "Don't mark a notice, card or list item with a coloured edge on one side; use the tinted ground and a word.",
+      "Don't use dark copper as a fill, a band or body text.",
+      "Don't use red for anything a client sees; `overdue-fg` is for the word \"Overdue\" on staff screens only.",
+      "Don't add a third typeface or bring back Montserrat, Anton or Roboto.",
+      "Don't add visual variants, themes or decorative sticker icons; there is one look.",
+      "Don't show charts, gauges, countdowns or revenue tiles to clients.",
+      "Don't hide navigation behind a hamburger on phones.",
+      "Don't show staff items, team messages or private notes in the client frame."
+    ]
+  }
+}

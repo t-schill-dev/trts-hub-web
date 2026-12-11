@@ -1,0 +1,41 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "trts-hub-web",
+  "compatibility_date": "2026-11-01",
+  // Only answers /api/* where no route sends it to the API (preview links); see worker/index.js.
+  "main": "worker/index.js",
+  // Runs before the assets are read, so a branch preview (wrangler preview, which has no separate build step)
+  // finds ./dist. The uat and prod deploys already build first; this repeats it harmlessly.
+  "build": { "command": "npm run build" },
+  "assets": {
+    "directory": "./dist",
+    // Unknown paths return the app, so links like /admin work on refresh.
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // Environments, as in the API (see its README): the top level and previews are
+  // dev, the uat branch deploys with --env uat, main with --env prod. Cloudflare
+  // copies nothing between blocks, so each repeats the API binding. The page
+  // learns its environment from the API (GET /api/health) and labels non-prod.
+  "services": [{ "binding": "API", "service": "trts-hub-service-uat" }],
+  // dev: pull request previews. Their binding reaches the API Worker's main
+  // deployment (the uat Worker, trts-hub-service-uat; no Worker without a suffix exists).
+  "previews": {
+    "services": [{ "binding": "API", "service": "trts-hub-service-uat" }]
+  },
+  "env": {
+    // Own Worker per environment (trts-hub-web-uat, trts-hub-web-prod) so secrets and domains are separate.
+    "uat": {
+      "name": "trts-hub-web-uat",
+      "services": [{ "binding": "API", "service": "trts-hub-service-uat" }]
+    },
+    "prod": {
+      "name": "trts-hub-web-prod",
+      "services": [{ "binding": "API", "service": "trts-hub-service-prod" }]
+    }
+  }
+  // Route (Phase 0): <portal address>/* goes to this Worker (the address is PORTAL_URL
+  // in the service's wrangler.jsonc), while <portal address>/api/* goes to
+  // trts-hub-service (the more specific route wins). Set both in the
+  // Cloudflare dashboard under each Worker's Domains & Routes.
+}

@@ -1,0 +1,415 @@
+/* Base styles and the admin screens. Tokens are in tokens.css (DESIGN.md). */
+:root {
+  font-family: var(--font-body);
+  font-size: 100%;
+  line-height: 1.55;
+  color: var(--ink);
+  background: var(--bg);
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
+#app { display: flex; flex-direction: column; min-height: 100vh; }
+main:focus { outline: none; }
+h1, h2 { font-family: var(--font-serif); font-weight: 600; color: var(--ink); }
+h1 { font-size: var(--text-display); line-height: 1.2; margin: 0 0 1rem; }
+h2 { font-size: var(--text-title); line-height: 1.25; margin: 1.5rem 0 .5rem; }
+h3 { font-size: var(--text-subtitle); line-height: 1.3; }
+h1, h2, h3 { text-wrap: balance; }
+p, li, dd { text-wrap: pretty; }
+a { color: var(--ink); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.skip { position: absolute; left: -999px; top: 0; background: var(--white); padding: .75rem 1rem; z-index: 10; }
+.skip:focus { left: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Signed-out pages: a slim navy bar, a centred column, the reply promise. */
+.site-header { background: var(--navy); color: var(--linen); padding: .75rem 1.5rem; border-bottom: 3px solid var(--sea); display: flex; align-items: center; }
+.site-header .brand { margin: 0; display: flex; gap: .75rem; align-items: center; font-family: var(--font-serif); font-weight: 600; font-size: var(--text-body); }
+.signed-out { flex: 1; display: flex; flex-direction: column; }
+.signed-out main { flex: 1; width: 100%; max-width: 56rem; margin: 0 auto; padding: 2rem 1rem; }
+.site-footer { background: var(--navy-deep); color: var(--on-navy-muted); padding: 1rem; text-align: center; }
+.site-footer p { margin: 0; }
+
+.card { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 22px 28px; overflow-wrap: anywhere; }
+.narrow { max-width: 28rem; margin: 2rem auto; }
+label { display: block; font-weight: 700; margin: 1rem 0 .25rem; }
+input, select, textarea {
+  width: 100%; min-height: 44px; font: inherit; padding: .5rem .75rem;
+  border: 1px solid var(--pebble); border-radius: var(--radius-input); background: var(--white); color: var(--ink);
+}
+/* Radio buttons and checkboxes keep their normal size (the rule above would stretch them to the full width). */
+textarea { resize: vertical; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, input[type='date']:focus-within { outline: 3px solid var(--navy); outline-offset: 2px; }
+button, .button-link {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; font: inherit; font-weight: 700;
+  padding: 0 1.125rem; margin-top: 1rem; border-radius: var(--radius-button); border: 1px solid var(--navy);
+  background: var(--navy); color: var(--white); cursor: pointer; text-decoration: none;
+}
+button:hover:not(:disabled), .button-link:hover { background: var(--navy-hover); color: var(--white); }
+/* Disabled: a quiet "not ready yet" look (later pair, 5:1), not a washed-out primary. */
+button:disabled:not(.link):not(.nav-button):not(.tab-button) {
+  background: var(--later-bg); color: var(--later-fg); border-color: var(--line); cursor: not-allowed;
+}
+button.link:disabled { opacity: .6; cursor: not-allowed; }
+button.secondary, .button-link.secondary { background: var(--sand-bg); border-color: var(--sand-edge); color: var(--navy); }
+button.secondary:hover:not(:disabled), .button-link.secondary:hover { background: var(--sand-hover); color: var(--navy); }
+button.small-link { font-size: var(--text-caption); }
+button.link { background: none; border: none; color: inherit; text-decoration: underline; padding: .5rem 0; margin-top: .5rem; font-weight: 400; }
+button.link:hover:not(:disabled) { background: none; color: var(--accent); }
+code { background: var(--sea-soft); padding: .1rem .35rem; border-radius: var(--radius-input); word-break: break-all; }
+.note { background: var(--sea-soft); padding: .75rem 1rem; border-radius: var(--radius-panel); }
+.problem { color: var(--problem-fg); padding: .75rem 1rem; background: var(--problem-bg); border-radius: var(--radius-panel); }
+.ok { color: var(--done-fg); padding: .75rem 1rem; background: var(--done-bg); border-radius: var(--radius-panel); }
+@media (prefers-reduced-motion: no-preference) { * { scroll-behavior: smooth; } }
+
+/* Admin console (staff frame: see portal.css) */
+/* Groups inside a card are inset panels: the ground tint plus an edge, so they read as one block. */
+fieldset { border: 1px solid var(--line); border-radius: var(--radius-panel); padding: .75rem 1rem 1rem; margin: 0 0 1rem; background: var(--ground); }
+legend { font-weight: 700; padding: 0 .5rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-nav); }
+.hint { font-size: var(--text-caption); color: var(--muted); margin: .25rem 0 0; }
+.hint.hint-key, .row-sub.hint-key { font-size: var(--text-ui); }
+.row-actions { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
+.row-actions button { margin-top: .75rem; }
+.two-col { display: grid; grid-template-columns: 1fr; gap: 0 1rem; }
+@media (min-width: 40rem) { .two-col { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 39.99rem) { .two-col > form + form { margin-top: 1.75rem; } }
+.page-head { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: flex-end; justify-content: space-between; }
+.page-head h1 { margin-bottom: .25rem; }
+.stack > * + * { margin-top: 1rem; }
+.client-list { list-style: none; padding: 0; margin: 0; }
+.client-list > li { border-top: 1px solid var(--row-line); padding: .75rem 0; }
+.client-list > li:first-child { border-top: none; }
+.client-list > li > a, .client-name > a { font-weight: 700; font-size: var(--text-subtitle); }
+.facts { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: .25rem 0 0; padding: 0; list-style: none; font-size: var(--text-ui); }
+.badge { display: inline-block; font-size: var(--text-caption); font-weight: 700; padding: .05rem .6rem; border-radius: 999px; background: var(--sea-soft); color: var(--navy); margin-left: .5rem; vertical-align: middle; }
+.badge.draft { background: var(--waiting-bg); color: var(--waiting-fg); }
+/* One colour per client stage. The words carry the meaning; the colour makes the list scannable. */
+.badge.stage-notinvited { background: var(--later-bg); color: var(--later-fg); }
+.badge.stage-pending { background: var(--waiting-bg); color: var(--waiting-fg); }
+.badge.stage-signedin { background: var(--stage-signedin-bg); color: var(--stage-signedin-fg); }
+.badge.stage-onboarding { background: var(--working-bg); color: var(--working-fg); }
+.badge.stage-project { background: var(--stage-project-bg); color: var(--stage-project-fg); }
+.badge.stage-projectclosed { background: var(--done-bg); color: var(--done-fg); }
+.badge.tag-waiting { background: var(--waiting-bg); color: var(--waiting-fg); }
+.badge.tag-working { background: var(--working-bg); color: var(--working-fg); }
+.signing-note { font-size: var(--text-caption); margin: .5rem 0; }
+.badge.stage-closed { background: var(--stage-closed-bg); color: var(--stage-closed-fg); }
+.table-wrap { overflow-x: auto; }
+/* Wide number tables (Funnel) keep their columns on a phone and scroll sideways instead of stacking. */
+.scroll-table { min-width: 30rem; }
+.scroll-table th, .scroll-table td { white-space: nowrap; }
+table { border-collapse: collapse; width: 100%; font-size: var(--text-ui); font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: .5rem; border-bottom: 1px solid var(--row-line); vertical-align: top; }
+th { font-weight: 700; font-size: var(--text-caption); color: var(--muted); }
+.confirm { background: var(--warm-soft); border: 1px solid var(--warm-line); border-radius: var(--radius-panel); padding: .75rem 1rem; margin-top: .75rem; }
+.wizard-progress { list-style: none; display: flex; flex-wrap: wrap; gap: .25rem .75rem; padding: 0; margin: 0 0 1rem; font-size: var(--text-ui); }
+.wizard-progress button.link { margin: 0; padding: .25rem 0; min-height: 44px; font: inherit; cursor: pointer; }
+/* The wizard is a form, not a table: keep it at a readable width on wide staff screens. */
+.wizard { max-width: 48rem; }
+.wizard-progress li { display: inline-flex; align-items: center; }
+.wizard-progress li[aria-current="step"] span {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px;
+  border-radius: 999px; background: var(--navy); color: var(--white); font-weight: 700;
+}
+.step-list { padding-left: 0; list-style: none; }
+.contact { border: 1px solid var(--line); border-radius: var(--radius-panel); padding: .5rem 1rem 1rem; margin-bottom: 1rem; background: var(--ground); }
+.radio { display: flex; gap: .5rem; align-items: center; font-weight: 400; }
+.archive-toggle { display: inline-flex; align-items: center; gap: .5rem; cursor: pointer; }
+.wide { max-width: 100%; }
+.wide-card { max-width: none; }
+@media (max-width: 47.99rem) {
+  .stack-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .stack-table, .stack-table tbody, .stack-table tr, .stack-table td { display: block; width: 100%; }
+  .stack-table tr { border-top: 1px solid var(--line); padding: .75rem 0; }
+  .stack-table tbody tr:first-child { border-top: 0; padding-top: 0; }
+  .stack-table td { border: none; padding: .25rem 0; }
+  /* An empty cell would show a bare "Role:" on a phone; .blank marks one to leave out. */
+  .stack-table td.blank { display: none; }
+  /* Columns a phone list leaves out (the record has them). */
+  .stack-table .hide-phone { display: none; }
+  .stack-table td[data-label]::before { content: attr(data-label) ": "; font-weight: 700; }
+  .stack-table td[data-label='Edit']::before, .stack-table td[data-label='Restore']::before, .stack-table td[data-label='Open']::before, .stack-table td[data-label='Actions']::before { content: none; }
+  .stack-table td[data-label='Edit'], .stack-table td[data-label='Restore'], .stack-table td[data-label='Open'], .stack-table td[data-label='Actions'] { padding-top: .5rem; }
+}
+
+/* Environment label on local, dev and uat (never on prod). */
+.env-banner {
+  margin: 0; padding: 0.35rem 1rem; background: var(--warm-soft); color: var(--waiting-fg);
+  border-bottom: 1px solid var(--warm-line); font-size: var(--text-caption); text-align: center;
+}
+
+.test-mode-banner {
+  margin: 0; padding: 0.5rem 1rem; background: var(--waiting-fg); color: var(--white);
+  font-size: var(--text-caption); text-align: center;
+}
+.test-mode-banner strong { letter-spacing: 0.08em; margin-right: 0.5rem; }
+.test-mode-card { margin-top: 1.5rem; border: 2px dashed var(--waiting-fg); }
+
+/* Admin steps panel */
+.admin-steps { list-style: none; padding: 0; margin: 0; }
+.admin-step { border-top: 1px solid var(--row-line); padding: .75rem 0; }
+.admin-step h3 { margin: 0; }
+.admin-step .page-head { align-items: center; }
+.step-head-end { display: inline-flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: center; }
+.step-head-end button.link { margin: 0; padding: .35rem 0; min-height: 32px; font-size: var(--text-caption); }
+.step-body { margin-top: .25rem; }
+.admin-step p { margin: .25rem 0; }
+.item-row { display: grid; grid-template-columns: 1fr auto; gap: 0 .75rem; align-items: end; }
+.item-row label { grid-column: 1 / -1; }
+.item-row button { margin-top: 0; }
+
+/* Staff record pages (DESIGN.md: Layout). The page head sits on linen; each
+   section is its own flat card, 24px apart, so sections never run together. */
+.record .back { margin: 0 0 .75rem; }
+.back a { display: inline-block; padding-block: .5rem; }
+.row-main > a, td > a, .settings-list a { display: inline-block; padding-block: .3rem; }
+.record .page-head { margin-bottom: .25rem; }
+.record-sub { margin: 0; color: var(--muted); }
+.record .note, .record .confirm { margin-top: 1rem; }
+.record > .card { margin: 24px 0 0; }
+.record .card > .two-col, .record .card > .contact { margin-top: 1.5rem; }
+.record .card > h2 + .hint { margin: -.25rem 0 .75rem; }
+
+/* Stage sections (owner rule, 8 December 2026): All clients and Project stages share this look.
+   A big plain heading with a count and a rule in the stage colour, then one row per client:
+   name and detail on the left, labelled numbers, then icon-only actions on the right. */
+.stage-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.5rem; background: var(--navy); color: var(--white); border-radius: var(--radius-panel); padding: .375rem 1.25rem; margin: 1rem 0 1.5rem; }
+.stage-bar label { margin: 0; color: inherit; display: inline-flex; align-items: center; gap: .625rem; min-height: 44px; }
+.stage-bar select { width: auto; }
+.stage-bar .bar-spacer { flex: 1; }
+.stage-section { margin: 0 0 2.25rem; --stage-rule: var(--navy); }
+.stage-section.tone-waiting { --stage-rule: var(--waiting-fg); }
+.stage-section.tone-working { --stage-rule: var(--working-fg); }
+.stage-section.tone-done { --stage-rule: var(--done-fg); }
+.stage-section.tone-later { --stage-rule: var(--later-fg); }
+/* A group heading: the title in its tone colour and a count. No rule under it (owner, 7 December 2026). */
+.stage-section > h2 { display: flex; align-items: center; gap: .75rem; margin: 0 0 .75rem; color: var(--stage-rule); }
+.stage-count { font-family: var(--font-body); font-size: var(--text-ui); font-weight: 700; background: var(--navy); color: var(--white); border-radius: 999px; padding: 0 .75rem; }
+.stage-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.stage-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .5rem 1.5rem; align-items: center; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-panel); padding: .875rem 1.25rem; }
+.stage-row.is-archived { background: var(--ground); }
+.stage-main { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+.stage-main .client-name > a:first-child { font-family: var(--font-serif); font-weight: 600; font-size: var(--text-subtitle); text-decoration: none; }
+.stage-main .client-name > a:first-child:hover { text-decoration: underline; text-underline-offset: 3px; }
+.stage-row .tag, .stage-row .badge { border-radius: 999px; padding: 0 .6rem; }
+.stage-stats { display: flex; gap: 1.5rem; margin: 0; }
+.stage-stats .stat { text-align: center; min-width: 4.5rem; }
+.stage-stats dt { order: 2; font-size: var(--text-caption); color: var(--muted); font-weight: 400; }
+.stage-stats dd { margin: 0; font-family: var(--font-serif); font-weight: 600; font-size: 1.375rem; line-height: 1.2; }
+.stage-stats .stat { display: flex; flex-direction: column; }
+.stage-action { display: flex; gap: .5rem; align-items: center; justify-content: flex-end; }
+.stage-action > * { margin-top: 0 !important; }
+@media (max-width: 47.99rem) {
+  .stage-row { grid-template-columns: minmax(0, 1fr); }
+  .stage-stats { justify-content: space-between; gap: .5rem; }
+  .stage-action { justify-content: stretch; }
+  .stage-action > * { flex: 1; }
+  .stage-bar .bar-spacer { display: none; }
+  .stage-bar .button-link { width: 100%; }
+}
+
+/* All clients: name and status, then the facts; the row action sits to the right. */
+ul.card.client-list { padding: .5rem 1.5rem; }
+.client-name { display: flex; flex-wrap: wrap; gap: .25rem .5rem; align-items: center; }
+.client-name .badge { margin-left: 0; }
+.client-row .facts { grid-column: 1; margin: 0; }
+.client-action { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+.portal .record .client-action button { margin-top: 0; }
+@media (max-width: 39.99rem) {
+  .client-action { grid-column: 1; grid-row: 3; margin-top: .5rem; }
+}
+
+/* People table: room for a name and an email; actions together on the right. */
+.person-cell { min-width: 12rem; }
+.actions-cell .row-actions { display: grid; gap: .5rem; min-width: 12rem; width: max-content; margin-left: auto; }
+.portal .record .actions-cell .row-actions button { margin-top: 0; }
+@media (max-width: 47.99rem) {
+  .actions-cell .row-actions { display: flex; width: auto; margin: .5rem 0 0; }
+}
+
+/* Files panel (client Files page, staff client and contact pages) */
+.files-panel .upload-box { display: grid; gap: .6rem; justify-items: start; padding-bottom: 1.25rem; margin-bottom: .5rem; border-bottom: 1px solid var(--row-line); }
+.files-panel .upload-box .hint { margin: 0; max-width: 60ch; }
+.files-panel .upload-row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: flex-end; }
+.files-panel .upload-row .field { margin: 0; }
+.files-panel .upload-row .button-link { margin: 0; }
+.files-panel .upload-box .ui-progress { width: min(100%, 24rem); }
+.files-panel .button-link.disabled { opacity: .6; pointer-events: none; }
+.files-panel .file-folder { margin-top: 1.5rem; }
+.files-panel .file-folder h3 { margin: 0; }
+.files-panel .file-list { list-style: none; padding: 0; margin: .5rem 0 0; }
+.files-panel .file-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1rem; row-gap: .1rem; align-items: center; padding: .65rem 0; border-bottom: 1px solid var(--row-line); }
+.files-panel .file-name { grid-column: 1; overflow-wrap: anywhere; font-weight: 600; }
+.files-panel .file-meta { grid-column: 1; margin: 0; }
+.files-panel td.file-actions { grid-column: auto; grid-row: auto; margin: 0; display: table-cell; white-space: nowrap; }
+.files-panel td.file-actions > * + * { margin-left: .75rem; }
+.files-panel td.file-actions > * { vertical-align: middle; margin-block: 0; }
+@media (min-width: 48.01rem) { .files-panel .files-table td { vertical-align: middle; } }
+.files-panel .file-actions { grid-column: 2; grid-row: 1 / span 2; display: flex; align-items: center; gap: .75rem; }
+.files-panel .status-note { color: var(--done-fg); background: var(--done-bg); padding: .6rem 1rem; border-radius: var(--radius-panel); margin: 1rem 0 0; }
+.files-panel .problem { margin: 1rem 0 0; }
+.item-upload { display: inline-flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+@media (max-width: 640px) {
+  .files-panel .file-list li { grid-template-columns: minmax(0, 1fr); }
+  .files-panel .file-actions { grid-column: 1; grid-row: auto; margin-top: .5rem; }
+}
+
+.download-log { margin-top: 1.75rem; padding-top: 1rem; border-top: 1px solid var(--row-line); }
+
+.earlier-projects { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--row-line); }
+.earlier-projects > summary { cursor: pointer; font-weight: 700; padding-block: .35rem; }
+.earlier-projects > .file-folder:first-of-type { margin-top: .75rem; }
+
+/* Download counts: the count sits on its own line under the file name. */
+.file-counts .file-meta { display: block; }
+
+/* "Danger zone" (client record): the actions sit side by side; notes and confirms take a full row. */
+.closing-card { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 .75rem; }
+.closing-card > h2, .closing-card > p, .closing-card > .confirm { flex-basis: 100%; }
+.closing-card > .delete-client:has(.confirm) { flex-basis: 100%; }
+/* Two buttons in a row never touch (Add a step, then Save). */
+form > button.secondary + button[type='submit'] { margin-left: .75rem; }
+
+/* Jump list on long staff records: sticks to the top of the content while scrolling. */
+.record h2[id] { scroll-margin-top: 4.5rem; }
+
+/* One record, two tabs: a line pointing to what lives on the other tab. */
+.tab-pointer { margin: 1rem 0; color: var(--muted); }
+.portal-head { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; margin-top: 1.25rem; }
+.portal-head .record-sub { margin: 0; }
+
+/* Danger zone: light yellow for what can be undone, light red for delete. */
+/* Chips: every on/off choice (Contacts filters, stage buttons, the phone Pipeline stages).
+   An oval says "pick one"; a rounded rectangle says "do something". White when off,
+   navy when on (aria-pressed, or aria-current for a read-only chip). */
+.chip {
+  display: inline-flex; align-items: center; gap: .35rem; min-height: 40px; margin: 0; padding: 0 14px;
+  border-radius: 999px; border: 1px solid var(--line); background: var(--white); color: var(--navy);
+  font-size: var(--text-ui); font-weight: 700; line-height: 1.2;
+}
+button.chip { cursor: pointer; }
+button.chip:hover:not(:disabled):not([aria-pressed='true']) { background: var(--sea-soft); border-color: var(--navy); color: var(--navy); }
+.chip[aria-pressed='true'], .chip[aria-current='step'] { background: var(--navy); border-color: var(--navy); color: var(--white); cursor: default; }
+button.chip[aria-pressed='true']:hover { background: var(--navy); color: var(--white); }
+.chip .count, .chip .group { color: var(--muted); font-weight: 400; }
+.chip[aria-pressed='true'] .count, .chip[aria-pressed='true'] .group, .chip[aria-current='step'] .group { color: inherit; }
+@media (pointer: coarse) { .chip { min-height: 44px; } }
+/* A locked field (a sign-in email, a lead's name in the wizard) reads as fixed, not as a box to type in. */
+input[readonly] { background: var(--ground); color: var(--muted); border-style: dashed; }
+button.caution { background: var(--caution-bg); color: var(--caution-fg); border: 1px solid var(--caution-edge); }
+button.caution:hover:not(:disabled) { background: var(--caution-hover); color: var(--caution-fg); }
+button.danger { background: var(--danger-bg); color: var(--danger-fg); border: 1px solid var(--danger-edge); }
+button.danger:hover:not(:disabled) { background: var(--danger-hover); color: var(--danger-fg); }
+
+/* Sales tab: the Edit details link sits under the record header. */
+.details-edit { margin: .75rem 0 0; }
+.details-edit > button.link { margin: 0; }
+
+.steps-fold > summary, .fold > summary { cursor: pointer; list-style: revert; }
+.steps-fold > summary h2, .fold > summary h2 { display: inline; margin: 0; }
+.fold > summary { min-height: 44px; display: list-item; padding: .35rem 0; }
+.fold > summary .hint, .steps-fold > summary .hint { font-weight: 400; margin-left: .5rem; }
+.fold[open] > summary { margin-bottom: 1rem; }
+.record > .fold.card { padding-top: 12px; padding-bottom: 12px; }
+.record > .fold.card[open] { padding-bottom: 22px; }
+
+/* Client portal tab: buttons and spacing. */
+/* Compact buttons for repeated row actions (people, notes); phones keep the 44px touch target. */
+/* One size for every button and link-button, compact or not, so neighbours always match. */
+button.compact, .button-link.compact { min-height: 44px; padding: 0 1.125rem; font-size: inherit; }
+/* Rows of buttons, links and status pills: one centre line, one gap, no stray top margins. */
+.client-tools, .row-actions, .step-actions, .inline-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.client-tools > *, .row-actions > *, .step-actions > *, .inline-actions > *, .inbox-actions > button { margin-top: 0 !important; }
+/* The space above a row of buttons belongs to the row, not to each button: 1rem under an input or text, none inside table cells. */
+.row-actions, .step-actions, .inline-actions { margin-top: 1rem; }
+.client-tools { margin-top: .5rem; }
+td .row-actions, .actions-cell .row-actions, .item-row .row-actions { margin-top: 0; }
+/* A lone button straight under a field keeps the same 1rem. */
+:is(input, select, textarea, fieldset, .hint) + button:not(.link) { margin-top: 1rem; }
+.row-actions .badge, .step-actions .badge, .client-tools .badge { margin-left: 0; }
+/* People table: one usage cell with two short lines; actions in one right-aligned row. */
+.usage-cell { white-space: nowrap; }
+.usage-cell span { display: block; }
+.actions-cell .row-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; width: auto; min-width: 0; margin-left: auto; }
+@media (max-width: 47.99rem) { .actions-cell .row-actions { justify-content: flex-start; } }
+/* Approver and people limit: equal-height columns, button on the same line in both. */
+.field-pair { align-items: stretch; row-gap: 1.75rem; }
+.field-pair > form { display: flex; flex-direction: column; align-items: flex-start; }
+.field-pair > form > :is(input, select) { align-self: stretch; }
+.field-pair > form > button[type='submit'] { margin-top: auto; }
+.field-pair > form > h3 + p { margin-bottom: .75rem; }
+/* Step actions: Mark done and Skip lead, the send action follows, edit links sit at the right edge. */
+.admin-step .step-actions { gap: .5rem .75rem; margin-top: .75rem; }
+.admin-step .step-actions button, .admin-step .step-actions .badge { margin-top: 0; }
+.admin-step .step-actions button.link { padding-block: .35rem; }
+.admin-step .step-actions .push { margin-left: auto; }
+.admin-step .row-actions button { margin-top: 0; }
+.admin-step .client-list .row-actions { justify-content: space-between; }
+/* Notes: the note, its date, then its actions with a clear gap between notes. */
+.record .client-list > li > .row-actions { margin-top: .5rem; }
+.record .client-list > li > .row-actions button { margin-top: 0; }
+
+/* People table: a wider name column so an email stays on one line, and the three row actions on one line. */
+.person-cell { min-width: 15rem; overflow-wrap: anywhere; }
+.usage-cell { white-space: normal; min-width: 11rem; }
+.usage-cell .hint { margin: 0; }
+.actions-cell .row-actions { flex-wrap: nowrap; }
+@media (max-width: 47.99rem) { .actions-cell .row-actions { flex-wrap: wrap; } }
+/* Approver and limit: a rule above separates them from the people list; label sits close to its "Now" line. */
+.field-pair { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--row-line); }
+.record .card > .field-pair { margin-top: 1.5rem; }
+.field-pair > form > h3 { margin: 0; }
+.field-pair > form > h3 + p { margin: .25rem 0 0; }
+.field-pair > form > label { margin-top: .75rem; }
+.field-pair > form > :is(input, select) { margin-bottom: 1rem; }
+/* "What the client sees now": three facts on one row from tablet width up. */
+@media (min-width: 48rem) { .client-mirror .facts-list.two-col { grid-template-columns: repeat(3, minmax(0, 1fr)); } .client-mirror .facts-list .wide { grid-column: 1 / -1; } }
+.record .table-wrap + button { margin-top: 1rem; }
+
+/* Deliverables: an ordered list of cards (client "Your project", staff panel). No numbers from list markers. */
+.deliverable-list { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 1rem; }
+.deliverable { margin: 0; }
+.deliverable.is-locked { background: var(--linen); }
+.deliverable-head { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: baseline; justify-content: space-between; }
+.deliverable-head h2 { margin: 0; }
+.deliverable-no { color: var(--muted); font-variant-numeric: tabular-nums; }
+.deliverable p { margin: .5rem 0 0; }
+.deliverable .row-actions { margin-top: .75rem; }
+.round-now { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--row-line); }
+.round-now h3 { margin: 0 0 .25rem; }
+.earlier-rounds { margin-top: .75rem; }
+.earlier-rounds ul { margin: .5rem 0 0; padding-left: 1.25rem; }
+.round-history { list-style: none; margin: .5rem 0; padding: 0; display: grid; gap: .5rem; }
+/* Discussion on a deliverable: composer on top, then the thread (DiscussionThread.vue). */
+.discussion { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--row-line); }
+.discussion h3, .discussion h4 { margin: 0 0 .5rem; font-size: var(--text-subtitle); }
+.discussion > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; }
+.past-round > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.past-round .round-line { margin: 0; }
+.composer { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: start; }
+.composer .avatar.me {
+  width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center; font-weight: 700;
+  background: var(--avatar); color: var(--navy);
+}
+.composer-body { min-width: 0; }
+.composer-body textarea { width: 100%; background: var(--white); }
+/* A deliverable folds: the title is the button; the chevron turns. */
+.fold-btn { all: unset; cursor: pointer; display: inline-flex; gap: .5rem; align-items: baseline; font: inherit; color: inherit; max-width: 100%; }
+/* No hover colour: the global button:hover would turn the title navy with white text. */
+button.fold-btn:hover:not(:disabled) { background: none; color: inherit; }
+.fold-btn:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; }
+.fold-chev { align-self: center; flex: none; transform: rotate(-90deg); }
+.fold-chev.is-open { transform: none; }
+@media (prefers-reduced-motion: no-preference) { .fold-chev { transition: transform .15s ease-out; } }
+.deliverable-body > :first-child { margin-top: .5rem; }
+
+/* Files: laptops keep the labelled table. Phones show the name, one "Added by, date, size" line, then Download. */
+.files-panel td.file-line { display: none; }
+@media (max-width: 47.99rem) {
+  .files-panel .files-table td.file-col { display: none; }
+  .files-panel .files-table td.file-line { display: block; color: var(--muted); font-size: var(--text-caption); }
+  .files-panel .files-table td.file-line::before { content: none; }
+  .files-panel .files-table td.file-actions { display: flex; flex-wrap: wrap; gap: .5rem .75rem; padding-top: .5rem; }
+  .files-panel .files-table td.file-actions::before { content: none; }
+}
