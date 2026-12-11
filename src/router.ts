@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { useSession } from './stores/session';
 import { previewAllowed } from './preview/previewGate';
+import { currentSide } from './lib/addressSide';
 
 const comingSoon = () => import('./views/client/ComingSoonView.vue');
 const staffSoon = () => import('./views/admin/StaffComingSoonView.vue');
@@ -138,10 +139,25 @@ router.beforeEach(async (to) => {
   if (to.matched.some((r) => r.meta.preview)) return (await previewAllowed()) ? true : { name: 'not-found' };
   const session = useSession();
   if (!session.loaded) await session.load();
+  const adminRoute = typeof to.name === 'string' && to.name.startsWith('admin');
+  // Two addresses, two sides: `hub.` is for staff and `portal.` for clients. Someone signed in on the wrong
+  // address is signed out and told where to go (after the code was checked, so the screen never says whether
+  // an email exists). Other addresses (previews, local) show both sides.
+  const side = currentSide();
+  if (session.signedIn && to.name !== 'not-found') {
+    const wrong = side === 'staff' && !session.isAdmin ? 'client' : side === 'client' && session.isAdmin ? 'staff' : null;
+    if (wrong) {
+      await session.signOut();
+      return { name: 'sign-in', query: { wrong } };
+    }
+  }
+  // A page of the other side is the normal "not found" page, with the address kept as typed.
+  // The start page "/" stays on both: it sends each person to their own screen.
+  const otherSidePage = side === 'staff' ? Boolean(to.meta.client) && to.name !== 'home' : side === 'client' ? adminRoute : false;
+  if (otherSidePage) return { name: 'not-found', params: { rest: to.path.split('/').slice(1) }, query: to.query, hash: to.hash };
   if (to.name === 'sign-in') return session.signedIn ? { name: session.isAdmin ? 'admin' : 'home' } : true;
   if (to.name === 'not-found') return true;
   if (!session.signedIn) return { name: 'sign-in' };
-  const adminRoute = typeof to.name === 'string' && to.name.startsWith('admin');
   if (adminRoute && !session.isAdmin) return { name: 'home' };
   // The client screens belong to client people; the admin works in the console.
   if (to.meta.client && session.isAdmin) return { name: 'admin' };

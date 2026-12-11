@@ -7,6 +7,7 @@ import { ApiError } from '../lib/api';
 import PortalIcon from '../components/PortalIcon.vue';
 import { useSession } from '../stores/session';
 import { testModeAvailable } from '../lib/testMode';
+import { addressOfSide } from '../lib/addressSide';
 
 const session = useSession();
 const router = useRouter();
@@ -21,6 +22,12 @@ const problem = ref('');
 const codeInput = ref<HTMLInputElement | null>(null);
 
 const idleNotice = computed(() => route.query.reason === 'idle');
+// Signed in on the other side's address: the router signed the person out and sent them here.
+const wrongAddress = computed(() => {
+  const side = route.query.wrong === 'client' ? 'client' : route.query.wrong === 'staff' ? 'staff' : null;
+  if (!side) return null;
+  return { who: side === 'client' ? 'Clients' : 'Staff', url: addressOfSide(side) };
+});
 
 // The API allows a few sign-in attempts a minute from one place (429 too_many_requests).
 const TOO_MANY = 'Too many tries in a short time. Please wait a minute, then try again.';
@@ -116,6 +123,12 @@ function back() {
     <h1>Sign in</h1>
     <p v-if="idleNotice" class="note" role="status">
       You were signed out after 30 minutes of no activity. Nothing was lost.
+    </p>
+
+    <p v-if="wrongAddress" class="note" role="status">
+      {{ wrongAddress.who }} sign in at
+      <a v-if="wrongAddress.url" :href="wrongAddress.url">{{ wrongAddress.url.replace(/^https?:\/\//, '') }}</a>
+      <template v-else>the other address</template>. You were signed out here.
     </p>
 
     <form v-if="step === 'email'" novalidate @submit.prevent="sendCode">
