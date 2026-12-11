@@ -179,6 +179,32 @@ For this plan it changes nothing: the email sync runs in our Worker every 1 to 5
 
 The owner uses no automation tool besides Claude's own automations (scheduled Claude jobs). So Activepieces would retire nothing, and the recommendation in section 1 stands.
 
+## 7b. Owner direction: plan more automations (11 December 2026)
+
+The owner dislikes manual steps and wants more automation planned, using Claude's own automations and our own stack, not a new tool. This section lists the manual steps found in the plans and notes. It is a **candidate list for the owner to rank**. Nothing is approved or built. Hours are rough estimates. "Check" means I could not confirm from the code whether it already exists.
+
+| # | Manual step today | Automation | Where it runs | Est. hours | Migration | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| M1 | Adding RFP leads by hand or into Macro | RFP job posts to the new lead intake route (B1) | Claude scheduled job, then hub route | 3 to 5 (this is B1) | Yes | Needed when Macro closes |
+| M2 | Noticing a failed scheduled job | Failure alert on Today, one email a day per job (B2) | Worker | 2 to 3 | Maybe | |
+| M3 | Cleaning bad addresses | Resend bounce and complaint sets do-not-contact (B3) | Worker | 3 to 5 | Maybe | Check if it exists |
+| M4 | Ticking "Book kickoff" | Cal.com booking by a signed client ticks the step | Worker, existing webhook | 2 to 3 | No | Check (v3 plan Q9) |
+| M5 | Marking an invoice Paid | A matching deposit in Ledgerline suggests "Mark paid"; owner confirms with one click | Worker plus read-only Ledgerline view | 4 to 6 | Yes | Planned. Stays a confirm, never automatic |
+| M6 | Setting up a project after a deal is won | Moving a deal to Client creates the project from the step template, sends the welcome email draft, adds a Today task | Worker | 4 to 6 | Maybe | Check what the stage move already does. Sending stays a person's click |
+| M7 | Writing the client weekly update | Draft the weekly note from steps done and files added; owner edits and sends | Worker draft, Claude optional | 4 to 6 | No | Uses the weekly updates route |
+| M8 | Typing notes after calls | Claude connector writes "Summary by Claude" notes and adds leads | Claude connector (MCP), later | 12 to 20 | Decided later | Already in the email plan, layer 2 |
+| M9 | Sorting business mail | Email rules layer: match to contact, tag, flag "needs reply", "Looks like a lead" | Worker, Gmail API | 8 to 14 | Yes | Already planned (email step 4) |
+| M10 | Starting the day | Daily brief from the database or Drive, after the Macro import | Claude scheduled job | 3 to 5 | No | Planned |
+| M11 | Checking that the backup restores | Monthly scheduled restore drill that reports pass or fail | GitHub Actions | 3 to 4 | No | Restore drill is manual only today |
+| M12 | Checking that uat and prod databases match | A check that lists applied migrations in each and fails on a gap | GitHub Actions or script | 2 to 4 | No | Migration 0071 once had to be added to prod by hand |
+| M13 | Chasing overdue client steps | Gentle reminder email when a client step has sat past a set number of days, using Settings > Follow-up timing | Worker, existing automations | 3 to 5 | Maybe | Check against existing reminders |
+
+**Rules for every automation here:** nothing sends, deletes or changes a stage without a person's click unless the owner says so for that one item. One email per rule per contact. Do-not-contact is always respected. Each one gets an on and off switch and shows in the run log. Client wording follows the trauma-responsive, no-pressure rules.
+
+**Suggested order if the owner agrees:** M1 to M3 first (they close real gaps), then M4 and M6 (they remove steps the owner does for every client), then M12 and M11 (they protect the data), then M5, M7, M13. M8 to M10 follow the email and Macro steps already planned.
+
+**Open for the owner:** which of M1 to M13 to rank first, and any manual step missing from this list.
+
 ## 8. What would change the recommendation
 
 Revisit toward (c) or (a) if any of these become true:
