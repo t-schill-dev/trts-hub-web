@@ -1,4 +1,4 @@
-# Product: trts-business-hub
+# Product: TRTS Hub
 
 <!-- impeccable:product-schema 1 -->
 

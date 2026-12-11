@@ -1,5 +1,5 @@
 ---
-name: trts-business-hub
+name: TRTS Hub
 description: One calm app for the practice's sales and client work. Staff screens are dense and quick; client screens are guided, plain and phone-first. One token set, one type system, one frame.
 colors:
   navy: "#1f3345"
@@ -252,7 +252,7 @@ components:
     padding: "12px 16px"
 ---
 
-# Design System: trts-business-hub
+# Design System: TRTS Hub
 
 ## Overview
 
