@@ -100,7 +100,7 @@ Three rules cover it. Anything not in the table is refused. The assistant can op
 
 ## 4. How it fits into the portal (technical)
 
-Same stack and rules as the portal: Vue 3 screens in `trts-client-portal-web`, Hono API on the Cloudflare Worker in `trts-client-portal-service`, Supabase (same project), Resend for email. The browser never talks to the database. Every new table gets row-level security and read/write/refuse tests for owner, assistant and client.
+Same stack and rules as the portal: Vue 3 screens in `trts-hub-web`, Hono API on the Cloudflare Worker in `trts-hub-service`, Supabase (same project), Resend for email. The browser never talks to the database. Every new table gets row-level security and read/write/refuse tests for owner, assistant and client.
 
 **New and changed tables** (names are proposals):
 
@@ -226,4 +226,4 @@ Checked 24 Nov 2026; recheck before launch.
 - Macro pricing: https://macro.com/pricing
 - Twenty pricing: https://twenty.com/pricing
 - GoHighLevel pricing: https://www.gohighlevel.com/pricing
-- Portal plan: `trts-client-portal-web/docs/client-portal-plan.md` (uat), sections 11, 12.7, 13, 14
+- Portal plan: `trts-hub-web/docs/client-portal-plan.md` (uat), sections 11, 12.7, 13, 14

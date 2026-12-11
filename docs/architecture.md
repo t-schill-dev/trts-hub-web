@@ -2,13 +2,13 @@
 
 > Working name since 5 December 2026: **trts-business-hub** (CRM and client portal). Repository, Worker and hostname names keep the old `trts-client-portal-*` text until the owner renames them (see `docs/phases/rename-and-second-project-steps.md`).
 
-> **Source of truth:** this file in the trts-client-portal-web repo. It was moved from the Google Doc of the same name on 18 November 2026; the Google Doc is no longer updated. Change this file in the same pull request as the change it describes.
+> **Source of truth:** this file in the trts-hub-web repo. It was moved from the Google Doc of the same name on 18 November 2026; the Google Doc is no longer updated. Change this file in the same pull request as the change it describes.
 
 *Personal reference. Each section records a decision, why it was made, and how we use it.*
 
 | **Last updated** | 12 November 2026 (first version). Restyled 13 November 2026, content unchanged. Moved into the repo 18 November 2026. |
 |---|---|
-| **Repositories** | [trts-client-portal-service](https://github.com/t-schill-dev/trts-client-portal-service) (API)  ·  [trts-client-portal-web](https://github.com/t-schill-dev/trts-client-portal-web) (web app) |
+| **Repositories** | [trts-hub-service](https://github.com/t-schill-dev/trts-hub-service) (API)  ·  [trts-hub-web](https://github.com/t-schill-dev/trts-hub-web) (web app) |
 | **Portal address** | portal.traumaresponsive-trainingsolutions.com (planned route; previews use workers.dev) |
 | **Decided 5 December 2026, not built** | Name TRTS Hub. Staff on `hub.` and clients on `portal.` (see `docs/phases/naming-and-hostnames-2026-12-05.md`) |
 | **Database** | [Supabase project evgtmsofjqlvulljppcl](https://supabase.com/dashboard/project/evgtmsofjqlvulljppcl) (free plan) |
@@ -23,7 +23,7 @@ A private portal for each client. The owner creates a client, its people and its
 >
 > **Why**  The browser never holds a secret or touches the database, so client data stays behind the API.
 >
-> **How**  [trts-client-portal-service](https://github.com/t-schill-dev/trts-client-portal-service) is the API (Cloudflare Worker, TypeScript, Hono). [trts-client-portal-web](https://github.com/t-schill-dev/trts-client-portal-web) is the Vue 3 web app. The web app only calls `/api`; the API is the only part with the Supabase service key.
+> **How**  [trts-hub-service](https://github.com/t-schill-dev/trts-hub-service) is the API (Cloudflare Worker, TypeScript, Hono). [trts-hub-web](https://github.com/t-schill-dev/trts-hub-web) is the Vue 3 web app. The web app only calls `/api`; the API is the only part with the Supabase service key.
 
 ## 2. Where things run
 
@@ -37,7 +37,7 @@ A private portal for each client. The owner creates a client, its people and its
 
 | **Service** | **What it does** | **Why** | **How** |
 |---|---|---|---|
-| [Cloudflare Workers](https://developers.cloudflare.com/workers/) | Two Workers: trts-client-portal-web (screens) and trts-client-portal-service (API). | One platform for both sites and the portal. | One route per path (see the decision above). |
+| [Cloudflare Workers](https://developers.cloudflare.com/workers/) | Two Workers: trts-hub-web (screens) and trts-hub-service (API). | One platform for both sites and the portal. | One route per path (see the decision above). |
 | [Supabase](https://supabase.com/docs) **(free plan, one project)** | Postgres for data, Auth for sign-in codes and authenticator codes, PostgREST for the API's calls to the database, and public signing keys the API uses to check tokens. | A managed database with built-in Auth, so we do not write our own code or password system. | See sections 5 and 6. |
 | [Resend](https://resend.com/docs) | Sends the welcome email through its API, and the sign-in codes through its SMTP, which is configured inside Supabase. | One sending provider with a verified domain (mail.traumaresponsive-trainingsolutions.com); the sign-in codes come from the same domain. | The API sends welcome emails with an idempotency key, so a retry never sends twice. |
 | [Cloudflare Email Routing](https://developers.cloudflare.com/email-routing/) | hello@traumaresponsive-trainingsolutions.com forwards to the owner's Gmail. | Clients see a business address, and the owner's Gmail stays private. | This is the contact address in the welcome email. Replies go to it too. |
@@ -82,7 +82,7 @@ A private portal for each client. The owner creates a client, its people and its
 
 ## 5. Service: what each piece does and why
 
-Repository: [trts-client-portal-service](https://github.com/t-schill-dev/trts-client-portal-service)
+Repository: [trts-hub-service](https://github.com/t-schill-dev/trts-hub-service)
 
 ### Libraries and tools
 
@@ -182,7 +182,7 @@ The API opens no direct database connection. Hyperdrive is not used.
 
 ## 7. Web app: what each piece does and why
 
-Repository: [trts-client-portal-web](https://github.com/t-schill-dev/trts-client-portal-web)
+Repository: [trts-hub-web](https://github.com/t-schill-dev/trts-hub-web)
 
 | **Piece** | **What it does and why** |
 |---|---|

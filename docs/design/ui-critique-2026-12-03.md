@@ -1,6 +1,6 @@
 # UI critique and revamp, 3 December 2026
 
-Scope: every route in `trts-client-portal-web` on `uat` (commit f97d851). That covers 17 staff routes, 11 client routes, sign-in, 404 and the 7 `/preview` mockups. Each was captured at desktop (1440 px) and phone (390 px) widths, signed in through local test mode as the owner and as a client. Nothing was written to the database.
+Scope: every route in `trts-hub-web` on `uat` (commit f97d851). That covers 17 staff routes, 11 client routes, sign-in, 404 and the 7 `/preview` mockups. Each was captured at desktop (1440 px) and phone (390 px) widths, signed in through local test mode as the owner and as a client. Nothing was written to the database.
 
 Method: two independent reviews.
 

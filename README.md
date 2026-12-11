@@ -3,7 +3,7 @@
 > **Working name:** the product is called **TRTS Hub** (renamed from "trts-business-hub" on 7 December 2026, owner decision). The GitHub repositories, the Cloudflare Workers, the hostnames and the Supabase project still carry the old `trts-client-portal-*` names until the owner renames them; the steps are in [`docs/phases/rename-and-second-project-steps.md`](docs/phases/rename-and-second-project-steps.md). The name clients see comes from the `VITE_*` settings.
 
 The business hub web app (CRM and client portal; see the hub plan below) (Vue 3, TypeScript, Vite, Vue Router, Pinia).
-It talks **only** to the API in [trts-client-portal-service](https://github.com/t-schill-dev/trts-client-portal-service),
+It talks **only** to the API in [trts-hub-service](https://github.com/t-schill-dev/trts-hub-service),
 at the same address under `/api`. It holds no keys and never talks to the database.
 
 ## Plan and design
@@ -71,7 +71,7 @@ Run the API in the other repo with `npm run dev` so `/api` answers locally.
 
 ## API contract
 
-`src/contract/index.ts` is a copy of the API's contract (`trts-client-portal-service/src/contract`), the
+`src/contract/index.ts` is a copy of the API's contract (`trts-hub-service/src/contract`), the
 zod schemas for every request and response. All types in `src/lib/adminApi.ts` come from it.
 
 - Each request body is checked before it is sent (`requestBody`), with the same rules the API uses.

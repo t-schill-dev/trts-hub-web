@@ -2,7 +2,7 @@
 
 **This file is the master plan for the client portal.** It moved here from the Google Doc "Client Portal Plan (Combined, November 2026)" on November 16, 2026, and that doc is no longer updated. On November 18, 2026 it moved from Drive into the web repo, together with the screen design, the architecture doc and the e-signing comparison.
 
-**Source of truth:** the files in the trts-client-portal-web repo listed below. The Drive and Google Doc copies are no longer updated; never edit them. Read this file before any portal work, and change it in the same pull request as the decision, phase or checklist item it records. A change that only touches the API repo still updates these files, in a web pull request.
+**Source of truth:** the files in the trts-hub-web repo listed below. The Drive and Google Doc copies are no longer updated; never edit them. Read this file before any portal work, and change it in the same pull request as the decision, phase or checklist item it records. A change that only touches the API repo still updates these files, in a web pull request.
 
 | What | Where |
 | :---- | :---- |
@@ -13,7 +13,7 @@
 | Screen design (one master, the look of the clickable mockup) | `DESIGN.md` |
 | Product summary for design work | `PRODUCT.md` |
 | E-signing comparison (Documenso vs PandaDoc) | `docs/esign-comparison.md` |
-| Code | t-schill-dev/trts-client-portal-service (API) and t-schill-dev/trts-client-portal-web (web), feature branches into uat |
+| Code | t-schill-dev/trts-hub-service (API) and t-schill-dev/trts-hub-web (web), feature branches into uat |
 
 **Business hub:** since 25 November 2026 the portal and CRM are the business hub. `docs/business-hub-plan.md` sets the hub's scope (email, Books, Claude, lead sources) and wins on those; this file keeps the build details.
 
@@ -1020,9 +1020,9 @@ The API repo's default branch was switched from main to uat on 12 November 2026,
 - [x] = done, - [ ] = still to do
 
 ### Phase 0: Setup
-- [x] Two code repositories created: trts-client-portal-web (screens) and trts-client-portal-service (API)
+- [x] Two code repositories created: trts-hub-web (screens) and trts-hub-service (API)
 - [x] Branch rule set: feature branch, then pull request into uat, then uat into main only after you approve
-- [x] Supabase project created (trts-client-portal-service) and the portal tables added
+- [x] Supabase project created (trts-hub-service) and the portal tables added
 - [x] Sign-up turned off, 6-digit email code turned on
 - [x] Resend account and sender domain verified (mail.traumaresponsive-trainingsolutions.com), connected to Supabase
 - [x] Cloudflare Workers created for the web app and the API, secrets added, routes set (portal address and /api)

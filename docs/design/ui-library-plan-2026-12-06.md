@@ -1,7 +1,7 @@
 # Hub UI library plan
 
 Status: 6 December 2026. Built on feature/ui-revamp: shared Button (with optional icon), Progress, Input, Textarea and Select on Reka UI; every button, text field, text area and drop-down in the app uses them (guard tests enforce it); one 44px control size, one centre line for button rows, two radii (16 and 10), hover and press state, icons on key actions. Not built yet: dialog (the two pipeline pop-ups are non-modal panels with their own layout, so that swap is a careful separate step), toasts, tabs, tooltips, checkboxes and radios (still native), a spacing scale.
-Repo: trts-client-portal-web, branch uat.
+Repo: trts-hub-web, branch uat.
 
 ## What the audit found
 - No UI library. Vue 3, Pinia, Vue Router, Zod only. 85 .vue files, 47 test files, axe-core already in dev tooling.

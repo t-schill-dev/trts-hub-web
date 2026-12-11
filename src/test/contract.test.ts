@@ -11,7 +11,7 @@ const sha256 = async (s: string) =>
 describe('shared contract copy', () => {
   it('is an unedited copy of the API contract (run npm run sync-contract after API changes)', async () => {
     const [line1, line2, ...rest] = contractSource.split('\n');
-    expect(line1).toMatch(/^\/\/ GENERATED: copied from trts-client-portal-service/);
+    expect(line1).toMatch(/^\/\/ GENERATED: copied from trts-hub-service/);
     const stamped = line2!.match(/sha256: ([0-9a-f]{64})$/)?.[1];
     expect(stamped).toBeTruthy();
     expect(await sha256(rest.join('\n'))).toBe(stamped);
