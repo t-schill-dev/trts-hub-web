@@ -169,15 +169,15 @@ Total: about 8 to 13 hours (estimate).
 
 The RFP scheduled Claude job then posts to B1 instead of writing into Macro. This follows the owner's 2 December decision (RFP tracking by a scheduled Claude job, no portal screen) and removes the one dependency on Macro that would otherwise break at close.
 
-## 7. Open conflict: email direction
+## 7. Email direction (settled 11 December 2026)
 
-The task note says the owner's 9 December direction is **Resend for email, not Google Workspace**. The repo says otherwise: `docs/business-hub-plan.md` and `docs/phases/email-steps-and-rules-2026-12-08.md` (update of 9 December, web PR #232) record the owner choosing to **keep Workspace hello@ with the Gmail API**, with Resend for system mail only. This plan does not settle that. It matters here only a little:
+The task note had said the owner might prefer Resend over Google Workspace. The owner settled it on 11 December 2026: **go with Workspace** (hello@ with the Gmail API, Resend for system mail only). This matches `docs/business-hub-plan.md` and `docs/phases/email-steps-and-rules-2026-12-08.md` (update of 9 December, web PR #232), so no plan file needs correcting.
 
-- Under Workspace plus the Gmail API, item 12 runs in our Worker (sync every 1 to 5 minutes, which also would not fit free Activepieces credits).
-- Under Resend-only, inbound mail would arrive as a Resend webhook into the hub. That is a webhook, not a flow engine, and the hub's own route handles it.
-- Either way, Activepieces is not needed for mail, and the recommendation does not change.
+For this plan it changes nothing: the email sync runs in our Worker every 1 to 5 minutes, which would not fit free Activepieces credits anyway. Activepieces is not needed for mail.
 
-Owner to confirm which email plan is current so the plan files can be corrected.
+## Owner answer on other tools (11 December 2026)
+
+The owner uses no automation tool besides Claude's own automations (scheduled Claude jobs). So Activepieces would retire nothing, and the recommendation in section 1 stands.
 
 ## 8. What would change the recommendation
 
@@ -185,7 +185,7 @@ Revisit toward (c) or (a) if any of these become true:
 
 1. The owner wants to build or change automations **without a pull request**, and values that more than keeping logic in Git. Then a hybrid for non-client flows is reasonable.
 2. A long list of third-party integrations appears (for example many social, ad or newsletter tools) and each would take more than a few hours to hand-build. Activepieces' piece library is its real strength.
-3. The owner is ready to **retire an app** with it. For example, if Zapier, a Google Apps Script or another paid tool exists today and Activepieces would replace it. None was found in the repos or notes.
+3. The owner starts using another automation tool that Activepieces could replace. As of 11 December 2026 the owner uses none besides Claude automations.
 4. The owner self-hosts something already (a server she is comfortable running). Then the location concern drops. Not the case today.
 5. Legal reviews the data processing agreement and the privacy policy wording and is comfortable. Even then, keep client data out of it by default.
 6. The free plan's limits, read from the real dashboard, are materially better than this page says (for example a free 1-minute schedule and no credit use for webhooks).
