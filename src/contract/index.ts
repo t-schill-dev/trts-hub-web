@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: a0f43b338100a32bc380681c6bcb2f6599a2033fdf3f3400afefedb3c6cd5ca7
+// Do not edit here: change the API's contract, then sync. sha256: 5944848b0793d7a97fb8e93735311b8221f2c20cff412401deb9f7506d8f242b
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
