@@ -17,6 +17,9 @@ describe('sideOfHost and addressOfSide', () => {
     expect(side.sideOfHost('trts-hub-web-uat.account.workers.dev')).toBe('both');
     expect(side.sideOfHost('localhost')).toBe('both');
     expect(side.sideOfHost('hubspot.example.test')).toBe('both');
+    expect(side.sideOfHost('hub-qa.traumaresponsive-trainingsolutions.com')).toBe('staff');
+    expect(side.sideOfHost('portal-qa.traumaresponsive-trainingsolutions.com')).toBe('client');
+    expect(side.sideOfHost('hub-qax.example.test')).toBe('both');
   });
 
   it('builds the other address from the one in the browser', () => {
@@ -24,6 +27,8 @@ describe('sideOfHost and addressOfSide', () => {
     expect(side.addressOfSide('client', loc)).toBe('https://portal.example.test');
     expect(side.addressOfSide('staff', { ...loc, hostname: 'portal.example.test' })).toBe('https://hub.example.test');
     expect(side.addressOfSide('client', { ...loc, hostname: 'localhost', port: '5173' })).toBeNull();
+    expect(side.addressOfSide('client', { ...loc, hostname: 'hub-qa.example.test' })).toBe('https://portal-qa.example.test');
+    expect(side.addressOfSide('staff', { ...loc, hostname: 'portal-qa.example.test' })).toBe('https://hub-qa.example.test');
   });
 });
 
