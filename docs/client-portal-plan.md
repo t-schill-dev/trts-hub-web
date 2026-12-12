@@ -1579,4 +1579,12 @@ Branch `feature/small-automations` in both repos. Technical detail: `docs/archit
 - [x] A10: two starter rules for a step past its date, both Off: a staff-only reminder and the calm client nudge (migration 0091).
 - [ ] Owner approves migrations 0089 to 0091, then they are applied to the UAT database; owner retests on UAT.
 - [ ] Owner answers: keep the failed-job email On by default? Tick the kickoff step even while the deposit is unpaid? Make the backup report in (needs a token route)?
+## Addendum, December 12, 2026 (evening): next plan items that need no approval
+
+Branch `feature/plan-next` in the web repo. Technical detail: `docs/architecture.md`, section 19.8.
+
+- **Built:** the quick "add task" (Today > Your tasks: title, optional date, optional contact, Done on each row; owner adds, assistant reads). It uses the existing endpoints, so no migration. The sign-in wording no longer says "6-digit" for the emailed code (6 to 8 digits are accepted, ready for the 8-digit setting in step 4b).
+- **Still waiting on the owner (decision cards):** migration 0088 (Inbox items, written, not applied); the Supabase code length 8 setting; Gmail inside the Inbox, the Claude watcher, the Claude connector and AI daily brief (cost and secrets); kickoff booking ticks step (migration); production release of 0077 to 0088.
+- [x] Add task on Today (web, branch `feature/plan-next`)
+- [ ] Owner checks Today > Your tasks on UAT: add a task with and without a date and contact, mark one Done, view as the assistant (read only)
 

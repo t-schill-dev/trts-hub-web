@@ -1,0 +1,117 @@
+<script setup lang="ts">
+import BaseInput from '../ui/BaseInput.vue';
+import BaseSelect from '../ui/BaseSelect.vue';
+import BaseButton from '../ui/BaseButton.vue';
+// Your tasks on Today: every open task that is not a message to answer (those have their own list), with a quick
+// "Add task" form for the owner (title, optional due date, optional contact) and a Done button on each row.
+// The assistant sees the list and cannot change it. The list is a compact table (src/ui/lists.css).
+import { computed, ref } from 'vue';
+import { adminApi, explain } from '../lib/adminApi';
+import { ApiError } from '../lib/api';
+import { formatCalendarDate } from '../lib/format';
+import type { CrmTask } from '../contract';
+
+const props = defineProps<{ tasks: CrmTask[]; contacts: { id: string; name: string }[]; canEdit: boolean }>();
+const emit = defineEmits<{ changed: [] }>();
+
+const title = ref('');
+const dueOn = ref('');
+const organizationId = ref('');
+const busy = ref(false);
+const problem = ref('');
+const notice = ref('');
+const titleInput = ref<InstanceType<typeof BaseInput> | null>(null);
+
+const visible = computed(() => props.canEdit || props.tasks.length > 0);
+
+async function add() {
+  problem.value = '';
+  notice.value = '';
+  if (!title.value.trim()) {
+    problem.value = 'Type what the task is.';
+    titleInput.value?.focus?.();
+    return;
+  }
+  busy.value = true;
+  try {
+    await adminApi.crmAddTask({ title: title.value.trim(), dueOn: dueOn.value || null, organizationId: organizationId.value || null });
+    notice.value = `Added: ${title.value.trim()}`;
+    title.value = '';
+    dueOn.value = '';
+    organizationId.value = '';
+    emit('changed');
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function finish(t: CrmTask) {
+  problem.value = '';
+  notice.value = '';
+  try {
+    await adminApi.crmSetTaskDone(t.id, true);
+    notice.value = `Done: ${t.title}`;
+    emit('changed');
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+  }
+}
+</script>
+
+<template>
+  <section v-if="visible" class="panel" aria-labelledby="own-tasks-h">
+    <h2 id="own-tasks-h">Your tasks</h2>
+    <p v-if="!tasks.length" class="note">No open tasks.</p>
+    <div v-else class="data-wrap">
+      <table class="data-table">
+        <caption class="sr-only">Open tasks</caption>
+        <thead>
+          <tr><th scope="col">Task</th><th scope="col">Contact</th><th scope="col" class="shrink">Due</th><th v-if="canEdit" scope="col" class="shrink"><span class="sr-only">Action</span></th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="t in tasks" :key="t.id">
+            <th scope="row" class="wrap">{{ t.title }}</th>
+            <td>
+              <router-link v-if="t.organizationId" class="name-link" :to="{ name: 'admin-contact', params: { id: t.organizationId } }">{{ t.organizationName }}</router-link>
+              <span v-else class="cell-sub">None</span>
+            </td>
+            <td class="shrink">{{ t.dueOn ? formatCalendarDate(t.dueOn) : 'No date' }}</td>
+            <td v-if="canEdit" class="shrink">
+              <BaseButton type="button" variant="secondary" icon="check" @click="finish(t)">Done<span class="sr-only">: {{ t.title }}</span></BaseButton>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <form v-if="canEdit" class="task-add" novalidate @submit.prevent="add">
+      <div class="task-add-fields">
+        <div>
+          <label for="task-title">New task</label>
+          <BaseInput id="task-title" ref="titleInput" v-model="title" maxlength="300" autocomplete="off" />
+        </div>
+        <div>
+          <label for="task-due">Due (optional)</label>
+          <BaseInput id="task-due" v-model="dueOn" type="date" />
+        </div>
+        <div>
+          <label for="task-org">Contact (optional)</label>
+          <BaseSelect id="task-org" v-model="organizationId">
+            <option value="">No contact</option>
+            <option v-for="c in contacts" :key="c.id" :value="c.id">{{ c.name }}</option>
+          </BaseSelect>
+        </div>
+      </div>
+      <BaseButton type="submit" :disabled="busy" icon="plus">Add task</BaseButton>
+    </form>
+    <p v-if="notice" class="ok-note" role="status">{{ notice }}</p>
+    <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+  </section>
+</template>
+
+<style scoped>
+.task-add { margin-top: 1rem; display: grid; gap: .75rem; }
+.task-add-fields { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); align-items: end; }
+.task-add-fields label { display: block; margin-bottom: .25rem; }
+</style>

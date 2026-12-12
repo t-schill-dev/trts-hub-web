@@ -351,7 +351,7 @@ async function submit(send: boolean) {
             </li>
           </ol>
           <p class="note">
-            <strong>Send invitations</strong> emails each person how to sign in with a 6-digit code.
+            <strong>Send invitations</strong> emails each person how to sign in with a code from their email.
             <strong>Save draft</strong> keeps everything here without emailing anyone; nobody can sign in until invited.
           </p>
         </div>
