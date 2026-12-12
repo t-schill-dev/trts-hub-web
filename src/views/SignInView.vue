@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import BaseInput from '../ui/BaseInput.vue';
 import BaseButton from '../ui/BaseButton.vue';
-import { computed, nextTick, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ApiError } from '../lib/api';
 import PortalIcon from '../components/PortalIcon.vue';
 import { useSession } from '../stores/session';
 import { testModeAvailable } from '../lib/testMode';
 import { addressOfSide } from '../lib/addressSide';
+import { mountTurnstile, turnstileSiteKey, type TurnstileHandle } from '../lib/turnstile';
 
 const session = useSession();
 const router = useRouter();
@@ -20,6 +21,9 @@ const busy = ref(false);
 const message = ref('');
 const problem = ref('');
 const codeInput = ref<HTMLInputElement | null>(null);
+const checkBox = ref<HTMLElement | null>(null);
+let check: TurnstileHandle | null = null;
+const checkFailed = ref(false);
 
 const idleNotice = computed(() => route.query.reason === 'idle');
 // Signed in on the other side's address: the router signed the person out and sent them here.
@@ -39,9 +43,13 @@ async function sendCode() {
     document.getElementById('email')?.focus();
     return;
   }
+  if (check && !check.token()) {
+    problem.value = 'Please wait for the security check above to finish, then try again.';
+    return;
+  }
   busy.value = true;
   try {
-    await session.requestCode(email.value.trim());
+    await session.requestCode(email.value.trim(), check?.token());
     message.value =
       'If this email has access, a code is on its way. It can take a minute to arrive. If you cannot find it, please check your spam or junk folder.';
     step.value = 'code';
@@ -53,8 +61,11 @@ async function sendCode() {
         ? 'That email address does not look right. Please check it and try again.'
         : e instanceof ApiError && e.code === 'too_many_requests'
           ? TOO_MANY
-          : 'We could not send the code just now. Please try again in a moment.';
+          : e instanceof ApiError && e.code === 'captcha_failed'
+            ? 'The security check did not pass. Please try it again.'
+            : 'We could not send the code just now. Please try again in a moment.';
   } finally {
+    check?.reset(); // a token works once
     busy.value = false;
   }
 }
@@ -87,7 +98,17 @@ const testEmail = ref('');
 const testProblem = ref('');
 onMounted(async () => {
   testMode.value = await testModeAvailable();
+  const key = await turnstileSiteKey();
+  if (!key) return;
+  await nextTick();
+  if (!checkBox.value) return;
+  try {
+    check = await mountTurnstile(checkBox.value, key);
+  } catch {
+    checkFailed.value = true;
+  }
 });
+onBeforeUnmount(() => check?.remove());
 
 async function testSignIn() {
   testProblem.value = '';
@@ -135,6 +156,10 @@ function back() {
       <p>Enter the email address we invited. We will send you a 6-digit code. There is no password.</p>
       <label for="email">Email address</label>
       <BaseInput id="email" v-model="email" type="email" autocomplete="email" inputmode="email" required />
+      <div ref="checkBox" class="check-box"></div>
+      <p v-if="checkFailed" class="problem" role="alert">
+        The security check could not load. Please reload the page, or turn off any blocker for this site.
+      </p>
       <BaseButton type="submit" :disabled="busy" icon="send">Send code</BaseButton>
     </form>
 
