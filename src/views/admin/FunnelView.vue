@@ -3,7 +3,7 @@ import PortalIcon from '../../components/PortalIcon.vue';
 import BaseInput from '../../ui/BaseInput.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 import ToggleButton from '../../ui/ToggleButton.vue';
-import FilterBar from '../../components/FilterBar.vue';
+import FilterBoxes from '../../components/FilterBoxes.vue';
 import LivingFunnel from '../../components/LivingFunnel.vue';
 import CountUp from '../../components/CountUp.vue';
 import { useFormCheck } from '../../lib/formCheck';
@@ -218,9 +218,9 @@ void rate;
 
   <template v-else-if="data">
     <p id="f-year" class="filter-label">Year</p>
-    <FilterBar label="Year" :items="yearItems" :selected="(k) => year === k" @pick="pickYear" />
+    <FilterBoxes label="Year" :items="yearItems" :selected="(k) => year === k" @pick="pickYear" />
     <p id="f-month" class="filter-label">Month</p>
-    <FilterBar label="Month" :items="monthItems" :selected="(k) => month === k" @pick="pickMonth" />
+    <FilterBoxes label="Month" :items="monthItems" :selected="(k) => month === k" @pick="pickMonth" />
     <p v-if="source" class="hint">Showing only <strong>{{ source }}</strong>. <BaseButton type="button" variant="secondary" @click="source = null">Show all sources</BaseButton></p>
 
     <p class="open-contacts"><router-link class="button-link" :to="contactsLink()">See these {{ total }} {{ total === 1 ? 'contact' : 'contacts' }}</router-link>
