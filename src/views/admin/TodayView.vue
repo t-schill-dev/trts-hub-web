@@ -12,11 +12,7 @@ import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { z } from 'zod';
 import { formatCalendarDate } from '../../lib/format';
-<<<<<<< HEAD
-import type { TodaysFewItem, overdueItem, CalendarEvent, CrmCall, CrmClientStep, CrmContactRow, CrmFollowUp, CrmTask } from '../../contract';
-=======
-import type { DailyBrief, TodaysFewItem, overdueItem, CalendarEvent, CrmCall, CrmClientStep, CrmContactRow, CrmFollowUp } from '../../contract';
->>>>>>> feature/lb-automations
+import type { DailyBrief, TodaysFewItem, overdueItem, CalendarEvent, CrmCall, CrmClientStep, CrmContactRow, CrmFollowUp, CrmTask } from '../../contract';
 import type { RouteLocationRaw } from 'vue-router';
 import { greeting } from '../../copy/client';
 import { site } from '../../config/site';
@@ -298,7 +294,6 @@ const comingUp = computed(() => {
       </template>
     </section>
 
-<<<<<<< HEAD
     <section v-if="tasks.length" class="panel" aria-labelledby="tasks-h">
       <h2 id="tasks-h">Messages to answer</h2>
       <ul class="row-list">
@@ -317,9 +312,8 @@ const comingUp = computed(() => {
         </li>
       </ul>
     </section>
-=======
+
     <DailyBriefCard v-if="brief" :brief="brief.brief" :email-on="brief.emailOn" />
->>>>>>> feature/lb-automations
 
     <div class="today-grid">
       <section class="panel" aria-labelledby="web">
