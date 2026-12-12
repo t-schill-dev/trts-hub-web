@@ -73,6 +73,12 @@ input[type='checkbox'][role='switch']:disabled { opacity: .5; cursor: not-allowe
 input[type='checkbox'][role='switch']:checked:disabled { background-color: var(--working-fg); border-color: var(--working-fg); }
 @media (prefers-reduced-motion: reduce) { input[type='checkbox'][role='switch'], input[type='checkbox'][role='switch']::before { transition: none; } }
 
+/* A labelled switch in a filter bar or form row: <label class="switch-row"><input role="switch"> <span>Name</span> <span class="switch-state">On</span></label> */
+.switch-row { display: inline-flex; align-items: center; gap: .625rem; min-height: 44px; margin: 0; padding: 0 .875rem; font-weight: 700; cursor: pointer;
+  background: var(--white); border: 1px solid var(--pebble); border-radius: var(--radius-button); }
+.switch-row .switch-state { font-weight: 400; color: var(--muted); }
+.switch-row .switch-state.is-on { color: var(--working-fg); font-weight: 700; }
+
 /* A field you cannot change looks greyed out: grey fill, dashed edge, muted text. */
 input:not([type='checkbox']):not([type='radio']):disabled, select:disabled, textarea:disabled {
   background: var(--later-bg); color: var(--muted); border-style: dashed; cursor: not-allowed; opacity: 1;

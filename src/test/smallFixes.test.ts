@@ -70,7 +70,7 @@ describe('late items in the Clients view', () => {
     mockApi({ 'GET /api/admin/clients': () => json(200, { clients: four }), 'GET /api/admin/overdue': () => json(200, { items: [late('o4', 'x'), ...overdue.items] }) });
     const w = mount(ClientList, { global: { plugins: [makeRouter()] } });
     await flushPromises();
-    const names = () => w.findAll('.client-row .client-name a').map((a) => a.text());
+    const names = () => w.findAll('.client-row .name-link').map((a) => a.text());
     expect(names()).toEqual(['Pine Camp', 'Lake School', 'Bay Food Bank', 'Harbor Health']);
     await w.get('select').setValue('name');
     await flushPromises();
@@ -81,7 +81,7 @@ describe('late items in the Clients view', () => {
     mockApi({ 'GET /api/admin/clients': () => json(200, { clients: list }), 'GET /api/admin/overdue': () => json(200, { items: [] }) });
     const w = mount(ClientList, { global: { plugins: [makeRouter()] } });
     await flushPromises();
-    expect(w.findAll('.client-row .client-name a').map((a) => a.text())).toEqual(['Harbor Health', 'Pine Camp', 'Lake School']);
+    expect(w.findAll('.client-row .name-link').map((a) => a.text())).toEqual(['Harbor Health', 'Pine Camp', 'Lake School']);
   });
 
   it('can show only the clients with late items, and sort the most late first (keeping the list order for ties)', async () => {
@@ -90,10 +90,10 @@ describe('late items in the Clients view', () => {
     await flushPromises();
     await w.get('select').setValue('late');
     await flushPromises();
-    expect(w.findAll('.client-row .client-name a').map((a) => a.text())).toEqual(['Pine Camp', 'Lake School', 'Harbor Health']);
+    expect(w.findAll('.client-row .name-link').map((a) => a.text())).toEqual(['Pine Camp', 'Lake School', 'Harbor Health']);
     await w.findAll('button').find((b) => b.text() === 'Late items')!.trigger('click');
     await flushPromises();
-    expect(w.findAll('.client-row .client-name a').map((a) => a.text())).toEqual(['Pine Camp', 'Lake School']);
+    expect(w.findAll('.client-row .name-link').map((a) => a.text())).toEqual(['Pine Camp', 'Lake School']);
   });
 
   it('says so when no client is late, and still lists clients when the overdue list cannot be read', async () => {

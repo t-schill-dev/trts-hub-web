@@ -70,12 +70,19 @@ const doneText = (m: ProjectOverviewRow['milestones'][number]) =>
     <p v-else-if="!rows" role="status">Loading…</p>
     <template v-else>
       <FilterBar :filters="filters" label="projects" placeholder="Client, project or step" :status="{ label: 'Show', options: STATUS }" :extras="EXTRAS" :count="shown.length">
-        <label class="active-switch"><input type="checkbox" role="switch" :checked="activeOnly" @change="setActive" /> Active only</label>
+        <div class="fb-field">
+          <span class="fb-label" aria-hidden="true">Finished projects</span>
+          <label class="switch-row" for="projects-active-only">
+            <input id="projects-active-only" type="checkbox" role="switch" :checked="activeOnly" @change="setActive" />
+            <span>Active only</span>
+            <span class="switch-state" :class="{ 'is-on': activeOnly }">{{ activeOnly ? 'On' : 'Off: showing all projects' }}</span>
+          </label>
+        </div>
       </FilterBar>
       <p v-if="!rows.length" class="note">{{ activeOnly ? 'No active client projects right now. Turn off Active only to see finished ones.' : 'No client projects yet. Invite a won lead to the portal from the Pipeline to start one.' }}</p>
       <p v-else-if="!shown.length" class="note">No project matches these filters.</p>
-      <div v-else class="table-wrap">
-        <table class="stack-table overview-table">
+      <div v-else class="data-wrap">
+        <table class="data-table overview-table">
           <caption class="sr-only">Client projects, with who has the next move and five milestones</caption>
           <thead>
             <tr>
@@ -86,15 +93,15 @@ const doneText = (m: ProjectOverviewRow['milestones'][number]) =>
           <tbody>
             <tr v-for="r in shown" :key="r.projectId">
               <th scope="row" class="client-cell" data-label="Client">
-                <router-link :to="{ name: 'admin-client', params: { id: r.organizationId } }">{{ r.clientName }}</router-link>
-                <span class="row-sub">{{ r.projectName }}</span>
+                <router-link class="name-link" :to="{ name: 'admin-client', params: { id: r.organizationId } }">{{ r.clientName }}</router-link>
+                <span class="cell-sub"> · {{ r.projectName }}</span>
               </th>
               <td data-label="Phase">{{ phaseLabel(r.phase) }}</td>
-              <td data-label="Next step">{{ r.nextStep ?? 'Nothing open' }}</td>
+              <td data-label="Next step" class="wrap next-cell">{{ r.nextStep ?? 'Nothing open' }}</td>
               <td data-label="Waiting on">
                 <span v-if="r.waitingOn" class="wait-mark"><span class="dot" aria-hidden="true" />{{ r.waitingOn === 'owner' ? 'Waiting on you' : 'Waiting on the client' }}</span>
                 <span v-else class="hint">Nobody</span>
-                <span v-if="r.overdueSteps > 0" class="row-sub">{{ r.overdueSteps }} {{ r.overdueSteps === 1 ? 'step is' : 'steps are' }} past its date</span>
+                <span v-if="r.overdueSteps > 0" class="cell-sub"> · {{ r.overdueSteps }} {{ r.overdueSteps === 1 ? 'step is' : 'steps are' }} past its date</span>
               </td>
               <td data-label="Last activity">{{ r.lastActivityAt ? formatDateShort(r.lastActivityAt) : 'None yet' }}</td>
               <td v-for="(m, i) in r.milestones" :key="m.key" :data-label="MILESTONES[i]!.label" class="ms-cell" :class="{ 'ms-done': m.done }">
@@ -109,16 +116,10 @@ const doneText = (m: ProjectOverviewRow['milestones'][number]) =>
 </template>
 
 <style scoped>
-.overview-table th, .overview-table td { vertical-align: top; text-align: left; padding: .6rem .5rem; }
-.overview-table .client-cell { font-weight: 400; }
-.overview-table .client-cell a { font-weight: 700; }
-.overview-table .row-sub { display: block; }
+.overview-table .next-cell { min-width: 12rem; max-width: 20rem; }
 .ms-head { font-size: var(--text-caption); }
 .ms-cell { color: var(--muted); font-size: var(--text-caption); }
 .ms-done { color: var(--done-fg); font-weight: 700; }
 .wait-mark { display: inline-flex; align-items: center; gap: .4rem; color: var(--waiting-fg); font-weight: 700; }
 .dot { width: .7rem; height: .7rem; border-radius: 50%; background: #d89a4a; flex: none; }
-.active-switch { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; margin: 0; cursor: pointer; }
-.active-switch input { width: 1.25rem; height: 1.25rem; }
-@media (max-width: 47.99rem) { .overview-table th[scope='row'] { display: block; width: 100%; } }
 </style>

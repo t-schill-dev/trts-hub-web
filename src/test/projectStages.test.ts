@@ -91,6 +91,14 @@ describe('Projects overview', () => {
     expect(router.currentRoute.value.query.active).toBe('0');
     expect(urls.at(-1)).toBe('/api/admin/projects/overview?activeOnly=0');
     expect(w.text()).toContain('Old Co');
+    // The switch is a labelled control inside the filter bar, with its state in words.
+    expect(w.get('label.switch-row').text()).toContain('Active only');
+    expect(w.get('label.switch-row').text()).toContain('Off: showing all projects');
+    expect(w.get('.filter-bar').find('input[role="switch"]').exists()).toBe(true);
+    await w.get('input[role="switch"]').setValue(true);
+    await flushPromises();
+    expect(router.currentRoute.value.query.active).toBeUndefined();
+    expect(urls.at(-1)).toBe('/api/admin/projects/overview?activeOnly=1');
   });
 
   it('filters by who has the ball and by search, from the address', async () => {

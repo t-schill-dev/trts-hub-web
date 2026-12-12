@@ -97,7 +97,10 @@ describe('Project templates settings page', () => {
     const w = mount(ProjectTemplatesView, { attachTo: document.body });
     await flushPromises();
     expect(w.text()).toContain('Plain-language rewrite');
-    await w.get('ul button').trigger('click');
+    // A table like the Automations page: one row per template, the name opens it, no list of buttons.
+    expect(w.find('ul button').exists()).toBe(false);
+    expect(w.findAll('thead th').map((h) => h.text())).toEqual(['Name', 'What it covers', 'Tasks', 'Updated']);
+    await w.get('tbody a.name-link').trigger('click');
     await flushPromises();
     const due = w.findAll('input[type=number]');
     expect(due.length).toBeGreaterThan(0);
@@ -208,6 +211,9 @@ describe('Intake answers (staff)', () => {
     mockApi({ 'GET /api/admin/clients/org1/intake-answers': () => json(200, { submissions: [] }) });
     const none = mount(IntakeAnswers, { props: { organizationId: 'org1' } });
     await flushPromises();
-    expect(none.find('section').exists()).toBe(false);
+    expect(none.find('section').exists()).toBe(true);
+    expect(none.text()).toContain('What their project is about');
+    expect(none.text()).toContain('same email');
+    expect(none.find('dl').exists()).toBe(false);
   });
 });

@@ -55,6 +55,8 @@ const groups = computed(() => {
     { key: 'draft', label: 'Not invited yet', tone: 'later', rows: active.filter((c) => c.status === 'draft') },
   ].filter((g) => g.rows.length);
 });
+/** One flat list in reading order: what needs you first, the group named in its Status cell. */
+const flat = computed(() => groups.value.flatMap((g) => g.rows.map((c) => ({ c, label: g.label, tone: g.tone }))));
 const shownCount = computed(() => groups.value.reduce((n, g) => n + g.rows.length, 0));
 
 const progress = (c: ClientSummary) => clientProgress({ status: c.status, signedIn: c.lastClientSignIn !== null, phase: c.phase });
@@ -120,37 +122,45 @@ onMounted(async () => {
   <p v-else-if="clients !== null && visible.length === 0 && filters.values.status === 'late' && !filters.values.q">No client has late items right now.</p>
   <p v-else-if="clients !== null && visible.length === 0">No client matches these filters.</p>
   <template v-else-if="clients !== null">
-    <section v-for="g in groups" :key="g.key" class="stage-section" :class="`tone-${g.tone}`" :aria-labelledby="`grp-${g.key}`">
-      <h2 :id="`grp-${g.key}`">{{ g.label }} <span class="stage-count">{{ g.rows.length }}</span></h2>
-      <ul class="stage-rows">
-        <li v-for="c in g.rows" :key="c.id" class="stage-row client-row">
-          <div class="stage-main">
-            <span class="client-name">
-              <router-link :to="{ name: 'admin-client', params: { id: c.id } }">{{ c.name }}</router-link>
-              <FavoriteStar :organization-id="c.id" :name="c.name" />
-              <span class="badge" :class="`stage-${progress(c).tone}`">{{ progress(c).label }}</span>
-              <span v-if="lateOf(c) > 0" class="tag tag-overdue">Late items: {{ lateOf(c) }}</span>
-              <span v-if="c.overdueSteps > 0" class="tag tag-overdue">Overdue steps: {{ c.overdueSteps }}</span>
-            </span>
-            <span class="row-sub">{{ c.projectName ?? 'No open project' }} · Last client sign-in: {{ formatDate(c.lastClientSignIn) }}<template v-if="c.notInvited > 0"> · Not invited yet: {{ c.notInvited }}</template></span>
-          </div>
-          <dl class="stage-stats">
-            <div class="stat"><dt>People</dt><dd>{{ c.peopleActive }}<span class="sr-only"> of {{ c.peopleLimit }}</span></dd></div>
-            <div class="stat"><dt>Sign-ins this month</dt><dd>{{ c.signInsThisMonth }}</dd></div>
-            <div class="stat"><dt>Open steps</dt><dd>{{ c.openSteps }}</dd></div>
-          </dl>
-          <div class="stage-action">
-            <router-link class="button-link secondary icon-only" title="Open" :to="{ name: 'admin-client', params: { id: c.id } }">
-              <PortalIcon name="arrowRight" /><span class="sr-only">Open {{ c.name }}</span>
-            </router-link>
-          </div>
-        </li>
-      </ul>
-    </section>
+    <div class="data-wrap">
+      <table class="data-table clients-table">
+        <caption class="sr-only">Clients, most urgent first</caption>
+        <thead>
+          <tr>
+            <th scope="col">Client</th><th scope="col">Status</th><th scope="col">Stage</th><th scope="col">Project</th>
+            <th scope="col">Last sign-in</th><th scope="col" class="num">People</th><th scope="col" class="num">Sign-ins this month</th><th scope="col" class="num">Open steps</th><th scope="col">Flags</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="row in flat" :key="row.c.id" class="client-row">
+            <th scope="row">
+              <router-link class="name-link" :to="{ name: 'admin-client', params: { id: row.c.id } }">{{ row.c.name }}</router-link>
+              <FavoriteStar :organization-id="row.c.id" :name="row.c.name" />
+            </th>
+            <td><span class="status-word" :class="`tone-${row.tone}`">{{ row.label }}</span></td>
+            <td><span class="badge" :class="`stage-${progress(row.c).tone}`">{{ progress(row.c).label }}</span></td>
+            <td>{{ row.c.projectName ?? 'No open project' }}<span v-if="row.c.notInvited > 0" class="cell-sub"> · Not invited yet: {{ row.c.notInvited }}</span></td>
+            <td>{{ formatDate(row.c.lastClientSignIn) }}</td>
+            <td class="num">{{ row.c.peopleActive }}<span class="sr-only"> of {{ row.c.peopleLimit }}</span></td>
+            <td class="num">{{ row.c.signInsThisMonth }}</td>
+            <td class="num">{{ row.c.openSteps }}</td>
+            <td>
+              <span v-if="lateOf(row.c) > 0" class="tag tag-overdue">Late items: {{ lateOf(row.c) }}</span>
+              <span v-if="row.c.overdueSteps > 0" class="tag tag-overdue">Overdue steps: {{ row.c.overdueSteps }}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     <p class="hint archived-note">Archived clients are in <router-link :to="{ name: 'admin-contacts', query: { tab: 'past_client' } }">Contacts, Past clients</router-link>, where you can restore them.</p>
   </template>
 </template>
 
 <style scoped>
-.client-filters { margin: 1rem 0 1.5rem; }
+.client-filters { margin: 1rem 0 1rem; }
+.status-word { font-weight: 700; }
+.tone-waiting { color: var(--waiting-fg); }
+.tone-working { color: var(--working-fg); }
+.tone-later { color: var(--later-fg); }
+.clients-table th[scope='row'] { display: table-cell; }
 </style>

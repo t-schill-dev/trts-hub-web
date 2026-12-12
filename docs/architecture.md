@@ -260,6 +260,7 @@ The service repository's default branch is uat, so its scheduled workflows run. 
 | **13 Nov 2026** | Restyled into this formatted version with diagrams, tables and links. No decisions changed. The original plain-text doc is kept unchanged. |
 | **18 Nov 2026** | Moved into the web repo as `docs/architecture.md`; this file is now the source of truth. Figures kept as text (section 14). |
 | **12 Dec 2026** | Section 19 added: LaunchBay-style upgrades (projects overview, shared filter bar, Inbox, project templates, intake webhook, stage windows and email choice, new automation triggers and actions, daily brief). Migrations 0077 to 0087 on UAT. |
+| **12 Dec 2026** | Section 19.7 added: owner feedback on the LaunchBay upgrades (Inbox as a table of single items with per-item read and done marks, shared data table and link rule, Projects switch, Project templates table, intake panel always shown, Books link). Migration 0088 written, not applied. |
 
 - 24 Nov 2026: decisions S1 to S5 in the plan (section 2.4). CRM added inside the portal (section 16); `admins` becomes `staff` with roles owner and assistant; diagrams and sign-in text updated.
 
@@ -462,3 +463,9 @@ Admin routes need an admin session at the second step. Owner only is marked.
 ### 19.6 Not built
 
 Quick "add task" button (no task screen exists yet), Gmail inside the Inbox, AI-written brief, Claude drafts with an approval queue, the Claude connector (MCP), assign and mentions (not recommended). See the plan addendum of 12 December 2026.
+
+### 19.7 Owner feedback round (branch `feature/launchbay-feedback`, 12 December 2026)
+
+- **Inbox (migration 0088, written, not applied).** The Inbox lists single items, newest first: comments (step, project part, requirement), messages (project Messages) and tasks made from a message. Views All, Comments, Messages, Tasks with counts; filters Open, Unread, Waiting on you (a client item with no staff reply after it), Done. Each item has its own read and done mark per staff member, kept in the existing `client_item_states` (a comment's `is_deleted` means done; a task's own done is `crm_tasks.done_at`, shared and owner only). No new table. New functions `admin_inbox_items`, `admin_inbox_item_state`, `admin_inbox_update_task`, `admin_inbox_edit_note`; routes GET `/api/admin/inbox/items`, POST `/api/admin/inbox/items/:id/state`, PUT `/api/admin/inbox/tasks/:id`, PUT and DELETE `/api/admin/inbox/notes/:id` (owner only for the last three). The per-conversation functions stay: opening a conversation in the Inbox no longer marks it all read (the opened item is marked); "Mark all read", "Mark unread" and "Mark done" on the conversation remain as the secondary, whole-thread option.
+- **Shared list look.** `src/ui/lists.css`: `.data-wrap` + `.data-table` (tight rows, thin separators, sticky header, one line per row, sideways scroll on a phone) used by Contacts, Clients, All projects, Invoices, Files (staff), Team, Messages unread list, Inbox and Project templates. The same file holds the link rule (see DESIGN.md, Links).
+- **Smaller changes.** All projects: Active only is a labelled switch (`.switch-row` in `ui.css`) in the filter bar. Client page: "What their project is about" always shows, with an empty state that explains the Tally webhook and the same-email rule. Books: the button opens `VITE_LEDGERLINE_URL` (`books.traumaresponsive-trainingsolutions.com`, the Ledgerline custom address); the visible "Opens in a new tab" line is gone, a screen-reader note stays.

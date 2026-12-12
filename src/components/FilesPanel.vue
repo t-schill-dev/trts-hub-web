@@ -220,8 +220,8 @@ defineExpose({ refresh });
       <section v-if="outstanding.length && !proposalOnly" class="file-folder still-needed" aria-labelledby="files-needed">
         <h2 id="files-needed">Still needed</h2>
         <p class="hint">{{ mode === 'client' ? 'When you have a moment, these are what we are waiting for. You can add them with the button above.' : 'Documents asked for in the client\'s steps that have not arrived yet.' }}</p>
-        <div v-if="stillNeeded.length" class="table-wrap">
-          <table class="stack-table files-table needed-table">
+        <div v-if="stillNeeded.length" :class="mode === 'client' ? 'table-wrap' : 'data-wrap'">
+          <table :class="mode === 'client' ? 'stack-table files-table needed-table' : 'data-table'">
             <caption class="sr-only">Documents still needed</caption>
             <thead><tr><th scope="col">Document</th><th scope="col">For which step</th></tr></thead>
             <tbody>
@@ -242,8 +242,8 @@ defineExpose({ refresh });
         <section v-for="g in noFiles ? [] : groupsShown" :key="g.id" class="file-folder" :aria-labelledby="`group-${g.id}`">
           <h3 :id="`group-${g.id}`">{{ g.title }}</h3>
           <p class="hint">{{ g.hint }}</p>
-          <div v-if="g.files.length" class="table-wrap">
-            <table class="stack-table files-table">
+          <div v-if="g.files.length" :class="mode === 'client' ? 'table-wrap' : 'data-wrap'">
+            <table :class="mode === 'client' ? 'stack-table files-table' : 'data-table'">
               <caption class="sr-only">{{ g.title }}</caption>
               <thead><tr><th scope="col">Name</th><th scope="col">For which step</th><th scope="col">Uploaded by</th><th scope="col">Added</th><th scope="col">Size</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
               <tbody>

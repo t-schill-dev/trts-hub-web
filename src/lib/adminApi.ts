@@ -264,6 +264,15 @@ export const adminApi = {
   /** The Inbox: one row per client conversation. status = all | unread | waiting, q = search text. */
   inbox: (status: 'all' | 'unread' | 'waiting' = 'all', q = '') =>
     api(`/admin/inbox?${new URLSearchParams({ status, ...(q ? { q } : {}) })}`, {}, c.inboxListResponse),
+  /** The Inbox table: single items (comments, messages, tasks), each with its own read and done mark. */
+  inboxItems: (tab: c.InboxItemsTab = 'all', filter: c.InboxItemsFilter = 'open', q = '') =>
+    api(`/admin/inbox/items?${new URLSearchParams({ tab, filter, ...(q ? { q } : {}) })}`, {}, c.inboxItemsResponse),
+  inboxItemState: (id: string, state: { read?: boolean; done?: boolean }) =>
+    api(`/admin/inbox/items/${id}/state`, json('POST', state), c.okResponse),
+  inboxUpdateTask: (id: string, change: { title?: string; dueOn?: string | null; done?: boolean }) =>
+    api(`/admin/inbox/tasks/${id}`, json('PUT', change), c.okResponse),
+  inboxEditNote: (id: string, body: string) => api(`/admin/inbox/notes/${id}`, json('PUT', { body }), c.okResponse),
+  inboxDeleteNote: (id: string) => api(`/admin/inbox/notes/${id}`, json('DELETE', {}), c.okResponse),
   inboxThread: (projectId: string) => api(`/admin/inbox/${projectId}`, {}, c.inboxThreadResponse),
   inboxRead: (projectId: string, read: boolean) => api(`/admin/inbox/${projectId}/read`, json('POST', { read }), c.okResponse),
   inboxDone: (projectId: string, done: boolean) => api(`/admin/inbox/${projectId}/done`, json('POST', { done }), c.okResponse),

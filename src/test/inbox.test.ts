@@ -18,10 +18,12 @@ const P1 = '11111111-1111-4111-8111-111111111111';
 const P2 = '22222222-2222-4222-8222-222222222222';
 const M1 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const M2 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const M3 = 'cccccccc-cccc-4ccc-8ccc-cccccccccc03';
+const T3 = 'dddddddd-dddd-4ddd-8ddd-dddddddddd03';
 const O1 = '33333333-3333-4333-8333-333333333333';
-const row = (o: Record<string, unknown> = {}) => ({
-  projectId: P1, organizationId: O1, organizationName: 'Harbor Health', projectName: 'Harbor course', snippet: 'Can we move the call?',
-  lastFromClient: true, lastAuthorName: 'Dana Reyes', lastArea: 'message', lastAt: '2026-12-08T15:00:00Z', unread: 2, ...o,
+const item = (o: Record<string, unknown> = {}) => ({
+  id: M2, kind: 'message', projectId: P1, organizationId: O1, organizationName: 'Harbor Health', projectName: 'Harbor course', area: 'message', context: null,
+  body: 'Can we move the call?', createdAt: '2026-12-08T15:00:00Z', authorName: 'Dana Reyes', read: false, done: false, waiting: true, taskId: null, dueOn: null, ...o,
 });
 const it1 = (o: Record<string, unknown> = {}) => ({ id: M1, kind: 'client', area: 'message', context: null, body: 'Old question', createdAt: '2026-12-07T15:00:00Z', authorName: 'Dana Reyes', read: true, taskId: null, ...o });
 const thread = (items: unknown[], o: Record<string, unknown> = {}) => ({
@@ -29,6 +31,7 @@ const thread = (items: unknown[], o: Record<string, unknown> = {}) => ({
 });
 let calls: { method: string; path: string; body: any }[];
 let listItems: any[];
+let filterCounts = { open: 3, unread: 2, waiting: 1, done: 0 };
 let threadItems: any[];
 const handlers: Record<string, (body: any) => Promise<Response>> = {};
 
@@ -41,7 +44,8 @@ function mockApi() {
     calls.push({ method, path, body });
     const key = `${method} ${path.split('?')[0]}`;
     if (handlers[key]) return handlers[key]!(body);
-    if (key === 'GET /api/admin/inbox') return json(200, { counts: { all: listItems.length, unread: 1, waiting: 1 }, items: listItems });
+    if (key === 'GET /api/admin/inbox/items') return json(200, { tabs: { all: listItems.length, comments: 1, messages: 1, tasks: 1 }, filters: filterCounts, items: listItems });
+    if (/^POST \/api\/admin\/inbox\/items\/[^/]+\/state$/.test(key)) return json(200, { ok: true });
     if (key === `GET /api/admin/inbox/${P1}`) return json(200, thread(threadItems));
     if (key === 'GET /api/admin/inbox/task-links') return json(200, { links: [] });
     if (key.startsWith('POST /api/admin/inbox/') && key.endsWith('/read')) return json(200, { ok: true });
@@ -79,7 +83,12 @@ async function noAxeViolations(el: Element) {
 beforeEach(() => {
   setActivePinia(createPinia());
   for (const k of Object.keys(handlers)) delete handlers[k];
-  listItems = [row(), row({ projectId: P2, organizationName: 'Pine Dental', projectName: 'Pine course', snippet: 'You are welcome', lastFromClient: false, unread: 0 })];
+  listItems = [
+    item(),
+    item({ id: M3, kind: 'comment', area: 'step', context: 'Sign it', body: 'About the signing', waiting: false, read: true }),
+    item({ id: T3, kind: 'task', body: 'Reply to Harbor Health: Old question', dueOn: '2026-12-11', waiting: true, read: true }),
+  ];
+  filterCounts = { open: 3, unread: 2, waiting: 1, done: 0 };
   threadItems = [it1(), it1({ id: M2, body: 'Can we move the call?', read: false, createdAt: '2026-12-08T15:00:00Z' })];
   mockApi();
   as('owner');
@@ -90,51 +99,95 @@ afterEach(() => {
 });
 
 describe('Inbox list', () => {
-  it('shows one row per conversation with client, project, newest line, time, and the three tabs', async () => {
+  it('is a compact table of single items with view tabs, filters, counts and per-row marks', async () => {
     const { w } = await open();
     expect(w.get('h1').text()).toBe('Inbox');
-    expect(w.findAll('.filter-tab').map((t) => t.text().replace(/\s+/g, ' '))).toEqual(['All 2', 'Unread 1', 'Waiting on you 1']);
-    const rows = w.findAll('.rows .row');
-    expect(rows).toHaveLength(2);
+    expect(w.findAll('.view-tabs .filter-tab').map((t) => t.text().replace(/\s+/g, ' '))).toEqual(['All 3', 'Comments 1', 'Messages 1', 'Tasks 1']);
+    expect(w.findAll('.filter-chip').map((t) => t.text().replace(/\s+/g, ' '))).toEqual(['Open', 'Unread 2', 'Waiting on you 1', 'Done 0']);
+    expect(w.find('table.data-table').exists()).toBe(true);
+    expect(w.findAll('ul.rows')).toHaveLength(0);
+    const rows = w.findAll('tbody tr');
+    expect(rows).toHaveLength(3);
     expect(rows[0]!.text()).toContain('Harbor Health');
-    expect(rows[0]!.text()).toContain('Harbor course');
     expect(rows[0]!.text()).toContain('Can we move the call?');
-    expect(rows[0]!.text()).toContain('2 unread');
-    expect(rows[1]!.text()).toContain('You: You are welcome');
+    expect(rows[0]!.text()).toContain('Message');
+    expect(rows[0]!.text()).toContain('Waiting on you');
+    expect(rows[1]!.text()).toContain('Comment');
+    expect(rows[1]!.text()).toContain('Sign it');
+    expect(rows[2]!.text()).toContain('Task');
+    expect(rows[2]!.text()).toContain('Due');
+    expect(w.findAll('thead th').map((h) => h.text())).toEqual(['Read', 'Type', 'Client', 'About', 'Text', 'When', 'Done', 'Edit']);
     await noAxeViolations(w.element);
   });
 
-  it('keeps the tab and the search in the address, with the names q and status', async () => {
-    const { w, router } = await open();
-    await w.findAll('.filter-tab')[2]!.trigger('click');
+  it('toggles read and done for one row only', async () => {
+    const { w } = await open();
+    const rows = w.findAll('tbody tr');
+    await rows[0]!.get('.read-toggle').trigger('click');
     await flushPromises();
-    expect(router.currentRoute.value.query).toEqual({ status: 'waiting' });
-    expect(calls.at(-1)!.path).toBe('/api/admin/inbox?status=waiting');
+    const readCall = calls.find((c) => c.method === 'POST' && c.path === `/api/admin/inbox/items/${M2}/state`)!;
+    expect(readCall.body).toEqual({ read: true });
+    await w.findAll('tbody tr')[1]!.get('input[type="checkbox"]').setValue(true);
+    await flushPromises();
+    expect(calls.filter((c) => c.path === `/api/admin/inbox/items/${M3}/state`).at(-1)!.body).toEqual({ done: true });
+    expect(calls.filter((c) => c.path.includes('/state') && c.path.includes(M2))).toHaveLength(1);
+  });
+
+  it('keeps the view, filter and search in the address, with the names tab, filter and q', async () => {
+    const { w, router } = await open();
+    await w.findAll('.view-tabs .filter-tab')[3]!.trigger('click');
+    await flushPromises();
+    expect(router.currentRoute.value.query).toEqual({ tab: 'tasks' });
+    expect(calls.at(-1)!.path).toBe('/api/admin/inbox/items?tab=tasks&filter=open');
+    await w.findAll('.filter-chip')[2]!.trigger('click');
+    await flushPromises();
+    expect(router.currentRoute.value.query).toEqual({ tab: 'tasks', filter: 'waiting' });
     await w.get('#inbox-search').setValue('pine');
     await w.get('form[role="search"]').trigger('submit');
     await flushPromises();
-    expect(router.currentRoute.value.query).toEqual({ status: 'waiting', q: 'pine' });
-    expect(calls.at(-1)!.path).toBe('/api/admin/inbox?status=waiting&q=pine');
-    await w.findAll('.filter-tab')[0]!.trigger('click');
+    expect(router.currentRoute.value.query).toEqual({ tab: 'tasks', filter: 'waiting', q: 'pine' });
+    expect(calls.at(-1)!.path).toBe('/api/admin/inbox/items?tab=tasks&filter=waiting&q=pine');
+    await w.findAll('.view-tabs .filter-tab')[0]!.trigger('click');
+    await flushPromises();
+    await w.findAll('.filter-chip')[0]!.trigger('click');
     await flushPromises();
     expect(router.currentRoute.value.query).toEqual({ q: 'pine' });
   });
 
   it('starts from the address and says so when nothing matches', async () => {
     listItems = [];
-    const { w } = await open('?status=unread&q=zzz');
+    const { w } = await open('?filter=unread&q=zzz');
     expect(w.get('#inbox-search').element).toHaveProperty('value', 'zzz');
-    expect(w.findAll('.filter-tab')[1]!.attributes('aria-pressed')).toBe('true');
+    expect(w.findAll('.filter-chip')[1]!.attributes('aria-pressed')).toBe('true');
     expect(w.text()).toContain('Nothing matches that search.');
+  });
+
+  it('lets the owner edit a task made from a message: title, due date', async () => {
+    const { w } = await open();
+    handlers[`PUT /api/admin/inbox/tasks/${T3}`] = () => json(200, { ok: true });
+    await w.findAll('tbody tr')[2]!.findAll('button').find((b) => b.text().startsWith('Edit'))!.trigger('click');
+    await w.get('.task-edit input[type="text"], .task-edit input:not([type])').setValue('Reply by Friday');
+    await w.get('.task-edit input[type="date"]').setValue('2026-12-18');
+    await w.get('.task-edit').trigger('submit');
+    await flushPromises();
+    expect(calls.find((c) => c.method === 'PUT' && c.path === `/api/admin/inbox/tasks/${T3}`)!.body).toEqual({ title: 'Reply by Friday', dueOn: '2026-12-18' });
+  });
+
+  it('keeps tasks read only for the assistant', async () => {
+    as('assistant');
+    const { w } = await open();
+    expect(w.findAll('button').some((b) => b.text().startsWith('Edit'))).toBe(false);
+    expect(w.findAll('tbody tr')[2]!.get('input[type="checkbox"]').attributes('disabled')).toBeDefined();
+    expect(w.findAll('tbody tr')[0]!.get('input[type="checkbox"]').attributes('disabled')).toBeUndefined();
   });
 
   it('polls every 45 seconds while the page is visible', async () => {
     vi.useFakeTimers();
     try {
       await open();
-      const before = calls.filter((c) => c.path.startsWith('/api/admin/inbox?')).length;
+      const before = calls.filter((c) => c.path.startsWith('/api/admin/inbox/items?')).length;
       await vi.advanceTimersByTimeAsync(45_000);
-      expect(calls.filter((c) => c.path.startsWith('/api/admin/inbox?')).length).toBe(before + 1);
+      expect(calls.filter((c) => c.path.startsWith('/api/admin/inbox/items?')).length).toBe(before + 1);
     } finally {
       vi.useRealTimers();
     }
@@ -144,12 +197,14 @@ describe('Inbox list', () => {
 describe('reading and replying on the same page', () => {
   it('opens a row, shows the unread divider before the first unread message, marks it read and replies', async () => {
     const { w, router } = await open();
-    await w.findAll('.rows .row')[0]!.trigger('click');
+    await w.findAll('tbody tr')[0]!.trigger('click');
     await flushPromises();
     expect(router.currentRoute.value.query.thread).toBe(P1);
+    // opening a row marks that one item read, not the whole conversation
+    expect(calls.some((c) => c.path === `/api/admin/inbox/items/${M2}/state` && c.body.read === true)).toBe(true);
+    expect(calls.some((c) => c.path === `/api/admin/inbox/${P1}/read`)).toBe(false);
     const entries = w.findAll('.inbox-thread .entries > li');
     expect(entries.map((e) => (e.classes().includes('unread-divider') ? 'DIVIDER' : e.find('.text').text()))).toEqual(['Old question', 'DIVIDER', 'Can we move the call?']);
-    expect(calls.some((c) => c.method === 'POST' && c.path === `/api/admin/inbox/${P1}/read` && c.body.read === true)).toBe(true);
     handlers[`POST /api/admin/projects/${P1}/comments`] = (b) => {
       threadItems = [...threadItems, it1({ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', kind: 'staff', body: b.body, read: true, authorName: null })];
       return json(201, { comments: [] });

@@ -1,19 +1,28 @@
 <script setup lang="ts">
-// Inbox (staff): one row per client conversation, newest first, with the client, the project, the newest line and
-// when. Tabs: All, Unread, Waiting on you (the newest message is the client's). Search looks at client, project and
-// message text. Open a row to read and reply on the same page. What a client wrote in Messages, on a step, on a
-// part of the project or on a requirement is all here. Team messages are not: they stay in Messages.
-// The address holds the filters (?q=, ?status=) and the open conversation (?thread=), so a link or Back works.
+// Inbox (staff): a compact table of single items, newest first. Each comment, message and task is its own row with
+// its own read mark and done mark for you. Views: All, Comments (what a client wrote on a step, a project part or a
+// requirement), Messages (the project's Messages) and Tasks (made from a message). Filters: Open, Unread, Waiting on
+// you (a client item with no reply after it), Done. Open a row to read and reply on the same page; opening it marks
+// that item read. Tasks made from a message can be edited here by the owner. Team messages stay in Messages.
+// The address holds the view, filter and search (?tab=, ?filter=, ?q=) and the open conversation (?thread=).
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import InboxFilterRow, { type InboxStatus } from '../../components/InboxFilterRow.vue';
+import BaseButton from '../../ui/BaseButton.vue';
+import BaseInput from '../../ui/BaseInput.vue';
+import InboxFilterRow from '../../components/InboxFilterRow.vue';
 import InboxThread from '../../components/InboxThread.vue';
-import { adminApi } from '../../lib/adminApi';
-import { formatDateShort } from '../../lib/format';
+import { adminApi, explain } from '../../lib/adminApi';
+import { ApiError } from '../../lib/api';
+import { formatCalendarShort, formatDateShort } from '../../lib/format';
 import { usePolling } from '../../lib/usePolling';
 import { useSession } from '../../stores/session';
 import { useTeamUnread } from '../../stores/teamUnread';
-import type { InboxListResponse } from '../../contract';
+import type { InboxItemsFilter, InboxItemsResponse, InboxItemsTab } from '../../contract';
+
+type Item = InboxItemsResponse['items'][number];
+const TABS: InboxItemsTab[] = ['all', 'comments', 'messages', 'tasks'];
+const FILTERS: InboxItemsFilter[] = ['open', 'unread', 'waiting', 'done'];
+const KIND: Record<Item['kind'], string> = { comment: 'Comment', message: 'Message', task: 'Task' };
 
 const route = useRoute();
 const router = useRouter();
@@ -22,39 +31,91 @@ const team = useTeamUnread();
 
 const one = (v: unknown) => (typeof v === 'string' ? v : '');
 const q = computed(() => one(route.query.q));
-const status = computed<InboxStatus>(() => (['unread', 'waiting'] as const).find((s) => s === one(route.query.status)) ?? 'all');
+const tab = computed<InboxItemsTab>(() => TABS.find((t) => t === one(route.query.tab)) ?? 'all');
+const filter = computed<InboxItemsFilter>(() => FILTERS.find((f) => f === one(route.query.filter)) ?? 'open');
 const open = computed(() => one(route.query.thread));
-const list = ref<InboxListResponse | null>(null);
+const list = ref<InboxItemsResponse | null>(null);
 const problem = ref('');
+const notice = ref('');
+const busyId = ref('');
+const editing = ref('');
+const editTitle = ref('');
+const editDue = ref('');
 
 function go(patch: Record<string, string>) {
-  const query: Record<string, string> = { ...(q.value ? { q: q.value } : {}), ...(status.value !== 'all' ? { status: status.value } : {}), ...(open.value ? { thread: open.value } : {}), ...patch };
-  for (const k of Object.keys(query)) if (!query[k] || (k === 'status' && query[k] === 'all')) delete query[k];
+  const query: Record<string, string> = {
+    ...(q.value ? { q: q.value } : {}), ...(tab.value !== 'all' ? { tab: tab.value } : {}), ...(filter.value !== 'open' ? { filter: filter.value } : {}),
+    ...(open.value ? { thread: open.value } : {}), ...patch,
+  };
+  for (const k of Object.keys(query)) if (!query[k] || (k === 'tab' && query[k] === 'all') || (k === 'filter' && query[k] === 'open')) delete query[k];
   return router.replace({ name: 'admin-inbox', query });
 }
 async function load() {
   try {
-    list.value = await adminApi.inbox(status.value, q.value);
+    list.value = await adminApi.inboxItems(tab.value, filter.value, q.value);
     problem.value = '';
   } catch {
     if (!list.value) problem.value = 'We could not load the inbox. Please reload the page.';
   }
 }
 onMounted(load);
-usePolling(load);
-watch([q, status], load);
+usePolling(() => (busyId.value ? undefined : load()));
+watch([q, tab, filter], load);
 
 /** The bell and the menu badge count the same unread messages; refresh them when something changes here. */
 async function changed() {
   await Promise.all([load(), team.load()]);
 }
-const current = computed(() => list.value?.items.find((i) => i.projectId === open.value) ?? null);
 const empty = computed(() => {
   if (q.value) return 'Nothing matches that search.';
-  if (status.value === 'unread') return 'Nothing unread. You are all caught up.';
-  if (status.value === 'waiting') return 'No one is waiting on you.';
+  if (filter.value === 'unread') return 'Nothing unread. You are all caught up.';
+  if (filter.value === 'waiting') return 'No one is waiting on you.';
+  if (filter.value === 'done') return 'Nothing is marked done.';
+  if (tab.value === 'tasks') return 'No tasks from messages. Use Create task on a client message to add one.';
   return 'Nothing here. When a client writes in Messages, a step, their project or a requirement, it shows up here.';
 });
+const canWrite = computed(() => session.isOwner);
+
+async function mark(i: Item, state: { read?: boolean; done?: boolean }) {
+  busyId.value = i.id;
+  notice.value = '';
+  try {
+    await adminApi.inboxItemState(i.id, state);
+    await changed();
+  } catch (e) {
+    notice.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+  } finally {
+    busyId.value = '';
+  }
+}
+/** Open the conversation. The item you opened counts as read. */
+async function openRow(i: Item) {
+  if (!i.read) await adminApi.inboxItemState(i.id, { read: true }).catch(() => undefined);
+  await go({ thread: i.projectId });
+  void changed();
+}
+
+function startEdit(i: Item) {
+  editing.value = i.id;
+  editTitle.value = i.body;
+  editDue.value = i.dueOn ?? '';
+}
+async function saveEdit(i: Item) {
+  const title = editTitle.value.trim();
+  if (!title) return void (notice.value = 'A task needs a title.');
+  busyId.value = i.id;
+  notice.value = '';
+  try {
+    await adminApi.inboxUpdateTask(i.id, { title, dueOn: editDue.value || null });
+    editing.value = '';
+    await changed();
+  } catch (e) {
+    notice.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+  } finally {
+    busyId.value = '';
+  }
+}
+const dueText = (d: string) => formatCalendarShort(d);
 </script>
 
 <template>
@@ -62,67 +123,95 @@ const empty = computed(() => {
     <header class="page-head">
       <div>
         <h1>Inbox</h1>
-        <p class="lead-line">What clients wrote, one row for each conversation. Open a row to read and reply here. Team messages are in Messages.</p>
+        <p class="lead-line">What clients wrote, one row for each comment, message and task, newest first. Each row has its own read and done mark. Team messages are in Messages.</p>
       </div>
     </header>
 
-    <InboxFilterRow :q="q" :status="status" :counts="list?.counts ?? null" @update:q="(v) => go({ q: v })" @update:status="(v) => go({ status: v })" />
-
-    <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
-    <p v-else-if="!list" role="status">Loading…</p>
-    <div v-else class="inbox-layout" :class="{ reading: !!open }">
-      <section class="panel inbox-list" aria-labelledby="inbox-list-h">
-        <h2 id="inbox-list-h" class="sr-only">Conversations</h2>
+    <template v-if="!open">
+      <InboxFilterRow :q="q" :tab="tab" :filter="filter" :tab-counts="list?.tabs ?? null" :filter-counts="list?.filters ?? null"
+        @update:q="(v) => go({ q: v })" @update:tab="(v) => go({ tab: v })" @update:filter="(v) => go({ filter: v })" />
+      <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+      <p v-if="notice" class="problem" role="alert">{{ notice }}</p>
+      <p v-if="!list && !problem" role="status">Loading…</p>
+      <template v-else-if="list">
         <p v-if="!list.items.length" class="hint">{{ empty }}</p>
-        <ul v-else class="rows">
-          <li v-for="i in list.items" :key="i.projectId">
-            <a href="#" class="row" :class="{ unread: i.unread > 0, current: i.projectId === open }" :aria-current="i.projectId === open ? 'true' : undefined"
-               @click.prevent="go({ thread: i.projectId })">
-              <span class="dot" :class="{ new: i.unread > 0 }" aria-hidden="true"></span>
-              <span class="row-main">
-                <span class="row-top">
-                  <strong class="who">{{ i.organizationName }}</strong>
-                  <time class="when" :datetime="i.lastAt">{{ formatDateShort(i.lastAt) }}</time>
-                </span>
-                <span class="project">{{ i.projectName }}</span>
-                <span class="snippet"><template v-if="!i.lastFromClient">You: </template>{{ i.snippet }}</span>
-                <span v-if="i.unread" class="tag tag-waiting">{{ i.unread }} unread</span>
-                <span v-else-if="i.lastFromClient" class="tag tag-waiting">Waiting on you</span>
-              </span>
-            </a>
-          </li>
-        </ul>
-      </section>
-      <section class="panel inbox-reading" aria-label="Conversation">
-        <p v-if="!open" class="hint">Pick a conversation to read it and reply.</p>
-        <template v-else>
-          <p class="back"><a href="#" @click.prevent="go({ thread: '' })">Back to the list</a></p>
-          <InboxThread :key="open" :project-id="open" :can-write="session.isOwner" @changed="changed" />
-          <p v-if="!current && list" class="hint">This conversation is not on your list at the moment (done, or filtered out by the tab or search).</p>
-        </template>
-      </section>
-    </div>
+        <div v-else class="data-wrap">
+          <table class="data-table inbox-table">
+            <caption class="sr-only">Inbox items, newest first. Select a client to read the conversation.</caption>
+            <thead>
+              <tr>
+                <th scope="col" class="shrink"><span class="sr-only">Read</span></th>
+                <th scope="col">Type</th>
+                <th scope="col">Client</th>
+                <th scope="col">About</th>
+                <th scope="col">Text</th>
+                <th scope="col">When</th>
+                <th scope="col" class="shrink">Done</th>
+                <th v-if="canWrite" scope="col" class="shrink"><span class="sr-only">Edit</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <template v-for="i in list.items" :key="i.id">
+                <tr class="row-link" :class="{ 'is-unread': !i.read && !i.done, 'is-muted': i.done }" @click="openRow(i)">
+                  <td class="shrink" @click.stop>
+                    <button type="button" class="read-toggle" :class="{ new: !i.read }" :disabled="busyId === i.id" :aria-pressed="!i.read" @click="mark(i, { read: !i.read })">
+                      <span class="dot" aria-hidden="true"></span>
+                      <span class="sr-only">{{ i.read ? 'Read. Mark as unread' : 'Unread. Mark as read' }}: {{ i.organizationName }}</span>
+                    </button>
+                  </td>
+                  <td>{{ KIND[i.kind] }}</td>
+                  <th scope="row">
+                    <a class="name-link" href="#" @click.prevent.stop="openRow(i)">{{ i.organizationName }}</a>
+                    <span v-if="i.waiting" class="tag tag-waiting wait-tag">Waiting on you</span>
+                  </th>
+                  <td class="cell-sub">{{ i.kind === 'comment' && i.context ? `${i.context} · ` : '' }}{{ i.projectName }}</td>
+                  <td class="text-cell">{{ i.body }}<span v-if="i.kind === 'task' && i.dueOn" class="cell-sub"> · Due {{ dueText(i.dueOn) }}</span></td>
+                  <td><time :datetime="i.createdAt">{{ formatDateShort(i.createdAt) }}</time></td>
+                  <td class="shrink" @click.stop>
+                    <input :id="`done-${i.id}`" type="checkbox" :checked="i.done" :disabled="busyId === i.id || (i.kind === 'task' && !canWrite)" @change="mark(i, { done: ($event.target as HTMLInputElement).checked })" />
+                    <label :for="`done-${i.id}`" class="sr-only">Done: {{ i.organizationName }}, {{ i.body.slice(0, 40) }}</label>
+                  </td>
+                  <td v-if="canWrite" class="shrink" @click.stop>
+                    <BaseButton v-if="i.kind === 'task'" type="button" variant="secondary" icon="pencil" :aria-expanded="editing === i.id" @click="editing === i.id ? (editing = '') : startEdit(i)">Edit<span class="sr-only"> task for {{ i.organizationName }}</span></BaseButton>
+                  </td>
+                </tr>
+                <tr v-if="editing === i.id" class="edit-row">
+                  <td :colspan="canWrite ? 8 : 7">
+                    <form class="task-edit" novalidate @submit.prevent="saveEdit(i)">
+                      <div class="field"><label :for="`t-title-${i.id}`">Task</label><BaseInput :id="`t-title-${i.id}`" v-model="editTitle" maxlength="300" /></div>
+                      <div class="field"><label :for="`t-due-${i.id}`">Due date</label><BaseInput :id="`t-due-${i.id}`" v-model="editDue" type="date" /></div>
+                      <BaseButton type="submit" icon="check" :disabled="busyId === i.id">Save task</BaseButton>
+                      <BaseButton type="button" variant="secondary" icon="close" @click="editing = ''">Cancel</BaseButton>
+                    </form>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+        <p v-if="list.items.length >= 200" class="hint">Showing the newest 200. Narrow it with a view, a filter or the search.</p>
+      </template>
+    </template>
+
+    <section v-else class="panel inbox-reading" aria-label="Conversation">
+      <p class="back"><a href="#" @click.prevent="go({ thread: '' }); changed()">&larr; Back to the list</a></p>
+      <InboxThread :key="open" :project-id="open" :can-write="session.isOwner" :auto-read="false" @changed="changed" />
+    </section>
   </div>
 </template>
 
 <style scoped>
-.inbox-layout { display: grid; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); gap: 16px; align-items: start; }
-.rows { list-style: none; margin: 0; padding: 0; }
-.row { display: flex; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--row-line); text-decoration: none; color: var(--ink); min-height: 44px; }
-.row:hover, .row.current { background: var(--sea-soft); }
-.row.unread .who { font-weight: 700; }
-.dot { flex: none; width: 10px; height: 10px; margin-top: 7px; border-radius: 999px; border: 1px solid var(--pebble); }
-.dot.new { background: var(--waiting-fg); border-color: var(--waiting-fg); }
-.row-main { display: grid; gap: 2px; min-width: 0; flex: 1; }
-.row-top { display: flex; justify-content: space-between; gap: 8px; }
-.when, .project { color: var(--muted); font-size: var(--text-caption); }
-.snippet { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row-main .tag { width: fit-content; }
-.back { display: none; margin: 0 0 8px; }
-@media (max-width: 899px) {
-  .inbox-layout { grid-template-columns: minmax(0, 1fr); }
-  .inbox-layout.reading .inbox-list { display: none; }
-  .inbox-layout:not(.reading) .inbox-reading { display: none; }
-  .back { display: block; }
-}
+.read-toggle { margin: 0; min-height: 28px; width: 28px; padding: 0; background: none; border: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.read-toggle:hover:not(:disabled) { background: none; }
+@media (pointer: coarse) { .read-toggle { min-height: 44px; width: 44px; } }
+.dot { width: 10px; height: 10px; border-radius: 999px; border: 1px solid var(--pebble); }
+.read-toggle.new .dot { background: var(--waiting-fg); border-color: var(--waiting-fg); }
+.text-cell { max-width: 32rem; }
+.wait-tag { margin-left: .5rem; }
+.data-table :deep(.edit-row > td) { white-space: normal; max-width: none; overflow: visible; height: auto; background: var(--ground); padding: .75rem 1rem; }
+.task-edit { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: flex-end; }
+.task-edit .field { min-width: 14rem; flex: 1 1 14rem; }
+.task-edit .field label { margin-top: 0; }
+.task-edit button { margin-top: 0; }
+.back { margin: 0 0 8px; }
 </style>
