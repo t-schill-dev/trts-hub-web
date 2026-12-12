@@ -1570,3 +1570,12 @@ Branch `feature/launchbay-feedback` in both repos. Technical detail: `docs/archi
 - **Smaller:** All projects Active only is a labelled switch; the intake panel always shows with an empty state; Books opens the real Ledgerline address with no visible new-tab hint.
 - [ ] Owner approves migration 0088, then it is applied to the UAT database; owner retests the Inbox on UAT.
 
+## Addendum, December 12, 2026 (evening): next plan items that need no approval
+
+Branch `feature/plan-next` in the web repo. Technical detail: `docs/architecture.md`, section 19.8.
+
+- **Built:** the quick "add task" (Today > Your tasks: title, optional date, optional contact, Done on each row; owner adds, assistant reads). It uses the existing endpoints, so no migration. The sign-in wording no longer says "6-digit" for the emailed code (6 to 8 digits are accepted, ready for the 8-digit setting in step 4b).
+- **Still waiting on the owner (decision cards):** migration 0088 (Inbox items, written, not applied); the Supabase code length 8 setting; Gmail inside the Inbox, the Claude watcher, the Claude connector and AI daily brief (cost and secrets); kickoff booking ticks step (migration); production release of 0077 to 0088.
+- [x] Add task on Today (web, branch `feature/plan-next`)
+- [ ] Owner checks Today > Your tasks on UAT: add a task with and without a date and contact, mark one Done, view as the assistant (read only)
+

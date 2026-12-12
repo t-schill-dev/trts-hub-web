@@ -62,6 +62,7 @@ function makeRouter() {
       { path: '/admin/projects', name: 'admin-projects', component: { template: '<p>p</p>' } },
       { path: '/admin/clients', name: 'admin', component: { template: '<p>c</p>' } },
       { path: '/admin/today', name: 'admin-today', component: { template: '<p>today</p>' } },
+      { path: '/admin/contacts/:id', name: 'admin-contact', component: { template: '<p>contact</p>' } },
     ],
   });
 }

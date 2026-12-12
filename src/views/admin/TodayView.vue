@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import PortalIcon from '../../components/PortalIcon.vue';
 import DailyBriefCard from '../../components/DailyBriefCard.vue';
+import TasksPanel from '../../components/TasksPanel.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 // Today: what needs the owner now, read only. Every row links to the record
 // where the change is made. Follow-ups come from the pipeline (open deals with
 // a follow-up date); client steps, calls and calendar events are listed too.
-// Other tasks are not shown here. The exception is a task made from a client message in the Inbox: it is listed
-// under "Messages to answer" with a link back to the message, because that is the whole point of making it.
+// A task made from a client message in the Inbox is listed under "Messages to answer" with a link back to the
+// message. Every other open task is listed under "Your tasks", where the owner can also add one.
 import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
@@ -25,6 +26,9 @@ const followUps = ref<CrmFollowUp[]>([]);
 const calls = ref<CrmCall[]>([]);
 const clientSteps = ref<CrmClientStep[]>([]);
 const tasks = ref<CrmTask[]>([]);
+/** Open tasks that did not come from a message, and the contacts the owner can attach one to. */
+const ownTasks = ref<CrmTask[]>([]);
+const taskContacts = ref<{ id: string; name: string }[]>([]);
 /** Open tasks that came from a client message: task id to the conversation it leads back to. */
 const taskLinks = ref<Record<string, string>>({});
 const agenda = ref<CalendarEvent[]>([]);
@@ -44,9 +48,11 @@ async function load() {
       const links = Object.fromEntries((await adminApi.inboxTaskLinks()).links.map((l) => [l.taskId, l.projectId]));
       taskLinks.value = links;
       tasks.value = r.tasks.filter((t) => !t.done && links[t.id]);
+      ownTasks.value = r.tasks.filter((t) => !t.done && !links[t.id]);
     } catch {
       taskLinks.value = {};
       tasks.value = [];
+      ownTasks.value = r.tasks.filter((t) => !t.done);
     }
     // Linked calendars are a bonus here: if they cannot be read, Today still loads.
     // Booked Cal.com calls already have their own list below, so only calendar events show.
@@ -65,12 +71,15 @@ async function load() {
     }
     // New from the website: inbound leads nobody has contacted yet. Also a bonus.
     try {
-      websiteLeads.value = (await adminApi.crmContacts())
+      const all = await adminApi.crmContacts();
+      taskContacts.value = all.filter((c) => c.active).map((c) => ({ id: c.organizationId, name: c.name })).sort((a, b) => a.name.localeCompare(b.name));
+      websiteLeads.value = all
         .filter((c) => c.active && c.lifecycle === 'lead' && c.origin === 'inbound' && c.stage === 'to_contact')
         .sort((a, b) => (b.lastActivityAt ?? '').localeCompare(a.lastActivityAt ?? ''))
         .slice(0, 5);
     } catch {
       websiteLeads.value = [];
+      taskContacts.value = [];
     }
   } catch (e) {
     problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not load Today. Please reload.';
@@ -79,6 +88,17 @@ async function load() {
   }
 }
 onMounted(load);
+/** After a task is added or finished: read the task lists again. */
+async function reloadTasks() {
+  try {
+    const r = await adminApi.crmToday();
+    const links = taskLinks.value;
+    tasks.value = r.tasks.filter((t) => !t.done && links[t.id]);
+    ownTasks.value = r.tasks.filter((t) => !t.done && !links[t.id]);
+  } catch {
+    /* the list stays as it was */
+  }
+}
 async function finishTask(t: CrmTask) {
   try {
     await adminApi.crmSetTaskDone(t.id, true);
@@ -312,6 +332,8 @@ const comingUp = computed(() => {
         </li>
       </ul>
     </section>
+
+    <TasksPanel :tasks="ownTasks" :contacts="taskContacts" :can-edit="session.isOwner" @changed="reloadTasks" />
 
     <DailyBriefCard v-if="brief" :brief="brief.brief" :email-on="brief.emailOn" />
 

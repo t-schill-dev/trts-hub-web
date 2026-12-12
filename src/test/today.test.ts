@@ -27,7 +27,7 @@ const as = (role: 'owner' | 'assistant') => {
 };
 
 describe('Today', () => {
-  it('is read only: follow-ups and calls with links, no tasks and no controls', async () => {
+  it('shows follow-ups and calls with links; the only controls are the owner\'s task form and Done buttons', async () => {
     as('owner');
     const w = mount(TodayView, { global: { stubs } });
     await flushPromises();
@@ -36,18 +36,18 @@ describe('Today', () => {
     expect(w.text()).toContain('Overdue');
     expect(w.text()).toContain('Discovery call');
     expect(w.text()).toContain('Open record');
-    // Tasks are not on Today, and nothing here can be changed.
-    expect(w.text()).not.toContain('Send the proposal');
-    expect(w.text()).not.toContain('Tasks');
-    expect(w.findAll('input, button, form, select, textarea')).toHaveLength(0);
+    // Open tasks are listed under Your tasks (see tasksPanel.test.ts); nothing else on the page can be changed.
+    expect(w.get('section[aria-labelledby="own-tasks-h"]').text()).toContain('Send the proposal');
+    expect(w.findAll('input, button, form, select, textarea').every((e) => e.element.closest('section[aria-labelledby="own-tasks-h"]'))).toBe(true);
   });
 
-  it('the assistant sees the same read-only page', async () => {
+  it('the assistant sees the same page read only, tasks included', async () => {
     as('assistant');
     const w = mount(TodayView, { global: { stubs } });
     await flushPromises();
     expect(w.text()).toContain('Call Jordan');
     expect(w.findAll('input, button, form')).toHaveLength(0);
+    expect(w.get('section[aria-labelledby="own-tasks-h"]').text()).toContain('Send the proposal');
   });
 });
 
@@ -104,7 +104,7 @@ describe('Today ranking', () => {
     expect(order).toEqual(['Long overdue', 'Due today', 'Add the signing link']);
     expect(w.get('.ranked').text()).toContain('Open record');
     expect(w.text()).toContain('Good');
-    expect(w.text()).not.toContain('Plan the week');
+    expect(w.get('.ranked').text()).not.toContain('Plan the week');
     const web = w.get('section[aria-labelledby="web"]').text();
     expect(web).toContain('Harbor Health');
     expect(web).toContain('Casey M. · Contact form');
