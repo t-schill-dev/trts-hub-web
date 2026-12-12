@@ -1,0 +1,207 @@
+<script setup lang="ts">
+import BaseButton from '../ui/BaseButton.vue';
+import BaseTextarea from '../ui/BaseTextarea.vue';
+// One client conversation for staff: client messages, comments on steps, project parts and requirements, your
+// replies and your private notes, oldest first, opened at the newest with a divider where the unread ones start.
+// Used by the Inbox and by a client's Messages tab. Replies go to the project conversation. Private notes are
+// for the team only and are never sent to a client. Refreshes every 45 seconds while the page is visible.
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { adminApi } from '../lib/adminApi';
+import { ApiError } from '../lib/api';
+import { usePolling } from '../lib/usePolling';
+import { formatDateTime } from '../lib/format';
+import { site } from '../config/site';
+import type { InboxThreadResponse } from '../contract';
+
+type Item = InboxThreadResponse['items'][number];
+const props = defineProps<{
+  projectId: string;
+  /** The owner replies, adds notes and makes tasks; the assistant reads. */
+  canWrite: boolean;
+  /** A client's Messages tab shows the project conversation and notes only; comments stay on their own tabs. */
+  onlyMessages?: boolean;
+  /** Hide the title and the done button (the client page has its own header). */
+  bare?: boolean;
+}>();
+const emit = defineEmits<{ changed: [] }>();
+
+const thread = ref<InboxThreadResponse | null>(null);
+const failed = ref(false);
+const problem = ref('');
+const busy = ref(false);
+const draft = ref('');
+const noteDraft = ref('');
+const noting = ref(false);
+const dividerId = ref<string | null>(null);
+const listEnd = ref<HTMLElement | null>(null);
+const root = ref<HTMLElement | null>(null);
+const uid = Math.random().toString(36).slice(2, 8);
+
+const items = computed<Item[]>(() => (thread.value?.items ?? []).filter((i) => !props.onlyMessages || i.area === 'message' || i.area === 'note'));
+const WHERE: Record<string, string> = { step: 'Step', deliverable: 'Project part', requirement: 'Requirement' };
+const who = (i: Item) => (i.kind === 'client' ? i.authorName || 'Client' : i.kind === 'staff' ? site.ownerFirstName : 'Private note');
+
+async function load(first = false) {
+  try {
+    const t = await adminApi.inboxThread(props.projectId);
+    thread.value = t;
+    failed.value = false;
+    const unread = t.items.filter((i) => i.kind === 'client' && !i.read);
+    if (!dividerId.value && unread.length) dividerId.value = unread[0]!.id;
+    if (unread.length && !document.hidden) {
+      // Reading it here is what marks it read. The divider stays where it was when the page opened.
+      await adminApi.inboxRead(props.projectId, true).catch(() => undefined);
+      emit('changed');
+    }
+    if (first) {
+      await nextTick();
+      const mark = root.value?.querySelector('.unread-divider') as HTMLElement | null | undefined;
+      (mark ?? listEnd.value)?.scrollIntoView?.({ block: mark ? 'start' : 'end' });
+    }
+  } catch {
+    if (!thread.value) failed.value = true;
+  }
+}
+onMounted(() => load(true));
+usePolling(() => (busy.value ? undefined : load()));
+watch(() => props.projectId, () => {
+  thread.value = null;
+  dividerId.value = null;
+  draft.value = noteDraft.value = problem.value = '';
+  noting.value = false;
+  void load(true);
+});
+
+async function run(fn: () => Promise<unknown>, failure: string) {
+  busy.value = true;
+  problem.value = '';
+  try {
+    await fn();
+    return true;
+  } catch (e) {
+    problem.value = e instanceof ApiError && e.code === 'wrong_phase' ? 'This project is closed, so it takes no new messages.' : failure;
+    return false;
+  } finally {
+    busy.value = false;
+  }
+}
+async function send() {
+  const text = draft.value.trim();
+  if (!text) {
+    problem.value = 'Write your reply first.';
+    return;
+  }
+  if (await run(() => adminApi.addProjectComment(props.projectId, text), 'That reply did not send. Your text is still here, so you can try again.')) {
+    draft.value = '';
+    await load(true);
+    emit('changed');
+  }
+}
+async function saveNote() {
+  const text = noteDraft.value.trim();
+  if (!text) {
+    problem.value = 'Write the note first.';
+    return;
+  }
+  if (await run(() => adminApi.inboxNote(props.projectId, text), 'That note did not save. Your text is still here, so you can try again.')) {
+    noteDraft.value = '';
+    noting.value = false;
+    await load(true);
+  }
+}
+async function makeTask(i: Item) {
+  if (await run(() => adminApi.inboxMakeTask(i.id), 'The task was not made. Please try again.')) await load();
+}
+async function setDone(done: boolean) {
+  if (await run(() => adminApi.inboxDone(props.projectId, done), 'That did not save. Please try again.')) {
+    await load();
+    emit('changed');
+  }
+}
+async function markUnread() {
+  if (await run(() => adminApi.inboxRead(props.projectId, false), 'That did not save. Please try again.')) {
+    // Leave the page showing; the next open counts it as unread again.
+    emit('changed');
+  }
+}
+</script>
+
+<template>
+  <p v-if="failed" class="problem" role="alert">This conversation could not load just now. Please try again in a moment.</p>
+  <p v-else-if="!thread" role="status">Loading…</p>
+  <section v-else ref="root" class="inbox-thread" :aria-labelledby="`it-${uid}`">
+    <header v-if="!bare" class="thread-head">
+      <div>
+        <h2 :id="`it-${uid}`">{{ thread.organizationName }}</h2>
+        <p class="hint">{{ thread.projectName }}</p>
+      </div>
+      <div class="thread-actions">
+        <BaseButton type="button" variant="secondary" icon="bell" :disabled="busy" title="Show this conversation as unread again" @click="markUnread">Mark unread</BaseButton>
+        <BaseButton v-if="!thread.done" type="button" variant="secondary" icon="check" :disabled="busy" title="Take it off your list until the client writes again" @click="setDone(true)">Mark done</BaseButton>
+        <BaseButton v-else type="button" variant="secondary" icon="undo" :disabled="busy" @click="setDone(false)">Put back in my inbox</BaseButton>
+      </div>
+    </header>
+    <h2 v-else :id="`it-${uid}`" class="sr-only">Conversation</h2>
+
+    <p v-if="!items.length" class="hint">No messages yet.</p>
+    <ol class="entries" aria-live="off">
+      <template v-for="i in items" :key="i.id">
+        <li v-if="i.id === dividerId" class="unread-divider"><span>Unread</span></li>
+        <li class="entry" :class="`k-${i.kind}`">
+          <p class="entry-head">
+            <strong>{{ who(i) }}</strong>
+            <span v-if="i.kind === 'note'" class="tag tag-waiting">Private note: only your team sees this</span>
+            <span v-else-if="i.area !== 'message'" class="where">{{ WHERE[i.area] }}<template v-if="i.context"> · {{ i.context }}</template></span>
+            <time :datetime="i.createdAt">{{ formatDateTime(i.createdAt) }}</time>
+          </p>
+          <p class="text">{{ i.body }}</p>
+          <p v-if="i.kind === 'client' && canWrite" class="entry-actions">
+            <router-link v-if="i.taskId" :to="{ name: 'admin-today' }" class="task-link">Task is on Today</router-link>
+            <BaseButton v-else type="button" variant="secondary" icon="plus" :disabled="busy" title="Add a task to Today that leads back to this message" @click="makeTask(i)">Create task<span class="sr-only"> from this message</span></BaseButton>
+          </p>
+        </li>
+      </template>
+    </ol>
+    <span ref="listEnd" aria-hidden="true"></span>
+
+    <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+
+    <form v-if="canWrite" class="composer" novalidate @submit.prevent="send">
+      <label :for="`reply-${uid}`" class="sr-only">Reply to the client</label>
+      <BaseTextarea :id="`reply-${uid}`" v-model="draft" rows="3" maxlength="4000" placeholder="Write a reply…" :disabled="busy"></BaseTextarea>
+      <div class="row-actions">
+        <BaseButton type="submit" icon="send" :disabled="busy">Send reply</BaseButton>
+        <BaseButton v-if="!noting" type="button" variant="secondary" icon="pencil" :disabled="busy" @click="noting = true">Add private note</BaseButton>
+      </div>
+    </form>
+    <form v-if="canWrite && noting" class="composer note-form" novalidate @submit.prevent="saveNote">
+      <label :for="`note-${uid}`">Private note <span class="hint">Only your team sees it. The client never does.</span></label>
+      <BaseTextarea :id="`note-${uid}`" v-model="noteDraft" rows="2" maxlength="4000" :disabled="busy"></BaseTextarea>
+      <div class="row-actions">
+        <BaseButton type="submit" :disabled="busy">Save note</BaseButton>
+        <BaseButton type="button" variant="secondary" :disabled="busy" @click="noting = false; noteDraft = ''">Cancel</BaseButton>
+      </div>
+    </form>
+    <p v-if="!canWrite" class="hint">You can read this conversation. Replies and notes are written by the owner.</p>
+  </section>
+</template>
+
+<style scoped>
+.thread-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; align-items: flex-start; margin-bottom: 8px; }
+.thread-head h2 { margin: 0; }
+.thread-head .hint { margin: 2px 0 0; }
+.thread-actions, .row-actions, .entry-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
+.entries { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.entry { background: var(--ground); border-radius: 10px; padding: 10px 14px; min-width: 0; }
+.entry.k-staff { background: var(--sea-soft); }
+.entry.k-note { background: var(--waiting-bg); border-left: 4px solid var(--waiting-fg); }
+.entry-head { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; }
+.entry-head time { margin-left: auto; color: var(--muted); font-size: var(--text-caption); }
+.where { color: var(--muted); font-size: var(--text-caption); }
+.text { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }
+.unread-divider { display: flex; align-items: center; gap: 12px; font-size: var(--text-caption); font-weight: 700; color: var(--waiting-fg); }
+.unread-divider::before, .unread-divider::after { content: ''; flex: 1; border-top: 1px solid var(--waiting-fg); }
+.composer { display: grid; gap: 8px; margin-top: 14px; }
+.note-form { padding: 10px 14px; border-radius: 10px; background: var(--waiting-bg); }
+.task-link { font-weight: 700; }
+</style>
