@@ -29,6 +29,8 @@ const json = (method: string, body: unknown) => ({ method, body });
 
 export const adminApi = {
   listClients: () => api('/admin/clients', {}, c.listClientsResponse).then((r) => r.clients),
+  /** Every client project in one read, with milestones. Active only unless told otherwise. */
+  projectsOverview: (activeOnly = true) => api(`/admin/projects/overview?activeOnly=${activeOnly ? 1 : 0}`, {}, c.projectsOverviewResponse).then((r) => r.projects),
   getClient: (id: string) => api(`/admin/clients/${id}`, {}, c.clientPageResponse),
   createClient: (body: NewClient) =>
     api('/admin/clients', json('POST', requestBody(c.createClientRequest, body)), c.createClientResponse),
