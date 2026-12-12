@@ -126,7 +126,7 @@ onBeforeUnmount(() => {
       <p v-else class="hint bell-empty">{{ tab === 'unread' ? 'You are all caught up.' : 'Nothing here yet.' }}</p>
 
       <div class="bell-foot">
-        <router-link :to="{ name: 'admin-notifications' }" @click="open = false">See all, select several and delete in bulk</router-link>
+        <router-link :to="{ name: 'admin-inbox' }" @click="open = false">Open the inbox</router-link>
       </div>
     </div>
   </div>

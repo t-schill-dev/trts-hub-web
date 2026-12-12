@@ -25,7 +25,7 @@ export const STAFF_MAIN: StaffItem[] = [
   { name: 'admin-marketing', label: 'Marketing', icon: 'flag', current: ['admin-marketing'], group: 'Sales' },
   { name: 'admin', label: 'All clients', icon: 'list', current: ['admin', 'admin-client', 'admin-new-client', 'admin-start-project'], group: 'Clients' },
   { name: 'admin-projects', label: 'All projects', icon: 'folder', current: ['admin-projects'], group: 'Clients' },
-  { name: 'admin-notifications', label: 'Notifications', icon: 'bell', current: ['admin-notifications'], group: 'Clients' },
+  { name: 'admin-inbox', label: 'Inbox', icon: 'bell', current: ['admin-inbox', 'admin-notifications'], group: 'Clients' },
   { name: 'admin-accounting-invoices', label: 'Invoices', icon: 'receipt', current: ['admin-accounting', 'admin-accounting-invoices'], group: 'Finance' },
   { name: 'admin-accounting-books', label: 'Books', icon: 'folder', current: ['admin-accounting-books'], group: 'Finance' },
   { name: 'admin-reports', label: 'Reports', icon: 'chart', current: ['admin-reports'], group: 'Finance' },
@@ -47,7 +47,7 @@ export const STAFF_MORE = [...STAFF_MAIN.filter((i) => !TAB_NAMES.includes(i.nam
 const MORE_GROUPS: { heading: string; names: string[] }[] = [
   { heading: 'Today', names: ['admin-calendar'] },
   { heading: 'Pipeline', names: ['admin-funnel', 'admin-marketing'] },
-  { heading: 'Contacts', names: ['admin', 'admin-projects', 'admin-notifications'] },
+  { heading: 'Contacts', names: ['admin', 'admin-projects', 'admin-inbox'] },
   { heading: 'Finance', names: ['admin-accounting-invoices', 'admin-accounting-books', 'admin-reports'] },
   { heading: 'Messages', names: ['admin-email'] },
   { heading: 'Account', names: STAFF_BOTTOM.map((i) => i.name) },

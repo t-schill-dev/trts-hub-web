@@ -242,6 +242,17 @@ export const adminApi = {
     api('/admin/crm/tasks', json('POST', requestBody(c.addTaskRequest, body)), c.addTaskResponse),
   crmSetTaskDone: (id: string, done: boolean) =>
     api(`/admin/crm/tasks/${id}/done`, json('POST', requestBody(c.setTaskDoneRequest, { done })), c.okResponse),
+  /** The Inbox: one row per client conversation. status = all | unread | waiting, q = search text. */
+  inbox: (status: 'all' | 'unread' | 'waiting' = 'all', q = '') =>
+    api(`/admin/inbox?${new URLSearchParams({ status, ...(q ? { q } : {}) })}`, {}, c.inboxListResponse),
+  inboxThread: (projectId: string) => api(`/admin/inbox/${projectId}`, {}, c.inboxThreadResponse),
+  inboxRead: (projectId: string, read: boolean) => api(`/admin/inbox/${projectId}/read`, json('POST', { read }), c.okResponse),
+  inboxDone: (projectId: string, done: boolean) => api(`/admin/inbox/${projectId}/done`, json('POST', { done }), c.okResponse),
+  inboxNote: (projectId: string, body: string) =>
+    api(`/admin/inbox/${projectId}/notes`, json('POST', requestBody(c.inboxNoteRequest, { body })), c.inboxNoteResponse),
+  inboxMakeTask: (commentId: string, dueOn: string | null = null) =>
+    api(`/admin/inbox/messages/${commentId}/task`, json('POST', { dueOn }), c.inboxTaskResponse),
+  inboxTaskLinks: () => api('/admin/inbox/task-links', {}, c.inboxTaskLinksResponse),
   clientItems: () => api('/admin/client-notifications', {}, c.clientItemsResponse),
   clientItemsMark: (ids: string[], read: boolean) => api('/admin/client-notifications/read', json('POST', { ids, read }), c.okResponse),
   clientItemsDelete: (ids: string[]) => api('/admin/client-notifications/delete', json('POST', { ids }), c.okResponse),

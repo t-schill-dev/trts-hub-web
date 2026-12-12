@@ -4,13 +4,14 @@ import BaseButton from '../../ui/BaseButton.vue';
 // Today: what needs the owner now, read only. Every row links to the record
 // where the change is made. Follow-ups come from the pipeline (open deals with
 // a follow-up date); client steps, calls and calendar events are listed too.
-// Tasks are not shown here.
+// Other tasks are not shown here. The exception is a task made from a client message in the Inbox: it is listed
+// under "Messages to answer" with a link back to the message, because that is the whole point of making it.
 import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { z } from 'zod';
 import { formatCalendarDate } from '../../lib/format';
-import type { TodaysFewItem, overdueItem, CalendarEvent, CrmCall, CrmClientStep, CrmContactRow, CrmFollowUp } from '../../contract';
+import type { TodaysFewItem, overdueItem, CalendarEvent, CrmCall, CrmClientStep, CrmContactRow, CrmFollowUp, CrmTask } from '../../contract';
 import type { RouteLocationRaw } from 'vue-router';
 import { greeting } from '../../copy/client';
 import { site } from '../../config/site';
@@ -22,6 +23,9 @@ const session = useSession();
 const followUps = ref<CrmFollowUp[]>([]);
 const calls = ref<CrmCall[]>([]);
 const clientSteps = ref<CrmClientStep[]>([]);
+const tasks = ref<CrmTask[]>([]);
+/** Open tasks that came from a client message: task id to the conversation it leads back to. */
+const taskLinks = ref<Record<string, string>>({});
 const agenda = ref<CalendarEvent[]>([]);
 const websiteLeads = ref<CrmContactRow[]>([]);
 type OverdueItem = z.infer<typeof overdueItem>;
@@ -35,6 +39,14 @@ async function load() {
     followUps.value = r.followUps;
     calls.value = r.calls;
     clientSteps.value = r.clientSteps;
+    try {
+      const links = Object.fromEntries((await adminApi.inboxTaskLinks()).links.map((l) => [l.taskId, l.projectId]));
+      taskLinks.value = links;
+      tasks.value = r.tasks.filter((t) => !t.done && links[t.id]);
+    } catch {
+      taskLinks.value = {};
+      tasks.value = [];
+    }
     // Linked calendars are a bonus here: if they cannot be read, Today still loads.
     // Booked Cal.com calls already have their own list below, so only calendar events show.
     try {
@@ -66,6 +78,14 @@ async function load() {
   }
 }
 onMounted(load);
+async function finishTask(t: CrmTask) {
+  try {
+    await adminApi.crmSetTaskDone(t.id, true);
+    tasks.value = tasks.value.filter((x) => x.id !== t.id);
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+  }
+}
 
 // ---- Today's few: up to 5 suggested contacts a day. Never added by itself; one click adds one person to New. ----
 const few = ref<TodaysFewItem[]>([]);
@@ -256,6 +276,25 @@ const comingUp = computed(() => {
           </li>
         </TransitionGroup>
       </template>
+    </section>
+
+    <section v-if="tasks.length" class="panel" aria-labelledby="tasks-h">
+      <h2 id="tasks-h">Messages to answer</h2>
+      <ul class="row-list">
+        <li v-for="t in tasks" :key="t.id">
+          <span class="row-main">
+            <strong class="row-title">{{ t.title }}</strong>
+            <span class="row-sub">
+              <template v-if="t.dueOn">Due {{ formatCalendarDate(t.dueOn) }}</template><template v-else>No due date</template>
+              <template v-if="t.organizationName"> · {{ t.organizationName }}</template>
+            </span>
+          </span>
+          <span class="row-end">
+            <router-link class="quiet-link" :to="{ name: 'admin-inbox', query: { thread: taskLinks[t.id] } }">Open message<span class="sr-only">: {{ t.title }}</span></router-link>
+            <BaseButton v-if="session.isOwner" type="button" variant="secondary" icon="check" @click="finishTask(t)">Done<span class="sr-only">: {{ t.title }}</span></BaseButton>
+          </span>
+        </li>
+      </ul>
     </section>
 
     <div class="today-grid">
