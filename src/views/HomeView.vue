@@ -11,10 +11,11 @@ import BaseButton from '../ui/BaseButton.vue';
 import { computed, onMounted, ref } from 'vue';
 import PortalIcon from '../components/PortalIcon.vue';
 import ThisWeek from '../components/ThisWeek.vue';
+import StageTracker from '../components/StageTracker.vue';
 import StepLinkButton from '../components/StepLinkButton.vue';
 import { useSession } from '../stores/session';
 import { useOverview } from '../stores/overview';
-import { copy, greeting, ownerDoing, PHASES, whereItHappens } from '../copy/client';
+import { copy, greeting, ownerDoing, whereItHappens } from '../copy/client';
 import { site } from '../config/site';
 
 /** Lists on Home show at most this many items; the rest are on Getting started. */
@@ -64,11 +65,6 @@ const idleMessage = computed(() =>
   : onboardingDone.value ? copy.allSet
   : copy.nothingNeeded,
 );
-
-const phaseIndex = computed(() => PHASES.findIndex((p) => p.key === project.value?.phase));
-/** A closed project has every phase done, Wrap-up included. */
-const phaseWord = (i: number) =>
-  closed.value || i < phaseIndex.value ? 'Done' : i === phaseIndex.value ? 'Now' : 'Later';
 </script>
 
 <template>
@@ -156,18 +152,7 @@ const phaseWord = (i: number) =>
 
           <ThisWeek />
 
-          <section class="panel" aria-labelledby="path-heading">
-            <h2 id="path-heading">Where we are</h2>
-            <p v-if="project.phase === 'onboarding'" class="phase-line">You are in Onboarding, the first of three phases. Project and Wrap-up come next.</p>
-            <ol class="phase-strip" :class="{ 'is-onboarding': project.phase === 'onboarding' }" aria-label="Project phases">
-              <li v-for="(p, i) in PHASES" :key="p.key" :class="`phase-${phaseWord(i).toLowerCase()}`"
-                :aria-current="i === phaseIndex && !closed ? 'step' : undefined">
-                <span class="phase-dot" aria-hidden="true"><PortalIcon v-if="phaseWord(i) === 'Done'" name="check" /></span>
-                <span class="phase-label">{{ p.label }}</span>
-                <span class="phase-word">{{ phaseWord(i) }}</span>
-              </li>
-            </ol>
-          </section>
+          <StageTracker :phase="project.phase" />
 
         </template>
       </div>

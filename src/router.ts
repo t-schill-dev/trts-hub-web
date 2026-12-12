@@ -106,6 +106,7 @@ export const router = createRouter({
       children: [
         { path: '', name: 'admin-settings', redirect: { name: 'admin-steps' } },
         { path: 'steps', name: 'admin-steps', component: () => import('./views/admin/DefaultStepsView.vue') },
+        { path: 'templates', name: 'admin-templates', component: () => import('./views/admin/ProjectTemplatesView.vue') },
         { path: 'team', name: 'admin-team', component: () => import('./views/admin/TeamView.vue') },
         { path: 'security', name: 'admin-security', component: () => import('./views/admin/SecurityView.vue') },
         { path: 'follow-up-timing', name: 'admin-follow-up-timing', component: () => import('./views/admin/FollowUpTimingView.vue') },

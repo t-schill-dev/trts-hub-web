@@ -11,6 +11,7 @@ import { computed, nextTick, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import OptionalSteps from '../../components/OptionalSteps.vue';
 import StepListEditor from '../../components/StepListEditor.vue';
+import TemplatePicker from '../../components/TemplatePicker.vue';
 import {
   adminApi,
   explain,
@@ -45,6 +46,7 @@ const form = reactive({
 });
 const counter = ref<SigningCounter | null>(null);
 const steps = ref<StepItem[]>([]);
+const kickoffDate = ref('');
 /** Steps the default list marks off by default (such as the intake form): added only when ticked. */
 const optionalSteps = ref<StepItem[]>([]);
 const stepsProblem = ref('');
@@ -210,6 +212,7 @@ async function submit(send: boolean) {
       approverIndex: form.approverIndex,
       links,
       signingProvider: form.signingProvider,
+      kickoffDate: kickoffDate.value || undefined,
       steps: steps.value.map((s) => ({ ...s, title: s.title.trim(), link: s.link?.trim() || null })),
       send,
     };
@@ -327,6 +330,7 @@ async function submit(send: boolean) {
           <p v-if="stepsProblem" class="problem" role="alert">{{ stepsProblem }}</p>
           <p>This client starts with a copy of your default steps. Changes here apply to this client only.</p>
           <OptionalSteps v-model="steps" :optional="optionalSteps" id-prefix="wizard-step" />
+          <TemplatePicker id-prefix="wizard" v-model:kickoff="kickoffDate" @add="(items) => (steps = [...steps, ...items])" />
       <StepListEditor v-model="steps" id-prefix="wizard-step" show-links />
         </div>
 
