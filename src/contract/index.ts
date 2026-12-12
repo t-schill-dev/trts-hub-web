@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 883699b6c6f76a4232aa1300a2ae4a2d85de2473ae05508f4c4fa0e292660b8c
+// Do not edit here: change the API's contract, then sync. sha256: ddc82f1b46110fc251ee467db151b1eb0c6b6214bbe7b288b131390be88390c4
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -101,7 +101,9 @@ export const healthResponse = z.object({
 /** POST /auth/request-code */
 export const requestCodeRequest = z.object({ email, turnstileToken: z.string().max(2048).optional() });
 /** POST /auth/verify-code */
-export const verifyCodeRequest = z.object({ email, code: totpCode });
+/** The emailed sign-in code. Supabase's code length is a dashboard setting (6 on UAT, 8 on production), so 6 to 8 digits are accepted. The authenticator code (`totpCode`) stays 6 digits. */
+export const emailCode = z.string().trim().regex(/^\d{6,8}$/);
+export const verifyCodeRequest = z.object({ email, code: emailCode });
 /** POST /auth/test-sign-in (test mode only, on your own computer). */
 export const testSignInRequest = z.object({ email });
 export const testSignInResponse = z.object({ role: z.enum(['admin', 'client']) });

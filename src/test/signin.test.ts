@@ -21,7 +21,7 @@ function mountView() {
 }
 
 describe('sign-in screen', () => {
-  it('asks for an email, then a 6-digit code, with the same calm message for everyone', async () => {
+  it('asks for an email, then the emailed code, with the same calm message for everyone', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
       json(202, { message: 'If this email has access, a code is on its way.' }),
     );
@@ -64,7 +64,7 @@ describe('sign-in screen', () => {
     await w.get('form').trigger('submit');
     await flushPromises();
     expect(fetch.mock.calls.length).toBe(calls);
-    expect(w.get('.problem').text()).toContain('6-digit code');
+    expect(w.get('.problem').text()).toContain('code from the email');
   });
 
   it('asks for an email address before sending a code', async () => {
@@ -95,6 +95,23 @@ describe('session store', () => {
     await w.get('form').trigger('submit');
     await flushPromises();
     expect(w.text()).toContain('Please wait a minute, then try again.');
+  });
+});
+
+describe('emailed code length', () => {
+  it('lets the code field take 8 digits (production), and sends them', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(202, {}));
+    const w = mountView();
+    await w.get('#email').setValue('someone@example.test');
+    await w.get('form').trigger('submit');
+    await flushPromises();
+    expect(w.get('#code').attributes('maxlength')).toBe('8');
+
+    await w.get('#code').setValue('12345678');
+    await w.get('form').trigger('submit');
+    await flushPromises();
+    const verify = fetchMock.mock.calls.find((c) => String(c[0]).endsWith('verify-code'))!;
+    expect(JSON.parse(String((verify[1] as RequestInit).body)).code).toBe('12345678');
   });
 });
 
