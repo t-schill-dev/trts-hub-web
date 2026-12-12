@@ -33,8 +33,11 @@ export const useSession = defineStore('session', {
       }
       this.loaded = true;
     },
-    async requestCode(email: string) {
-      await api('/auth/request-code', { method: 'POST', body: requestBody(requestCodeRequest, { email }) });
+    async requestCode(email: string, turnstileToken?: string) {
+      await api('/auth/request-code', {
+        method: 'POST',
+        body: requestBody(requestCodeRequest, turnstileToken ? { email, turnstileToken } : { email }),
+      });
     },
     async verifyCode(email: string, code: string) {
       await api('/auth/verify-code', { method: 'POST', body: requestBody(verifyCodeRequest, { email, code }) });

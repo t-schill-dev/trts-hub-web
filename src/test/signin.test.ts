@@ -4,12 +4,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import SignInView from '../views/SignInView.vue';
 import { useSession } from '../stores/session';
 import { router } from '../router';
+import { forgetTurnstile } from '../lib/turnstile';
 
 const json = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
 
 beforeEach(() => setActivePinia(createPinia()));
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  forgetTurnstile();
+  delete (window as any).turnstile;
+});
 
 function mountView() {
   return mount(SignInView, { global: { plugins: [router] } });
@@ -90,5 +95,58 @@ describe('session store', () => {
     await w.get('form').trigger('submit');
     await flushPromises();
     expect(w.text()).toContain('Please wait a minute, then try again.');
+  });
+});
+
+describe('sign-in security check (Turnstile)', () => {
+  const health = { ok: true, environment: 'prod', turnstileSiteKey: 'site-key' };
+
+  function widget() {
+    let callback: (t: string) => void = () => {};
+    const api = {
+      render: vi.fn((_el: unknown, o: { callback: (t: string) => void }) => {
+        callback = o.callback;
+        return 'w1';
+      }),
+      reset: vi.fn(),
+      remove: vi.fn(),
+    };
+    (window as any).turnstile = api;
+    return { api, pass: (t: string) => callback(t) };
+  }
+
+  it('shows the check when the API gives a site key, and sends the token with the email', async () => {
+    const t = widget();
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation((url) =>
+      String(url).endsWith('/health') ? json(200, health) : json(202, {}),
+    );
+    const w = mountView();
+    await flushPromises();
+    expect(t.api.render).toHaveBeenCalledOnce();
+    expect(t.api.render.mock.calls[0]![1]).toMatchObject({ sitekey: 'site-key' });
+
+    t.pass('tok-123');
+    await w.get('#email').setValue('someone@example.test');
+    await w.get('form').trigger('submit');
+    await flushPromises();
+
+    const call = fetchMock.mock.calls.find((c) => String(c[0]).endsWith('request-code'))!;
+    expect(JSON.parse(String((call[1] as RequestInit).body))).toEqual({ email: 'someone@example.test', turnstileToken: 'tok-123' });
+    expect(t.api.reset).toHaveBeenCalled(); // a token works once
+  });
+
+  it('does not ask the API for a code until the check has passed', async () => {
+    widget();
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation((url) =>
+      String(url).endsWith('/health') ? json(200, health) : json(202, {}),
+    );
+    const w = mountView();
+    await flushPromises();
+    await w.get('#email').setValue('someone@example.test');
+    await w.get('form').trigger('submit');
+    await flushPromises();
+
+    expect(fetchMock.mock.calls.some((c) => String(c[0]).endsWith('request-code'))).toBe(false);
+    expect(w.get('[role="alert"]').text()).toContain('security check');
   });
 });
