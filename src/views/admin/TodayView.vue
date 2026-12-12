@@ -2,6 +2,7 @@
 import PortalIcon from '../../components/PortalIcon.vue';
 import DailyBriefCard from '../../components/DailyBriefCard.vue';
 import JobFlagsCard from '../../components/JobFlagsCard.vue';
+import DraftsCard from '../../components/DraftsCard.vue';
 import TasksPanel from '../../components/TasksPanel.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 // Today: what needs the owner now, read only. Every row links to the record
@@ -14,7 +15,7 @@ import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { z } from 'zod';
 import { formatCalendarDate } from '../../lib/format';
-import type { DailyBrief, JobFlag, TodaysFewItem, overdueItem, CalendarEvent, CrmCall, CrmClientStep, CrmContactRow, CrmFollowUp, CrmTask } from '../../contract';
+import type { DailyBrief, JobFlag, StaffDraft, TodaysFewItem, overdueItem, CalendarEvent, CrmCall, CrmClientStep, CrmContactRow, CrmFollowUp, CrmTask } from '../../contract';
 import type { RouteLocationRaw } from 'vue-router';
 import { greeting } from '../../copy/client';
 import { site } from '../../config/site';
@@ -135,6 +136,28 @@ onMounted(async () => {
     brief.value = null;
   }
 });
+// Drafts for the owner to review and send by hand (welcome after a Won deal, weekly client update). A bonus too.
+const drafts = ref<StaffDraft[]>([]);
+const draftBusy = ref('');
+onMounted(async () => {
+  try {
+    drafts.value = (await adminApi.staffDrafts()).drafts;
+  } catch {
+    drafts.value = [];
+  }
+});
+async function resolveDraft(id: string, status: 'sent' | 'discarded') {
+  draftBusy.value = id;
+  try {
+    await adminApi.resolveDraft(id, status);
+    drafts.value = drafts.value.filter((d) => d.id !== id);
+    reloadTasks();
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+  } finally {
+    draftBusy.value = '';
+  }
+}
 // Scheduled jobs that failed or stopped running: a bonus too, shown only when something is flagged.
 const jobFlags = ref<JobFlag[]>([]);
 const jobBusy = ref('');
@@ -357,6 +380,8 @@ const comingUp = computed(() => {
     </section>
 
     <TasksPanel :tasks="ownTasks" :contacts="taskContacts" :can-edit="session.isOwner" @changed="reloadTasks" />
+
+    <DraftsCard v-if="drafts.length" :drafts="drafts" :busy="draftBusy" :can-edit="session.isOwner" @resolve="resolveDraft" />
 
     <DailyBriefCard v-if="brief" :brief="brief.brief" :email-on="brief.emailOn" />
 

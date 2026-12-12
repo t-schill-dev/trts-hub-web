@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 5851d10f2e125e0dadd0cb749793723634eb6fdac764f5288c2856d657ee6c29
+// Do not edit here: change the API's contract, then sync. sha256: c8144d14952d676530de1d757ab2d10eab096812c329e72835fa6c10cf43e231
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -1038,6 +1038,9 @@ export const trackedLink = z.object({
   label: z.string(),
   createdAt: z.string(),
   leads: z.number(),
+  /** Visits counted for this link (the website reports each one) and the time of the latest. */
+  visits: z.number(),
+  lastVisitAt: z.string().nullable(),
 });
 export const crmFunnelResponse = z.object({
   sources: z.array(funnelRow),
@@ -2057,3 +2060,31 @@ export type JobFlag = z.output<typeof jobFlag>;
 export const jobFlagsResponse = z.object({ emailOn: z.boolean(), flags: z.array(jobFlag) });
 /** POST /admin/job-flags/email (owner): switch the daily failure email on or off. */
 export const setJobAlertEmailRequest = z.object({ emailOn: z.boolean() });
+
+// ---------------------------------------------------------------- Staff drafts (Won set-up and weekly update)
+// Text the owner reviews and sends by hand. Nothing here is sent or shown to a client.
+
+export const STAFF_DRAFT_KINDS = ['welcome', 'weekly_update'] as const;
+export const staffDraft = z.object({
+  id: z.string(),
+  kind: z.enum(STAFF_DRAFT_KINDS),
+  organizationId: z.string(),
+  organizationName: z.string(),
+  projectId: z.string().nullable(),
+  title: z.string(),
+  subject: z.string(),
+  body: z.string(),
+  /** Welcome: dealId, projectName, templateId, templateName, stepCount. Weekly: stepsDone, filesFromUs, filesFromClient. */
+  details: z.record(z.string(), z.unknown()),
+  status: z.enum(['draft', 'sent', 'discarded']),
+  createdAt: z.string(),
+});
+export type StaffDraft = z.output<typeof staffDraft>;
+/** GET /admin/drafts */
+export const staffDraftsResponse = z.object({ drafts: z.array(staffDraft) });
+/** POST /admin/drafts/:id (owner): "sent" (sent by hand), "discarded", or "draft" (bring it back). */
+export const resolveDraftRequest = z.object({ status: z.enum(['draft', 'sent', 'discarded']) });
+export const resolveDraftResponse = z.object({ status: z.enum(['draft', 'sent', 'discarded']) });
+
+/** POST /public/links/visit: the website reports one visit on a tracked link. */
+export const linkVisitRequest = z.object({ ref: z.string().trim().min(1).max(60) });
