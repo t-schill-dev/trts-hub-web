@@ -48,7 +48,7 @@ describe('contacts sort', () => {
     ] }), { status: 200, headers: { 'Content-Type': 'application/json' } })));
   });
   afterEach(() => vi.restoreAllMocks());
-  const order = (w: ReturnType<typeof mount>) => w.findAll('td[data-label="Organization"] strong').map((e) => e.text());
+  const order = (w: ReturnType<typeof mount>) => w.findAll('td[data-label="Organization"] .name-link').map((e) => e.text());
   it('sorts with toggle buttons: click to sort, again to reverse, again to reset; empty dates last', async () => {
     const w = mount(CrmContactsView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
     await flushPromises();
@@ -127,7 +127,7 @@ describe('sortable column headers', () => {
   it('sorts from the column names, keeps aria-sort, and empty values go last', async () => {
     const w = mount(CrmContactsView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
     await flushPromises();
-    const names = () => w.findAll('td[data-label="Organization"] strong').map((e) => e.text());
+    const names = () => w.findAll('td[data-label="Organization"] .name-link').map((e) => e.text());
     const head = (label: string) => w.findAll('th .th-sort').find((b) => b.text().includes(label))!;
     await head('Organization').trigger('click');
     expect(names()).toEqual(['Harbor Schools', 'Oak Library', 'Pine Clinic']);

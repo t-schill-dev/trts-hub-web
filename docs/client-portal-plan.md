@@ -1559,3 +1559,14 @@ Rules for the list:
 - The UAT and production databases are separate; only UAT has 0077 to 0087.
 - Gaps found in review: the old per-row "What the client sees" expander is gone from All projects (Preview client view covers it); `client_message` email rules send one email per message, so a task or notify rule suits that trigger better.
 - Time spent against the research estimate (31 to 49 hours quick wins, 46 to 66 next phase) was not tracked; the whole set of Q and N items was built in one day.
+
+## Addendum, December 12, 2026 (later): owner feedback on the LaunchBay upgrades
+
+Branch `feature/launchbay-feedback` in both repos. Technical detail: `docs/architecture.md`, section 19.7.
+
+- **Inbox:** a compact table of single items (comments, messages, tasks), newest first, with views and filters and counts. Read and done are per item, toggled on each row; marking a whole conversation stays as a secondary option. Tasks made from a message can be edited (title, due date, done); private notes can be changed or deleted. Needs migration 0088 (functions only, no new table); written, **not applied**: the owner approves it on a decision card.
+- **Lists:** Contacts, Clients, All projects, Invoices, Files (staff), Team and the Inbox share one compact table (tight rows, thin separators, sticky header, one line per row). Project templates is a table like Automations.
+- **Links:** main items are not underlined on staff screens; prose links keep the underline; client pages keep underlined links. Rule added to DESIGN.md.
+- **Smaller:** All projects Active only is a labelled switch; the intake panel always shows with an empty state; Books opens the real Ledgerline address with no visible new-tab hint.
+- [ ] Owner approves migration 0088, then it is applied to the UAT database; owner retests the Inbox on UAT.
+

@@ -163,6 +163,10 @@ describe('accounting', () => {
     const a = w.find('a[target=_blank]');
     expect(a.attributes('href')).toMatch(/^https:\/\//);
     expect(a.attributes('rel')).toContain('noopener');
+    // no visible hint; the new-tab note is for screen readers only
+    expect(w.find('.hint').exists()).toBe(false);
+    expect(a.get('.sr-only').text()).toContain('opens in a new tab');
+    expect(a.attributes('href')).toBe('https://ledgerline-books.trtrainingsolutionsllc.workers.dev');
   });
 
   it('the shell for Email lists their planned sections as Soon', async () => {

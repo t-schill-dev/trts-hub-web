@@ -1,19 +1,25 @@
 <script setup lang="ts">
-// The answers from the Tally intake form, for staff. Shown only when the client has answered. The text was
-// cleaned by the API and is shown as plain text.
+// The answers from the Tally intake form, for staff. The panel is always shown; until the client has answered it
+// says how answers arrive. The text was cleaned by the API and is shown as plain text.
 import { onMounted, ref } from 'vue';
 import { adminApi, formatDateTime } from '../lib/adminApi';
 
 const props = defineProps<{ organizationId: string }>();
 const submissions = ref<Awaited<ReturnType<typeof adminApi.intakeAnswers>>>([]);
+const loaded = ref(false);
 onMounted(async () => {
   submissions.value = await adminApi.intakeAnswers(props.organizationId).catch(() => []);
+  loaded.value = true;
 });
 </script>
 
 <template>
-  <section v-if="submissions.length" class="card" aria-labelledby="intake-heading">
+  <section class="card" aria-labelledby="intake-heading">
     <h2 id="intake-heading">What their project is about</h2>
+    <p v-if="!loaded" role="status" class="hint">Loading…</p>
+    <p v-else-if="!submissions.length" class="hint intake-empty">
+      No answers yet. They arrive here on their own when the client submits the intake form with the same email address they use for the portal (the form sends them in through the Tally webhook). Nothing needs to be typed in by hand.
+    </p>
     <div v-for="s in submissions" :key="s.id">
       <p class="hint">Intake form answered {{ formatDateTime(s.createdAt) }}</p>
       <dl class="intake-list">

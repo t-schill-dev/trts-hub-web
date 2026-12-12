@@ -22,6 +22,8 @@ const props = defineProps<{
   onlyMessages?: boolean;
   /** Hide the title and the done button (the client page has its own header). */
   bare?: boolean;
+  /** Opening the conversation marks every unread message in it read (default). The Inbox turns this off: it marks single items. */
+  autoRead?: boolean;
 }>();
 const emit = defineEmits<{ changed: [] }>();
 
@@ -48,7 +50,7 @@ async function load(first = false) {
     failed.value = false;
     const unread = t.items.filter((i) => i.kind === 'client' && !i.read);
     if (!dividerId.value && unread.length) dividerId.value = unread[0]!.id;
-    if (unread.length && !document.hidden) {
+    if (unread.length && !document.hidden && props.autoRead !== false) {
       // Reading it here is what marks it read. The divider stays where it was when the page opened.
       await adminApi.inboxRead(props.projectId, true).catch(() => undefined);
       emit('changed');
@@ -112,8 +114,34 @@ async function saveNote() {
 async function makeTask(i: Item) {
   if (await run(() => adminApi.inboxMakeTask(i.id), 'The task was not made. Please try again.')) await load();
 }
+const editingNote = ref('');
+const noteEdit = ref('');
+function startNote(i: Item) {
+  editingNote.value = i.id;
+  noteEdit.value = i.body;
+}
+async function saveNoteEdit(i: Item) {
+  const text = noteEdit.value.trim();
+  if (!text) {
+    problem.value = 'A note cannot be empty. Use Delete to remove it.';
+    return;
+  }
+  if (await run(() => adminApi.inboxEditNote(i.id, text), 'That note did not save. Your text is still here, so you can try again.')) {
+    editingNote.value = '';
+    await load();
+  }
+}
+async function deleteNote(i: Item) {
+  if (await run(() => adminApi.inboxDeleteNote(i.id), 'That note was not deleted. Please try again.')) await load();
+}
 async function setDone(done: boolean) {
   if (await run(() => adminApi.inboxDone(props.projectId, done), 'That did not save. Please try again.')) {
+    await load();
+    emit('changed');
+  }
+}
+async function markAllRead() {
+  if (await run(() => adminApi.inboxRead(props.projectId, true), 'That did not save. Please try again.')) {
     await load();
     emit('changed');
   }
@@ -136,6 +164,7 @@ async function markUnread() {
         <p class="hint">{{ thread.projectName }}</p>
       </div>
       <div class="thread-actions">
+        <BaseButton v-if="autoRead === false" type="button" variant="secondary" icon="check" :disabled="busy" title="Mark every message in this conversation read" @click="markAllRead">Mark all read</BaseButton>
         <BaseButton type="button" variant="secondary" icon="bell" :disabled="busy" title="Show this conversation as unread again" @click="markUnread">Mark unread</BaseButton>
         <BaseButton v-if="!thread.done" type="button" variant="secondary" icon="check" :disabled="busy" title="Take it off your list until the client writes again" @click="setDone(true)">Mark done</BaseButton>
         <BaseButton v-else type="button" variant="secondary" icon="undo" :disabled="busy" @click="setDone(false)">Put back in my inbox</BaseButton>
@@ -154,7 +183,19 @@ async function markUnread() {
             <span v-else-if="i.area !== 'message'" class="where">{{ WHERE[i.area] }}<template v-if="i.context"> · {{ i.context }}</template></span>
             <time :datetime="i.createdAt">{{ formatDateTime(i.createdAt) }}</time>
           </p>
-          <p class="text">{{ i.body }}</p>
+          <form v-if="i.kind === 'note' && editingNote === i.id" class="composer" novalidate @submit.prevent="saveNoteEdit(i)">
+            <label :for="`ne-${i.id}`" class="sr-only">Change the private note</label>
+            <BaseTextarea :id="`ne-${i.id}`" v-model="noteEdit" rows="2" maxlength="4000" :disabled="busy"></BaseTextarea>
+            <div class="row-actions">
+              <BaseButton type="submit" icon="check" :disabled="busy">Save note</BaseButton>
+              <BaseButton type="button" variant="secondary" icon="close" :disabled="busy" @click="editingNote = ''">Cancel</BaseButton>
+            </div>
+          </form>
+          <p v-else class="text">{{ i.body }}</p>
+          <p v-if="i.kind === 'note' && canWrite && editingNote !== i.id" class="entry-actions">
+            <BaseButton type="button" variant="secondary" icon="pencil" :disabled="busy" @click="startNote(i)">Edit<span class="sr-only"> private note</span></BaseButton>
+            <BaseButton type="button" variant="danger" icon="trash" :disabled="busy" @click="deleteNote(i)">Delete<span class="sr-only"> private note</span></BaseButton>
+          </p>
           <p v-if="i.kind === 'client' && canWrite" class="entry-actions">
             <router-link v-if="i.taskId" :to="{ name: 'admin-today' }" class="task-link">Task is on Today</router-link>
             <BaseButton v-else type="button" variant="secondary" icon="plus" :disabled="busy" title="Add a task to Today that leads back to this message" @click="makeTask(i)">Create task<span class="sr-only"> from this message</span></BaseButton>

@@ -445,8 +445,9 @@ describe('client list', () => {
     await flushPromises();
     expect(w.text()).toContain('Harbor Health');
     expect(w.text()).toContain('Not invited yet');
-    expect(w.text()).toContain('People2 of 3');
-    expect(w.text()).toContain('Last client sign-in: Never');
+    expect(w.text()).toContain('People');
+    expect(w.get('tbody tr').text()).toContain('2 of 3');
+    expect(w.get('tbody tr').text()).toContain('Never');
   });
 
   it('keeps archived clients off the list and points to Contacts, Past clients', async () => {

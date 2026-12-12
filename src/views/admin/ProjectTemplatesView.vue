@@ -105,13 +105,25 @@ async function remove() {
     <section class="card" aria-labelledby="tpl-list">
       <h3 id="tpl-list">Templates</h3>
       <p v-if="list === null" role="status">Loading…</p>
-      <ul v-else class="plain-list">
-        <li v-for="t in list" :key="t.id">
-          <BaseButton type="button" variant="secondary" :aria-pressed="openId === t.id" @click="open(t.id)">{{ t.service }}</BaseButton>
-          <span class="hint"> {{ t.stepCount }} steps</span>
-        </li>
-      </ul>
-      <p v-if="list && list.length === 0">No templates yet.</p>
+      <div v-else-if="list.length" class="data-wrap">
+        <table class="data-table templates-table">
+          <caption class="sr-only">Project templates. Select a name to open it.</caption>
+          <thead>
+            <tr><th scope="col">Name</th><th scope="col">What it covers</th><th scope="col" class="num">Tasks</th><th scope="col">Updated</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="t in list" :key="t.id" class="row-link" :class="{ 'is-open': openId === t.id }" @click="open(t.id)">
+              <th scope="row">
+                <a class="name-link" href="#tpl-edit" :aria-current="openId === t.id ? 'true' : undefined" @click.prevent.stop="open(t.id)">{{ t.service }}</a>
+              </th>
+              <td class="cell-sub">{{ t.description || 'No description' }}</td>
+              <td class="num">{{ t.stepCount }}</td>
+              <td>{{ formatDateTime(t.updatedAt) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p v-if="list && list.length === 0" class="hint">No templates yet.</p>
       <BaseButton v-if="canEdit" type="button" variant="secondary" icon="plus" @click="startNew">New template</BaseButton>
       <p v-else class="hint">Only the owner can change templates.</p>
     </section>

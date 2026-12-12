@@ -153,14 +153,18 @@ const archive = () => run(async () => {
 
     <section v-if="unread.summary?.records.length" class="panel" aria-labelledby="rec">
       <h2 id="rec">Unread comments on contacts</h2>
-      <ul class="row-list">
-        <li v-for="r in unread.summary.records" :key="r.organizationId">
-          <span class="row-main">
-            <router-link :to="{ name: 'admin-contact', params: { id: r.organizationId } }"><strong>{{ r.organizationName }}</strong></router-link>
-          </span>
-          <span class="tag tag-today">{{ r.unread }} unread</span>
-        </li>
-      </ul>
+      <div class="data-wrap">
+        <table class="data-table">
+          <caption class="sr-only">Contacts with unread comments</caption>
+          <thead><tr><th scope="col">Contact</th><th scope="col" class="num">Unread</th></tr></thead>
+          <tbody>
+            <tr v-for="r in unread.summary.records" :key="r.organizationId">
+              <th scope="row"><router-link class="name-link" :to="{ name: 'admin-contact', params: { id: r.organizationId } }">{{ r.organizationName }}</router-link></th>
+              <td class="num"><span class="tag tag-today">{{ r.unread }} unread</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
   </div>
 </template>

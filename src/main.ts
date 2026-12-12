@@ -10,6 +10,7 @@ import './tokens.css';
 import './motion.css';
 import './style.css';
 import './ui/ui.css';
+import './ui/lists.css';
 import './portal.css';
 import './preview/preview.css'; // row lists, tags and Today grid used by live screens too
 
