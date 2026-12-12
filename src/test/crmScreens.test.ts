@@ -52,7 +52,12 @@ describe('CRM screens by role', () => {
     const rec = mount(CrmContactView, { props: { id: ORG }, global: { stubs } });
     await flushPromises();
     // The note form is on the Comments and timeline part, one click away in the bar.
-    expect(rec.findAll('.section-link').map((a) => a.text())).toEqual(['Overview', 'Proposal', 'Comments and timeline', 'Danger zone']);
+    expect(rec.findAll('.section-link').map((a) => a.text())).toEqual(['Overview', 'Proposal', 'Comments and timeline']);
+    // The danger zone is the last section of the Overview, open, for the owner only.
+    const danger = rec.get('details.fold[open] #remove-heading');
+    expect(danger.text()).toBe('Danger zone');
+    const folds = rec.findAll('details.fold');
+    expect(folds[folds.length - 1]!.find('#remove-heading').exists()).toBe(true);
     const notes = mount(CrmContactView, { props: { id: ORG }, global: { stubs, provide: { [routeLocationKey as symbol]: { query: { tab: 'notes' } } } } });
     await flushPromises();
     expect(notes.find('#note').exists()).toBe(true);
