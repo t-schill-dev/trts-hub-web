@@ -259,6 +259,7 @@ The service repository's default branch is uat, so its scheduled workflows run. 
 | **12 Nov 2026** | First version. Decisions recorded: two repositories and one portal address; four environments; configuration and email wording kept out of code; a shared zod contract; codes instead of links; Email Routing for the contact address. |
 | **13 Nov 2026** | Restyled into this formatted version with diagrams, tables and links. No decisions changed. The original plain-text doc is kept unchanged. |
 | **18 Nov 2026** | Moved into the web repo as `docs/architecture.md`; this file is now the source of truth. Figures kept as text (section 14). |
+| **12 Dec 2026** | Section 19 added: LaunchBay-style upgrades (projects overview, shared filter bar, Inbox, project templates, intake webhook, stage windows and email choice, new automation triggers and actions, daily brief). Migrations 0077 to 0087 on UAT. |
 
 - 24 Nov 2026: decisions S1 to S5 in the plan (section 2.4). CRM added inside the portal (section 16); `admins` becomes `staff` with roles owner and assistant; diagrams and sign-in text updated.
 
@@ -378,3 +379,86 @@ Every new table has row-level security, tested for read, insert, update and dele
 - The client menu never shows team messages, even in preview.
 - Owner-only components are not in the client bundle (checked in CI).
 
+
+
+## 19. LaunchBay-style upgrades (built on UAT 12 December 2026)
+
+Source: the research report "Hub and portal upgrades: what to copy from LaunchBay" (12 December 2026) and the owner's go-ahead the same day. One branch name, `feature/launchbay-style-hub`, in both repos; service PR #151 and web PR #264, merged into `uat`. Migrations 0077 to 0087 were applied to the UAT database (trts-hub-uat) after the owner approved them; **production is not changed.**
+
+> **DECISION**  **Copy LaunchBay's outcomes on data we already hold, not its screens.**
+>
+> **Why**  Clients should see where things stand; the owner should see what needs them today. Most of this is a view over existing tables.
+>
+> **How**  One database function per new screen, no query per row; shared components; filters kept in the web address; no saved views, no assign or mentions, no realtime, no in-app chatbot, no automatic sentiment scoring, no loginless links.
+
+### 19.1 Database changes (migrations, in order)
+
+| **No.** | **File** | **What it does** |
+|---|---|---|
+| 0077 | projects_overview | Read function `admin_projects_overview`: one row per client project with next step, who has the ball and five milestones. Active only by default. |
+| 0078 | files_for_step | File lists now carry `forStep` and `forStepId`; new "still needed" lists for client and staff. |
+| 0079 | inbox_threads | Table `inbox_thread_done`; `inbox_events()` (one union of the four comment sources); list, mark and done functions. |
+| 0080 | inbox_private_notes | `private_notes.author_admin_id`; `admin_inbox_add_note`. Notes are never read by any client function. |
+| 0081 | inbox_message_to_task | Table `inbox_task_links`; make-task, task-links and thread functions. |
+| 0082 | project_templates | `step_templates.service` and `description`, `step_template_items.due_day_offset`; three seeded service templates; save, delete, apply functions. |
+| 0083 | intake_answers | Tables `intake_submissions` and `intake_events_seen`; `crm_intake_answers` (called by the Tally webhook) and a staff read. |
+| 0084 | stage_windows | Table `project_phase_windows` (expected window per stage, with the old wording kept when it moves); client stage plan. |
+| 0085 | stage_email_choice | `people.stage_email` (off, act, every; default off) and a trigger on `projects.phase` that creates one notification per person per stage. |
+| 0086 | automation_triggers_actions | Triggers `file_uploaded`, `step_overdue`, `client_message`, `stage_completed`; actions `change_stage`, `add_steps_from_template`; `action_config`; once-only queue key `item:<rule>:<event key>`; timing row `step_nudge`; a starter nudge email. |
+| 0087 | daily_brief | Columns on `automation_settings`; brief data, claim and result functions. Default Off. |
+
+All new tables have row-level security on and no policies, so a client's own queries can never read them. The grants block is repeated at the end of each file, as before. On UAT, 0082 was applied in three parts (0082a, 0082b, 0082c) because the connector's confirmation prompt timed out; the result matches the file.
+
+### 19.2 New API endpoints
+
+Admin routes need an admin session at the second step. Owner only is marked.
+
+| **Area** | **Method and path** | **Purpose** |
+|---|---|---|
+| **Projects** | GET /api/admin/projects/overview | Overview table (`activeOnly=1\|0`). |
+| **Files** | GET /api/me/files, GET /api/admin/clients/:id/files | Now also return `outstanding` and `forStep`. |
+| **Inbox** | GET /api/admin/inbox | Conversation list (tabs, search). |
+|  | GET /api/admin/inbox/:id | One conversation with notes and task links. |
+|  | POST /api/admin/inbox/:id/read, /done, /notes | Mark read or unread, done, add a private note (note and reply: owner only). |
+|  | POST /api/admin/inbox/messages/:id/task | Make a task from a client message (owner only; same message returns the same task). |
+|  | GET /api/admin/inbox/task-links | Where open tasks from messages lead. |
+| **Templates** | GET/POST /api/admin/templates, GET/PUT/DELETE /api/admin/templates/:id | List, read, save, retire (write: owner only). |
+|  | POST /api/admin/projects/:id/apply-template | Copy a template's steps into a project. |
+| **Stages** | GET /api/admin/projects/:id/stage-windows, PUT .../stage-windows/:phase | Staff set the expected window. |
+|  | GET /api/me/stage-plan, GET and PUT /api/me/stage-email | The client's stage strip and email choice. |
+| **Intake** | POST /api/webhooks/tally | Signed webhook (HMAC-SHA256, `Tally-Signature`), replay-safe by event id. |
+|  | GET /api/admin/clients/:id/intake-answers | Saved answers for staff. |
+| **Daily brief** | GET and POST /api/admin/daily-brief | Read (all staff); switch on or off (owner). |
+
+### 19.3 Service pieces
+
+- `src/lib/templates.ts`: `applyTemplateToProject(db, …)`, used by routes and automations. Due dates are the kickoff date plus the offset at noon US Eastern. Steps are copied, not linked.
+- `src/lib/automationTemplates.ts`: the automation wrapper around it. A refusal (closed project, unknown template) is recorded once in the run log and not retried.
+- `src/lib/dailyBrief.ts`: runs on the existing 5-minute cron; the database hands the day out once (weekdays from 7:00 Eastern, up to 3 tries), the email goes only to the site contact address and holds names and titles, never message text.
+- `src/routes/tally.ts`: strips markup, control and bidi characters; limits 200,000 bytes, 80 answers, 2,000 characters per value; answers are never logged.
+- New environment variable: `TALLY_SIGNING_SECRET` (Worker secret, optional; the webhook answers 503 without it).
+
+### 19.4 Web pieces
+
+| **Piece** | **What it is** |
+|---|---|
+| `FilterBar.vue`, `lib/useListFilters.ts` | One filter bar: `?q=` search, `?status=`, extra filters; defaults left out of the address; replaces older ad-hoc filters (the old toggle row is now `FilterBoxes.vue`). Used on Clients, Invoices, Files. |
+| `ProjectStagesView.vue` | "All projects" is the overview table with the Active only switch. |
+| `InboxView.vue`, `InboxThread.vue`, `InboxFilterRow.vue` | Staff Inbox (replaces Notifications; the old address redirects). Polls every 45 seconds while visible. The client's Messages tab reuses the thread component. `InboxFilterRow` is a local filter row that can be swapped for the shared bar later. |
+| `ProjectTemplatesView.vue`, `TemplatePicker.vue` | Settings > Project templates; picker in Add client, Start project and the client page. |
+| `StageTracker.vue`, `StageWindowsEditor.vue` | The client's stage strip (ordered list, "current stage" in words, expected windows, Right now and Next) and the staff editor. |
+| `IntakeAnswers.vue` | Staff panel "What their project is about". |
+| `DailyBriefCard.vue` | Plain brief card on Today. |
+| Automations screen | Six recipe cards, rules written as "When X, then Y", new trigger and action choices. |
+| `staffMenu.ts` | Sidebar groups: Clients, Pipeline and contacts, Finance, Team, Planned. |
+
+### 19.5 Rules these pieces keep
+
+- Client pages stay fully accessible (real table headers, labelled controls, 44 px targets, axe tests); calm wording, never "Overdue" or "Missing", no red on client pages. Staff pages use an amber mark with words.
+- Client messages, intake answers and emails are untrusted text; nothing here sends them to an AI. The daily brief is plain code.
+- The automation queue key makes every new trigger fire once per rule and item, however often the cron runs (tested by running it twice).
+- Private notes and message-to-task are owner only; the assistant can read, mark read and mark done.
+
+### 19.6 Not built
+
+Quick "add task" button (no task screen exists yet), Gmail inside the Inbox, AI-written brief, Claude drafts with an approval queue, the Claude connector (MCP), assign and mentions (not recommended). See the plan addendum of 12 December 2026.
