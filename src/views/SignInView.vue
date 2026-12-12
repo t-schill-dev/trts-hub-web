@@ -52,6 +52,8 @@ async function sendCode() {
     await session.requestCode(email.value.trim(), check?.token());
     message.value =
       'If this email has access, a code is on its way. It can take a minute to arrive. If you cannot find it, please check your spam or junk folder.';
+    check?.remove();
+    check = null;
     step.value = 'code';
     await nextTick();
     codeInput.value?.focus();
@@ -65,7 +67,7 @@ async function sendCode() {
             ? 'The security check did not pass. Please try it again.'
             : 'We could not send the code just now. Please try again in a moment.';
   } finally {
-    check?.reset(); // a token works once
+    check?.reset(); // a token works once (no-op when the form has been replaced)
     busy.value = false;
   }
 }
@@ -96,17 +98,26 @@ async function checkCode() {
 const testMode = ref(false);
 const testEmail = ref('');
 const testProblem = ref('');
-onMounted(async () => {
-  testMode.value = await testModeAvailable();
-  const key = await turnstileSiteKey();
-  if (!key) return;
+let siteKey: string | null = null;
+
+/** The check lives inside the email form, which is replaced by the code form, so it is mounted again each time the email form shows. */
+async function showCheck() {
+  check?.remove();
+  check = null;
+  checkFailed.value = false;
   await nextTick();
-  if (!checkBox.value) return;
+  if (!siteKey || !checkBox.value) return;
   try {
-    check = await mountTurnstile(checkBox.value, key);
+    check = await mountTurnstile(checkBox.value, siteKey);
   } catch {
     checkFailed.value = true;
   }
+}
+
+onMounted(async () => {
+  testMode.value = await testModeAvailable();
+  siteKey = await turnstileSiteKey();
+  if (siteKey) await showCheck();
 });
 onBeforeUnmount(() => check?.remove());
 
@@ -133,6 +144,7 @@ async function testSignIn() {
 
 function back() {
   step.value = 'email';
+  if (siteKey) void showCheck();
   code.value = '';
   message.value = '';
   problem.value = '';

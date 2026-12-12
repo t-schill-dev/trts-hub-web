@@ -132,7 +132,7 @@ describe('sign-in security check (Turnstile)', () => {
 
     const call = fetchMock.mock.calls.find((c) => String(c[0]).endsWith('request-code'))!;
     expect(JSON.parse(String((call[1] as RequestInit).body))).toEqual({ email: 'someone@example.test', turnstileToken: 'tok-123' });
-    expect(t.api.reset).toHaveBeenCalled(); // a token works once
+    expect(t.api.remove).toHaveBeenCalled(); // a token works once; the code form replaces the check
   });
 
   it('does not ask the API for a code until the check has passed', async () => {
@@ -148,5 +148,29 @@ describe('sign-in security check (Turnstile)', () => {
 
     expect(fetchMock.mock.calls.some((c) => String(c[0]).endsWith('request-code'))).toBe(false);
     expect(w.get('[role="alert"]').text()).toContain('security check');
+  });
+
+  it('shows a fresh check when you go back to try another email', async () => {
+    const t = widget();
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url) =>
+      String(url).endsWith('/health') ? json(200, health) : json(202, {}),
+    );
+    const w = mountView();
+    await flushPromises();
+    t.pass('tok-1');
+    await w.get('#email').setValue('first@example.test');
+    await w.get('form').trigger('submit');
+    await flushPromises();
+    expect(w.find('#code').exists()).toBe(true);
+    expect(t.api.remove).toHaveBeenCalledTimes(1); // the old check went with the email form
+
+    await w.get('button.small-link').trigger('click');
+    await flushPromises();
+    expect(t.api.render).toHaveBeenCalledTimes(2);
+    t.pass('tok-2');
+    await w.get('#email').setValue('second@example.test');
+    await w.get('form').trigger('submit');
+    await flushPromises();
+    expect(w.find('#code').exists()).toBe(true); // not stuck on "wait for the security check"
   });
 });
