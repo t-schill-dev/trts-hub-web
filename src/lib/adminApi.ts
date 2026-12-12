@@ -120,6 +120,10 @@ export const adminApi = {
   // Daily brief: everyone on staff reads the card; only the owner switches the morning email.
   dailyBrief: () => api('/admin/daily-brief', {}, c.dailyBriefResponse),
   setDailyBrief: (emailOn: boolean) => api('/admin/daily-brief', json('POST', requestBody(c.setDailyBriefRequest, { emailOn })), c.dailyBriefResponse),
+  // Scheduled job flags: everyone on staff reads them and presses Got it; only the owner switches the daily email.
+  jobFlags: () => api('/admin/job-flags', {}, c.jobFlagsResponse),
+  ackJobFlag: (job: string) => api(`/admin/job-flags/${job}/ack`, json('POST', {}), c.jobFlagsResponse),
+  setJobAlertEmail: (emailOn: boolean) => api('/admin/job-flags/email', json('POST', requestBody(c.setJobAlertEmailRequest, { emailOn })), c.jobFlagsResponse),
   doNotContact: (organizationId: string) => api(`/admin/clients/${organizationId}/do-not-contact`, {}, c.doNotContactResponse),
   setDoNotContact: (organizationId: string, value: boolean) =>
     api(`/admin/clients/${organizationId}/do-not-contact`, json('POST', requestBody(c.setDoNotContactRequest, { value })), c.doNotContactResponse),

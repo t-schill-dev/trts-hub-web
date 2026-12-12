@@ -37,6 +37,10 @@ export const RECIPES: Recipe[] = [
     name: 'Task when a client message arrives', trigger: 'client_message', waitDays: 0, action: 'create_task', taskTitle: 'Reply to {organization}',
   },
   {
+    id: 'step-staff', title: 'Tell me when a client step has passed its date', about: 'A bell and an email to you only, a couple of days after a step waiting on a client passes its date. Nothing goes to the client.',
+    name: 'Tell me when a client step has passed its date', trigger: 'step_overdue', waitDays: 2, timingKey: 'step_nudge', action: 'notify_owner',
+  },
+  {
     id: 'step-nudge', title: 'A gentle nudge for a waiting step', about: 'One kind reminder to the client, a couple of days after a step passes its date. Never more than one for a step.',
     name: 'Gentle nudge about a waiting step', trigger: 'step_overdue', waitDays: 2, timingKey: 'step_nudge', action: 'send_email',
     templateName: 'Gentle nudge about a waiting step', clientNote: 'One email per step, in calm words.',

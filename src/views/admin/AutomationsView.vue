@@ -23,6 +23,7 @@ const canEdit = computed(() => session.isOwner);
 const data = ref<Screen | null>(null);
 const timings = ref<Timings>([]);
 const briefEmail = ref<z.output<typeof dailyBriefResponse>['emailOn'] | null>(null);
+const jobEmail = ref<boolean | null>(null);
 const recipe = ref<Recipe | null>(null);
 const ruleTimings = computed(() => timings.value.filter((t) => t.forRules));
 const timingLabel = (key: string | null) => timings.value.find((t) => t.key === key)?.label ?? 'Follow-up timing';
@@ -46,6 +47,7 @@ async function load() {
   // The timing list only feeds the rule form and the "Timing:" notes; the screen works without it.
   timings.value = (await adminApi.followUpTiming().catch(() => ({ timings: [] as Timings }))).timings;
   briefEmail.value = (await adminApi.dailyBrief().catch(() => null))?.emailOn ?? null;
+  jobEmail.value = (await adminApi.jobFlags().catch(() => null))?.emailOn ?? null;
 }
 onMounted(load);
 
@@ -90,6 +92,18 @@ async function focusForm(id: string) {
 }
 const openRuleForm = (which: 'new' | string, from: Recipe | null = null) => { recipe.value = from; formFor.value = which; void focusForm('auto-rule-form-h'); };
 const closeRuleForm = () => { formFor.value = 'none'; recipe.value = null; };
+async function toggleJobEmail() {
+  busy.value = true; problem.value = ''; notice.value = '';
+  try {
+    const on = !jobEmail.value;
+    jobEmail.value = (await adminApi.setJobAlertEmail(on)).emailOn;
+    notice.value = on ? 'You will be emailed when a scheduled job fails, at most once a day for each job.' : 'The failed-job email is off. Failed jobs still show on Today.';
+  } catch (e) {
+    problem.value = explain(e instanceof ApiError ? e.code : 'unknown');
+  } finally {
+    busy.value = false;
+  }
+}
 async function toggleBrief() {
   busy.value = true; problem.value = ''; notice.value = '';
   try {
@@ -194,6 +208,16 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
           <span>{{ briefEmail ? 'On' : 'Off' }}<span class="sr-only"> daily brief email</span></span>
         </label>
         <span v-else class="tag" :class="briefEmail ? 'tag-done' : 'tag-later'">{{ briefEmail ? 'On' : 'Off' }}</span>
+      </section>
+
+      <section v-if="jobEmail !== null" class="card" aria-labelledby="auto-jobs-h">
+        <h2 id="auto-jobs-h">Failed job email</h2>
+        <p class="hint">If one of the hub's scheduled jobs fails (reminders, automations, the daily brief, keep-awake and the others), it shows on Today. This also sends you one email a day for each failed job. It goes to you only, never to a client.</p>
+        <label v-if="canEdit" class="auto-switch" :class="{ 'is-on': jobEmail }" for="auto-jobs-on">
+          <input id="auto-jobs-on" type="checkbox" role="switch" :checked="jobEmail" :disabled="busy" @change="toggleJobEmail" />
+          <span>{{ jobEmail ? 'On' : 'Off' }}<span class="sr-only"> failed job email</span></span>
+        </label>
+        <span v-else class="tag" :class="jobEmail ? 'tag-done' : 'tag-later'">{{ jobEmail ? 'On' : 'Off' }}</span>
       </section>
 
       <section v-if="canEdit && formFor === 'none'" class="card" aria-labelledby="auto-recipes-h">
