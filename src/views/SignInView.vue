@@ -184,7 +184,7 @@ function back() {
         v-model="code"
         inputmode="numeric"
         autocomplete="one-time-code"
-        maxlength="6"
+        maxlength="8"
         pattern="[0-9]{6}"
         aria-describedby="sent"
         required

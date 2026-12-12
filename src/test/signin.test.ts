@@ -98,6 +98,23 @@ describe('session store', () => {
   });
 });
 
+describe('emailed code length', () => {
+  it('lets the code field take 8 digits (production), and sends them', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(202, {}));
+    const w = mountView();
+    await w.get('#email').setValue('someone@example.test');
+    await w.get('form').trigger('submit');
+    await flushPromises();
+    expect(w.get('#code').attributes('maxlength')).toBe('8');
+
+    await w.get('#code').setValue('12345678');
+    await w.get('form').trigger('submit');
+    await flushPromises();
+    const verify = fetchMock.mock.calls.find((c) => String(c[0]).endsWith('verify-code'))!;
+    expect(JSON.parse(String((verify[1] as RequestInit).body)).code).toBe('12345678');
+  });
+});
+
 describe('sign-in security check (Turnstile)', () => {
   const health = { ok: true, environment: 'prod', turnstileSiteKey: 'site-key' };
 
