@@ -175,6 +175,20 @@ export const adminApi = {
   getDefaultSteps: () => api('/admin/templates/default', {}, c.defaultStepsResponse),
   saveDefaultSteps: (items: StepItem[]) =>
     api('/admin/templates/default', json('PUT', requestBody(c.saveDefaultStepsRequest, { items })), c.okResponse),
+  // Project templates (one step list per service), stage windows, intake answers
+  templates: () => api('/admin/templates', {}, c.templatesResponse).then((r) => r.templates),
+  template: (id: string) => api(`/admin/templates/${id}`, {}, c.templateResponse),
+  createTemplate: (body: z.input<typeof c.saveTemplateRequest>) =>
+    api('/admin/templates', json('POST', requestBody(c.saveTemplateRequest, body)), c.saveTemplateResponse),
+  saveTemplate: (id: string, body: z.input<typeof c.saveTemplateRequest>) =>
+    api(`/admin/templates/${id}`, json('PUT', requestBody(c.saveTemplateRequest, body)), c.saveTemplateResponse),
+  deleteTemplate: (id: string) => api(`/admin/templates/${id}`, json('DELETE', {}), c.okResponse),
+  applyTemplate: (projectId: string, templateId: string, kickoffDate?: string) =>
+    api(`/admin/projects/${projectId}/apply-template`, json('POST', requestBody(c.applyTemplateRequest, { templateId, kickoffDate })), c.applyTemplateResponse),
+  stageWindows: (projectId: string) => api(`/admin/projects/${projectId}/stage-windows`, {}, c.stageWindowsResponse).then((r) => r.windows),
+  setStageWindow: (projectId: string, phase: (typeof c.STAGE_KEYS)[number], text: string) =>
+    api(`/admin/projects/${projectId}/stage-windows/${phase}`, json('PUT', requestBody(c.setStageWindowRequest, { text })), c.stageWindowsResponse).then((r) => r.windows),
+  intakeAnswers: (organizationId: string) => api(`/admin/clients/${organizationId}/intake-answers`, {}, c.intakeAnswersResponse).then((r) => r.submissions),
   // Phase 3: step controls
   updateStep: (stepId: string, body: z.input<typeof c.updateStepRequest>) =>
     api(`/admin/steps/${stepId}`, json('PATCH', requestBody(c.updateStepRequest, body)), c.okResponse),

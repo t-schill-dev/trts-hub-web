@@ -15,6 +15,9 @@ import { useRoute, useRouter } from 'vue-router';
 import AuthenticatorConfirm from '../../components/AuthenticatorConfirm.vue';
 import DeleteClientPanel from '../../components/DeleteClientPanel.vue';
 import StepsPanel from '../../components/StepsPanel.vue';
+import TemplatePicker from '../../components/TemplatePicker.vue';
+import IntakeAnswers from '../../components/IntakeAnswers.vue';
+import StageWindowsEditor from '../../components/StageWindowsEditor.vue';
 import FilesPanel from '../../components/FilesPanel.vue';
 import InboxThread from '../../components/InboxThread.vue';
 import { useTeamUnread } from '../../stores/teamUnread';
@@ -448,6 +451,11 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       <template v-if="tab === 'start'">
       <section v-if="project" class="card">
         <StepsPanel :organization-id="props.id" :project="project" :focus="focusOf('step')" @changed="stepsChanged" />
+        <TemplatePicker v-if="project.phase !== 'closed'" id-prefix="client" :project-id="project.id" @applied="stepsChanged" />
+      </section>
+      <IntakeAnswers :organization-id="props.id" />
+      <section v-if="project && project.phase !== 'closed'" class="card">
+        <StageWindowsEditor :key="project.id" :project-id="project.id" />
       </section>
       </template>
       <template v-if="tab === 'project'">

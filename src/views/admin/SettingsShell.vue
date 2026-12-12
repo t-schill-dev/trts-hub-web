@@ -9,6 +9,7 @@ import BaseBreadcrumb from '../../ui/BaseBreadcrumb.vue';
 const route = useRoute();
 const ITEMS = [
   { key: 'admin-steps', label: 'Default onboarding steps' },
+  { key: 'admin-templates', label: 'Project templates' },
   { key: 'admin-team', label: 'Team and roles' },
   { key: 'admin-security', label: 'Sign-in security' },
   { key: 'admin-follow-up-timing', label: 'Follow-up timing' },

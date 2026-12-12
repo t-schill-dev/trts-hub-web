@@ -142,7 +142,7 @@ describe('client Home', () => {
     mockApi({ 'GET /api/me/overview': () => json(200, overview()) });
     const w = await mountWith(HomeView);
     const phases = w.findAll('.phase-strip li').map((li) => li.text());
-    expect(phases).toEqual(['OnboardingNow', 'ProjectLater', 'Wrap-upLater']);
+    expect(phases).toEqual(['OnboardingNow (current stage)', 'ProjectLater', 'Wrap-upLater']);
     expect(w.text()).toContain('Waiting on you');
     expect(w.text()).toContain(`${site.ownerFirstName} is working on it`);
     // Uploading documents is the client's job, so it is listed under "Waiting on you"

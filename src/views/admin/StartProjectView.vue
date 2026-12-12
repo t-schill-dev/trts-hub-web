@@ -9,6 +9,7 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import OptionalSteps from '../../components/OptionalSteps.vue';
 import StepListEditor from '../../components/StepListEditor.vue';
+import TemplatePicker from '../../components/TemplatePicker.vue';
 import { adminApi, explain, LINK_SLOT_LABEL, type ClientPage, type LinkSlot, type SigningProvider, type StepItem, PROVIDER_LABEL } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 
@@ -16,6 +17,7 @@ const props = defineProps<{ id: string }>();
 const router = useRouter();
 const page = ref<ClientPage | null>(null);
 const steps = ref<StepItem[]>([]);
+const kickoffDate = ref('');
 /** Steps the default list marks off by default (such as the intake form): added only when ticked. */
 const optionalSteps = ref<StepItem[]>([]);
 const problem = ref('');
@@ -71,6 +73,7 @@ async function submit() {
       approverPersonId: form.approverPersonId,
       links,
       signingProvider: form.signingProvider,
+      kickoffDate: kickoffDate.value || undefined,
       steps: steps.value.map((s) => ({ ...s, title: s.title.trim(), link: s.link?.trim() || null })),
     });
     router.push({ name: 'admin-client', params: { id: props.id } });
@@ -116,6 +119,7 @@ async function submit() {
       <h2>Onboarding steps</h2>
       <p class="hint">This project starts with a copy of your default steps. Changes here apply to this project only.</p>
       <OptionalSteps v-model="steps" :optional="optionalSteps" id-prefix="start-step" />
+      <TemplatePicker id-prefix="start" v-model:kickoff="kickoffDate" @add="(items) => (steps = [...steps, ...items])" />
       <StepListEditor v-model="steps" id-prefix="start-step" show-links />
 
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>

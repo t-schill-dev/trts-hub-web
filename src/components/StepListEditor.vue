@@ -9,7 +9,7 @@ import BaseButton from '../ui/BaseButton.vue';
 import { reactive } from 'vue';
 import { FOR_WHOM_LABEL, STEP_TYPE_LABEL, type ForWhom, type StepItem, type StepType } from '../lib/adminApi';
 
-const props = defineProps<{ modelValue: StepItem[]; idPrefix: string; showLinks?: boolean; template?: boolean }>();
+const props = defineProps<{ modelValue: StepItem[]; idPrefix: string; showLinks?: boolean; template?: boolean; dueDays?: boolean }>();
 const emit = defineEmits<{ 'update:modelValue': [StepItem[]] }>();
 
 const types = Object.keys(STEP_TYPE_LABEL) as StepType[];
@@ -122,6 +122,12 @@ function add() {
           <option value="off">Off</option>
           <option v-for="d in choices(step)" :key="d" :value="String(d)">{{ d }} {{ d === 1 ? 'day' : 'days' }} before</option>
         </BaseSelect>
+
+        <template v-if="dueDays">
+          <label :for="`${idPrefix}-due-${i}`">Due, days after kickoff (0 is kickoff day)</label>
+          <BaseInput :id="`${idPrefix}-due-${i}`" type="number" min="0" max="730" inputmode="numeric" :value="step.dueDayOffset ?? ''"
+            @input="set(i, { dueDayOffset: ($event.target as HTMLInputElement).value === '' ? null : Math.max(0, Math.min(730, Math.round(Number(($event.target as HTMLInputElement).value)))) })" />
+        </template>
 
         <template v-if="template">
           <label class="check-row" :for="`${idPrefix}-off-${i}`">
