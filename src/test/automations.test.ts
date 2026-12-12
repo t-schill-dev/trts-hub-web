@@ -300,10 +300,10 @@ describe('Start from a recipe', () => {
   const mockTimings = (extra: Record<string, (b: any) => Promise<Response>> = {}) =>
     mockApi({ 'GET /api/admin/follow-up-timing': () => json(200, { timings: [timing], overrides: [] }), ...extra });
 
-  it('shows six recipe cards to the owner, each a button; the assistant does not see them', async () => {
+  it('shows seven recipe cards to the owner, each a button; the assistant does not see them', async () => {
     mockTimings();
     const w = await mountView();
-    expect(recipeCards(w)).toHaveLength(6);
+    expect(recipeCards(w)).toHaveLength(7);
     expect(recipeCards(w).map((c) => c.get('h3').text())).toContain('A gentle nudge for a waiting step');
     expect(w.get('#auto-recipes-h').text()).toBe('Start from a recipe');
     w.unmount();
@@ -331,6 +331,22 @@ describe('Start from a recipe', () => {
     await flushPromises();
     const post = calls.find((c) => c.method === 'POST' && c.path === '/api/admin/automations/rules')!;
     expect(post.body).toMatchObject({ name: 'Gentle nudge about a waiting step', trigger: 'step_overdue', action: 'send_email', templateId: ID(101), timingKey: 'step_nudge' });
+    expect(post.body.enabled).toBeUndefined();
+  });
+
+  it('the staff recipe for a step past its date tells only the owner: no email to choose, nothing sent until Save, then Off', async () => {
+    mockTimings({ 'POST /api/admin/automations/rules': () => json(201, state) });
+    const w = await mountView();
+    const card = recipeCards(w).find((c) => c.text().includes('Tell me when a client step has passed its date'))!;
+    expect(card.text()).toContain('Nothing goes to the client');
+    await card.get('button').trigger('click');
+    await flushPromises();
+    expect((w.get('#auto-trigger').element as HTMLSelectElement).value).toBe('step_overdue');
+    expect(w.get('.auto-preview').text()).toContain('tell me (bell and email)');
+    await w.get('form.auto-form').trigger('submit');
+    await flushPromises();
+    const post = calls.find((c) => c.method === 'POST' && c.path === '/api/admin/automations/rules')!;
+    expect(post.body).toMatchObject({ trigger: 'step_overdue', action: 'notify_owner', timingKey: 'step_nudge', templateId: null });
     expect(post.body.enabled).toBeUndefined();
   });
 
@@ -380,5 +396,29 @@ describe('daily brief setting', () => {
     const a = await mountView();
     expect(a.find('#auto-brief-on').exists()).toBe(false);
     expect(a.get('#auto-brief-h').element.parentElement!.textContent).toContain('On');
+  });
+});
+
+describe('failed job email setting', () => {
+  const flags = (emailOn: boolean) => ({ emailOn, flags: [] });
+  it('is shown to everyone, switched by the owner only, and says it goes to the owner and never a client', async () => {
+    let on = true;
+    mockApi({
+      'GET /api/admin/job-flags': () => json(200, flags(on)),
+      'POST /api/admin/job-flags/email': (b) => { on = b.emailOn; return json(200, flags(on)); },
+    });
+    const w = await mountView();
+    expect(w.get('#auto-jobs-h').element.parentElement!.textContent).toContain('never to a client');
+    const sw = w.get('#auto-jobs-on');
+    expect((sw.element as HTMLInputElement).checked).toBe(true);
+    await sw.setValue(false);
+    await flushPromises();
+    expect(calls.find((c) => c.method === 'POST' && c.path === '/api/admin/job-flags/email')!.body).toEqual({ emailOn: false });
+    expect(w.get('[role="status"]').text()).toContain('Failed jobs still show on Today');
+    w.unmount();
+    useSession().me = { role: 'admin', email: 'a@trts.example', needsSecondStep: false, staffRole: 'assistant' };
+    mockApi({ 'GET /api/admin/job-flags': () => json(200, flags(true)) });
+    const a = await mountView();
+    expect(a.find('#auto-jobs-on').exists()).toBe(false);
   });
 });

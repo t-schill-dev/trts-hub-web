@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PortalIcon from '../../components/PortalIcon.vue';
 import DailyBriefCard from '../../components/DailyBriefCard.vue';
+import JobFlagsCard from '../../components/JobFlagsCard.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 // Today: what needs the owner now, read only. Every row links to the record
 // where the change is made. Follow-ups come from the pipeline (open deals with
@@ -12,7 +13,7 @@ import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { z } from 'zod';
 import { formatCalendarDate } from '../../lib/format';
-import type { DailyBrief, TodaysFewItem, overdueItem, CalendarEvent, CrmCall, CrmClientStep, CrmContactRow, CrmFollowUp, CrmTask } from '../../contract';
+import type { DailyBrief, JobFlag, TodaysFewItem, overdueItem, CalendarEvent, CrmCall, CrmClientStep, CrmContactRow, CrmFollowUp, CrmTask } from '../../contract';
 import type { RouteLocationRaw } from 'vue-router';
 import { greeting } from '../../copy/client';
 import { site } from '../../config/site';
@@ -114,6 +115,26 @@ onMounted(async () => {
     brief.value = null;
   }
 });
+// Scheduled jobs that failed or stopped running: a bonus too, shown only when something is flagged.
+const jobFlags = ref<JobFlag[]>([]);
+const jobBusy = ref('');
+onMounted(async () => {
+  try {
+    jobFlags.value = (await adminApi.jobFlags()).flags;
+  } catch {
+    jobFlags.value = [];
+  }
+});
+async function ackJob(job: string) {
+  jobBusy.value = job;
+  try {
+    jobFlags.value = (await adminApi.ackJobFlag(job)).flags;
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+  } finally {
+    jobBusy.value = '';
+  }
+}
 async function addFew(i: TodaysFewItem, force = false) {
   fewBusy.value = i.organizationId; fewNote.value = ''; problem.value = '';
   try {
@@ -231,6 +252,8 @@ const comingUp = computed(() => {
   <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
 
   <template v-if="!loading">
+    <JobFlagsCard v-if="jobFlags.length" :flags="jobFlags" :busy="jobBusy" @ack="ackJob" />
+
     <section v-if="overdue.length" class="panel" aria-labelledby="late">
       <h2 id="late">Late for 3 or more business days</h2>
       <p class="hint">These are with the client. They have had their one reminder; nothing more is emailed to them.</p>

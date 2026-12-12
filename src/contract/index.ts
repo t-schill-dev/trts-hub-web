@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: da63d9bf35d9c6db94ec3822a43348ebb20d81cabc7def6b3af3e0e337d01319
+// Do not edit here: change the API's contract, then sync. sha256: 5851d10f2e125e0dadd0cb749793723634eb6fdac764f5288c2856d657ee6c29
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -2038,3 +2038,22 @@ export type DailyBrief = z.output<typeof dailyBrief>;
 export const dailyBriefResponse = z.object({ emailOn: z.boolean(), brief: dailyBrief });
 /** POST /admin/daily-brief (owner): switch the morning email on or off. */
 export const setDailyBriefRequest = z.object({ emailOn: z.boolean() });
+
+// ---------------------------------------------------------------- Scheduled job flags (Today, and one email a day to the owner)
+
+/** One flagged job. "failed": its last run threw and nobody pressed Got it since. "silent": no report for too long. */
+export const jobFlag = z.object({
+  job: z.string().regex(/^[a-z_]{1,40}$/),
+  kind: z.enum(['failed', 'silent']),
+  reason: z.string().nullable(),
+  failuresInRow: z.number().int(),
+  lastFailedAt: z.string().nullable(),
+  lastOkAt: z.string().nullable(),
+  /** The job has reported success since its last failure. */
+  running: z.boolean(),
+});
+export type JobFlag = z.output<typeof jobFlag>;
+/** GET /admin/job-flags: the flags now, and whether the daily failure email is On. */
+export const jobFlagsResponse = z.object({ emailOn: z.boolean(), flags: z.array(jobFlag) });
+/** POST /admin/job-flags/email (owner): switch the daily failure email on or off. */
+export const setJobAlertEmailRequest = z.object({ emailOn: z.boolean() });

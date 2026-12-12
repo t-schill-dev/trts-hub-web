@@ -1570,3 +1570,13 @@ Branch `feature/launchbay-feedback` in both repos. Technical detail: `docs/archi
 - **Smaller:** All projects Active only is a labelled switch; the intake panel always shows with an empty state; Books opens the real Ledgerline address with no visible new-tab hint.
 - [ ] Owner approves migration 0088, then it is applied to the UAT database; owner retests the Inbox on UAT.
 
+## Addendum, December 12, 2026 (later still): small automations
+
+Branch `feature/small-automations` in both repos. Technical detail: `docs/architecture.md`, section 19.8. Plan items A4, A2 and A10 from `docs/business-hub-plan.md` section 12.
+
+- [x] A4 (Q9): a signed client's Cal.com booking ticks their "Book your kickoff" step (migration 0089); a cancelled booking undoes its own tick.
+- [x] A2: scheduled jobs that fail are flagged on Today, and the owner gets one email a day per failed job (migration 0090; switch in Automations, default On). The nightly backup is not covered (it runs in GitHub Actions).
+- [x] A10: two starter rules for a step past its date, both Off: a staff-only reminder and the calm client nudge (migration 0091).
+- [ ] Owner approves migrations 0089 to 0091, then they are applied to the UAT database; owner retests on UAT.
+- [ ] Owner answers: keep the failed-job email On by default? Tick the kickoff step even while the deposit is unpaid? Make the backup report in (needs a token route)?
+
