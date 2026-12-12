@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: ddc82f1b46110fc251ee467db151b1eb0c6b6214bbe7b288b131390be88390c4
+// Do not edit here: change the API's contract, then sync. sha256: 77ee12840a07ff939a045642ca4573a0b1b78883c1697374db3aa13127a0d010
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -1629,8 +1629,11 @@ export const fileRecord = z.object({
   expiresAt: z.string().nullable().optional(),
   /** Set once the stored file has been deleted; the record stays, the download does not. */
   expiredAt: z.string().nullable().optional(),
+  /** The step the file is for (the document request or agreement step it answers); null when none. */
+  forStepId: z.string().nullable().optional(),
+  forStep: z.string().nullable().optional(),
 });
-export const filesResponse = z.object({ files: z.array(fileRecord) });
+export const filesResponse = z.object({ files: z.array(fileRecord), outstanding: z.array(z.lazy(() => outstandingFile)).optional() });
 /** Ask to upload. The API checks name, size and type, then answers with a short-lived link. */
 export const startUploadRequest = z.object({
   name: requiredText(200),
@@ -1792,3 +1795,43 @@ export const setContactFollowUpRequest = z.discriminatedUnion('mode', [
   z.object({ mode: z.literal('none') }),
 ]);
 export const callMissedResponse = z.object({ ok: z.literal(true) });
+
+// ----------------------------------------------------- Projects overview and files context
+
+/** The five fixed milestones on the staff Projects overview, always in this order. */
+export const PROJECT_MILESTONES = ['contract_signed', 'intake_received', 'kickoff_done', 'first_deliverable_shared', 'invoice_paid'] as const;
+export const projectMilestone = z.object({
+  key: z.enum(PROJECT_MILESTONES),
+  done: z.boolean(),
+  /** When it was done, if known. */
+  doneOn: z.string().nullable(),
+});
+export const projectOverviewRow = z.object({
+  projectId: z.string(),
+  organizationId: z.string(),
+  clientName: z.string(),
+  projectName: z.string(),
+  phase: projectPhase,
+  clientStatus: clientStatus,
+  nextStep: z.string().nullable(),
+  /** Who has the ball: the client, the owner, or nobody (no open step). */
+  waitingOn: z.enum(['client', 'owner']).nullable(),
+  openSteps: z.number(),
+  overdueSteps: z.number(),
+  lastActivityAt: z.string().nullable(),
+  milestones: z.array(projectMilestone).length(PROJECT_MILESTONES.length),
+});
+/** GET /admin/projects/overview?activeOnly=1|0 (staff read). Default: active only. */
+export const projectsOverviewResponse = z.object({ projects: z.array(projectOverviewRow) });
+export type ProjectOverviewRow = z.output<typeof projectOverviewRow>;
+
+/** A document the client has been asked for and has not sent yet. */
+export const outstandingFile = z.object({
+  id: z.string(),
+  label: z.string(),
+  stepId: z.string(),
+  forStep: z.string(),
+  projectId: z.string(),
+  projectName: z.string(),
+});
+export type OutstandingFile = z.output<typeof outstandingFile>;

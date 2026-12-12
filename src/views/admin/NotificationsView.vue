@@ -9,6 +9,8 @@ import { adminApi } from '../../lib/adminApi';
 import { itemLink } from '../../lib/clientItems';
 import { loadProjectNames } from '../../lib/projectNames';
 import ClientItemRow from '../../components/ClientItemRow.vue';
+import FilterBar from '../../components/FilterBar.vue';
+import { matchesSearch, useListFilters } from '../../lib/useListFilters';
 import { useTeamUnread } from '../../stores/teamUnread';
 import type { ClientItem } from '../../contract';
 
@@ -19,8 +21,18 @@ const picked = ref<Set<string>>(new Set());
 const problem = ref('');
 const busy = ref(false);
 
+// Filters live in the address: ?q= search, ?status=unread, ?area=message|step|deliverable|requirement.
+const filters = useListFilters({ status: 'all', area: 'all' });
+const STATUS = [{ value: 'all', label: 'All' }, { value: 'unread', label: 'Unread' }];
+const EXTRAS = [{ key: 'area', label: 'Where', options: [
+  { value: 'all', label: 'Anywhere' }, { value: 'message', label: 'Messages' }, { value: 'step', label: 'Steps' },
+  { value: 'deliverable', label: 'Project parts' }, { value: 'requirement', label: 'Requirements' }] }];
+const shown = computed(() => (items.value ?? []).filter((n) =>
+  (filters.values.status !== 'unread' || !n.read) &&
+  (filters.values.area === 'all' || n.area === filters.values.area) &&
+  matchesSearch(filters.needle.value, n.organizationName, n.authorName, n.preview, n.context, projects.value[n.organizationId])));
 const unread = computed(() => (items.value ?? []).filter((n) => !n.read).length);
-const allPicked = computed(() => !!items.value?.length && items.value.every((n) => picked.value.has(n.id)));
+const allPicked = computed(() => shown.value.length > 0 && shown.value.every((n) => picked.value.has(n.id)));
 const pickedIds = computed(() => [...picked.value]);
 
 const projects = ref<Record<string, string>>({});
@@ -55,7 +67,7 @@ const toggle = (id: string, on: boolean) => {
   else s.delete(id);
   picked.value = s;
 };
-const toggleAll = (on: boolean) => (picked.value = on ? new Set((items.value ?? []).map((n) => n.id)) : new Set());
+const toggleAll = (on: boolean) => (picked.value = on ? new Set(shown.value.map((n) => n.id)) : new Set());
 const mark = (ids: string[], read: boolean) => run(() => adminApi.clientItemsMark(ids, read));
 const remove = (ids: string[]) => run(async () => {
   await adminApi.clientItemsDelete(ids);
@@ -83,6 +95,7 @@ async function open(n: ClientItem) {
       <p v-else-if="items && !items.length" class="hint">Nothing here. When a client writes in Messages, a step, their project or a requirement, it shows up here.</p>
       <template v-else-if="items">
         <p class="hint" role="status">{{ unread ? `${unread} unread.` : 'You have read everything.' }}</p>
+        <FilterBar :filters="filters" label="notifications" placeholder="Client, name or words" :status="{ label: 'Show', options: STATUS }" :extras="EXTRAS" :count="shown.length" />
         <div class="bulk">
           <label class="pick-all"><input type="checkbox" :checked="allPicked" @change="toggleAll(($event.target as HTMLInputElement).checked)" /> Select all</label>
           <BaseButton v-if="pickedIds.length" type="button" variant="secondary" :disabled="busy" icon="check" title="Mark the selected notifications as read" @click="mark(pickedIds, true)">Read</BaseButton>
@@ -90,8 +103,9 @@ async function open(n: ClientItem) {
           <BaseButton v-if="pickedIds.length" type="button" variant="danger" :disabled="busy" icon="trash" title="Delete the selected notifications. The messages stay." @click="remove(pickedIds)">Delete {{ pickedIds.length }}</BaseButton>
           <BaseButton v-else-if="unread" type="button" variant="secondary" :disabled="busy" icon="check" title="Mark every notification as read" @click="mark([], true)">All read</BaseButton>
         </div>
-        <div class="notif-list">
-          <ClientItemRow v-for="n in items" :key="n.id" :item="n" :project="projects[n.organizationId]" :busy="busy" selectable :picked="picked.has(n.id)"
+        <p v-if="!shown.length" class="hint">Nothing matches these filters.</p>
+        <div v-else class="notif-list">
+          <ClientItemRow v-for="n in shown" :key="n.id" :item="n" :project="projects[n.organizationId]" :busy="busy" selectable :picked="picked.has(n.id)"
             @open="open" @toggle-read="(x) => mark([x.id], !x.read)" @remove="(x) => remove([x.id])" @pick="(x, on) => toggle(x.id, on)" />
         </div>
       </template>

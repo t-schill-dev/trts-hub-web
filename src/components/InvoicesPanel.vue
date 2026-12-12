@@ -8,13 +8,14 @@ import BaseButton from '../ui/BaseButton.vue';
 import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../lib/adminApi';
 import { ApiError } from '../lib/api';
+import { matchesSearch } from '../lib/useListFilters';
 import { formatCalendarDate, formatInvoiceAmount, parseAmountCents } from '../lib/format';
 import type { z } from 'zod';
 import type { invoiceRecord } from '../contract';
 
 type Invoice = z.infer<typeof invoiceRecord>;
 type Project = { id: string; name: string };
-const props = defineProps<{ organizationId?: string; projects?: Project[]; canWrite: boolean; filter?: 'all' | 'unpaid' | 'paid' | 'draft' }>();
+const props = defineProps<{ organizationId?: string; projects?: Project[]; canWrite: boolean; filter?: 'all' | 'unpaid' | 'paid' | 'draft'; /** Lower-cased search text (the list's ?q=): matches client, project, label. */ needle?: string }>();
 
 const invoices = ref<Invoice[] | null>(null);
 const problem = ref('');
@@ -36,7 +37,8 @@ onMounted(load);
 const shown = computed(() => {
   const all = invoices.value ?? [];
   const f = props.filter ?? 'all';
-  return f === 'all' ? all : f === 'unpaid' ? all.filter((i) => i.status === 'sent') : all.filter((i) => i.status === (f === 'paid' ? 'paid' : 'draft'));
+  const byStatus = f === 'all' ? all : f === 'unpaid' ? all.filter((i) => i.status === 'sent') : all.filter((i) => i.status === (f === 'paid' ? 'paid' : 'draft'));
+  return props.needle ? byStatus.filter((i) => matchesSearch(props.needle!, i.organizationName, i.projectName, i.label)) : byStatus;
 });
 const statusWord = (i: Invoice) => (i.status === 'draft' ? 'Draft' : i.status === 'sent' ? 'Unpaid' : 'Paid');
 const tone = (i: Invoice) => (i.overdue ? 'overdue' : i.status === 'paid' ? 'done' : i.status === 'sent' ? 'waiting' : 'later');

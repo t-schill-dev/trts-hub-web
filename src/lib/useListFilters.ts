@@ -61,7 +61,7 @@ export function useListFilters<T extends FilterDefaults>(defaults: T): ListFilte
       else query[k] = v;
     }
     // replace, not push: typing in the search box must not fill the browser's back button.
-    void router.replace({ query: query as never });
+    void router.replace({ path: route.path, query: query as never, hash: route.hash });
   }
 
   return {
