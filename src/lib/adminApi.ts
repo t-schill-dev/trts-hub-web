@@ -115,6 +115,9 @@ export const adminApi = {
   saveAutomationTemplate: (body: z.input<typeof c.saveAutomationTemplateRequest>, id?: string) =>
     api(id ? `/admin/automations/templates/${id}` : '/admin/automations/templates', json(id ? 'PUT' : 'POST', requestBody(c.saveAutomationTemplateRequest, body)), c.automationsResponse),
   removeAutomationTemplate: (id: string) => api(`/admin/automations/templates/${id}`, json('DELETE', {}), c.automationsResponse),
+  // Daily brief: everyone on staff reads the card; only the owner switches the morning email.
+  dailyBrief: () => api('/admin/daily-brief', {}, c.dailyBriefResponse),
+  setDailyBrief: (emailOn: boolean) => api('/admin/daily-brief', json('POST', requestBody(c.setDailyBriefRequest, { emailOn })), c.dailyBriefResponse),
   doNotContact: (organizationId: string) => api(`/admin/clients/${organizationId}/do-not-contact`, {}, c.doNotContactResponse),
   setDoNotContact: (organizationId: string, value: boolean) =>
     api(`/admin/clients/${organizationId}/do-not-contact`, json('POST', requestBody(c.setDoNotContactRequest, { value })), c.doNotContactResponse),

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PortalIcon from '../../components/PortalIcon.vue';
+import DailyBriefCard from '../../components/DailyBriefCard.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 // Today: what needs the owner now, read only. Every row links to the record
 // where the change is made. Follow-ups come from the pipeline (open deals with
@@ -10,7 +11,7 @@ import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { z } from 'zod';
 import { formatCalendarDate } from '../../lib/format';
-import type { TodaysFewItem, overdueItem, CalendarEvent, CrmCall, CrmClientStep, CrmContactRow, CrmFollowUp } from '../../contract';
+import type { DailyBrief, TodaysFewItem, overdueItem, CalendarEvent, CrmCall, CrmClientStep, CrmContactRow, CrmFollowUp } from '../../contract';
 import type { RouteLocationRaw } from 'vue-router';
 import { greeting } from '../../copy/client';
 import { site } from '../../config/site';
@@ -83,6 +84,16 @@ async function loadFew() {
   }
 }
 onMounted(loadFew);
+
+// The daily brief: a bonus, so Today still loads without it.
+const brief = ref<{ brief: DailyBrief; emailOn: boolean } | null>(null);
+onMounted(async () => {
+  try {
+    brief.value = await adminApi.dailyBrief();
+  } catch {
+    brief.value = null;
+  }
+});
 async function addFew(i: TodaysFewItem, force = false) {
   fewBusy.value = i.organizationId; fewNote.value = ''; problem.value = '';
   try {
@@ -257,6 +268,8 @@ const comingUp = computed(() => {
         </TransitionGroup>
       </template>
     </section>
+
+    <DailyBriefCard v-if="brief" :brief="brief.brief" :email-on="brief.emailOn" />
 
     <div class="today-grid">
       <section class="panel" aria-labelledby="web">

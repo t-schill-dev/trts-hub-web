@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: ddc82f1b46110fc251ee467db151b1eb0c6b6214bbe7b288b131390be88390c4
+// Do not edit here: change the API's contract, then sync. sha256: 9b6d60ecc86775f871148b323db28e5637b5a04cd242dab74481fa11824cd1b0
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -1660,8 +1660,12 @@ export const downloadLogResponse = z.object({
 
 /** A timing key: one of the starter rows above, or "own_" plus letters and digits for a row the owner added. */
 export const followUpKey = z.string().regex(/^[a-z0-9_]{1,40}$/);
-export const AUTOMATION_TRIGGERS = ['lead_stage', 'call_booked', 'proposal_sent', 'step_done', 'deliverable_approved', 'project_closed', 'invoice_sent', 'invoice_paid', 'call_cancelled', 'call_missed', 'deal_quiet'] as const;
-export const AUTOMATION_ACTIONS = ['send_email', 'create_task', 'notify_owner'] as const;
+export const AUTOMATION_TRIGGERS = ['lead_stage', 'call_booked', 'proposal_sent', 'step_done', 'deliverable_approved', 'project_closed', 'invoice_sent', 'invoice_paid', 'call_cancelled', 'call_missed', 'deal_quiet', 'file_uploaded', 'step_overdue', 'client_message', 'stage_completed'] as const;
+export const AUTOMATION_ACTIONS = ['send_email', 'create_task', 'notify_owner', 'change_stage', 'add_steps_from_template'] as const;
+/** Settings of the two project actions. change_stage moves a project out of onboarding into the Project stage. add_steps_from_template adds the steps of one step list. */
+export const changeStageConfig = z.object({ phase: z.literal('project') });
+export const addStepsConfig = z.object({ templateId: id });
+export const automationActionConfig = z.union([changeStageConfig, addStepsConfig, z.object({})]);
 export const AUTOMATION_STAGES = ['to_contact', 'contacted', 'meeting_scheduled', 'in_conversation', 'proposal_sent', 'won', 'nurture', 'lost'] as const;
 
 export const automationRule = z.object({
@@ -1681,6 +1685,10 @@ export const automationRule = z.object({
   taskTitle: z.string().nullable(),
   /** The row of Settings > Follow-up timing this rule follows (its wait is edited there), or null. */
   timingKey: z.string().nullable(),
+  /** change_stage: {phase}. add_steps_from_template: {templateId}. Otherwise empty. */
+  actionConfig: automationActionConfig.default({}),
+  /** The step list's name, for add_steps_from_template. */
+  actionTemplateName: z.string().nullable().default(null),
   lastRunAt: timestamp.nullable(),
 });
 export const automationTemplate = z.object({ id, name: z.string(), subject: z.string(), body: z.string(), usedBy: z.number().int() });
@@ -1691,7 +1699,7 @@ export const automationLogRow = z.object({
   contact: z.string(),
   trigger: z.string(),
   action: z.string(),
-  result: z.enum(['sent', 'task_created', 'owner_notified', 'skipped', 'failed']),
+  result: z.enum(['sent', 'task_created', 'owner_notified', 'skipped', 'failed', 'stage_changed', 'steps_added']),
   reason: z.string().nullable(),
   at: timestamp,
 });
@@ -1702,6 +1710,8 @@ export const automationsResponse = z.object({
   lostKeepDays: z.number().int(),
   rules: z.array(automationRule),
   templates: z.array(automationTemplate),
+  /** The step lists the "add steps" action can use. */
+  stepLists: z.array(z.object({ id, name: z.string() })).default([]),
   log: z.array(automationLogRow),
 });
 const optionalChoice = <T extends readonly [string, ...string[]]>(values: T) => z.enum(values).nullish().transform((v) => v ?? null);
@@ -1722,8 +1732,11 @@ export const saveAutomationRuleRequest = z
     taskTitle: optionalWord(200),
     /** A row of the follow-up timing list: the rule follows its days. Null: the rule keeps its own waitDays. */
     timingKey: followUpKey.nullish().transform((v) => v ?? null),
+    actionConfig: automationActionConfig.nullish().transform((v) => v ?? {}),
   })
   .superRefine((b, ctx) => {
+    if (b.action === 'change_stage' && !changeStageConfig.safeParse(b.actionConfig).success) ctx.addIssue({ code: 'custom', path: ['actionConfig'], message: 'pick the stage' });
+    if (b.action === 'add_steps_from_template' && !addStepsConfig.safeParse(b.actionConfig).success) ctx.addIssue({ code: 'custom', path: ['actionConfig'], message: 'pick a step list' });
     if ((b.trigger === 'lead_stage' || b.trigger === 'deal_quiet') !== (b.triggerStage !== null)) ctx.addIssue({ code: 'custom', path: ['triggerStage'], message: 'a stage goes with "a lead moves to a stage" and "a deal goes quiet" only' });
     if (b.action === 'send_email' && !b.templateId) ctx.addIssue({ code: 'custom', path: ['templateId'], message: 'pick an email' });
     if (b.action === 'create_task' && !b.taskTitle) ctx.addIssue({ code: 'custom', path: ['taskTitle'], message: 'say what the task is' });
@@ -1743,7 +1756,7 @@ export const doNotContactResponse = z.object({ doNotContact: z.boolean() });
 
 // ---------------------------------------------------------------- Follow-up timing (Settings, and the contact card)
 
-export const FOLLOW_UP_KEYS = ['call_thankyou', 'proposal_checkin', 'call_rebook', 'quiet_qualified', 'quiet_proposal', 'quiet_lead', 'review_request', 'referral_ask'] as const;
+export const FOLLOW_UP_KEYS = ['call_thankyou', 'proposal_checkin', 'call_rebook', 'quiet_qualified', 'quiet_proposal', 'quiet_lead', 'review_request', 'referral_ask', 'step_nudge'] as const;
 export const followUpTiming = z.object({
   key: followUpKey,
   label: z.string(),
@@ -1792,3 +1805,19 @@ export const setContactFollowUpRequest = z.discriminatedUnion('mode', [
   z.object({ mode: z.literal('none') }),
 ]);
 export const callMissedResponse = z.object({ ok: z.literal(true) });
+
+
+// ---------------------------------------------------------------- Daily brief (Today card and one email to the owner)
+
+const briefItem = z.object({ title: z.string(), organization: z.string().nullable(), at: z.string().nullable() });
+const briefList = z.object({ count: z.number().int(), items: z.array(briefItem) });
+export const dailyBrief = z.object({
+  waitingOnYou: z.object({ tasks: briefList, steps: briefList, followUps: briefList, messages: briefList }),
+  waitingOnClients: z.object({ steps: briefList, reviews: briefList }),
+  dueSoon: z.object({ steps: briefList, calls: briefList }),
+});
+export type DailyBrief = z.output<typeof dailyBrief>;
+/** GET /admin/daily-brief: the brief now, and whether the morning email is On. */
+export const dailyBriefResponse = z.object({ emailOn: z.boolean(), brief: dailyBrief });
+/** POST /admin/daily-brief (owner): switch the morning email on or off. */
+export const setDailyBriefRequest = z.object({ emailOn: z.boolean() });
