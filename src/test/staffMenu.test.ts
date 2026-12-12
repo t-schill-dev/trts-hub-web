@@ -24,7 +24,7 @@ describe('staff menu', () => {
   it('the sidebar groups read Clients, then Pipeline and contacts, then Finance, with Today and Calendar on top', () => {
     const groups = STAFF_MAIN.map((i) => i.group).filter((g, n, all) => all.indexOf(g) === n);
     expect(groups).toEqual(['', 'Clients', 'Pipeline and contacts', 'Finance', 'Team', 'Planned']);
-    expect(STAFF_MAIN.filter((i) => i.group === 'Clients').map((i) => i.label)).toEqual(['All clients', 'All projects', 'Notifications']);
+    expect(STAFF_MAIN.filter((i) => i.group === 'Clients').map((i) => i.label)).toEqual(['All clients', 'All projects', 'Inbox']);
   });
 
   it('every menu item has a route', () => {

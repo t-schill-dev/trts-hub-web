@@ -55,6 +55,8 @@ function makeRouter() {
     history: createMemoryHistory(),
     routes: [
       { path: '/admin/inbox', name: 'admin-inbox', component: InboxView },
+      { path: '/admin/projects', name: 'admin-projects', component: { template: '<p>p</p>' } },
+      { path: '/admin/clients', name: 'admin', component: { template: '<p>c</p>' } },
       { path: '/admin/today', name: 'admin-today', component: { template: '<p>today</p>' } },
     ],
   });
