@@ -192,6 +192,11 @@ const comingUp = computed(() => {
       <p class="lead-line" role="status">{{ dateLine }}. {{ loading ? 'Loading…' : summary }}</p>
     </div>
   </div>
+  <nav class="quick-links" aria-label="Quick links">
+    <router-link class="button-link secondary" :to="{ name: 'admin-projects', query: { status: 'you', sort: 'waiting' } }">What is waiting on you</router-link>
+    <router-link class="button-link secondary" :to="{ name: 'admin-projects', query: { status: 'client' } }">What is waiting on clients</router-link>
+    <router-link class="button-link secondary" :to="{ name: 'admin' }">Open a client</router-link>
+  </nav>
   <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
 
   <template v-if="!loading">
@@ -322,4 +327,5 @@ const comingUp = computed(() => {
   .ranked > li { grid-template-columns: 2rem minmax(0, 1fr); }
   .row-end { grid-column: 2; justify-content: flex-start; }
 }
+.quick-links { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; }
 </style>
