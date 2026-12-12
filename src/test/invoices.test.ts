@@ -157,16 +157,35 @@ describe('accounting', () => {
     expect(STAFF_MAIN.some((i) => i.label === 'Accounting')).toBe(false);
   });
 
-  it('Books opens the bookkeeping app in a new tab, from the public setting', async () => {
+  it('Books shows a read-only view and a button that opens the full app in a new tab', async () => {
+    const urls: string[] = [];
+    vi.stubGlobal('fetch', async (u: string) => {
+      urls.push(u);
+      const body = u.includes('/summary')
+        ? { from: '2026-12-01', to: '2026-12-12', transactions: 2, money_in: '100.00', money_out: '-40.00', net: '60.00', by_category: [{ category: 'Software', total: '-40.00' }] }
+        : { count: 1, transactions: [{ id: 't1', txn_date: '2026-12-10', amount: '-40.00', payee_name: 'Cloud Co', description_raw: null }] };
+      return new Response(JSON.stringify(body), { status: 200 });
+    });
     const Books = (await import('../views/admin/AccountingBooksView.vue')).default;
     const w = mount(Books, { global: { stubs: { 'router-link': true } } });
+    await flushPromises();
     const a = w.find('a[target=_blank]');
-    expect(a.attributes('href')).toMatch(/^https:\/\//);
-    expect(a.attributes('rel')).toContain('noopener');
-    // no visible hint; the new-tab note is for screen readers only
-    expect(w.find('.hint').exists()).toBe(false);
-    expect(a.get('.sr-only').text()).toContain('opens in a new tab');
     expect(a.attributes('href')).toBe('https://books.traumaresponsive-trainingsolutions.com');
+    expect(a.attributes('rel')).toContain('noopener');
+    expect(a.get('.sr-only').text()).toContain('opens in a new tab');
+    expect(urls.some((u) => u.startsWith('/api/admin/books/summary?from='))).toBe(true);
+    expect(w.text()).toContain('$60.00');
+    expect(w.text()).toContain('Cloud Co');
+    vi.unstubAllGlobals();
+  });
+
+  it('Books says plainly when the hub is not connected yet', async () => {
+    vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ error: 'not_configured' }), { status: 503 }));
+    const Books = (await import('../views/admin/AccountingBooksView.vue')).default;
+    const w = mount(Books, { global: { stubs: { 'router-link': true } } });
+    await flushPromises();
+    expect(w.get('[role=alert]').text()).toContain('LEDGERLINE_API_TOKEN');
+    vi.unstubAllGlobals();
   });
 
   it('the shell for Email lists their planned sections as Soon', async () => {
