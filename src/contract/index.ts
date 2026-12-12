@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 5944848b0793d7a97fb8e93735311b8221f2c20cff412401deb9f7506d8f242b
+// Do not edit here: change the API's contract, then sync. sha256: 883699b6c6f76a4232aa1300a2ae4a2d85de2473ae05508f4c4fa0e292660b8c
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -90,6 +90,8 @@ export const healthResponse = z.object({
   environment: z.enum(['local', 'dev', 'uat', 'prod']).nullable(),
   /** Test mode is on (your own computer only, see the API's src/lib/testMode.ts). */
   testMode: z.boolean().optional(),
+  /** Public Turnstile site key for the sign-in screen; absent when the check is off (local). */
+  turnstileSiteKey: z.string().nullable().optional(),
 });
 
 // ---------------------------------------------------------------- sign-in
@@ -97,7 +99,7 @@ export const healthResponse = z.object({
 // sign-in never says which part was wrong.
 
 /** POST /auth/request-code */
-export const requestCodeRequest = z.object({ email });
+export const requestCodeRequest = z.object({ email, turnstileToken: z.string().max(2048).optional() });
 /** POST /auth/verify-code */
 export const verifyCodeRequest = z.object({ email, code: totpCode });
 /** POST /auth/test-sign-in (test mode only, on your own computer). */
