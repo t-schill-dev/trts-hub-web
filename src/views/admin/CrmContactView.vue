@@ -61,7 +61,6 @@ const TAB_DEFS = computed(() => [
   { key: 'overview', label: 'Overview', show: true },
   { key: 'proposal', label: record.value?.organization.lifecycle === 'lead' ? 'Proposal' : 'Files', show: showFiles.value },
   { key: 'notes', label: 'Comments and timeline', show: true },
-  { key: 'remove', label: 'Danger zone', show: session.isOwner },
 ].filter((t) => t.show));
 const tab = computed(() => {
   const asked = String(route?.query?.tab ?? 'overview');
@@ -301,6 +300,12 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         </div>
       </details>
 
+      <details v-if="session.isOwner" open class="card fold">
+        <summary><h2 id="remove-heading">Danger zone</h2></summary>
+        <p class="hint">Deleting removes the record and everything attached to it. Clients can be archived instead on the Client portal tab.</p>
+        <DeleteClientPanel :organization-id="record.organization.id" :name="record.organization.name" @deleted="router.push({ name: 'admin-contacts' })" />
+      </details>
+
       </template>
       <template v-if="tab === 'proposal'">
       <details v-if="record.organization.lifecycle === 'lead'" class="card fold">
@@ -343,13 +348,6 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         </form>
       </section>
 
-      </template>
-      <template v-if="tab === 'remove'">
-      <section v-if="session.isOwner" class="card" aria-labelledby="remove-heading">
-        <h2 id="remove-heading">Danger zone</h2>
-        <p class="hint">Deleting removes the record and everything attached to it. Clients can be archived instead on the Client portal tab.</p>
-        <DeleteClientPanel :organization-id="record.organization.id" :name="record.organization.name" @deleted="router.push({ name: 'admin-contacts' })" />
-      </section>
       </template>
     </template>
   </div>
