@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import BaseInput from '../../ui/BaseInput.vue';
 import BaseButton from '../../ui/BaseButton.vue';
-import FilterBar from '../../components/FilterBar.vue';
+import FilterBoxes from '../../components/FilterBoxes.vue';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { adminApi } from '../../lib/adminApi';
 import type { ReportName } from '../../contract';
@@ -75,7 +75,7 @@ async function download(card: Card) {
   <p v-if="!session.isOwner" class="note">Only the owner can download reports.</p>
   <template v-else>
     <p id="period-label" class="filter-label">Period</p>
-    <FilterBar label="Period" :items="periodItems" :selected="(k) => year === k && !customDates" @pick="pickYear" />
+    <FilterBoxes label="Period" :items="periodItems" :selected="(k) => year === k && !customDates" @pick="pickYear" />
     <div class="period-dates">
       <label for="period-from">From</label><BaseInput id="period-from" v-model="range.from" type="date" />
       <label for="period-to">To</label><BaseInput id="period-to" v-model="range.to" type="date" />

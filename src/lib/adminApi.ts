@@ -29,6 +29,8 @@ const json = (method: string, body: unknown) => ({ method, body });
 
 export const adminApi = {
   listClients: () => api('/admin/clients', {}, c.listClientsResponse).then((r) => r.clients),
+  /** Every client project in one read, with milestones. Active only unless told otherwise. */
+  projectsOverview: (activeOnly = true) => api(`/admin/projects/overview?activeOnly=${activeOnly ? 1 : 0}`, {}, c.projectsOverviewResponse).then((r) => r.projects),
   getClient: (id: string) => api(`/admin/clients/${id}`, {}, c.clientPageResponse),
   createClient: (body: NewClient) =>
     api('/admin/clients', json('POST', requestBody(c.createClientRequest, body)), c.createClientResponse),
@@ -115,6 +117,9 @@ export const adminApi = {
   saveAutomationTemplate: (body: z.input<typeof c.saveAutomationTemplateRequest>, id?: string) =>
     api(id ? `/admin/automations/templates/${id}` : '/admin/automations/templates', json(id ? 'PUT' : 'POST', requestBody(c.saveAutomationTemplateRequest, body)), c.automationsResponse),
   removeAutomationTemplate: (id: string) => api(`/admin/automations/templates/${id}`, json('DELETE', {}), c.automationsResponse),
+  // Daily brief: everyone on staff reads the card; only the owner switches the morning email.
+  dailyBrief: () => api('/admin/daily-brief', {}, c.dailyBriefResponse),
+  setDailyBrief: (emailOn: boolean) => api('/admin/daily-brief', json('POST', requestBody(c.setDailyBriefRequest, { emailOn })), c.dailyBriefResponse),
   doNotContact: (organizationId: string) => api(`/admin/clients/${organizationId}/do-not-contact`, {}, c.doNotContactResponse),
   setDoNotContact: (organizationId: string, value: boolean) =>
     api(`/admin/clients/${organizationId}/do-not-contact`, json('POST', requestBody(c.setDoNotContactRequest, { value })), c.doNotContactResponse),
@@ -173,6 +178,20 @@ export const adminApi = {
   getDefaultSteps: () => api('/admin/templates/default', {}, c.defaultStepsResponse),
   saveDefaultSteps: (items: StepItem[]) =>
     api('/admin/templates/default', json('PUT', requestBody(c.saveDefaultStepsRequest, { items })), c.okResponse),
+  // Project templates (one step list per service), stage windows, intake answers
+  templates: () => api('/admin/templates', {}, c.templatesResponse).then((r) => r.templates),
+  template: (id: string) => api(`/admin/templates/${id}`, {}, c.templateResponse),
+  createTemplate: (body: z.input<typeof c.saveTemplateRequest>) =>
+    api('/admin/templates', json('POST', requestBody(c.saveTemplateRequest, body)), c.saveTemplateResponse),
+  saveTemplate: (id: string, body: z.input<typeof c.saveTemplateRequest>) =>
+    api(`/admin/templates/${id}`, json('PUT', requestBody(c.saveTemplateRequest, body)), c.saveTemplateResponse),
+  deleteTemplate: (id: string) => api(`/admin/templates/${id}`, json('DELETE', {}), c.okResponse),
+  applyTemplate: (projectId: string, templateId: string, kickoffDate?: string) =>
+    api(`/admin/projects/${projectId}/apply-template`, json('POST', requestBody(c.applyTemplateRequest, { templateId, kickoffDate })), c.applyTemplateResponse),
+  stageWindows: (projectId: string) => api(`/admin/projects/${projectId}/stage-windows`, {}, c.stageWindowsResponse).then((r) => r.windows),
+  setStageWindow: (projectId: string, phase: (typeof c.STAGE_KEYS)[number], text: string) =>
+    api(`/admin/projects/${projectId}/stage-windows/${phase}`, json('PUT', requestBody(c.setStageWindowRequest, { text })), c.stageWindowsResponse).then((r) => r.windows),
+  intakeAnswers: (organizationId: string) => api(`/admin/clients/${organizationId}/intake-answers`, {}, c.intakeAnswersResponse).then((r) => r.submissions),
   // Phase 3: step controls
   updateStep: (stepId: string, body: z.input<typeof c.updateStepRequest>) =>
     api(`/admin/steps/${stepId}`, json('PATCH', requestBody(c.updateStepRequest, body)), c.okResponse),
@@ -242,6 +261,17 @@ export const adminApi = {
     api('/admin/crm/tasks', json('POST', requestBody(c.addTaskRequest, body)), c.addTaskResponse),
   crmSetTaskDone: (id: string, done: boolean) =>
     api(`/admin/crm/tasks/${id}/done`, json('POST', requestBody(c.setTaskDoneRequest, { done })), c.okResponse),
+  /** The Inbox: one row per client conversation. status = all | unread | waiting, q = search text. */
+  inbox: (status: 'all' | 'unread' | 'waiting' = 'all', q = '') =>
+    api(`/admin/inbox?${new URLSearchParams({ status, ...(q ? { q } : {}) })}`, {}, c.inboxListResponse),
+  inboxThread: (projectId: string) => api(`/admin/inbox/${projectId}`, {}, c.inboxThreadResponse),
+  inboxRead: (projectId: string, read: boolean) => api(`/admin/inbox/${projectId}/read`, json('POST', { read }), c.okResponse),
+  inboxDone: (projectId: string, done: boolean) => api(`/admin/inbox/${projectId}/done`, json('POST', { done }), c.okResponse),
+  inboxNote: (projectId: string, body: string) =>
+    api(`/admin/inbox/${projectId}/notes`, json('POST', requestBody(c.inboxNoteRequest, { body })), c.inboxNoteResponse),
+  inboxMakeTask: (commentId: string, dueOn: string | null = null) =>
+    api(`/admin/inbox/messages/${commentId}/task`, json('POST', { dueOn }), c.inboxTaskResponse),
+  inboxTaskLinks: () => api('/admin/inbox/task-links', {}, c.inboxTaskLinksResponse),
   clientItems: () => api('/admin/client-notifications', {}, c.clientItemsResponse),
   clientItemsMark: (ids: string[], read: boolean) => api('/admin/client-notifications/read', json('POST', { ids, read }), c.okResponse),
   clientItemsDelete: (ids: string[]) => api('/admin/client-notifications/delete', json('POST', { ids }), c.okResponse),

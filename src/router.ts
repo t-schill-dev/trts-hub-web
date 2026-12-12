@@ -82,7 +82,9 @@ export const router = createRouter({
     { path: '/admin/today', name: 'admin-today', component: () => import('./views/admin/TodayView.vue') },
     { path: '/admin/calendar', name: 'admin-calendar', component: () => import('./views/admin/CalendarView.vue') },
     { path: '/admin/messages', name: 'admin-messages', component: () => import('./views/admin/MessagesView.vue') },
-    { path: '/admin/notifications', name: 'admin-notifications', component: () => import('./views/admin/NotificationsView.vue') },
+    { path: '/admin/inbox', name: 'admin-inbox', component: () => import('./views/admin/InboxView.vue') },
+    // The old Notifications address and name keep working.
+    { path: '/admin/notifications', name: 'admin-notifications', redirect: { name: 'admin-inbox' } },
     { path: '/admin/funnel', name: 'admin-funnel', component: () => import('./views/admin/FunnelView.vue') },
     { path: '/admin/projects', name: 'admin-projects', component: () => import('./views/admin/ProjectStagesView.vue') },
     { path: '/admin/invoices', redirect: { name: 'admin-accounting-invoices' } },
@@ -106,6 +108,7 @@ export const router = createRouter({
       children: [
         { path: '', name: 'admin-settings', redirect: { name: 'admin-steps' } },
         { path: 'steps', name: 'admin-steps', component: () => import('./views/admin/DefaultStepsView.vue') },
+        { path: 'templates', name: 'admin-templates', component: () => import('./views/admin/ProjectTemplatesView.vue') },
         { path: 'team', name: 'admin-team', component: () => import('./views/admin/TeamView.vue') },
         { path: 'security', name: 'admin-security', component: () => import('./views/admin/SecurityView.vue') },
         { path: 'follow-up-timing', name: 'admin-follow-up-timing', component: () => import('./views/admin/FollowUpTimingView.vue') },

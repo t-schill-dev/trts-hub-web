@@ -96,7 +96,7 @@ describe('the Automations screen (owner)', () => {
     mockApi();
     const w = await mountView();
     expect(w.text()).toContain('Rule 1');
-    expect(w.text()).toContain('A proposal is sent');
+    expect(w.text()).toContain('When a proposal is sent');
     const switches = w.findAll('input[role="switch"]');
     expect(switches).toHaveLength(2);
     expect((switches[0]!.element as HTMLInputElement).checked).toBe(true);
@@ -116,13 +116,13 @@ describe('the Automations screen (owner)', () => {
     expect(w.text()).toContain('Nothing has run yet.');
   });
 
-  it('shows rules as a table: one row each, with the switch and a three-dot menu (Edit, Delete) at the end', async () => {
+  it('shows rules as sentence rows: the name, "When X, then Y", the switch and a three-dot menu (Edit, Delete)', async () => {
     mockApi();
     const w = await mountView();
-    const row = w.findAll('table.auto-table tbody tr')[0]!;
+    const row = w.findAll('li.auto-rule')[0]!;
     expect(row.text()).toContain('Rule 1');
-    expect(row.text()).toContain('After 5 days: send "Check-in email"');
-    expect(row.text()).toContain('Not yet');
+    expect(row.get('.auto-sentence').text()).toBe('When a proposal is sent. Then wait 5 days, and send the email "Check-in email".');
+    expect(row.text()).toContain('Last ran: not yet');
     const buttons = row.findAll('.auto-actions button').map((b) => b.classes().filter((c) => ['secondary', 'danger'].includes(c))[0]);
     expect(buttons).toEqual(['secondary']);
     expect(row.find('.auto-actions input[role="switch"]').exists()).toBe(true);
@@ -237,7 +237,7 @@ describe('the Automations screen (assistant)', () => {
     mockApi();
     const w = await mountView();
     expect(w.text()).toContain('Only the owner can change it');
-    expect(w.text()).toContain('A proposal is sent');
+    expect(w.text()).toContain('When a proposal is sent');
     expect(w.find('input[role="switch"]').exists()).toBe(false);
     expect(w.findAll('.auto-actions .tag').map((t) => t.text())).toEqual(['On']);
     const labels = w.findAll('button').map((b) => b.text());
@@ -277,5 +277,108 @@ describe('the do not contact mark on a contact', () => {
     const w = mount(DoNotContact, { props: { organizationId: ID(7) } });
     await flushPromises();
     expect(w.find('section').exists()).toBe(false);
+  });
+});
+
+describe('new triggers and actions in words', () => {
+  it('reads the four new triggers and the two project actions as sentences', () => {
+    expect(ruleSentence(rule(1, { trigger: 'file_uploaded', waitDays: 0, action: 'notify_owner' }) as never)).toBe('When a client uploads a file. Then right away, and tell me (bell and email).');
+    expect(ruleSentence(rule(1, { trigger: 'client_message', waitDays: 0, action: 'create_task', taskTitle: 'Reply' }) as never)).toBe('When a client sends a message. Then right away, and create the task "Reply" on Today.');
+    expect(ruleSentence(rule(1, { trigger: 'step_overdue', waitDays: 2 }) as never)).toBe('When a step waiting on a client passes its date. Then wait 2 days, and send the email "Check-in email".');
+    expect(ruleSentence(rule(1, { trigger: 'stage_completed', waitDays: 0, action: 'change_stage' }) as never)).toBe('When a project stage is completed (all its steps are done). Then right away, and move the project to the Project stage.');
+    expect(ruleSentence({ ...rule(1, { trigger: 'stage_completed', waitDays: 0, action: 'add_steps_from_template' }), actionTemplateName: 'Course build' } as never)).toContain('add the steps from "Course build"');
+    expect(resultLine({ result: 'skipped', reason: 'steps_open' })).toBe('Skipped: the project still has steps to finish');
+    expect(resultLine({ result: 'failed', reason: 'not_available' })).toBe('Failed: adding steps from a list is not switched on yet');
+    expect(resultLine({ result: 'stage_changed', reason: null })).toBe('Project moved to the next stage');
+  });
+});
+
+describe('Start from a recipe', () => {
+  const nudgeTpl = { id: ID(101), name: 'Gentle nudge about a waiting step', subject: 'A step is ready', body: 'Hello', usedBy: 0 };
+  const timing = { key: 'step_nudge', label: 'A step is waiting on the client', what: 'x', days: 2, factoryDays: 2, forRules: true, custom: false, rules: [] };
+  const recipeCards = (w: Awaited<ReturnType<typeof mountView>>) => w.findAll('.recipe-card');
+  const mockTimings = (extra: Record<string, (b: any) => Promise<Response>> = {}) =>
+    mockApi({ 'GET /api/admin/follow-up-timing': () => json(200, { timings: [timing], overrides: [] }), ...extra });
+
+  it('shows six recipe cards to the owner, each a button; the assistant does not see them', async () => {
+    mockTimings();
+    const w = await mountView();
+    expect(recipeCards(w)).toHaveLength(6);
+    expect(recipeCards(w).map((c) => c.get('h3').text())).toContain('A gentle nudge for a waiting step');
+    expect(w.get('#auto-recipes-h').text()).toBe('Start from a recipe');
+    w.unmount();
+    useSession().me = { role: 'admin', email: 'a@trts.example', needsSecondStep: false, staffRole: 'assistant' };
+    mockTimings();
+    const a = await mountView();
+    expect(a.find('#auto-recipes-h').exists()).toBe(false);
+  });
+
+  it('a recipe fills the new-rule form and saves nothing until the owner presses Save; the rule then starts Off', async () => {
+    state = screen({ templates: [tpl, nudgeTpl] });
+    mockTimings({ 'POST /api/admin/automations/rules': () => json(201, state) });
+    const w = await mountView();
+    const card = recipeCards(w).find((c) => c.text().includes('gentle nudge'))!;
+    await card.get('button').trigger('click');
+    await flushPromises();
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0);
+    expect((w.get('#auto-name').element as HTMLInputElement).value).toBe('Gentle nudge about a waiting step');
+    expect((w.get('#auto-trigger').element as HTMLSelectElement).value).toBe('step_overdue');
+    expect((w.get('#auto-template').element as HTMLSelectElement).value).toBe(ID(101));
+    expect(w.get('.auto-preview').text()).toContain('When a step waiting on a client passes its date. Then wait 2 days');
+    expect(w.text()).toContain('A step is nudged once');
+    expect(w.find('#auto-recipes-h').exists()).toBe(false); // the form is open: the recipes step aside
+    await w.get('form.auto-form').trigger('submit');
+    await flushPromises();
+    const post = calls.find((c) => c.method === 'POST' && c.path === '/api/admin/automations/rules')!;
+    expect(post.body).toMatchObject({ name: 'Gentle nudge about a waiting step', trigger: 'step_overdue', action: 'send_email', templateId: ID(101), timingKey: 'step_nudge' });
+    expect(post.body.enabled).toBeUndefined();
+  });
+
+  it('the stage recipe asks for no extra choices and sends the Project stage', async () => {
+    mockTimings({ 'POST /api/admin/automations/rules': () => json(201, state) });
+    const w = await mountView();
+    await recipeCards(w).find((c) => c.text().includes('Start the next stage'))!.get('button').trigger('click');
+    await flushPromises();
+    expect(w.get('.auto-preview').text()).toContain('move the project to the Project stage');
+    await w.get('form.auto-form').trigger('submit');
+    await flushPromises();
+    const post = calls.find((c) => c.method === 'POST' && c.path === '/api/admin/automations/rules')!;
+    expect(post.body).toMatchObject({ trigger: 'stage_completed', action: 'change_stage', actionConfig: { phase: 'project' } });
+  });
+
+  it('a recipe whose email is missing asks the owner to pick one instead of guessing', async () => {
+    mockTimings();
+    const w = await mountView();
+    await recipeCards(w).find((c) => c.text().includes('gentle nudge'))!.get('button').trigger('click');
+    await flushPromises();
+    await w.get('form.auto-form').trigger('submit');
+    await flushPromises();
+    expect(w.text()).toContain('Choose which email to send');
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0);
+  });
+});
+
+describe('daily brief setting', () => {
+  const brief = (emailOn: boolean) => ({ emailOn, brief: { waitingOnYou: { tasks: { count: 0, items: [] }, steps: { count: 0, items: [] }, followUps: { count: 0, items: [] }, messages: { count: 0, items: [] } }, waitingOnClients: { steps: { count: 0, items: [] }, reviews: { count: 0, items: [] } }, dueSoon: { steps: { count: 0, items: [] }, calls: { count: 0, items: [] } } } });
+  it('is Off by default, the owner switches it, and the assistant only reads it', async () => {
+    let on = false;
+    mockApi({
+      'GET /api/admin/daily-brief': () => json(200, brief(on)),
+      'POST /api/admin/daily-brief': (b) => { on = b.emailOn; return json(200, brief(on)); },
+    });
+    const w = await mountView();
+    const sw = w.get('#auto-brief-on');
+    expect((sw.element as HTMLInputElement).checked).toBe(false);
+    await sw.setValue(true);
+    await flushPromises();
+    expect(calls.find((c) => c.method === 'POST' && c.path === '/api/admin/daily-brief')!.body).toEqual({ emailOn: true });
+    expect(w.get('[role="status"]').text()).toContain('emailed to you');
+    expect((w.get('#auto-brief-on').element as HTMLInputElement).checked).toBe(true);
+    w.unmount();
+    useSession().me = { role: 'admin', email: 'a@trts.example', needsSecondStep: false, staffRole: 'assistant' };
+    mockApi({ 'GET /api/admin/daily-brief': () => json(200, brief(true)) });
+    const a = await mountView();
+    expect(a.find('#auto-brief-on').exists()).toBe(false);
+    expect(a.get('#auto-brief-h').element.parentElement!.textContent).toContain('On');
   });
 });

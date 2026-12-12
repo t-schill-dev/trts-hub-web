@@ -15,8 +15,12 @@ import { useRoute, useRouter } from 'vue-router';
 import AuthenticatorConfirm from '../../components/AuthenticatorConfirm.vue';
 import DeleteClientPanel from '../../components/DeleteClientPanel.vue';
 import StepsPanel from '../../components/StepsPanel.vue';
+import TemplatePicker from '../../components/TemplatePicker.vue';
+import IntakeAnswers from '../../components/IntakeAnswers.vue';
+import StageWindowsEditor from '../../components/StageWindowsEditor.vue';
 import FilesPanel from '../../components/FilesPanel.vue';
-import ConversationPanel from '../../components/ConversationPanel.vue';
+import InboxThread from '../../components/InboxThread.vue';
+import { useTeamUnread } from '../../stores/teamUnread';
 import DeliverablesPanel from '../../components/DeliverablesPanel.vue';
 import RequirementsPanel from '../../components/RequirementsPanel.vue';
 import ReminderSettings from '../../components/ReminderSettings.vue';
@@ -47,6 +51,7 @@ const refreshRecord = inject<(() => Promise<void>) | null>('refreshRecord', null
 const portalStatus = inject<Ref<{ label: string; tone: string } | null> | null>('portalStatus', null);
 const props = defineProps<{ id: string }>();
 const session = useSession();
+const team = useTeamUnread();
 const router = useRouter();
 const route = useRoute();
 const filesApi = computed(() => adminFiles(props.id));
@@ -109,17 +114,6 @@ async function archiveClient() {
   } finally {
     busy.value = false;
   }
-}
-/** The project conversation without the client messages I deleted from my own view. My notification list holds the
- *  client messages I still have (it reaches back 60 days), so a recent client message missing from it was deleted.
- *  Older ones, or a full list, are shown as they are. The client always keeps every message. */
-async function loadConversation() {
-  const r = await adminApi.projectComments(project.value!.id);
-  const list = await adminApi.clientItems().catch(() => null);
-  if (!list || list.items.length >= 200) return r;
-  const mine = new Set(list.items.map((i) => i.id));
-  const cutoff = Date.now() - 55 * 86_400_000;
-  return { ...r, comments: r.comments.filter((c) => c.authorKind !== 'client' || mine.has(c.id) || Date.parse(c.createdAt) < cutoff) };
 }
 // ---- tabs: one client's page split into seven, each with its own address (?tab=). Only the open tab loads its panels.
 const TABS = [
@@ -457,6 +451,11 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       <template v-if="tab === 'start'">
       <section v-if="project" class="card">
         <StepsPanel :organization-id="props.id" :project="project" :focus="focusOf('step')" @changed="stepsChanged" />
+        <TemplatePicker v-if="project.phase !== 'closed'" id-prefix="client" :project-id="project.id" @applied="stepsChanged" />
+      </section>
+      <IntakeAnswers :organization-id="props.id" />
+      <section v-if="project && project.phase !== 'closed'" class="card">
+        <StageWindowsEditor :key="project.id" :project-id="project.id" />
       </section>
       </template>
       <template v-if="tab === 'project'">
@@ -484,17 +483,8 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       <template v-if="tab === 'messages'">
       <section v-if="project && project.phase !== 'closed'" class="card" aria-labelledby="conversation-heading">
         <h2 id="conversation-heading">Project conversation</h2>
-        <p class="hint">What the client team wrote to you and what you answered. Comments on a step, a part or a requirement are on that tab.</p>
-        <ConversationPanel
-          :key="project.id"
-          :load="loadConversation"
-          :remove="(id: string) => adminApi.clientItemsDelete([id])"
-          :post="(body: string) => adminApi.addProjectComment(project!.id, body)"
-          :owner-name="site.ownerFirstName"
-          :initial="site.ownerFirstName[0]!.toUpperCase()"
-          :can-write="session.isOwner"
-          label="Project conversation"
-        />
+        <p class="hint">What the client team wrote to you and what you answered. It opens at the newest message, with a line where the unread ones start. Comments on a step, a part or a requirement are on that tab, and in the Inbox.</p>
+        <InboxThread :key="project.id" :project-id="project.id" :can-write="session.isOwner" only-messages bare @changed="team.load()" />
       </section>
       <p v-if="project && project.phase === 'closed'" class="hint">This project is closed, so there is no open conversation.</p>
       </template>

@@ -20,11 +20,17 @@ export const TRIGGER_LABEL: Record<Trigger, string> = {
   call_cancelled: 'a call is cancelled',
   call_missed: 'you mark a call as missed',
   deal_quiet: 'a deal goes quiet',
+  file_uploaded: 'a client uploads a file',
+  step_overdue: 'a step waiting on a client passes its date',
+  client_message: 'a client sends a message',
+  stage_completed: 'a project stage is completed (all its steps are done)',
 };
 export const ACTION_LABEL: Record<Action, string> = {
   send_email: 'send an email',
   create_task: 'create a task on Today',
   notify_owner: 'notify me (bell and email)',
+  change_stage: 'move the project to the next stage',
+  add_steps_from_template: 'add the steps from a step list',
 };
 export const STAGE_WORDS: Record<string, string> = {
   to_contact: 'New', contacted: 'Contacted', meeting_scheduled: 'Call booked', in_conversation: 'Qualified',
@@ -39,7 +45,7 @@ const LEAD_STAGES = ['to_contact', 'contacted', 'meeting_scheduled'];
 const day = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
 /** "When a proposal is sent, wait 5 days, then send the email "Name"." One sentence per rule. */
-export function ruleSentence(r: Pick<AutomationRule, 'trigger' | 'triggerStage' | 'waitDays' | 'condLifecycle' | 'condStage' | 'condSource' | 'condTag' | 'action' | 'templateName' | 'taskTitle'>): string {
+export function ruleSentence(r: Pick<AutomationRule, 'trigger' | 'triggerStage' | 'waitDays' | 'condLifecycle' | 'condStage' | 'condSource' | 'condTag' | 'action' | 'templateName' | 'taskTitle'> & { actionTemplateName?: string | null }): string {
   const when = `When ${TRIGGER_LABEL[r.trigger]}${hasStage(r.trigger) && r.triggerStage ? `: ${STAGE_WORDS[r.triggerStage] ?? r.triggerStage}` : ''}`;
   const conditions: string[] = [];
   // A condition that only repeats the trigger adds nothing, so it is left out of the sentence.
@@ -53,11 +59,13 @@ export function ruleSentence(r: Pick<AutomationRule, 'trigger' | 'triggerStage' 
   const then =
     r.action === 'send_email' ? `send the email "${r.templateName ?? 'no email chosen'}"`
     : r.action === 'create_task' ? `create the task ${r.taskTitle ? `"${r.taskTitle}"` : '(no task text)'} on Today`
+    : r.action === 'change_stage' ? 'move the project to the Project stage'
+    : r.action === 'add_steps_from_template' ? `add the steps from "${r.actionTemplateName ?? 'no step list chosen'}"`
     : 'tell me (bell and email)';
   return `${when}${conditions.length ? `, and ${conditions.join(' and ')}` : ''}. Then ${wait}, and ${then}.`;
 }
 
-type Brief = Parameters<typeof ruleSentence>[0];
+type Brief = Omit<Parameters<typeof ruleSentence>[0], 'actionTemplateName'>;
 /** The short "When" cell of the rules table: the trigger, with the stage if it has one. */
 export function whenWords(r: Brief): string {
   const t = TRIGGER_LABEL[r.trigger];
@@ -73,11 +81,13 @@ export function onlyIfWords(r: Brief): string {
   return c.join(', ');
 }
 /** The short "Then" cell: the wait and the action. */
-export function thenWords(r: Brief): string {
+export function thenWords(r: Brief & { actionTemplateName?: string | null }): string {
   const wait = r.waitDays > 0 ? `After ${day(r.waitDays)}${r.trigger === 'call_booked' ? ' (from the call)' : ''}` : 'Right away';
   const what =
     r.action === 'send_email' ? `send "${r.templateName ?? 'no email chosen'}"`
     : r.action === 'create_task' ? `task "${r.taskTitle ?? '(no text)'}"`
+    : r.action === 'change_stage' ? 'move to the Project stage'
+    : r.action === 'add_steps_from_template' ? `add steps from "${r.actionTemplateName ?? 'no step list chosen'}"`
     : 'tell me';
   return `${wait}: ${what}`;
 }
@@ -88,6 +98,8 @@ export const RESULT_WORDS: Record<AutomationLogRow['result'], string> = {
   owner_notified: 'You were notified',
   skipped: 'Skipped',
   failed: 'Failed',
+  stage_changed: 'Project moved to the next stage',
+  steps_added: 'Steps added',
 };
 export const REASON_WORDS: Record<string, string> = {
   do_not_contact: 'the contact is marked do not contact',
@@ -103,6 +115,11 @@ export const REASON_WORDS: Record<string, string> = {
   follow_up_date_set: 'a follow-up date is set on the deal',
   already_done: 'this rule already ran for this contact',
   gave_up_after_3_tries: 'the email could not be sent after 3 tries',
+  step_no_longer_waiting: 'the step was done or is no longer waiting on the client',
+  steps_open: 'the project still has steps to finish',
+  wrong_phase: 'the project is not in the stage this moves it from',
+  no_project: 'there is no open project for this contact',
+  not_available: 'adding steps from a list is not switched on yet',
 };
 export const reasonWords = (reason: string | null) => (reason ? (REASON_WORDS[reason] ?? 'a safety rule') : '');
 

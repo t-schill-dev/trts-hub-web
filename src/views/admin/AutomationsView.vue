@@ -11,8 +11,9 @@ import AutomationRuleForm from '../../components/AutomationRuleForm.vue';
 import RowMenu from '../../components/RowMenu.vue';
 import { adminApi, explain, formatDateTime } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
-import { onlyIfWords, resultLine, ruleSentence, thenWords, whenWords, type AutomationLogRow, type AutomationRule } from '../../lib/automationWords';
-import type { automationsResponse, followUpScreenResponse } from '../../contract';
+import { resultLine, ruleSentence, onlyIfWords, type AutomationLogRow, type AutomationRule } from '../../lib/automationWords';
+import { RECIPES, type Recipe } from '../../lib/automationRecipes';
+import type { automationsResponse, dailyBriefResponse, followUpScreenResponse } from '../../contract';
 import { useSession } from '../../stores/session';
 
 type Screen = z.output<typeof automationsResponse>;
@@ -21,6 +22,8 @@ const session = useSession();
 const canEdit = computed(() => session.isOwner);
 const data = ref<Screen | null>(null);
 const timings = ref<Timings>([]);
+const briefEmail = ref<z.output<typeof dailyBriefResponse>['emailOn'] | null>(null);
+const recipe = ref<Recipe | null>(null);
 const ruleTimings = computed(() => timings.value.filter((t) => t.forRules));
 const timingLabel = (key: string | null) => timings.value.find((t) => t.key === key)?.label ?? 'Follow-up timing';
 const problem = ref('');
@@ -42,6 +45,7 @@ async function load() {
   }
   // The timing list only feeds the rule form and the "Timing:" notes; the screen works without it.
   timings.value = (await adminApi.followUpTiming().catch(() => ({ timings: [] as Timings }))).timings;
+  briefEmail.value = (await adminApi.dailyBrief().catch(() => null))?.emailOn ?? null;
 }
 onMounted(load);
 
@@ -84,7 +88,20 @@ async function focusForm(id: string) {
   h?.focus();
   h?.scrollIntoView?.({ block: 'start' });
 }
-const openRuleForm = (which: 'new' | string) => { formFor.value = which; void focusForm('auto-rule-form-h'); };
+const openRuleForm = (which: 'new' | string, from: Recipe | null = null) => { recipe.value = from; formFor.value = which; void focusForm('auto-rule-form-h'); };
+const closeRuleForm = () => { formFor.value = 'none'; recipe.value = null; };
+async function toggleBrief() {
+  busy.value = true; problem.value = ''; notice.value = '';
+  try {
+    const on = !briefEmail.value;
+    briefEmail.value = (await adminApi.setDailyBrief(on)).emailOn;
+    notice.value = on ? 'The daily brief will be emailed to you on weekday mornings.' : 'The daily brief email is off. It still shows on Today.';
+  } catch (e) {
+    problem.value = explain(e instanceof ApiError ? e.code : 'unknown');
+  } finally {
+    busy.value = false;
+  }
+}
 async function saveRule(body: Parameters<typeof adminApi.saveAutomationRule>[0], newTiming: { label: string; days: number } | null) {
   const id = formFor.value === 'new' ? undefined : formFor.value;
   let rule = body;
@@ -106,7 +123,7 @@ async function saveRule(body: Parameters<typeof adminApi.saveAutomationRule>[0],
     }
   }
   if (await change(() => adminApi.saveAutomationRule(rule, id), id ? 'Saved.' : 'Rule added. It is Off until you switch it on.')) {
-    formFor.value = 'none';
+    closeRuleForm();
     timings.value = (await adminApi.followUpTiming().catch(() => ({ timings: timings.value }))).timings;
   }
 }
@@ -169,36 +186,58 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
         </form>
       </section>
 
+      <section v-if="briefEmail !== null" class="card" aria-labelledby="auto-brief-h">
+        <h2 id="auto-brief-h">Daily brief email</h2>
+        <p class="hint">One email to you on weekday mornings (from 7:00 Eastern): what is waiting on you, what is waiting on clients, and what is coming up. It only reads your portal and never emails anyone else. The same brief is always on Today.</p>
+        <label v-if="canEdit" class="auto-switch" :class="{ 'is-on': briefEmail }" for="auto-brief-on">
+          <input id="auto-brief-on" type="checkbox" role="switch" :checked="briefEmail" :disabled="busy" @change="toggleBrief" />
+          <span>{{ briefEmail ? 'On' : 'Off' }}<span class="sr-only"> daily brief email</span></span>
+        </label>
+        <span v-else class="tag" :class="briefEmail ? 'tag-done' : 'tag-later'">{{ briefEmail ? 'On' : 'Off' }}</span>
+      </section>
+
+      <section v-if="canEdit && formFor === 'none'" class="card" aria-labelledby="auto-recipes-h">
+        <h2 id="auto-recipes-h">Start from a recipe</h2>
+        <p class="hint">Choose one to fill in a new rule. Nothing is saved until you press Save, and it starts Off.</p>
+        <ul class="recipe-row">
+          <li v-for="r in RECIPES" :key="r.id" class="recipe-card">
+            <h3>{{ r.title }}</h3>
+            <p>{{ r.about }}</p>
+            <BaseButton type="button" variant="secondary" :disabled="busy" @click="openRuleForm('new', r)">Use this recipe<span class="sr-only">: {{ r.title }}</span></BaseButton>
+          </li>
+        </ul>
+      </section>
+
       <section class="card" aria-labelledby="auto-rules-h">
         <div class="page-head">
           <h2 id="auto-rules-h">Rules</h2>
           <BaseButton v-if="canEdit && formFor === 'none'" type="button" @click="openRuleForm('new')" icon="plus">New rule</BaseButton>
         </div>
-        <AutomationRuleForm v-if="formFor === 'new' || editingRule" :key="formFor" :rule="editingRule" :templates="data.templates" :timings="ruleTimings" :busy="busy" @save="saveRule" @cancel="formFor = 'none'" />
+        <AutomationRuleForm v-if="formFor === 'new' || editingRule" :key="`${formFor}-${recipe?.id ?? ''}`" :rule="editingRule" :recipe="recipe" :templates="data.templates" :step-lists="data.stepLists" :timings="ruleTimings" :busy="busy" @save="saveRule" @cancel="closeRuleForm" />
         <p v-if="data.rules.length === 0 && formFor === 'none'">No rules yet. {{ canEdit ? 'Choose New rule to add the first one.' : '' }}</p>
-        <div v-if="data.rules.length" class="table-wrap">
-          <table class="stack-table auto-table">
-            <thead><tr><th scope="col">Rule</th><th scope="col">When</th><th scope="col">Then</th><th scope="col">Last ran</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
-            <tbody>
-              <tr v-for="r in data.rules" :key="r.id">
-                <th scope="row" data-label="Rule" class="auto-name">{{ r.name }}</th>
-                <td data-label="When">{{ whenWords(r) }}<span v-if="onlyIfWords(r)" class="hint auto-if"> Only if: {{ onlyIfWords(r) }}</span></td>
-                <td data-label="Then">{{ thenWords(r) }}<span v-if="r.timingKey" class="hint auto-if"> Timing: <router-link :to="{ name: 'admin-follow-up-timing' }">{{ timingLabel(r.timingKey) }}</router-link></span></td>
-                <td data-label="Last ran">{{ r.lastRunAt ? formatDateTime(r.lastRunAt) : 'Not yet' }}</td>
-                <td data-label="Actions" class="auto-actions">
-                  <template v-if="canEdit">
-                    <label class="auto-switch" :class="{ 'is-on': r.enabled }" :for="`auto-on-${r.id}`">
-                      <input :id="`auto-on-${r.id}`" type="checkbox" role="switch" :checked="r.enabled" :disabled="busy" @change="toggleRule(r, $event)" />
-                      <span>{{ r.enabled ? 'On' : 'Off' }}<span class="sr-only"> {{ r.name }}</span></span>
-                    </label>
-                    <RowMenu :label="`More for ${r.name}`" :disabled="busy" :actions="[{ label: 'Edit', run: () => openRuleForm(r.id) }, { label: 'Delete', danger: true, run: () => removeRule(r) }]" />
-                  </template>
-                  <span v-else class="tag" :class="r.enabled ? 'tag-done' : 'tag-later'">{{ r.enabled ? 'On' : 'Off' }}</span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <ul v-if="data.rules.length" class="auto-rules">
+          <li v-for="r in data.rules" :key="r.id" class="auto-rule">
+            <div class="auto-rule-head">
+              <h3 class="auto-name">{{ r.name }}</h3>
+              <div class="auto-actions">
+                <template v-if="canEdit">
+                  <label class="auto-switch" :class="{ 'is-on': r.enabled }" :for="`auto-on-${r.id}`">
+                    <input :id="`auto-on-${r.id}`" type="checkbox" role="switch" :checked="r.enabled" :disabled="busy" @change="toggleRule(r, $event)" />
+                    <span>{{ r.enabled ? 'On' : 'Off' }}<span class="sr-only"> {{ r.name }}</span></span>
+                  </label>
+                  <RowMenu :label="`More for ${r.name}`" :disabled="busy" :actions="[{ label: 'Edit', run: () => openRuleForm(r.id) }, { label: 'Delete', danger: true, run: () => removeRule(r) }]" />
+                </template>
+                <span v-else class="tag" :class="r.enabled ? 'tag-done' : 'tag-later'">{{ r.enabled ? 'On' : 'Off' }}</span>
+              </div>
+            </div>
+            <p class="auto-sentence">{{ ruleSentence(r) }}</p>
+            <p class="hint auto-meta">
+              <span v-if="r.timingKey">Timing: <router-link :to="{ name: 'admin-follow-up-timing' }">{{ timingLabel(r.timingKey) }}</router-link>. </span>
+              <span v-if="onlyIfWords(r)">Only if: {{ onlyIfWords(r) }}. </span>
+              <span>Last ran: {{ r.lastRunAt ? formatDateTime(r.lastRunAt) : 'not yet' }}.</span>
+            </p>
+          </li>
+        </ul>
       </section>
 
       <details class="card fold" :open="emailsOpen" @toggle="emailsOpen = ($event.target as HTMLDetailsElement).open">
@@ -278,6 +317,12 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
 .auto-used { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
 .auto-switch.is-on span { color: var(--working-fg); }
 .auto-rules { list-style: none; padding: 0; margin: 1rem 0 0; }
+.auto-name { margin: 0; font-size: var(--text-body, 1rem); }
+.auto-meta { margin: 0; }
+.recipe-row { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+.recipe-card { border: 1px solid var(--sand-edge); border-radius: var(--radius-panel); background: var(--sand-bg); padding: 1rem; display: flex; flex-direction: column; gap: .5rem; }
+.recipe-card h3 { margin: 0; }
+.recipe-card p { margin: 0; flex: 1; }
 .auto-rule { padding: .9rem 0; border-top: 1px solid var(--row-line); }
 .auto-rule:first-child { border-top: 0; }
 .auto-rule-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }

@@ -89,20 +89,3 @@ describe('pipeline drops', () => {
     expect(dropTargets('meeting_scheduled')).toContain('contacted');
   });
 });
-
-describe('Notifications page', () => {
-  it('is one labeled list of client messages; selecting two deletes them together', async () => {
-    const { default: NotificationsView } = await import('../views/admin/NotificationsView.vue');
-    const w = mount(NotificationsView, { global: { stubs }, attachTo: document.body });
-    await flushPromises();
-    expect(w.text()).toContain('Client messages and comments');
-    expect(w.text()).toContain('Dana Reyes at Harbor Health');
-    expect(w.text()).toContain('Messages');
-    expect(w.text()).not.toContain('Team messages and comments');
-    await w.find('.pick-all input').setValue(true);
-    await w.findAll('button').find((b) => b.text() === 'Delete 2')!.trigger('click');
-    await flushPromises();
-    expect(calls.find((c) => c.path.endsWith('/client-notifications/delete'))!.body.ids).toEqual([N1, N2]);
-    expect(w.text()).toContain('Nothing here');
-  });
-});
