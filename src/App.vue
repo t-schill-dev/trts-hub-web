@@ -33,7 +33,7 @@ watch(
     stopIdle?.();
     stopIdle = signedIn
       ? watchIdle(async () => {
-          await session.signOut();
+          await session.signOut(true);
           useOverview().clear();
           router.push({ name: 'sign-in', query: { reason: 'idle' } });
         })

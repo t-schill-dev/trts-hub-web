@@ -51,6 +51,20 @@ describe('sign-in screen', () => {
     expect((w.get('#code').element as HTMLInputElement).value).toBe('123456');
   });
 
+  it('sends the emailed code when you press Enter in the code field', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation((url) =>
+      String(url).endsWith('request-code') ? json(202, {}) : json(401, { error: 'invalid_code' }),
+    );
+    const w = mountView();
+    await w.get('#email').setValue('someone@example.test');
+    await w.get('form').trigger('submit');
+    await flushPromises();
+    await w.get('#code').setValue('123456');
+    await w.get('#code').trigger('keydown', { key: 'Enter' });
+    await flushPromises();
+    expect(fetchMock.mock.calls.map((c) => String(c[0]))).toContain('/api/auth/verify-code');
+  });
+
   it('does not send an incomplete code, and says what to type', async () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(202, {}));
     const w = mountView();
