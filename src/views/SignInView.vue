@@ -188,6 +188,7 @@ function back() {
         pattern="[0-9]{6,8}"
         aria-describedby="sent"
         required
+        @keydown.enter.prevent="checkCode"
       />
       <div class="row-actions">
         <BaseButton type="submit" :disabled="busy">Sign in</BaseButton>
