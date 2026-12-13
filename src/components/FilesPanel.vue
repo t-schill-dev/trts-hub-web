@@ -9,7 +9,9 @@ import { computed, onMounted, ref } from 'vue';
 import BaseProgress from '../ui/BaseProgress.vue';
 import { ApiError } from '../lib/api';
 import { formatDate } from '../lib/format';
-import type { FileRecord, FilesApi } from '../lib/filesApi';
+import type { FileRecord, FilesApi, OutstandingFile } from '../lib/filesApi';
+import FilterBar from './FilterBar.vue';
+import { matchesSearch, useListFilters } from '../lib/useListFilters';
 
 const props = defineProps<{
   files: FilesApi;
@@ -28,6 +30,7 @@ const ACCEPTED = 'PDF, Word, Excel, PowerPoint, PNG, JPG, text, CSV, MP4 or MP3'
 const LIMIT = size(1024 ** 3);
 
 const list = ref<FileRecord[]>([]);
+const outstanding = ref<OutstandingFile[]>([]);
 const ready = ref(false);
 const problem = ref('');
 const note = ref('');
@@ -37,6 +40,18 @@ const target = ref<'from_owner' | 'proposal' | 'signed' | 'signed_agreement' | '
 
 // Files of the project that is open now (or of a contact with no project yet) come first.
 // Files of earlier, closed projects are kept below, one group per project.
+// Staff filters, kept in the address: ?q= search, ?status=outstanding (only what is still needed), ?by=client|owner.
+const filters = useListFilters({ status: 'all', by: 'all' });
+const showFilters = computed(() => props.mode !== 'client' && !props.proposalOnly);
+const STATUS = [{ value: 'all', label: 'All' }, { value: 'outstanding', label: 'Outstanding' }];
+const EXTRAS = [{ key: 'by', label: 'Uploaded by', options: [{ value: 'all', label: 'Anyone' }, { value: 'client', label: 'The client' }, { value: 'owner', label: 'You' }] }];
+const roleOf = (x: FileRecord) => x.uploadedByRole ?? (x.folder === 'from_client' ? 'client' : 'owner');
+const fileMatches = (x: FileRecord) =>
+  !showFilters.value || (
+    (filters.values.by === 'all' || roleOf(x) === filters.values.by) &&
+    matchesSearch(filters.needle.value, x.name, x.forStep, x.uploadedBy));
+const stillNeeded = computed(() => outstanding.value.filter((o) => !showFilters.value || matchesSearch(filters.needle.value, o.label, o.forStep)));
+const onlyOutstanding = computed(() => showFilters.value && filters.values.status === 'outstanding');
 const isCurrent = (x: FileRecord) => !x.projectId || x.projectPhase !== 'closed';
 const current = computed(() => list.value.filter(isCurrent));
 const earlier = computed(() => {
@@ -56,7 +71,7 @@ const earlier = computed(() => {
 // Two groups, the same on both ends: Agreements (the proposal, signed agreements and other legal
 // documents, read-only for the client) and Project files (everything else).
 const isAgreement = (x: FileRecord) => x.purpose === 'proposal' || x.purpose === 'signed_agreement' || x.folder === 'signed';
-const shownFiles = computed(() => (props.proposalOnly ? current.value.filter((x) => x.purpose === 'proposal' || (x.purpose === undefined && x.folder === 'from_owner')) : current.value));
+const shownFiles = computed(() => (props.proposalOnly ? current.value.filter((x) => x.purpose === 'proposal' || (x.purpose === undefined && x.folder === 'from_owner')) : current.value.filter(fileMatches)));
 const groupsShown = computed(() => {
   const agreements = shownFiles.value.filter(isAgreement);
   const invoices = shownFiles.value.filter((x) => !isAgreement(x) && x.purpose === 'invoice');
@@ -71,6 +86,7 @@ const groupsShown = computed(() => {
   return props.proposalOnly ? list.slice(0, 1) : list;
 });
 const noFiles = computed(() => ready.value && shownFiles.value.length === 0);
+const nothingAtAll = computed(() => ready.value && list.value.length === 0 && outstanding.value.length === 0);
 /** Who added the file, in words the reader uses ("You" for their own). */
 function addedBy(x: FileRecord): string {
   const role = x.uploadedByRole ?? (x.folder === 'from_client' ? 'client' : 'owner');
@@ -107,7 +123,11 @@ function size(n: number) {
 
 async function refresh() {
   try {
-    list.value = await props.files.list();
+    if (props.files.overview) {
+      const r = await props.files.overview();
+      list.value = r.files;
+      outstanding.value = r.outstanding;
+    } else list.value = await props.files.list();
   } catch {
     problem.value = 'The file list did not load. Please refresh the page.';
   }
@@ -193,31 +213,57 @@ defineExpose({ refresh });
     <p v-if="note" role="status" class="status-note">{{ note }}</p>
     <p v-if="problem" role="alert" class="problem">{{ problem }}</p>
 
-    <p v-if="noFiles" class="hint file-folder">No files yet.</p>
+    <FilterBar v-if="showFilters && !nothingAtAll" :filters="filters" label="files" placeholder="File name or step" :status="{ label: 'Show', options: STATUS }" :extras="EXTRAS" />
+
+    <p v-if="nothingAtAll" class="hint file-folder">No files yet.</p>
     <template v-else>
-      <section v-for="g in groupsShown" :key="g.id" class="file-folder" :aria-labelledby="`group-${g.id}`">
-        <h3 :id="`group-${g.id}`">{{ g.title }}</h3>
-        <p class="hint">{{ g.hint }}</p>
-        <div v-if="g.files.length" class="table-wrap">
-          <table class="stack-table files-table">
-            <thead><tr><th>Name</th><th>Added by</th><th>Added</th><th>Size</th><th><span class="sr-only">Actions</span></th></tr></thead>
+      <section v-if="outstanding.length && !proposalOnly" class="file-folder still-needed" aria-labelledby="files-needed">
+        <h2 id="files-needed">Still needed</h2>
+        <p class="hint">{{ mode === 'client' ? 'When you have a moment, these are what we are waiting for. You can add them with the button above.' : 'Documents asked for in the client\'s steps that have not arrived yet.' }}</p>
+        <div v-if="stillNeeded.length" :class="mode === 'client' ? 'table-wrap' : 'data-wrap'">
+          <table :class="mode === 'client' ? 'stack-table files-table needed-table' : 'data-table'">
+            <caption class="sr-only">Documents still needed</caption>
+            <thead><tr><th scope="col">Document</th><th scope="col">For which step</th></tr></thead>
             <tbody>
-              <tr v-for="x in g.files" :key="x.id">
-                <td data-label="Name"><strong class="file-name">{{ x.name }}</strong></td>
-                <td class="file-line">Added by {{ addedBy(x) }}<template v-if="x.addedAt">, {{ formatDate(x.addedAt) }}</template><template v-else>, Date not recorded</template>, {{ size(x.size) }}</td>
-                <td data-label="Added by" class="file-col">{{ addedBy(x) }}</td>
-                <td data-label="Added" class="file-col">{{ x.addedAt ? formatDate(x.addedAt) : 'Date not recorded' }}</td>
-                <td data-label="Size" class="file-col">{{ size(x.size) }}</td>
-                <td data-label="Actions" class="file-actions">
-                  <BaseButton type="button" variant="secondary" class="compact" :disabled="previewOnly" @click="open(x)" icon="download">Download<span class="sr-only"> {{ x.name }}</span></BaseButton>
-                  <BaseButton v-if="canRemove(x)" type="button" variant="danger" class="compact" @click="remove(x)" icon="trash" icon-only title="Remove">Remove<span class="sr-only"> {{ x.name }}</span></BaseButton>
-                </td>
+              <tr v-for="o in stillNeeded" :key="o.id">
+                <td data-label="Document"><strong class="file-name">{{ o.label }}</strong></td>
+                <td data-label="For which step">{{ o.forStep }}</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p v-else class="hint">Nothing here yet.</p>
+        <p v-else class="hint">Nothing matches.</p>
       </section>
+      <p v-else-if="ready && !proposalOnly && (mode === 'client' || onlyOutstanding)" class="hint file-folder">{{ mode === 'client' ? 'Nothing is waiting for you right now.' : 'Nothing is outstanding.' }}</p>
+
+      <template v-if="!onlyOutstanding">
+        <h2 v-if="!proposalOnly" id="files-received" class="received-heading">Received</h2>
+        <p v-if="noFiles" class="hint file-folder">{{ showFilters && filters.isFiltered.value ? 'No files match these filters.' : 'No files yet.' }}</p>
+        <section v-for="g in noFiles ? [] : groupsShown" :key="g.id" class="file-folder" :aria-labelledby="`group-${g.id}`">
+          <h3 :id="`group-${g.id}`">{{ g.title }}</h3>
+          <p class="hint">{{ g.hint }}</p>
+          <div v-if="g.files.length" :class="mode === 'client' ? 'table-wrap' : 'data-wrap'">
+            <table :class="mode === 'client' ? 'stack-table files-table' : 'data-table'">
+              <caption class="sr-only">{{ g.title }}</caption>
+              <thead><tr><th scope="col">Name</th><th scope="col">For which step</th><th scope="col">Uploaded by</th><th scope="col">Added</th><th scope="col">Size</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+              <tbody>
+                <tr v-for="x in g.files" :key="x.id">
+                  <td data-label="Name"><strong class="file-name">{{ x.name }}</strong></td>
+                  <td data-label="For which step" class="file-col">{{ x.forStep ?? 'Not tied to a step' }}</td>
+                  <td data-label="Uploaded by" class="file-col">{{ addedBy(x) }}</td>
+                  <td data-label="Added" class="file-col">{{ x.addedAt ? formatDate(x.addedAt) : 'Date not recorded' }}</td>
+                  <td data-label="Size" class="file-col">{{ size(x.size) }}</td>
+                  <td data-label="Actions" class="file-actions">
+                    <BaseButton type="button" variant="secondary" class="compact" :disabled="previewOnly" @click="open(x)" icon="download">Download<span class="sr-only"> {{ x.name }}</span></BaseButton>
+                    <BaseButton v-if="canRemove(x)" type="button" variant="danger" class="compact" @click="remove(x)" icon="trash" icon-only title="Remove">Remove<span class="sr-only"> {{ x.name }}</span></BaseButton>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p v-else class="hint">Nothing here yet.</p>
+        </section>
+      </template>
     </template>
 
     <details v-if="earlier.length && !proposalOnly" class="earlier-projects">

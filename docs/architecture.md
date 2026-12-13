@@ -259,6 +259,9 @@ The service repository's default branch is uat, so its scheduled workflows run. 
 | **12 Nov 2026** | First version. Decisions recorded: two repositories and one portal address; four environments; configuration and email wording kept out of code; a shared zod contract; codes instead of links; Email Routing for the contact address. |
 | **13 Nov 2026** | Restyled into this formatted version with diagrams, tables and links. No decisions changed. The original plain-text doc is kept unchanged. |
 | **18 Nov 2026** | Moved into the web repo as `docs/architecture.md`; this file is now the source of truth. Figures kept as text (section 14). |
+| **12 Dec 2026** | Section 19 added: LaunchBay-style upgrades (projects overview, shared filter bar, Inbox, project templates, intake webhook, stage windows and email choice, new automation triggers and actions, daily brief). Migrations 0077 to 0087 on UAT. |
+| **12 Dec 2026** | Section 19.7 added: owner feedback on the LaunchBay upgrades (Inbox as a table of single items with per-item read and done marks, shared data table and link rule, Projects switch, Project templates table, intake panel always shown, Books link). Migration 0088 written, not applied. |
+| **12 Dec 2026** | Section 19.8 added: three small automations (A4 kickoff booking ticks the step, A2 failure flag for scheduled jobs, A10 starter rules for steps past their date). Migrations 0089 to 0091 written, not applied. |
 
 - 24 Nov 2026: decisions S1 to S5 in the plan (section 2.4). CRM added inside the portal (section 16); `admins` becomes `staff` with roles owner and assistant; diagrams and sign-in text updated.
 
@@ -377,4 +380,123 @@ Every new table has row-level security, tested for read, insert, update and dele
 - Client database rules never read team tables; team rules never return client-only rows.
 - The client menu never shows team messages, even in preview.
 - Owner-only components are not in the client bundle (checked in CI).
+
+
+
+## 19. LaunchBay-style upgrades (built on UAT 12 December 2026)
+
+Source: the research report "Hub and portal upgrades: what to copy from LaunchBay" (12 December 2026) and the owner's go-ahead the same day. One branch name, `feature/launchbay-style-hub`, in both repos; service PR #151 and web PR #264, merged into `uat`. Migrations 0077 to 0087 were applied to the UAT database (trts-hub-uat) after the owner approved them; **production is not changed.**
+
+> **DECISION**  **Copy LaunchBay's outcomes on data we already hold, not its screens.**
+>
+> **Why**  Clients should see where things stand; the owner should see what needs them today. Most of this is a view over existing tables.
+>
+> **How**  One database function per new screen, no query per row; shared components; filters kept in the web address; no saved views, no assign or mentions, no realtime, no in-app chatbot, no automatic sentiment scoring, no loginless links.
+
+### 19.1 Database changes (migrations, in order)
+
+| **No.** | **File** | **What it does** |
+|---|---|---|
+| 0077 | projects_overview | Read function `admin_projects_overview`: one row per client project with next step, who has the ball and five milestones. Active only by default. |
+| 0078 | files_for_step | File lists now carry `forStep` and `forStepId`; new "still needed" lists for client and staff. |
+| 0079 | inbox_threads | Table `inbox_thread_done`; `inbox_events()` (one union of the four comment sources); list, mark and done functions. |
+| 0080 | inbox_private_notes | `private_notes.author_admin_id`; `admin_inbox_add_note`. Notes are never read by any client function. |
+| 0081 | inbox_message_to_task | Table `inbox_task_links`; make-task, task-links and thread functions. |
+| 0082 | project_templates | `step_templates.service` and `description`, `step_template_items.due_day_offset`; three seeded service templates; save, delete, apply functions. |
+| 0083 | intake_answers | Tables `intake_submissions` and `intake_events_seen`; `crm_intake_answers` (called by the Tally webhook) and a staff read. |
+| 0084 | stage_windows | Table `project_phase_windows` (expected window per stage, with the old wording kept when it moves); client stage plan. |
+| 0085 | stage_email_choice | `people.stage_email` (off, act, every; default off) and a trigger on `projects.phase` that creates one notification per person per stage. |
+| 0086 | automation_triggers_actions | Triggers `file_uploaded`, `step_overdue`, `client_message`, `stage_completed`; actions `change_stage`, `add_steps_from_template`; `action_config`; once-only queue key `item:<rule>:<event key>`; timing row `step_nudge`; a starter nudge email. |
+| 0087 | daily_brief | Columns on `automation_settings`; brief data, claim and result functions. Default Off. |
+
+All new tables have row-level security on and no policies, so a client's own queries can never read them. The grants block is repeated at the end of each file, as before. On UAT, 0082 was applied in three parts (0082a, 0082b, 0082c) because the connector's confirmation prompt timed out; the result matches the file.
+
+### 19.2 New API endpoints
+
+Admin routes need an admin session at the second step. Owner only is marked.
+
+| **Area** | **Method and path** | **Purpose** |
+|---|---|---|
+| **Projects** | GET /api/admin/projects/overview | Overview table (`activeOnly=1\|0`). |
+| **Files** | GET /api/me/files, GET /api/admin/clients/:id/files | Now also return `outstanding` and `forStep`. |
+| **Inbox** | GET /api/admin/inbox | Conversation list (tabs, search). |
+|  | GET /api/admin/inbox/:id | One conversation with notes and task links. |
+|  | POST /api/admin/inbox/:id/read, /done, /notes | Mark read or unread, done, add a private note (note and reply: owner only). |
+|  | POST /api/admin/inbox/messages/:id/task | Make a task from a client message (owner only; same message returns the same task). |
+|  | GET /api/admin/inbox/task-links | Where open tasks from messages lead. |
+| **Templates** | GET/POST /api/admin/templates, GET/PUT/DELETE /api/admin/templates/:id | List, read, save, retire (write: owner only). |
+|  | POST /api/admin/projects/:id/apply-template | Copy a template's steps into a project. |
+| **Stages** | GET /api/admin/projects/:id/stage-windows, PUT .../stage-windows/:phase | Staff set the expected window. |
+|  | GET /api/me/stage-plan, GET and PUT /api/me/stage-email | The client's stage strip and email choice. |
+| **Intake** | POST /api/webhooks/tally | Signed webhook (HMAC-SHA256, `Tally-Signature`), replay-safe by event id. |
+|  | GET /api/admin/clients/:id/intake-answers | Saved answers for staff. |
+| **Daily brief** | GET and POST /api/admin/daily-brief | Read (all staff); switch on or off (owner). |
+
+### 19.3 Service pieces
+
+- `src/lib/templates.ts`: `applyTemplateToProject(db, …)`, used by routes and automations. Due dates are the kickoff date plus the offset at noon US Eastern. Steps are copied, not linked.
+- `src/lib/automationTemplates.ts`: the automation wrapper around it. A refusal (closed project, unknown template) is recorded once in the run log and not retried.
+- `src/lib/dailyBrief.ts`: runs on the existing 5-minute cron; the database hands the day out once (weekdays from 7:00 Eastern, up to 3 tries), the email goes only to the site contact address and holds names and titles, never message text.
+- `src/routes/tally.ts`: strips markup, control and bidi characters; limits 200,000 bytes, 80 answers, 2,000 characters per value; answers are never logged.
+- New environment variable: `TALLY_SIGNING_SECRET` (Worker secret, optional; the webhook answers 503 without it).
+
+### 19.4 Web pieces
+
+| **Piece** | **What it is** |
+|---|---|
+| `FilterBar.vue`, `lib/useListFilters.ts` | One filter bar: `?q=` search, `?status=`, extra filters; defaults left out of the address; replaces older ad-hoc filters (the old toggle row is now `FilterBoxes.vue`). Used on Clients, Invoices, Files. |
+| `ProjectStagesView.vue` | "All projects" is the overview table with the Active only switch. |
+| `InboxView.vue`, `InboxThread.vue`, `InboxFilterRow.vue` | Staff Inbox (replaces Notifications; the old address redirects). Polls every 45 seconds while visible. The client's Messages tab reuses the thread component. `InboxFilterRow` is a local filter row that can be swapped for the shared bar later. |
+| `ProjectTemplatesView.vue`, `TemplatePicker.vue` | Settings > Project templates; picker in Add client, Start project and the client page. |
+| `StageTracker.vue`, `StageWindowsEditor.vue` | The client's stage strip (ordered list, "current stage" in words, expected windows, Right now and Next) and the staff editor. |
+| `IntakeAnswers.vue` | Staff panel "What their project is about". |
+| `DailyBriefCard.vue` | Plain brief card on Today. |
+| Automations screen | Six recipe cards, rules written as "When X, then Y", new trigger and action choices. |
+| `staffMenu.ts` | Sidebar groups: Clients, Pipeline and contacts, Finance, Team, Planned. |
+
+### 19.5 Rules these pieces keep
+
+- Client pages stay fully accessible (real table headers, labelled controls, 44 px targets, axe tests); calm wording, never "Overdue" or "Missing", no red on client pages. Staff pages use an amber mark with words.
+- Client messages, intake answers and emails are untrusted text; nothing here sends them to an AI. The daily brief is plain code.
+- The automation queue key makes every new trigger fire once per rule and item, however often the cron runs (tested by running it twice).
+- Private notes and message-to-task are owner only; the assistant can read, mark read and mark done.
+
+### 19.6 Not built
+
+Quick "add task" button (no task screen exists yet), Gmail inside the Inbox, AI-written brief, Claude drafts with an approval queue, the Claude connector (MCP), assign and mentions (not recommended). See the plan addendum of 12 December 2026.
+
+### 19.7 Owner feedback round (branch `feature/launchbay-feedback`, 12 December 2026)
+
+- **Inbox (migration 0088, written, not applied).** The Inbox lists single items, newest first: comments (step, project part, requirement), messages (project Messages) and tasks made from a message. Views All, Comments, Messages, Tasks with counts; filters Open, Unread, Waiting on you (a client item with no staff reply after it), Done. Each item has its own read and done mark per staff member, kept in the existing `client_item_states` (a comment's `is_deleted` means done; a task's own done is `crm_tasks.done_at`, shared and owner only). No new table. New functions `admin_inbox_items`, `admin_inbox_item_state`, `admin_inbox_update_task`, `admin_inbox_edit_note`; routes GET `/api/admin/inbox/items`, POST `/api/admin/inbox/items/:id/state`, PUT `/api/admin/inbox/tasks/:id`, PUT and DELETE `/api/admin/inbox/notes/:id` (owner only for the last three). The per-conversation functions stay: opening a conversation in the Inbox no longer marks it all read (the opened item is marked); "Mark all read", "Mark unread" and "Mark done" on the conversation remain as the secondary, whole-thread option.
+- **Shared list look.** `src/ui/lists.css`: `.data-wrap` + `.data-table` (tight rows, thin separators, sticky header, one line per row, sideways scroll on a phone) used by Contacts, Clients, All projects, Invoices, Files (staff), Team, Messages unread list, Inbox and Project templates. The same file holds the link rule (see DESIGN.md, Links).
+- **Smaller changes.** All projects: Active only is a labelled switch (`.switch-row` in `ui.css`) in the filter bar. Client page: "What their project is about" always shows, with an empty state that explains the Tally webhook and the same-email rule. Books: the button opens `VITE_LEDGERLINE_URL` (`books.traumaresponsive-trainingsolutions.com`, the Ledgerline custom address); the visible "Opens in a new tab" line is gone, a screen-reader note stays.
+
+### 19.8 Small automations (branch `feature/small-automations`, 12 December 2026)
+
+Plan items A4 (also Q9), A2 and A10 of the automation list in `docs/business-hub-plan.md` section 12. Three migrations, one per concern, written and not applied; each ends with the usual grants block.
+
+- **A4, kickoff booking ticks the step (migration 0089).** `crm_calcom_event` (the Cal.com webhook's function, same as 0040) now ends by calling the new `crm_kickoff_from_booking`. For a contact whose lifecycle is Client (not Lead, Past client or archived), the open "Book your kickoff" step (`link_slot = 'kickoff'`) of their newest project that is not closed is marked done. Skipped when the step is locked (deposit not paid), already done or skipped, or when no owner account is active. The step is stored as done by the owner account (the same convention as the Change stage automation); the activity log says `step_done_by_booking` with the booking id, so the booking and not a person is on record. A cancelled booking reopens the step only if that booking ticked it, the completion time is unchanged, and no other future call is booked (`step_reopened_by_booking`). A reschedule keeps the tick. The step's normal events fire (`step_done`, and `stage_completed` when it was the last step), so rules react as they do to a hand-made tick. The webhook now passes the app clock as `now`. Today already lists the booked call.
+- **A2, failure flag for scheduled jobs (migration 0090).** New table `job_status` (one row per job: last ok, last failed, failures in a row, a short reason code, acknowledged, last emailed day) and `automation_settings.job_alert_email_on` (default On). `src/lib/jobHealth.ts` runs the Worker's scheduled jobs side by side (team alerts, file expiry, event emails, reminders, automations, daily brief, keep-awake), and after each tick calls `job_report` once. A job that throws is recorded with a reason code (the database refusal reason, a code such as `status_503`, or `error`); never an error message. Functions: `job_report` (Worker), `admin_job_flags`, `admin_job_flag_ack` (any staff), `admin_set_job_alert_email` (owner). Routes GET `/api/admin/job-flags`, POST `/api/admin/job-flags/:job/ack`, POST `/api/admin/job-flags/email` (owner). Today shows "Scheduled jobs that need a look" as a compact table with an amber mark and words, only when something is flagged: "Failed" stays until a staff member presses Got it (and shows "running again" once it works); "Not running" appears when a job has not reported for 60 minutes (keep-awake: 36 hours) and clears by itself. The email (`sendJobAlert`, existing Resend sender, to the owner address in `config/site.json`) goes at most once a day per failed job; if the database itself is down it is still sent, with the day as the Resend idempotency key. The nightly backup and restore drill run in GitHub Actions, not the Worker, so they are not covered here (GitHub's own failure email is the alert for them).
+- **A10, overdue client steps (migration 0091).** The engine already had the trigger `step_overdue` (0086: follows the timing row `step_nudge`, once per step, only for steps waiting on the client, a contact can have their own number or none). This adds data only: two starter rules, both Off: "Tell me when a client step has passed its date" (`notify_owner`: bell and email to the owner) and "Gentle nudge about a waiting step" (`send_email` with the calm starter email; the only rule that can reach a client). Web: a new recipe for the staff rule. The client email keeps the calm-words rule (no "Overdue", "Missing" or red); nothing is sent to a client unless the owner switches that rule on. Today's separate "Late for 3 or more business days" list is unchanged.
+- **Tests.** Service: `kickoffBooking`, `jobHealth`, `overdueStepRules` (real migrations on in-memory Postgres). Web: `jobFlags`, plus additions to `automations`.
+
+### 19.9 Your tasks on Today (branch `feature/plan-next`, 12 December 2026)
+
+Web only, no migration and no service change. The owner's quick "add task" button from the 12 December plan item is built on Today, using the endpoints that already existed (`POST /api/admin/crm/tasks`, `POST /api/admin/crm/tasks/:id/done`, both owner only; `GET /api/admin/crm/today` already returns every open task).
+
+- `components/TasksPanel.vue`: section "Your tasks" as a compact table (task, contact, due, Done) and a form (title, optional due date, optional contact). Tasks made from a client message stay in "Messages to answer"; every other open task, including those the automations create, is listed here. The assistant sees the list with no form and no buttons; with no tasks the panel is hidden from the assistant.
+- `TodayView.vue` reads the contact list it already loads for "New from your website" to fill the contact choice, and re-reads the task lists after an add or a Done.
+- Sign-in wording: the emailed code is "a code" (6 to 8 digits, as the contract already accepted); the sign-in field pattern is `[0-9]{6,8}`. The authenticator code stays 6 digits.
+- Tests: `src/test/tasksPanel.test.ts` (list, add, empty title, Done, assistant, axe); `today.test.ts` updated because Today is no longer free of controls for the owner.
+
+### 19.10 Plan batch 3 (branch `feature/plan-batch-3`, 12 December 2026)
+
+Plan items A5, A9 and tracked link visit counts. Three migrations, written and not applied (0092 to 0094; each has a WHERE on every UPDATE and the grants block last). Nothing here sends an email or message, creates a project, or changes what a client sees.
+
+- **Visit counts (0092).** `crm_links` gets `visit_count` and `last_visit_at`; `crm_record_link_visit` adds one visit for a known slug and does nothing for an unknown one. Public route `POST /api/public/links/visit` (body `{ ref }`): same allowed origins and rate limit as the lead form, no captcha because only a number changes. No address, visitor or browser detail is stored. `crm_funnel` (replaced, same as 0072) returns `visits` and `lastVisitAt` per link. The Funnel page shows tracked links as a table (link, visits, last visit, leads, Copy). **The website must call the route** (once per page view that has `?src=`); until it does the count stays 0.
+- **A5, Won set-up draft (0093).** New table `staff_drafts` (kind `welcome` or `weekly_update`, once-only key, status draft, sent or discarded, RLS on, no client function reads it). A trigger on `crm_deals` fires when a deal becomes Won (board, batch move, drop) and the contact has no project yet: it writes a welcome draft (calm text, first name from the main contact, the matching service step list when a service name appears in the deal's title or need), one Today task "Review the welcome draft for X", and the log line `won_setup_drafted`. The project itself is still made by the Invite step, which needs people and an approver; making one earlier would be a second project and would show the client an early portal. Undo: Discard (ticks the task, logs `draft_discarded`), Restore (`draft_restored`). Functions `admin_list_drafts` (any staff), `admin_resolve_draft` (owner). Routes `GET /api/admin/drafts`, `POST /api/admin/drafts/:id`.
+- **A9, weekly update drafts (0094).** Plain code, no AI, like the daily brief. `weekly_drafts_generate` runs from the Worker's 5-minute tick (job `weekly_drafts`, `src/lib/weeklyDrafts.ts`) and does nothing except on Fridays from 12:00 US Eastern. For each project that is not closed (client, active, not archived) it writes one staff-only draft per week from the steps completed and files added in the last 7 days, plus the next open steps due within 14 days. No draft for a quiet project, or when a "This week" note was published in the last 3 days. The owner reads it on Today, edits, and sends it by hand (Messages or the "This week" note).
+- **Web.** `components/DraftsCard.vue` on Today ("Drafts to review": a compact table with the text under each row, Copy text, and for the owner Sent and Discard); the Funnel links table; `weekly_drafts` named in the failed-job card.
+- **Not built.** Lost-card window (the decision log of 5 December says keep 30 days, and the plan names no other number).
+- **Tests.** Service `planBatch3.test.ts` (visits, Won draft, once-only, resolve and restore, roles, weekly generation and its skips); `crm` and `automations` tests updated for the new Won task. Web `drafts.test.ts`, `funnel.test.ts`.
 

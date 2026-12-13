@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
+import axe from 'axe-core';
 import FilesPanel from '../components/FilesPanel.vue';
 import { ApiError } from '../lib/api';
 import type { FileRecord, FilesApi } from '../lib/filesApi';
@@ -142,7 +143,7 @@ describe('files panel', () => {
     }
     const owner = mount(FilesPanel, { props: { files: api({ list }), mode: 'owner', ownerName: 'Saige' } });
     await flushPromises();
-    expect(owner.findAll('option').map((o) => o.text())).toEqual([
+    expect(owner.findAll('.upload-row option').map((o) => o.text())).toEqual([
       'Project files: any file',
       'Invoices: an invoice for the client',
       'Additional agreements: an amendment or other signed or legal document',
@@ -230,5 +231,63 @@ describe('upload failure messages name the step', () => {
     await input.trigger('change');
     await flushPromises();
     expect(w.find('[role=alert]').text()).toContain(text);
+  });
+});
+
+describe('files context', () => {
+  const withStep = [
+    file({ id: 'a', name: 'Logo.png', forStep: 'Send your brand files', uploadedByRole: 'client', uploadedBy: 'Dana' }),
+    file({ id: 'b', name: 'Plan.pdf', folder: 'from_owner', uploadedByRole: 'owner', forStep: null }),
+  ];
+  const needed = [{ id: 'i1', label: 'Style guide', stepId: 's1', forStep: 'Send your brand files', projectId: 'p', projectName: 'Course' }];
+  const src = (): FilesApi => ({ ...api({ list: async () => withStep }), overview: async () => ({ files: withStep, outstanding: needed }) });
+
+  it('shows real column headers with "For which step" and "Uploaded by", and Still needed', async () => {
+    const w = mount(FilesPanel, { props: { files: src(), mode: 'client', ownerName: 'Saige' } });
+    await flushPromises();
+    const heads = w.findAll('th').map((h) => h.text());
+    expect(heads).toEqual(expect.arrayContaining(['Name', 'For which step', 'Uploaded by', 'Added', 'Size', 'Document']));
+    expect(w.findAll('h2').map((h) => h.text())).toEqual(['Still needed', 'Received']);
+    expect(w.get('.still-needed').text()).toContain('Style guide');
+    expect(w.get('.still-needed').text()).toContain('When you have a moment');
+    expect(w.text()).toContain('Send your brand files');
+    expect(w.text()).toContain('Not tied to a step');
+    expect(w.text()).not.toMatch(/overdue|missing/i);
+    expect(w.find('form[role="search"]').exists()).toBe(false); // no filter bar on the client page
+  });
+
+  it('says calmly when nothing is waiting for the client', async () => {
+    const w = mount(FilesPanel, { props: { files: { ...api({ list: async () => withStep }), overview: async () => ({ files: withStep, outstanding: [] }) }, mode: 'client', ownerName: 'Saige' } });
+    await flushPromises();
+    expect(w.text()).toContain('Nothing is waiting for you right now.');
+  });
+
+  it('staff can search, filter by uploader, and show only what is outstanding', async () => {
+    const w = mount(FilesPanel, { props: { files: src(), mode: 'owner', ownerName: 'Saige' } });
+    await flushPromises();
+    expect(w.find('form[role="search"]').exists()).toBe(true);
+    await w.get('input[type="search"]').setValue('plan');
+    await w.get('form[role="search"]').trigger('submit');
+    await flushPromises();
+    expect(w.text()).toContain('Plan.pdf');
+    expect(w.text()).not.toContain('Logo.png');
+    await w.get('input[type="search"]').setValue('');
+    await w.get('form[role="search"]').trigger('submit');
+    await flushPromises();
+    await w.findAll('button').find((b) => b.text() === 'Outstanding')!.trigger('click');
+    await flushPromises();
+    expect(w.text()).toContain('Style guide');
+    expect(w.text()).not.toContain('Logo.png');
+    expect(w.text()).not.toContain('Received');
+  });
+
+  it('has no automated accessibility violations on the client Files page or the staff list', async () => {
+    for (const mode of ['client', 'owner'] as const) {
+      const w = mount(FilesPanel, { props: { files: src(), mode, ownerName: 'Saige' }, attachTo: document.body });
+      await flushPromises();
+      const r = await axe.run(w.element, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
+      expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`)).toEqual([]);
+      w.unmount();
+    }
   });
 });

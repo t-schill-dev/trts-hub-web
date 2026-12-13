@@ -48,9 +48,10 @@ export const useSession = defineStore('session', {
       await api('/auth/test-sign-in', { method: 'POST', body: requestBody(testSignInRequest, { email }) }, testSignInResponse);
       await this.load();
     },
-    async signOut() {
+    /** `idle` is the automatic sign-out: it keeps this browser trusted for the day. */
+    async signOut(idle = false) {
       try {
-        await api('/auth/sign-out', { method: 'POST', body: {} });
+        await api('/auth/sign-out', { method: 'POST', body: idle ? { idle: true } : {} });
       } finally {
         this.me = null;
       }

@@ -21,6 +21,12 @@ describe('staff menu', () => {
     expect(STAFF_MORE.map((i) => i.label)).toContain('Settings');
   });
 
+  it('the sidebar groups read Clients, then Pipeline and contacts, then Finance, with Today and Calendar on top', () => {
+    const groups = STAFF_MAIN.map((i) => i.group).filter((g, n, all) => all.indexOf(g) === n);
+    expect(groups).toEqual(['', 'Clients', 'Pipeline and contacts', 'Finance', 'Team', 'Planned']);
+    expect(STAFF_MAIN.filter((i) => i.group === 'Clients').map((i) => i.label)).toEqual(['All clients', 'All projects', 'Inbox']);
+  });
+
   it('every menu item has a route', () => {
     for (const i of [...STAFF_MAIN, ...STAFF_BOTTOM, ...STAFF_MORE]) expect(realRouter.hasRoute(i.name)).toBe(true);
   });
@@ -40,7 +46,7 @@ describe('settings', () => {
     const shell = (await import('../views/admin/SettingsShell.vue')).default;
     const w = mount(shell, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' }, RouterView: { template: '<div />' } }, provide: { [routeLocationKey as symbol]: { name: 'admin-team' } } } });
     expect(w.get('h1').text()).toBe('Settings');
-    expect(w.findAll('.section-link').map((a) => a.text())).toEqual(['Default onboarding steps', 'Team and roles', 'Sign-in security', 'Follow-up timing', 'Automations', 'Coming later']);
+    expect(w.findAll('.section-link').map((a) => a.text())).toEqual(['Default onboarding steps', 'Project templates', 'Team and roles', 'Sign-in security', 'Follow-up timing', 'Automations', 'Coming later']);
     const later = (await import('../views/admin/SettingsView.vue')).default;
     const l = mount(later, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
     expect(l.findAll('h2').map((h) => h.text())).toEqual(['Coming later']);

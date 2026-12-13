@@ -1,0 +1,61 @@
+/* Shared look for staff lists and for links. Imported once in main.ts; no page keeps its own copy.
+
+   1. DATA TABLE: a compact, spreadsheet-like list. Use the wrapper and the class together:
+        <div class="data-wrap"><table class="data-table"> ... </table></div>
+      One line per row (cells clip with an ellipsis; add class "wrap" to a cell that may use two lines),
+      thin row separators, a sticky header, tight rows. On a phone the table scrolls sideways.
+      Cell helpers: td.num (right aligned figures), td.shrink (as narrow as its content), .cell-sub (muted second part).
+      Rows that open something: put the main link in the first cell with class "name-link"; add class
+      "row-link" to the tr to make the whole row clickable (the name link is still the keyboard target).
+
+   2. LINKS: main items (names in tables and lists, headings, menus) are not underlined; they show their
+      state by weight and colour, and by an underline on hover. Links inside running prose (a paragraph,
+      a hint, a note) keep their underline. Staff pages only: client pages keep underlined links so a link is
+      never told apart by colour alone. See DESIGN.md, Links. */
+
+.data-wrap {
+  overflow: auto; max-height: calc(100vh - 12rem); background: var(--white);
+  border: 1px solid var(--line); border-radius: var(--radius-input);
+}
+.data-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--text-ui); line-height: 1.3; }
+.data-table caption { text-align: left; padding: .5rem .75rem; }
+.data-table th, .data-table td {
+  height: 2.25rem; padding: .25rem .75rem; text-align: left; vertical-align: middle; white-space: nowrap;
+  max-width: 22rem; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid var(--row-line);
+}
+.data-table thead th {
+  position: sticky; top: 0; z-index: 2; background: var(--ground); color: var(--muted); font-size: var(--text-caption); font-weight: 700;
+  border-bottom: 1px solid var(--line);
+}
+.data-table tbody th { font-weight: 400; color: inherit; font-size: inherit; }
+.data-table tbody tr:last-child > * { border-bottom: 0; }
+.data-table tbody tr:hover { background: var(--warm-soft); }
+.data-table td.wrap, .data-table th.wrap { white-space: normal; }
+.data-table td.num, .data-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.data-table td.shrink, .data-table th.shrink { width: 1%; }
+.data-table .name-link { font-weight: 700; }
+.data-table .cell-sub { color: var(--muted); font-size: var(--text-caption); }
+.data-table .tag, .data-table .badge { margin: 0; }
+.data-table tr.row-link { cursor: pointer; }
+.data-table tr.is-unread > * { font-weight: 700; }
+.data-table tr.is-muted > * { color: var(--muted); }
+.data-table button, .data-table .button-link { margin-top: 0; min-height: 32px; padding: 0 .75rem; }
+.data-table input[type='checkbox'] { width: 1.25rem; height: 1.25rem; min-height: 0; margin: 0; }
+@media (pointer: coarse) {
+  .data-table th, .data-table td { height: 2.75rem; }
+  .data-table button, .data-table .button-link { min-height: 44px; }
+}
+@media (max-width: 767px) { .data-wrap { max-height: none; } .data-table { min-width: 38rem; } }
+
+/* Links (staff screens). Specificity is kept at the lowest level so a component can still override. */
+:where(.staff) :where(table, .row-list, .stage-rows, .quiet-list, .channel-nav, .plain-list.nav-list, h1, h2, h3, h4, .row-main, .client-name, .name-link, .link-main) a:where(:not(.button-link)),
+:where(.staff) a:where(.name-link, .link-main) { text-decoration: none; }
+:where(.staff) :where(table, .row-list, .stage-rows, .quiet-list, .row-main, .client-name, .link-main) a:where(:not(.button-link)):hover,
+:where(.staff) a:where(.name-link, .link-main):hover { text-decoration: underline; text-underline-offset: 3px; }
+:where(.staff) :where(.data-table, .row-list, .stage-rows, .client-name) a:where(:not(.button-link, .tag)) { font-weight: 700; }
+/* Prose keeps its underline, wherever it sits (a hint under a row, a note in a cell). */
+:where(.staff) :where(p, .hint, .note, .prose, .row-sub, .cell-sub) a:where(:not(.button-link, .name-link, .link-main)) { text-decoration: underline; text-underline-offset: 3px; font-weight: inherit; }
+
+/* Small icon buttons (the favorite star) must not make a compact row taller. */
+@media (pointer: fine) { .data-table .fav-star, .data-table .fav-star:hover:not(:disabled) { width: 28px; min-width: 28px; height: 28px; } }
+.data-table tr.is-open > * { background: var(--sea-soft); }

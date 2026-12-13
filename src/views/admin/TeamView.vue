@@ -94,16 +94,23 @@ const status = (s: StaffMember) =>
 
     <section v-else class="panel" aria-labelledby="team-heading">
       <h2 id="team-heading">Team</h2>
-      <ul class="row-list">
-        <li v-for="s in staff" :key="s.id">
-          <span class="row-main">
-            <strong>{{ s.email }}<template v-if="s.you"> (you)</template></strong>
-            <span class="row-sub hint-key">{{ ROLE_LABEL[s.role] }} · {{ status(s) }}</span>
-          </span>
-          <BaseButton v-if="session.isOwner && s.role === 'assistant' && s.active" type="button" variant="secondary"
-            :disabled="busy" @click="askRemove(s)" icon="trash">Remove access<span class="sr-only"> for {{ s.email }}</span></BaseButton>
-        </li>
-      </ul>
+      <div class="data-wrap">
+        <table class="data-table">
+          <caption class="sr-only">People on the team</caption>
+          <thead><tr><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody>
+            <tr v-for="s in staff" :key="s.id">
+              <th scope="row"><strong>{{ s.email }}<template v-if="s.you"> (you)</template></strong></th>
+              <td>{{ ROLE_LABEL[s.role] }}</td>
+              <td>{{ status(s) }}</td>
+              <td class="shrink">
+                <BaseButton v-if="session.isOwner && s.role === 'assistant' && s.active" type="button" variant="secondary"
+                  :disabled="busy" @click="askRemove(s)" icon="trash">Remove access<span class="sr-only"> for {{ s.email }}</span></BaseButton>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <p class="hint hint-key">Everyone on the team signs in with an email code and an authenticator app.</p>
     </section>
 

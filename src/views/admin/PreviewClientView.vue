@@ -56,6 +56,7 @@ const pick = (client: string, person?: string) =>
 const overview = useOverview();
 const readOnlyFiles: FilesApi = {
   list: () => adminFiles(clientId.value).list(),
+  overview: () => adminFiles(clientId.value).overview!(),
   upload: async () => {},
   downloadUrl: async () => {
     throw new Error('preview');

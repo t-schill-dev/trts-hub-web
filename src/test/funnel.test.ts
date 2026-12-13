@@ -10,7 +10,7 @@ const cell = (source: string, origin: string, stage: string, count: number, valu
 const data = {
   sources: [],
   origins: [],
-  links: [{ id: 'l1', slug: 'linkedin-post-accessibility', label: 'LinkedIn post: accessibility', createdAt: '2026-11-24T12:00:00Z', leads: 3 }],
+  links: [{ id: 'l1', slug: 'linkedin-post-accessibility', label: 'LinkedIn post: accessibility', createdAt: '2026-11-24T12:00:00Z', leads: 3, visits: 12, lastVisitAt: '2026-12-10T15:00:00Z' }],
   cells: [
     cell('Website form', 'inbound', 'to_contact', 2),
     cell('Website form', 'inbound', 'proposal_sent', 1, 3000),
@@ -56,7 +56,10 @@ describe('Funnel', () => {
     expect(w.text()).toContain('$5,000');
     expect(w.text()).toContain('Website form');
     expect(w.text()).toContain('Referral');
-    expect(w.text()).toContain('3 leads');
+    // Tracked links are a compact table: link, visits, last visit, leads.
+    const row = w.findAll('table').find((t) => t.text().includes('LinkedIn post: accessibility'))!;
+    expect(row.findAll('thead th').map((h) => h.text().replace(/Copy$/, '').trim()).filter(Boolean)).toEqual(['Link', 'Visits', 'Last visit', 'Leads']);
+    expect(row.findAll('tbody td').map((d) => d.text()).slice(0, 3)).toEqual(['12', expect.stringContaining('Dec 10'), '3']);
     expect(w.text()).toContain('?src=linkedin-post-accessibility');
     expect(w.find('#link-label').exists()).toBe(true);
     expect(w.text()).not.toContain('Newsletter');

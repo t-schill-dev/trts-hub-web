@@ -3,7 +3,7 @@ import PortalIcon from '../../components/PortalIcon.vue';
 import BaseInput from '../../ui/BaseInput.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 import ToggleButton from '../../ui/ToggleButton.vue';
-import FilterBar from '../../components/FilterBar.vue';
+import FilterBoxes from '../../components/FilterBoxes.vue';
 import LivingFunnel from '../../components/LivingFunnel.vue';
 import CountUp from '../../components/CountUp.vue';
 import { useFormCheck } from '../../lib/formCheck';
@@ -16,7 +16,7 @@ import { ApiError } from '../../lib/api';
 import type { CrmStage, FunnelRow, overdueItem, QuietLead, TrackedLink } from '../../contract';
 import type { z } from 'zod';
 import { CATEGORY_LABEL, ORIGIN_LABEL, STAGE_CATEGORY, STAGE_LABEL, type Category } from '../../lib/crm';
-import { formatCalendarDate, formatMoney } from '../../lib/format';
+import { formatCalendarDate, formatDateTime, formatMoney } from '../../lib/format';
 import { downloadReport, periodDates } from '../../lib/reportDownload';
 import type { ReportName } from '../../contract';
 import { site } from '../../config/site';
@@ -218,9 +218,9 @@ void rate;
 
   <template v-else-if="data">
     <p id="f-year" class="filter-label">Year</p>
-    <FilterBar label="Year" :items="yearItems" :selected="(k) => year === k" @pick="pickYear" />
+    <FilterBoxes label="Year" :items="yearItems" :selected="(k) => year === k" @pick="pickYear" />
     <p id="f-month" class="filter-label">Month</p>
-    <FilterBar label="Month" :items="monthItems" :selected="(k) => month === k" @pick="pickMonth" />
+    <FilterBoxes label="Month" :items="monthItems" :selected="(k) => month === k" @pick="pickMonth" />
     <p v-if="source" class="hint">Showing only <strong>{{ source }}</strong>. <BaseButton type="button" variant="secondary" @click="source = null">Show all sources</BaseButton></p>
 
     <p class="open-contacts"><router-link class="button-link" :to="contactsLink()">See these {{ total }} {{ total === 1 ? 'contact' : 'contacts' }}</router-link>
@@ -343,18 +343,22 @@ void rate;
       <section class="panel" aria-labelledby="tl">
         <h2 id="tl">Tracked links for social posts</h2>
         <p v-if="!links.length" class="note">No tracked links yet.{{ session.isOwner ? ' Name one below, then paste its link into your post.' : '' }}</p>
-        <ul v-else class="row-list">
-          <li v-for="l in links" :key="l.id">
-            <span class="row-main">
-              <strong>{{ l.label }}</strong>
-              <code class="row-sub">{{ urlFor(l) }}</code>
-            </span>
-            <span class="row-actions">
-              <span>{{ l.leads }} {{ l.leads === 1 ? 'lead' : 'leads' }}</span>
-              <BaseButton type="button" variant="secondary" @click="copy(l)" icon="link">{{ copied === l.id ? 'Copied' : 'Copy link' }}<span class="sr-only"> for {{ l.label }}</span></BaseButton>
-            </span>
-          </li>
-        </ul>
+        <div v-else class="data-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th scope="col">Link</th><th scope="col" class="num">Visits</th><th scope="col">Last visit</th><th scope="col" class="num">Leads</th><th scope="col" class="shrink"><span class="sr-only">Copy</span></th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="l in links" :key="l.id">
+                <th scope="row"><strong>{{ l.label }}</strong> <code class="cell-sub">{{ urlFor(l) }}</code></th>
+                <td class="num">{{ l.visits }}</td>
+                <td>{{ l.lastVisitAt ? formatDateTime(l.lastVisitAt) : 'None yet' }}</td>
+                <td class="num">{{ l.leads }}</td>
+                <td class="shrink"><BaseButton type="button" variant="secondary" @click="copy(l)" icon="link">{{ copied === l.id ? 'Copied' : 'Copy link' }}<span class="sr-only"> for {{ l.label }}</span></BaseButton></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
         <form v-if="session.isOwner" @submit.prevent="check.need('link', !!label.trim(), 'Name the link first.', 'link-label') && addLink()">
           <label for="link-label">Name this link (for example LinkedIn post: accessibility)</label>
           <BaseInput id="link-label" v-model="label" maxlength="60" />
@@ -362,6 +366,7 @@ void rate;
           <p v-if="check.missingFor('link')" class="problem" role="alert">{{ check.missingFor('link') }}</p>
         </form>
         <p class="hint">
+          Visits are counted when the website reports the link's name; until it does, the count stays at 0.
           A Cal.com booking that came through a link is labeled with the link's name. For a lead you add by hand,
           type the link's name as the source and it is counted here.
         </p>

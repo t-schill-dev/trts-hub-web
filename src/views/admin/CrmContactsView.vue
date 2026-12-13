@@ -337,8 +337,8 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
           <BaseButton type="button" variant="secondary" @click="confirmAdd = null" icon="close">Cancel</BaseButton>
         </div>
       </div>
-      <div class="table-wrap">
-        <table class="stack-table" :class="{ 'no-pick': !session.isOwner }">
+      <div class="data-wrap">
+        <table class="data-table">
           <thead><tr><th v-if="session.isOwner" class="pick-col"><input id="pick-page" type="checkbox" :checked="pageAllPicked" :disabled="!pageEligible.length" :aria-describedby="allEligible.length ? undefined : 'why-no-select'" :title="pageEligible.length ? undefined : 'Only leads that are not on the pipeline yet can be selected'" @change="togglePage(($event.target as HTMLInputElement).checked)" /><label for="pick-page" class="sr-only">Select everyone on this page who can be added</label></th><th :aria-sort="ariaSort('name')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.name)">{{ HEADS.name.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'name' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th class="hide-phone" :aria-sort="ariaSort('contact')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.contact)">{{ HEADS.contact.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'contact' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th class="hide-phone" :aria-sort="ariaSort('category')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.category)">{{ HEADS.category.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'category' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th :aria-sort="ariaSort('stage')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.stage)">{{ HEADS.stage.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'stage' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th class="hide-phone" :aria-sort="ariaSort('source')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.source)">{{ HEADS.source.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'source' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th :aria-sort="ariaSort('follow')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.follow)">{{ HEADS.follow.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'follow' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th class="hide-phone" :aria-sort="ariaSort('activity')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.activity)">{{ HEADS.activity.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'activity' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th v-if="tab === 'past_client'"><span class="sr-only">Restore</span></th><th v-else-if="session.isOwner" class="hide-phone"><span class="sr-only">Edit</span></th></tr></thead>
           <tbody>
             <template v-for="r in pageRows" :key="r.organizationId">
@@ -350,13 +350,13 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
                 </template>
               </td>
               <td data-label="Organization">
-                <router-link :to="{ name: 'admin-contact', params: { id: r.organizationId } }"><strong>{{ r.name }}</strong></router-link>
-                <div v-if="r.tags.length" class="row-sub"><span v-if="isRfpRow(r)" class="tag tag-waiting">RFP</span> {{ r.tags.filter((t) => t.trim().toLowerCase() !== 'rfp').join(' · ') }}</div>
+                <router-link class="name-link" :to="{ name: 'admin-contact', params: { id: r.organizationId } }">{{ r.name }}</router-link>
+                <span v-if="r.tags.length" class="cell-sub">&ensp;<span v-if="isRfpRow(r)" class="tag tag-waiting">RFP</span> {{ r.tags.filter((t) => t.trim().toLowerCase() !== 'rfp').join(' · ') }}</span>
               </td>
               <td class="hide-phone" data-label="Main contact"><template v-if="r.contactName">{{ r.contactName }}</template><span v-else class="hint">Not chosen</span></td>
               <td class="hide-phone" data-label="Category"><span class="tag" :class="`tag-${cat(r).replace('_', '-')}`">{{ CATEGORY_LABEL[cat(r)] }}</span></td>
               <td data-label="Stage" :class="{ blank: !stageText(r) }">{{ stageText(r) }}</td>
-              <td class="hide-phone" data-label="Source"><template v-if="r.source">{{ r.source }}</template><span v-else class="row-sub">No source</span><div v-if="r.origin" class="row-sub">Reached out: {{ ORIGIN_SHORT[r.origin] }}</div></td>
+              <td class="hide-phone" data-label="Source"><template v-if="r.source">{{ r.source }}</template><span v-else class="cell-sub">No source</span><span v-if="r.origin" class="cell-sub"> · Reached out: {{ ORIGIN_SHORT[r.origin] }}</span></td>
               <td class="nowrap" data-label="Next follow-up"><span v-if="r.followUpOn" class="tag" :class="`tag-${tone(r)}`">{{ followUp(r.followUpOn).text }}</span><span v-else class="hint">None</span></td>
               <td class="hide-phone nowrap" data-label="Last activity">{{ r.lastActivityAt ? formatDateShort(r.lastActivityAt) : '' }}</td>
               <td v-if="tab === 'past_client'" data-label="Restore">
@@ -391,7 +391,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
 <style scoped>
 thead th { vertical-align: middle; }
 /* Column headers that sort: they look like the header text, with a small arrow. */
-.th-sort { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 0.375rem; font: inherit; font-weight: 700; color: inherit; min-height: 44px; }
+.th-sort { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 0.375rem; font: inherit; font-weight: 700; color: inherit; min-height: 28px; }
 .th-sort:hover:not(:disabled) { background: none; color: inherit; text-decoration: underline; }
 .th-sort:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
 th[aria-sort='ascending'] .th-sort, th[aria-sort='descending'] .th-sort { color: var(--navy); }
@@ -411,15 +411,11 @@ th[aria-sort='none'] .sort-arrows { opacity: 0.55; }
 .select-bar button { margin: 0.25rem 0; }
 .confirm-limit button { margin: 0.25rem 0; }
 .pager button { margin: 0.5rem 0; }
-td button.compact { margin: 0.25rem 0; }
+td button.compact { margin: 0; }
 tr.editing > td { border-bottom: 0; }
 .pick-col { width: 1%; }
-.pick-col input[type='checkbox'] { width: 1.5rem; height: 1.5rem; min-height: 0; }
-@media (max-width: 47.99rem) {
-  /* The narrow 1% desktop column must not squeeze the stacked "Select:" row. */
-  .stack-table td.pick-col { width: 100%; display: flex; align-items: center; gap: 0.5rem; }
-  .pick-col input[type='checkbox'] { width: 2.75rem; height: 2.75rem; flex: none; }
-}
+.pick-col input[type='checkbox'] { width: 1.25rem; height: 1.25rem; min-height: 0; }
+
 .select-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.75rem; margin: 0 0 0.75rem; background: var(--sand-bg); border: 1px solid var(--sand-edge); border-radius: 8px; }
 .select-bar select { width: auto; }
 .confirm-limit { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
@@ -430,44 +426,10 @@ td[data-label='Edit'], td[data-label='Restore'] { width: 1%; white-space: nowrap
 /* Dates stay on one line. */
 td.nowrap { white-space: nowrap; }
 /* On a phone the name is a 44px target. */
-@media (max-width: 47.99rem) {
-  td[data-label='Organization'] > a { display: inline-flex; align-items: center; min-height: 44px; }
-}
 .quick-edit-row > td { padding-top: 0; }
 @media (max-width: 48rem) { .quick-edit-row > td::before { display: none; } }
 
-/* ---- Row cards (same look as All clients and Project stages): no header row, no card around the list. ----
-   Each contact is one white row; the values carry their own small label. The column headers stay in the page
-   for screen readers, hidden the same way as on a phone. */
+/* The list itself is the shared data table (src/ui/lists.css). The quick-edit row spans the table and may wrap. */
+.data-table tr.quick-edit-row > td { white-space: normal; max-width: none; overflow: visible; height: auto; padding: .75rem 1rem; background: var(--ground); }
 .contact-list { background: none; border: 0; padding: 0; }
-.contact-list .table-wrap { overflow: visible; }
-.contact-list > .hint { margin-bottom: .75rem; }
-@media (min-width: 768px) {
-  .stack-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .stack-table, .stack-table tbody { display: block; width: 100%; }
-  .stack-table tr {
-    display: grid; grid-template-columns: 2.75rem minmax(0, 1.75fr) minmax(0, .9fr) 6.5rem minmax(0, 1fr) minmax(0, 1.7fr) 6.5rem 5.5rem auto;
-    gap: .25rem 1.25rem; align-items: center; margin: 0 0 .5rem; padding: .875rem 1.25rem;
-    background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-panel);
-  }
-  .stack-table.no-pick tr { grid-template-columns: minmax(0, 1.75fr) minmax(0, .9fr) 6.5rem minmax(0, 1fr) minmax(0, 1.7fr) 6.5rem 5.5rem auto; }
-  .stack-table .tag { border-radius: 999px; padding: 0 .6rem; }
-  .stack-table td[data-label='Source'] .row-sub { white-space: nowrap; }
-  .stack-table td { display: block; padding: 0; border: 0; min-width: 0; }
-  .stack-table td.blank { display: block; }
-  .stack-table td[data-label='Select'] { width: auto; }
-  /* The small label above each value, instead of a column header. */
-  .stack-table td[data-label='Main contact']::before, .stack-table td[data-label='Category']::before, .stack-table td[data-label='Stage']::before,
-  .stack-table td[data-label='Source']::before, .stack-table td[data-label='Next follow-up']::before, .stack-table td[data-label='Last activity']::before {
-    content: attr(data-label); display: block; font-size: var(--text-caption); font-weight: 400; color: var(--muted); margin-bottom: .15rem;
-  }
-  .stack-table td[data-label='Edit'], .stack-table td[data-label='Restore'] { width: auto; text-align: right; }
-  .stack-table td[data-label='Edit'] button, .stack-table td[data-label='Restore'] button { margin: 0; }
-  .stack-table td[data-label='Organization'] { align-self: center; }
-  .stack-table td[data-label='Organization'] > a { text-decoration: none; font-family: var(--font-serif); font-size: var(--text-subtitle); }
-  .stack-table td[data-label='Organization'] > a:hover { text-decoration: underline; text-underline-offset: 3px; }
-  .stack-table tr.quick-edit-row { display: block; margin: -.25rem 0 .5rem; padding: .75rem 1.25rem; background: var(--ground); }
-  .stack-table tr.quick-edit-row > td { padding: 0; }
-  .stack-table tr.editing { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-}
 </style>

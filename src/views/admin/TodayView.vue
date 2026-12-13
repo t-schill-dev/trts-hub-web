@@ -1,16 +1,21 @@
 <script setup lang="ts">
 import PortalIcon from '../../components/PortalIcon.vue';
+import DailyBriefCard from '../../components/DailyBriefCard.vue';
+import JobFlagsCard from '../../components/JobFlagsCard.vue';
+import DraftsCard from '../../components/DraftsCard.vue';
+import TasksPanel from '../../components/TasksPanel.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 // Today: what needs the owner now, read only. Every row links to the record
 // where the change is made. Follow-ups come from the pipeline (open deals with
 // a follow-up date); client steps, calls and calendar events are listed too.
-// Tasks are not shown here.
+// A task made from a client message in the Inbox is listed under "Messages to answer" with a link back to the
+// message. Every other open task is listed under "Your tasks", where the owner can also add one.
 import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { z } from 'zod';
 import { formatCalendarDate } from '../../lib/format';
-import type { TodaysFewItem, overdueItem, CalendarEvent, CrmCall, CrmClientStep, CrmContactRow, CrmFollowUp } from '../../contract';
+import type { DailyBrief, JobFlag, StaffDraft, TodaysFewItem, overdueItem, CalendarEvent, CrmCall, CrmClientStep, CrmContactRow, CrmFollowUp, CrmTask } from '../../contract';
 import type { RouteLocationRaw } from 'vue-router';
 import { greeting } from '../../copy/client';
 import { site } from '../../config/site';
@@ -22,6 +27,12 @@ const session = useSession();
 const followUps = ref<CrmFollowUp[]>([]);
 const calls = ref<CrmCall[]>([]);
 const clientSteps = ref<CrmClientStep[]>([]);
+const tasks = ref<CrmTask[]>([]);
+/** Open tasks that did not come from a message, and the contacts the owner can attach one to. */
+const ownTasks = ref<CrmTask[]>([]);
+const taskContacts = ref<{ id: string; name: string }[]>([]);
+/** Open tasks that came from a client message: task id to the conversation it leads back to. */
+const taskLinks = ref<Record<string, string>>({});
 const agenda = ref<CalendarEvent[]>([]);
 const websiteLeads = ref<CrmContactRow[]>([]);
 type OverdueItem = z.infer<typeof overdueItem>;
@@ -35,6 +46,16 @@ async function load() {
     followUps.value = r.followUps;
     calls.value = r.calls;
     clientSteps.value = r.clientSteps;
+    try {
+      const links = Object.fromEntries((await adminApi.inboxTaskLinks()).links.map((l) => [l.taskId, l.projectId]));
+      taskLinks.value = links;
+      tasks.value = r.tasks.filter((t) => !t.done && links[t.id]);
+      ownTasks.value = r.tasks.filter((t) => !t.done && !links[t.id]);
+    } catch {
+      taskLinks.value = {};
+      tasks.value = [];
+      ownTasks.value = r.tasks.filter((t) => !t.done);
+    }
     // Linked calendars are a bonus here: if they cannot be read, Today still loads.
     // Booked Cal.com calls already have their own list below, so only calendar events show.
     try {
@@ -52,12 +73,15 @@ async function load() {
     }
     // New from the website: inbound leads nobody has contacted yet. Also a bonus.
     try {
-      websiteLeads.value = (await adminApi.crmContacts())
+      const all = await adminApi.crmContacts();
+      taskContacts.value = all.filter((c) => c.active).map((c) => ({ id: c.organizationId, name: c.name })).sort((a, b) => a.name.localeCompare(b.name));
+      websiteLeads.value = all
         .filter((c) => c.active && c.lifecycle === 'lead' && c.origin === 'inbound' && c.stage === 'to_contact')
         .sort((a, b) => (b.lastActivityAt ?? '').localeCompare(a.lastActivityAt ?? ''))
         .slice(0, 5);
     } catch {
       websiteLeads.value = [];
+      taskContacts.value = [];
     }
   } catch (e) {
     problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not load Today. Please reload.';
@@ -66,6 +90,25 @@ async function load() {
   }
 }
 onMounted(load);
+/** After a task is added or finished: read the task lists again. */
+async function reloadTasks() {
+  try {
+    const r = await adminApi.crmToday();
+    const links = taskLinks.value;
+    tasks.value = r.tasks.filter((t) => !t.done && links[t.id]);
+    ownTasks.value = r.tasks.filter((t) => !t.done && !links[t.id]);
+  } catch {
+    /* the list stays as it was */
+  }
+}
+async function finishTask(t: CrmTask) {
+  try {
+    await adminApi.crmSetTaskDone(t.id, true);
+    tasks.value = tasks.value.filter((x) => x.id !== t.id);
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+  }
+}
 
 // ---- Today's few: up to 5 suggested contacts a day. Never added by itself; one click adds one person to New. ----
 const few = ref<TodaysFewItem[]>([]);
@@ -83,6 +126,58 @@ async function loadFew() {
   }
 }
 onMounted(loadFew);
+
+// The daily brief: a bonus, so Today still loads without it.
+const brief = ref<{ brief: DailyBrief; emailOn: boolean } | null>(null);
+onMounted(async () => {
+  try {
+    brief.value = await adminApi.dailyBrief();
+  } catch {
+    brief.value = null;
+  }
+});
+// Drafts for the owner to review and send by hand (welcome after a Won deal, weekly client update). A bonus too.
+const drafts = ref<StaffDraft[]>([]);
+const draftBusy = ref('');
+onMounted(async () => {
+  try {
+    drafts.value = (await adminApi.staffDrafts()).drafts;
+  } catch {
+    drafts.value = [];
+  }
+});
+async function resolveDraft(id: string, status: 'sent' | 'discarded') {
+  draftBusy.value = id;
+  try {
+    await adminApi.resolveDraft(id, status);
+    drafts.value = drafts.value.filter((d) => d.id !== id);
+    reloadTasks();
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+  } finally {
+    draftBusy.value = '';
+  }
+}
+// Scheduled jobs that failed or stopped running: a bonus too, shown only when something is flagged.
+const jobFlags = ref<JobFlag[]>([]);
+const jobBusy = ref('');
+onMounted(async () => {
+  try {
+    jobFlags.value = (await adminApi.jobFlags()).flags;
+  } catch {
+    jobFlags.value = [];
+  }
+});
+async function ackJob(job: string) {
+  jobBusy.value = job;
+  try {
+    jobFlags.value = (await adminApi.ackJobFlag(job)).flags;
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+  } finally {
+    jobBusy.value = '';
+  }
+}
 async function addFew(i: TodaysFewItem, force = false) {
   fewBusy.value = i.organizationId; fewNote.value = ''; problem.value = '';
   try {
@@ -192,9 +287,16 @@ const comingUp = computed(() => {
       <p class="lead-line" role="status">{{ dateLine }}. {{ loading ? 'Loading…' : summary }}</p>
     </div>
   </div>
+  <nav class="quick-links" aria-label="Quick links">
+    <router-link class="button-link secondary" :to="{ name: 'admin-projects', query: { status: 'you', sort: 'waiting' } }">What is waiting on you</router-link>
+    <router-link class="button-link secondary" :to="{ name: 'admin-projects', query: { status: 'client' } }">What is waiting on clients</router-link>
+    <router-link class="button-link secondary" :to="{ name: 'admin' }">Open a client</router-link>
+  </nav>
   <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
 
   <template v-if="!loading">
+    <JobFlagsCard v-if="jobFlags.length" :flags="jobFlags" :busy="jobBusy" @ack="ackJob" />
+
     <section v-if="overdue.length" class="panel" aria-labelledby="late">
       <h2 id="late">Late for 3 or more business days</h2>
       <p class="hint">These are with the client. They have had their one reminder; nothing more is emailed to them.</p>
@@ -257,6 +359,31 @@ const comingUp = computed(() => {
         </TransitionGroup>
       </template>
     </section>
+
+    <section v-if="tasks.length" class="panel" aria-labelledby="tasks-h">
+      <h2 id="tasks-h">Messages to answer</h2>
+      <ul class="row-list">
+        <li v-for="t in tasks" :key="t.id">
+          <span class="row-main">
+            <strong class="row-title">{{ t.title }}</strong>
+            <span class="row-sub">
+              <template v-if="t.dueOn">Due {{ formatCalendarDate(t.dueOn) }}</template><template v-else>No due date</template>
+              <template v-if="t.organizationName"> · {{ t.organizationName }}</template>
+            </span>
+          </span>
+          <span class="row-end">
+            <router-link class="quiet-link" :to="{ name: 'admin-inbox', query: { thread: taskLinks[t.id] } }">Open message<span class="sr-only">: {{ t.title }}</span></router-link>
+            <BaseButton v-if="session.isOwner" type="button" variant="secondary" icon="check" @click="finishTask(t)">Done<span class="sr-only">: {{ t.title }}</span></BaseButton>
+          </span>
+        </li>
+      </ul>
+    </section>
+
+    <TasksPanel :tasks="ownTasks" :contacts="taskContacts" :can-edit="session.isOwner" @changed="reloadTasks" />
+
+    <DraftsCard v-if="drafts.length" :drafts="drafts" :busy="draftBusy" :can-edit="session.isOwner" @resolve="resolveDraft" />
+
+    <DailyBriefCard v-if="brief" :brief="brief.brief" :email-on="brief.emailOn" />
 
     <div class="today-grid">
       <section class="panel" aria-labelledby="web">
@@ -322,4 +449,5 @@ const comingUp = computed(() => {
   .ranked > li { grid-template-columns: 2rem minmax(0, 1fr); }
   .row-end { grid-column: 2; justify-content: flex-start; }
 }
+.quick-links { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; }
 </style>
