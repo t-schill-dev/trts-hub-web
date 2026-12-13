@@ -17,6 +17,7 @@ const JOB_LABEL: Record<string, string> = {
   reminders: 'Reminders',
   automations: 'Automations',
   daily_brief: 'Daily brief',
+  weekly_drafts: 'Weekly update drafts',
   keep_awake: 'Keep-awake',
 };
 const label = (j: string) => JOB_LABEL[j] ?? j;

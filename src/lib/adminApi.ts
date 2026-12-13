@@ -120,6 +120,10 @@ export const adminApi = {
   // Daily brief: everyone on staff reads the card; only the owner switches the morning email.
   dailyBrief: () => api('/admin/daily-brief', {}, c.dailyBriefResponse),
   setDailyBrief: (emailOn: boolean) => api('/admin/daily-brief', json('POST', requestBody(c.setDailyBriefRequest, { emailOn })), c.dailyBriefResponse),
+  // Staff drafts (Won welcome, weekly update): text for the owner to review and send by hand. Nothing is sent from here.
+  staffDrafts: () => api('/admin/drafts', {}, c.staffDraftsResponse),
+  resolveDraft: (id: string, status: 'draft' | 'sent' | 'discarded') =>
+    api(`/admin/drafts/${id}`, json('POST', requestBody(c.resolveDraftRequest, { status })), c.resolveDraftResponse),
   // Scheduled job flags: everyone on staff reads them and presses Got it; only the owner switches the daily email.
   jobFlags: () => api('/admin/job-flags', {}, c.jobFlagsResponse),
   ackJobFlag: (job: string) => api(`/admin/job-flags/${job}/ack`, json('POST', {}), c.jobFlagsResponse),

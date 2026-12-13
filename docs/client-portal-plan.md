@@ -1588,3 +1588,12 @@ Branch `feature/plan-next` in the web repo. Technical detail: `docs/architecture
 - [x] Add task on Today (web, branch `feature/plan-next`)
 - [ ] Owner checks Today > Your tasks on UAT: add a task with and without a date and contact, mark one Done, view as the assistant (read only)
 
+## Addendum, December 12, 2026 (night): plan batch 3
+
+Branch `feature/plan-batch-3` in both repos. Technical detail: `docs/architecture.md`, section 19.10. Plan items A5 and A9 from `docs/business-hub-plan.md` section 12, and visit counts per tracked link.
+
+- [x] A5: a deal moved to Won leaves a staff-only welcome draft, a Today task and a log line (migration 0093). Nothing is sent and no project is created; the Invite step makes the project. Discard undoes it.
+- [x] A9: Friday weekly update drafts per active project, from finished steps and new files, shown on Today for the owner to send by hand (migration 0094). No AI, no automatic sending.
+- [x] Visit counts per tracked link (migration 0092): count and last visit in the Funnel links table. Needs the website to report visits (route `POST /api/public/links/visit`).
+- [ ] Lost-card window: not changed (decision log 5 December: keep 30 days). Say a new number if wanted; it is a one-line migration.
+- [ ] Owner approves migrations 0092 to 0094, then they are applied to the UAT database; owner retests on UAT. Owner answers: should A5 also create the project row itself? Is Friday noon the right time for the weekly draft?
