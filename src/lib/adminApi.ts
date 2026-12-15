@@ -128,8 +128,10 @@ export const adminApi = {
   outreach: () => api('/admin/outreach', {}, c.outreachOverviewResponse),
   setOutreach: (body: { paused?: boolean; dailyCap?: number }) =>
     api('/admin/outreach/settings', json('POST', requestBody(c.outreachSettingsRequest, body)), c.outreachSettingsResponse),
-  draftOutreach: (organizationIds: string[]) =>
-    api('/admin/outreach/drafts', json('POST', requestBody(c.outreachDraftRequest, { organizationIds })), c.outreachDraftResponse),
+  draftOutreach: (organizationIds: string[], writer: 'hub' | 'claude' = 'hub') =>
+    api('/admin/outreach/drafts', json('POST', requestBody(c.outreachDraftRequest, { organizationIds, writer })), c.outreachDraftResponse),
+  applyOutreachReport: (items: c.OutreachReportItem[]) =>
+    api('/admin/outreach/report', json('POST', requestBody(c.outreachReportRequest, { items })), c.outreachReportResponse),
   // Scheduled job flags: everyone on staff reads them and presses Got it; only the owner switches the daily email.
   jobFlags: () => api('/admin/job-flags', {}, c.jobFlagsResponse),
   ackJobFlag: (job: string) => api(`/admin/job-flags/${job}/ack`, json('POST', {}), c.jobFlagsResponse),

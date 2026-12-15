@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: c13f7b2a21d8538f9ed94c2474c2dd29f6bf173ec1561c77d4d427ad3416211e
+// Do not edit here: change the API's contract, then sync. sha256: 57b793959bf8a46087a874d4ac91c43d5b5ce6a4b9e197ff8edbb323db8a22cf
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -2124,8 +2124,28 @@ export const outreachSettingsRequest = z.object({
 });
 export const outreachSettingsResponse = z.object({ ok: z.boolean() });
 /** POST /admin/outreach/drafts (owner): the leads the owner approved in the popup. Writes drafts, sends nothing. */
-export const outreachDraftRequest = z.object({ organizationIds: z.array(id).min(1).max(10) });
+export const outreachDraftRequest = z.object({
+  organizationIds: z.array(id).min(1).max(10),
+  /** hub: the hub writes the text. claude: placeholders are saved and the owner writes the text in a Claude chat. */
+  writer: z.enum(['hub', 'claude']).default('hub'),
+});
 export const outreachDraftResponse = z.object({
   drafted: z.array(z.object({ organizationId: id, draftId: id })),
   skipped: z.array(z.object({ organizationId: id, reason: z.string() })),
+});
+
+/** POST /admin/outreach/report (owner): a status report written by Claude and pasted by the owner (migration 0096). */
+export const OUTREACH_REPORT_STATUSES = ['drafted', 'sent', 'replied', 'opted_out', 'bounced', 'skipped'] as const;
+export const outreachReportItem = z.object({
+  organizationId: id,
+  status: z.enum(OUTREACH_REPORT_STATUSES),
+  subject: z.string().max(200).optional(),
+  body: z.string().max(8000).optional(),
+  note: z.string().max(300).optional(),
+});
+export type OutreachReportItem = z.output<typeof outreachReportItem>;
+export const outreachReportRequest = z.object({ items: z.array(outreachReportItem).min(1).max(30) });
+export const outreachReportResponse = z.object({
+  applied: z.number(),
+  skipped: z.array(z.object({ organizationId: z.string(), reason: z.string() })),
 });

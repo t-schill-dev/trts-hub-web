@@ -16,6 +16,7 @@ beforeEach(() => {
     const p = String(url);
     if (init?.method === 'POST') {
       posts.push({ url: p, body: JSON.parse(String(init.body)) });
+      if (p.endsWith('/report')) return json({ applied: 1, skipped: [] });
       if (p.endsWith('/drafts')) return json({ drafted: JSON.parse(String(init.body)).organizationIds.map((o: string) => ({ organizationId: o, draftId: `00000000-0000-4000-8000-0000000000a${o.slice(-1)}` })), skipped: [] });
       return json({ ok: true });
     }
@@ -63,5 +64,48 @@ describe('outreach drafts on Today', () => {
     expect(href).toContain('to=p1%40x.example');
     expect(w.text()).toContain('Why this lead: Tagged Youth camp');
     expect(w.text()).toContain('Do not contact');
+  });
+});
+
+import { draftPrompt, readReport, statusPrompt } from '../lib/outreachPrompt';
+describe('Claude prompts and report', () => {
+  const id = '00000000-0000-4000-8000-000000000001';
+  it('the draft prompt names the leads, the opt-out line and never allows sending', () => {
+    const p = draftPrompt([{ organizationId: id, organizationName: 'Camp 1', contactName: 'Pat', contactEmail: 'p@x.example', title: null, fit: 'Tagged Youth camp' }], 'Reply "no thanks".');
+    expect(p).toContain(id);
+    expect(p).toContain('Reply "no thanks".');
+    expect(p).toContain('Never send anything');
+  });
+  it('the status prompt only reads mail', () => {
+    expect(statusPrompt([{ organizationId: id, organizationName: 'Camp 1', to: 'p@x.example', subject: 'Hi' }])).toContain('Only read mail');
+  });
+  it('reads a report from a code block and refuses a bad one', () => {
+    const ok = readReport('Done!\n```json\n{"items":[{"organizationId":"' + id + '","status":"sent","note":"ok"}]}\n```');
+    expect(ok.ok && ok.items[0]!.status).toBe('sent');
+    expect(readReport('not json').ok).toBe(false);
+    expect(readReport('{"items":[{"organizationId":"' + id + '","status":"deleted"}]}').ok).toBe(false);
+  });
+});
+
+describe('Copy for Claude and the pasted report', () => {
+  it('reserves the leads with the claude writer, copies the prompt, then previews and applies a report', async () => {
+    const copied: string[] = [];
+    Object.assign(navigator, { clipboard: { writeText: async (t: string) => { copied.push(t); } } });
+    const w = mount(OutreachButton, { props: { isOwner: true } });
+    await flushPromises();
+    await w.find('button').trigger('click');
+    await flushPromises();
+    await w.findAll('button').find((b) => b.text().startsWith('Copy for Claude'))!.trigger('click');
+    await flushPromises();
+    const reserve = posts.find((p) => p.url === '/api/admin/outreach/drafts')!;
+    expect(reserve.body.writer).toBe('claude');
+    expect(copied[0]).toContain('Camp 1');
+    await w.find('#report-text').setValue('```json\n{"items":[{"organizationId":"' + cand(1).organizationId + '","status":"replied","note":"Wants a call"}]}\n```');
+    await w.findAll('button').find((b) => b.text() === 'Check report')!.trigger('click');
+    expect(w.text()).toContain('Replied: moves to Contacted');
+    expect(posts.some((p) => p.url.endsWith('/report'))).toBe(false);
+    await w.findAll('button').find((b) => b.text() === 'Apply report')!.trigger('click');
+    await flushPromises();
+    expect(posts.at(-1)!.url).toBe('/api/admin/outreach/report');
   });
 });
