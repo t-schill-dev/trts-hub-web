@@ -4,6 +4,7 @@ import DailyBriefCard from '../../components/DailyBriefCard.vue';
 import JobFlagsCard from '../../components/JobFlagsCard.vue';
 import DraftsCard from '../../components/DraftsCard.vue';
 import OutreachButton from '../../components/OutreachButton.vue';
+import ClaudeReports from '../../components/ClaudeReports.vue';
 import TasksPanel from '../../components/TasksPanel.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 // Today: what needs the owner now, read only. Every row links to the record
@@ -396,6 +397,7 @@ const comingUp = computed(() => {
     <TasksPanel :tasks="ownTasks" :contacts="taskContacts" :can-edit="session.isOwner" @changed="reloadTasks" />
 
     <OutreachButton v-if="session.isOwner" :is-owner="session.isOwner" @drafted="loadDrafts" />
+    <ClaudeReports v-if="session.isOwner" @applied="loadDrafts" />
 
     <DraftsCard v-if="drafts.length" :drafts="drafts" :busy="draftBusy" :can-edit="session.isOwner" @resolve="resolveDraft" @opt-out="optOut" />
 

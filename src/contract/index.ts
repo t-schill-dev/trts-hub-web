@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 57b793959bf8a46087a874d4ac91c43d5b5ce6a4b9e197ff8edbb323db8a22cf
+// Do not edit here: change the API's contract, then sync. sha256: 558b83a79d83a780cb5e439ba0fd3ec33b8a109afc44679d1c043216e6614ae9
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -2149,3 +2149,15 @@ export const outreachReportResponse = z.object({
   applied: z.number(),
   skipped: z.array(z.object({ organizationId: z.string(), reason: z.string() })),
 });
+
+// ---- Claude connector (migration 0097): reports from Claude wait here until the owner applies them. ----
+export const connectorStateResponse = z.object({ connectorOn: z.boolean(), waiting: z.number() });
+export const connectorSetRequest = z.object({ on: z.boolean() });
+export const pendingReportItem = outreachReportItem.extend({
+  organizationName: z.string(),
+  /** What the lead's draft is now (draft, sent, discarded), or null when there is no outreach draft. */
+  draftStatus: z.string().nullable(),
+});
+export const pendingReport = z.object({ id: id, createdAt: z.string(), source: z.string(), items: z.array(pendingReportItem) });
+export const pendingReportsResponse = z.object({ reports: z.array(pendingReport) });
+export const resolvePendingRequest = z.object({ action: z.enum(['apply', 'reject']) });
