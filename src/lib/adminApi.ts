@@ -3,6 +3,8 @@
 import type { z } from 'zod';
 import { api, requestBody } from './api';
 import * as c from '../contract';
+import { z as zod } from 'zod';
+const approveResponse = zod.object({ redirect: zod.string().url() });
 import type { ReactionEmoji, Step, ClientSummary, ForWhom, LinkSlot, NewClient, SigningProvider, StepItem, StepState, StepType } from '../contract';
 import { site } from '../config/site';
 
@@ -132,6 +134,14 @@ export const adminApi = {
     api('/admin/outreach/drafts', json('POST', requestBody(c.outreachDraftRequest, { organizationIds, writer })), c.outreachDraftResponse),
   applyOutreachReport: (items: c.OutreachReportItem[]) =>
     api('/admin/outreach/report', json('POST', requestBody(c.outreachReportRequest, { items })), c.outreachReportResponse),
+  // Claude connector: reports Claude leaves wait here until the owner applies them. Nothing changes before that.
+  connector: () => api('/admin/outreach/connector', {}, c.connectorStateResponse),
+  setConnector: (on: boolean) => api('/admin/outreach/connector', json('POST', requestBody(c.connectorSetRequest, { on })), c.connectorStateResponse),
+  pendingReports: () => api('/admin/outreach/pending', {}, c.pendingReportsResponse),
+  resolvePending: (id: string, action: 'apply' | 'reject') =>
+    api(`/admin/outreach/pending/${id}`, json('POST', requestBody(c.resolvePendingRequest, { action })), c.outreachReportResponse),
+  approveConnector: (req: string) =>
+    api('/admin/connector/approve', json('POST', { req }), approveResponse),
   // Scheduled job flags: everyone on staff reads them and presses Got it; only the owner switches the daily email.
   jobFlags: () => api('/admin/job-flags', {}, c.jobFlagsResponse),
   ackJobFlag: (job: string) => api(`/admin/job-flags/${job}/ack`, json('POST', {}), c.jobFlagsResponse),
@@ -424,6 +434,8 @@ export function explain(code: string, field?: string): string {
       return 'Choose a person with portal access as the approver.';
     case 'already_closed':
       return 'This project is already closed.';
+    case 'connector_off':
+      return 'The Claude connector is switched off. Switch it on first.';
     case 'outreach_paused':
       return 'Outreach is paused. Switch it on in the Reach out window first.';
     case 'outreach_cap':
