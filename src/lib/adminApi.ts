@@ -124,6 +124,12 @@ export const adminApi = {
   staffDrafts: () => api('/admin/drafts', {}, c.staffDraftsResponse),
   resolveDraft: (id: string, status: 'draft' | 'sent' | 'discarded') =>
     api(`/admin/drafts/${id}`, json('POST', requestBody(c.resolveDraftRequest, { status })), c.resolveDraftResponse),
+  // Cold outreach: pick leads from not contacted, approve, get drafts. Nothing is sent from here.
+  outreach: () => api('/admin/outreach', {}, c.outreachOverviewResponse),
+  setOutreach: (body: { paused?: boolean; dailyCap?: number }) =>
+    api('/admin/outreach/settings', json('POST', requestBody(c.outreachSettingsRequest, body)), c.outreachSettingsResponse),
+  draftOutreach: (organizationIds: string[]) =>
+    api('/admin/outreach/drafts', json('POST', requestBody(c.outreachDraftRequest, { organizationIds })), c.outreachDraftResponse),
   // Scheduled job flags: everyone on staff reads them and presses Got it; only the owner switches the daily email.
   jobFlags: () => api('/admin/job-flags', {}, c.jobFlagsResponse),
   ackJobFlag: (job: string) => api(`/admin/job-flags/${job}/ack`, json('POST', {}), c.jobFlagsResponse),
@@ -416,6 +422,12 @@ export function explain(code: string, field?: string): string {
       return 'Choose a person with portal access as the approver.';
     case 'already_closed':
       return 'This project is already closed.';
+    case 'outreach_paused':
+      return 'Outreach is paused. Switch it on in the Reach out window first.';
+    case 'outreach_cap':
+      return 'Today\'s outreach limit is reached. More drafts can be made tomorrow, or raise the limit.';
+    case 'do_not_contact':
+      return 'That contact is marked do not contact.';
     case 'template_in_use':
       return 'A rule still uses this email. Change or remove that rule first.';
     case 'not_owner':

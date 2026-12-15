@@ -3,6 +3,7 @@ import PortalIcon from '../../components/PortalIcon.vue';
 import DailyBriefCard from '../../components/DailyBriefCard.vue';
 import JobFlagsCard from '../../components/JobFlagsCard.vue';
 import DraftsCard from '../../components/DraftsCard.vue';
+import OutreachButton from '../../components/OutreachButton.vue';
 import TasksPanel from '../../components/TasksPanel.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 // Today: what needs the owner now, read only. Every row links to the record
@@ -139,13 +140,26 @@ onMounted(async () => {
 // Drafts for the owner to review and send by hand (welcome after a Won deal, weekly client update). A bonus too.
 const drafts = ref<StaffDraft[]>([]);
 const draftBusy = ref('');
-onMounted(async () => {
+async function loadDrafts() {
   try {
     drafts.value = (await adminApi.staffDrafts()).drafts;
   } catch {
     drafts.value = [];
   }
-});
+}
+onMounted(loadDrafts);
+// Someone asked not to hear from you: they are marked do not contact (kept off every list and rule), then the draft goes.
+async function optOut(d: StaffDraft) {
+  draftBusy.value = d.id;
+  try {
+    await adminApi.setDoNotContact(d.organizationId, true);
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+    draftBusy.value = '';
+    return;
+  }
+  await resolveDraft(d.id, 'discarded');
+}
 async function resolveDraft(id: string, status: 'sent' | 'discarded') {
   draftBusy.value = id;
   try {
@@ -381,7 +395,9 @@ const comingUp = computed(() => {
 
     <TasksPanel :tasks="ownTasks" :contacts="taskContacts" :can-edit="session.isOwner" @changed="reloadTasks" />
 
-    <DraftsCard v-if="drafts.length" :drafts="drafts" :busy="draftBusy" :can-edit="session.isOwner" @resolve="resolveDraft" />
+    <OutreachButton v-if="session.isOwner" :is-owner="session.isOwner" @drafted="loadDrafts" />
+
+    <DraftsCard v-if="drafts.length" :drafts="drafts" :busy="draftBusy" :can-edit="session.isOwner" @resolve="resolveDraft" @opt-out="optOut" />
 
     <DailyBriefCard v-if="brief" :brief="brief.brief" :email-on="brief.emailOn" />
 
