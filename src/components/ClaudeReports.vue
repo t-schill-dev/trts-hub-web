@@ -24,10 +24,10 @@ async function load() {
     const s = await adminApi.connector();
     on.value = s.connectorOn;
     reports.value = (await adminApi.pendingReports()).reports;
+    loaded.value = true;
   } catch {
     reports.value = [];
   }
-  loaded.value = true;
 }
 load();
 
