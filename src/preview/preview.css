@@ -94,6 +94,10 @@
 .choice-group label { display: flex; gap: .5rem; align-items: center; font-weight: 400; }
 
 .deal[draggable='true'] { cursor: grab; }
+/* A card fills its whole column. A click on the card body opens its details, the name opens the contact, and a drag
+   moves it: the name and the controls are the only parts that do something else. */
+.board-col .deal { width: 100%; box-sizing: border-box; }
+.deal:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 /* The name is the only pointer target: a link stretches across the row by default, so keep it to its text. */
 .deal a { justify-self: start; }
 /* Card names read as names: underline on hover and keyboard focus only. */
