@@ -302,10 +302,10 @@ const comingUp = computed(() => {
       <p class="lead-line" role="status">{{ dateLine }}. {{ loading ? 'Loading…' : summary }}</p>
     </div>
   </div>
-  <nav class="quick-links" aria-label="Quick links">
-    <router-link class="button-link secondary" :to="{ name: 'admin-projects', query: { status: 'you', sort: 'waiting' } }">What is waiting on you</router-link>
-    <router-link class="button-link secondary" :to="{ name: 'admin-projects', query: { status: 'client' } }">What is waiting on clients</router-link>
-    <router-link class="button-link secondary" :to="{ name: 'admin' }">Open a client</router-link>
+  <nav class="quick-links glass-track scrolls" aria-label="Quick links">
+    <router-link class="glass-pill" :to="{ name: 'admin-projects', query: { status: 'you', sort: 'waiting' } }">What is waiting on you</router-link>
+    <router-link class="glass-pill" :to="{ name: 'admin-projects', query: { status: 'client' } }">What is waiting on clients</router-link>
+    <router-link class="glass-pill" :to="{ name: 'admin' }">Open a client</router-link>
   </nav>
   <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
 
@@ -316,15 +316,14 @@ const comingUp = computed(() => {
       <h2 id="late">Late for 3 or more business days</h2>
       <p class="hint">These are with the client. They have had their one reminder; nothing more is emailed to them.</p>
       <ul class="row-list">
-        <li v-for="(o, i) in overdue" :key="o.kind + o.targetId">
+        <li v-for="o in overdue" :key="o.kind + o.targetId">
           <span class="row-main">
             <span class="kind-line"><span class="tag tag-overdue">{{ o.businessDaysOverdue }} business days late</span></span>
             <router-link class="row-title" :to="{ name: 'admin-client', params: { id: o.organizationId } }"><strong>{{ o.title }}</strong></router-link>
             <span class="row-sub">{{ o.organizationName }} · due {{ formatCalendarDate(o.dueOn) }}</span>
           </span>
-          <span class="row-end">
-            <router-link v-if="i === 0" class="button-link secondary" :to="{ name: 'admin-client', params: { id: o.organizationId } }"><PortalIcon name="external" />Open client<span class="sr-only">: {{ o.title }}</span></router-link>
-            <router-link v-else class="quiet-link" :to="{ name: 'admin-client', params: { id: o.organizationId } }">Open client<span class="sr-only">: {{ o.title }}</span></router-link>
+          <span class="row-end flat-actions">
+            <router-link class="quiet-link" :to="{ name: 'admin-client', params: { id: o.organizationId } }"><PortalIcon name="external" />Open client<span class="sr-only">: {{ o.title }}</span></router-link>
           </span>
         </li>
       </ul>
@@ -341,7 +340,7 @@ const comingUp = computed(() => {
             <router-link class="row-title" :to="{ name: 'admin-contact', params: { id: i.organizationId } }"><strong>{{ i.name }}</strong></router-link>
             <span class="row-sub">{{ [i.contactName, i.source].filter(Boolean).join(' · ') }}</span>
           </span>
-          <span v-if="session.isOwner" class="row-end">
+          <span v-if="session.isOwner" class="row-end flat-actions">
             <BaseButton type="button" variant="secondary" :disabled="fewBusy === i.organizationId" @click="addFew(i)" icon="plus">Add to New<span class="sr-only">: {{ i.name }}</span></BaseButton>
           </span>
         </li>
@@ -366,9 +365,8 @@ const comingUp = computed(() => {
               <router-link class="row-title" :to="r.to"><strong>{{ r.title }}</strong></router-link>
               <span v-if="r.sub" class="row-sub">{{ r.sub }}</span>
             </span>
-            <span class="row-end">
-              <router-link v-if="i === 0" class="button-link secondary" :to="r.to"><PortalIcon name="folder" />Open record<span class="sr-only">: {{ r.title }}</span></router-link>
-              <router-link v-else class="quiet-link" :to="r.to">Open record<span class="sr-only">: {{ r.title }}</span></router-link>
+            <span class="row-end flat-actions">
+              <router-link class="quiet-link" :to="r.to"><PortalIcon name="folder" />Open record<span class="sr-only">: {{ r.title }}</span></router-link>
             </span>
           </li>
         </TransitionGroup>
@@ -386,8 +384,8 @@ const comingUp = computed(() => {
               <template v-if="t.organizationName"> · {{ t.organizationName }}</template>
             </span>
           </span>
-          <span class="row-end">
-            <router-link class="quiet-link" :to="{ name: 'admin-inbox', query: { thread: taskLinks[t.id] } }">Open message<span class="sr-only">: {{ t.title }}</span></router-link>
+          <span class="row-end flat-actions">
+            <router-link class="quiet-link" :to="{ name: 'admin-inbox', query: { thread: taskLinks[t.id] } }"><PortalIcon name="mail" />Open message<span class="sr-only">: {{ t.title }}</span></router-link>
             <BaseButton v-if="session.isOwner" type="button" variant="secondary" icon="check" @click="finishTask(t)">Done<span class="sr-only">: {{ t.title }}</span></BaseButton>
           </span>
         </li>
@@ -460,12 +458,10 @@ const comingUp = computed(() => {
 .kind { font-size: var(--text-caption); font-weight: 700; color: var(--muted); text-transform: none; }
 .kind-line { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; }
 .row-title { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; }
-.quiet-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .25rem; }
 .row-end { display: inline-flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: center; justify-content: flex-end; }
-.row-end .button-link { margin: 0; }
 @media (max-width: 40rem) {
   .ranked > li { grid-template-columns: 2rem minmax(0, 1fr); }
   .row-end { grid-column: 2; justify-content: flex-start; }
 }
-.quick-links { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; }
+.quick-links { margin: 0 0 1.25rem; }
 </style>
