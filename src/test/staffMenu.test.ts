@@ -21,9 +21,9 @@ describe('staff menu', () => {
     expect(STAFF_MORE.map((i) => i.label)).toContain('Settings');
   });
 
-  it('the sidebar groups read Clients, then Pipeline and contacts, then Finance, with Today and Calendar on top', () => {
+  it('the sidebar groups read Pipeline and contacts, then Clients, then Finance, with Today and Calendar on top', () => {
     const groups = STAFF_MAIN.map((i) => i.group).filter((g, n, all) => all.indexOf(g) === n);
-    expect(groups).toEqual(['', 'Clients', 'Pipeline and contacts', 'Finance', 'Team', 'Planned']);
+    expect(groups).toEqual(['', 'Pipeline and contacts', 'Clients', 'Finance', 'Team', 'Planned']);
     expect(STAFF_MAIN.filter((i) => i.group === 'Clients').map((i) => i.label)).toEqual(['All clients', 'All projects', 'Inbox']);
   });
 
