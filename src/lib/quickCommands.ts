@@ -12,6 +12,15 @@ const plusDays = (iso: string, n: number) => {
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 };
+/** The command text a saved shortcut stands for. The owner still reads the plan and presses Apply. */
+export function shortcutCommand(a: { kind: 'note' | 'task' | 'followup'; body: string; dueInDays: number | null }, who: string, now = new Date()): string {
+  const name = who.trim();
+  const date = a.dueInDays === null ? null : plusDays(todayIso(now), a.dueInDays);
+  if (a.kind === 'note') return `note ${name}: ${a.body}`;
+  if (a.kind === 'task') return `task ${name}: ${a.body}${date ? ` due ${date}` : ''}`.replace('task :', 'task:');
+  return `followup ${name}: ${date ?? todayIso(now)}${a.body ? ` ${a.body}` : ''}`;
+}
+
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
 /** Reads "today", "tomorrow", "friday", "in 3 days", "next week", "2026-12-22" or "12/22". Null when it is not a date. */
