@@ -211,7 +211,7 @@ describe('reading and replying on the same page', () => {
       return json(201, { comments: [] });
     };
     await w.get('textarea').setValue('Yes, Tuesday works.');
-    await w.get('.composer').trigger('submit');
+    await w.get('.reply-box').trigger('submit');
     await flushPromises();
     expect(w.findAll('.inbox-thread .text').map((t) => t.text()).at(-1)).toBe('Yes, Tuesday works.');
     await noAxeViolations(w.element);
@@ -219,11 +219,11 @@ describe('reading and replying on the same page', () => {
 
   it('says what is missing instead of sending an empty reply, and keeps the text when sending fails', async () => {
     const { w } = await open(`?thread=${P1}`);
-    await w.get('.composer').trigger('submit');
+    await w.get('.reply-box').trigger('submit');
     expect(w.text()).toContain('Write your reply first.');
     handlers[`POST /api/admin/projects/${P1}/comments`] = () => json(500, { error: 'server_error' });
     await w.get('textarea').setValue('Hello');
-    await w.get('.composer').trigger('submit');
+    await w.get('.reply-box').trigger('submit');
     await flushPromises();
     expect(w.text()).toContain('That reply did not send');
     expect((w.get('textarea').element as HTMLTextAreaElement).value).toBe('Hello');
@@ -273,7 +273,7 @@ describe('reading and replying on the same page', () => {
     document.body.innerHTML = '';
     as('assistant');
     const r = await open(`?thread=${P1}`);
-    expect(r.w.find('.composer').exists()).toBe(false);
+    expect(r.w.find('.reply-box').exists()).toBe(false);
     expect(r.w.findAll('button').some((b) => b.text().startsWith('Create task') || b.text() === 'Add private note')).toBe(false);
     expect(r.w.text()).toContain('You can read this conversation.');
   });

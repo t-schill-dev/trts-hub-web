@@ -483,8 +483,8 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       <template v-if="tab === 'messages'">
       <section v-if="project && project.phase !== 'closed'" class="card" aria-labelledby="conversation-heading">
         <h2 id="conversation-heading">Project conversation</h2>
-        <p class="hint">What the client team wrote to you and what you answered. It opens at the newest message, with a line where the unread ones start. Comments on a step, a part or a requirement are on that tab, and in the Inbox.</p>
-        <InboxThread :key="project.id" :project-id="project.id" :can-write="session.isOwner" only-messages bare @changed="team.load()" />
+        <p class="hint">Everything the client team wrote to you, including comments on steps, parts and requirements, and what you answered. It opens at the newest message, with a line where the unread ones start.</p>
+        <InboxThread :key="project.id" :project-id="project.id" :can-write="session.isOwner" bare @changed="team.load()" />
       </section>
       <p v-if="project && project.phase === 'closed'" class="hint">This project is closed, so there is no open conversation.</p>
       </template>
