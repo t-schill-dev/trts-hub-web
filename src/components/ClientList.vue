@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import PortalIcon from './PortalIcon.vue';
 import FilterBar from './FilterBar.vue';
+import SortTh from './SortTh.vue';
+import { compareValues, useColumnSort } from '../lib/useColumnSort';
 import { matchesSearch, useListFilters } from '../lib/useListFilters';
 import FavoriteStar from './FavoriteStar.vue';
 import { useFavorites } from '../stores/favorites';
@@ -23,15 +25,16 @@ const team = useTeamUnread();
 /** Late items (3 or more business days overdue) per client, from the owner's overdue list. */
 const lateBy = ref<Record<string, number>>({});
 const lateOf = (c: ClientSummary) => lateBy.value[c.id] ?? 0;
-// Filters live in the address: ?q= search, ?status=you|client|late, ?sort=name.
-const filters = useListFilters({ status: 'all', sort: 'late' });
+// Filters live in the address: ?q= search, ?status=you|client|late. Sorting is in the column headers.
+const filters = useListFilters({ status: 'all' });
+type SortKey = 'name' | 'status' | 'stage' | 'project' | 'signin' | 'people' | 'signins' | 'steps' | 'flags';
+const sort = useColumnSort<SortKey>();
 const STATUS = [
   { value: 'all', label: 'All' },
   { value: 'you', label: 'Waiting on you' },
   { value: 'client', label: 'Waiting on the client' },
   { value: 'late', label: 'Late items' },
 ];
-const EXTRAS = [{ key: 'sort', label: 'Sort by', options: [{ value: 'late', label: 'Most late items first' }, { value: 'name', label: 'Order of the list' }] }];
 const waitingYou = (c: ClientSummary) => c.status !== 'draft' && c.waitingOn === 'owner';
 const waitingClient = (c: ClientSummary) => c.status !== 'draft' && c.waitingOn !== 'owner' && (c.waitingOn === 'client' || !c.lastClientSignIn);
 const visible = computed(() => {
@@ -39,8 +42,8 @@ const visible = computed(() => {
   const rows = (clients.value ?? []).filter((c) =>
     matchesSearch(filters.needle.value, c.name, c.projectName) &&
     (st === 'late' ? lateOf(c) > 0 : st === 'you' ? waitingYou(c) : st === 'client' ? waitingClient(c) : true));
-  // Stable: ties keep the order the list came in.
-  return filters.values.sort === 'late' ? rows.map((c, i) => ({ c, i })).sort((a, b) => lateOf(b.c) - lateOf(a.c) || a.i - b.i).map((x) => x.c) : rows;
+  // Reading order: most late items first inside each section. Ties keep the order the list came in.
+  return rows.map((c, i) => ({ c, i })).sort((a, b) => lateOf(b.c) - lateOf(a.c) || a.i - b.i).map((x) => x.c);
 });
 /** Sections, in the order the owner reads them: what needs you, what waits on the client, work in progress, not invited.
  *  Archived clients are past clients: they leave this list and are found (and restored) in Contacts. */
@@ -56,7 +59,28 @@ const groups = computed(() => {
   ].filter((g) => g.rows.length);
 });
 /** One flat list in reading order: what needs you first, the group named in its Status cell. */
-const flat = computed(() => groups.value.flatMap((g) => g.rows.map((c) => ({ c, label: g.label, tone: g.tone }))));
+const flatByGroup = computed(() => groups.value.flatMap((g) => g.rows.map((c) => ({ c, label: g.label, tone: g.tone }))));
+type FlatRow = (typeof flatByGroup.value)[number];
+const sortValue = (r: FlatRow, k: SortKey): string | number | null => {
+  const c = r.c;
+  switch (k) {
+    case 'name': return c.name;
+    case 'status': return r.label;
+    case 'stage': return progress(c).label;
+    case 'project': return c.projectName;
+    case 'signin': return c.lastClientSignIn ? Date.parse(c.lastClientSignIn) : null;
+    case 'people': return c.peopleActive;
+    case 'signins': return c.signInsThisMonth;
+    case 'steps': return c.openSteps;
+    case 'flags': return lateOf(c) + c.overdueSteps;
+  }
+};
+/** Column sort replaces the section order; with no column chosen the list keeps its reading order. */
+const flat = computed(() => {
+  const k = sort.key.value;
+  if (!k) return flatByGroup.value;
+  return flatByGroup.value.map((r, i) => ({ r, i })).sort((a, b) => compareValues(sortValue(a.r, k), sortValue(b.r, k), sort.dir.value) || a.i - b.i).map((x) => x.r);
+});
 const shownCount = computed(() => groups.value.reduce((n, g) => n + g.rows.length, 0));
 
 const progress = (c: ClientSummary) => clientProgress({ status: c.status, signedIn: c.lastClientSignIn !== null, phase: c.phase });
@@ -93,7 +117,7 @@ onMounted(async () => {
     </router-link>
   </nav>
   <div v-if="clients !== null && clients.length > 0" class="client-filters">
-    <FilterBar :filters="filters" label="clients" placeholder="Name or project" :status="{ label: 'Show', options: STATUS }" :extras="EXTRAS" :count="shownCount">
+    <FilterBar :filters="filters" label="clients" placeholder="Name or project" :status="{ label: 'Show', options: STATUS }" :count="shownCount">
       <router-link class="button-link secondary" :to="{ name: 'admin-new-client' }"><PortalIcon name="plus" />Add client</router-link>
     </FilterBar>
   </div>
@@ -124,11 +148,18 @@ onMounted(async () => {
   <template v-else-if="clients !== null">
     <div class="data-wrap">
       <table class="data-table clients-table">
-        <caption class="sr-only">Clients, most urgent first</caption>
+        <caption class="sr-only">Clients, most urgent first unless a column is chosen</caption>
         <thead>
           <tr>
-            <th scope="col">Client</th><th scope="col">Status</th><th scope="col">Stage</th><th scope="col">Project</th>
-            <th scope="col">Last sign-in</th><th scope="col" class="num">People</th><th scope="col" class="num">Sign-ins this month</th><th scope="col" class="num">Open steps</th><th scope="col">Flags</th>
+            <SortTh label="Client" :sorted="sort.ariaSort('name')" @sort="sort.click('name')" />
+            <SortTh label="Status" :sorted="sort.ariaSort('status')" @sort="sort.click('status')" />
+            <SortTh label="Stage" :sorted="sort.ariaSort('stage')" @sort="sort.click('stage')" />
+            <SortTh label="Project" :sorted="sort.ariaSort('project')" @sort="sort.click('project')" />
+            <SortTh label="Last sign-in" :sorted="sort.ariaSort('signin')" @sort="sort.click('signin', 'desc')" />
+            <SortTh class="num" label="People" :sorted="sort.ariaSort('people')" @sort="sort.click('people', 'desc')" />
+            <SortTh class="num" label="Sign-ins this month" :sorted="sort.ariaSort('signins')" @sort="sort.click('signins', 'desc')" />
+            <SortTh class="num" label="Open steps" :sorted="sort.ariaSort('steps')" @sort="sort.click('steps', 'desc')" />
+            <SortTh label="Flags" :sorted="sort.ariaSort('flags')" @sort="sort.click('flags', 'desc')" />
           </tr>
         </thead>
         <tbody>

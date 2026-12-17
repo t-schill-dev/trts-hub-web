@@ -117,7 +117,7 @@ describe('Inbox list', () => {
     expect(rows[1]!.text()).toContain('Sign it');
     expect(rows[2]!.text()).toContain('Task');
     expect(rows[2]!.text()).toContain('Due');
-    expect(w.findAll('thead th').map((h) => h.text())).toEqual(['Read', 'Type', 'Client', 'About', 'Text', 'When', 'Done', 'Edit']);
+    expect(w.findAll('thead th').map((h) => h.text().replace(/[↕↑↓]/g, '').trim())).toEqual(['Read', 'Type', 'Client', 'About', 'Text', 'When', 'Done', 'Edit']);
     await noAxeViolations(w.element);
   });
 

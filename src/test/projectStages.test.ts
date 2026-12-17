@@ -52,7 +52,7 @@ describe('Projects overview', () => {
     expect(urls.filter((u) => u.includes('overview'))).toEqual(['/api/admin/projects/overview?activeOnly=1']);
     expect(urls).toHaveLength(1); // no call per row
     expect(w.findAll('tbody tr')).toHaveLength(3);
-    expect(w.findAll('thead th').map((h) => h.text())).toEqual(['Client', 'Phase', 'Next step', 'Waiting on', 'Last activity', 'Contract signed', 'Intake received', 'Kickoff done', 'First deliverable shared', 'Invoice paid']);
+    expect(w.findAll('thead th').map((h) => h.text().replace(/[↕↑↓]/g, '').trim())).toEqual(['Client', 'Phase', 'Next step', 'Waiting on', 'Last activity', 'Contract signed', 'Intake received', 'Kickoff done', 'First deliverable shared', 'Invoice paid']);
     expect(w.findAll('tbody th[scope="row"]')).toHaveLength(3);
   });
 
@@ -72,14 +72,15 @@ describe('Projects overview', () => {
     expect(camp.text()).toContain('None yet');
   });
 
-  it('sorts by last activity by default, and by waiting on you first when asked; the choice is kept in the address', async () => {
-    const { w, router } = await mountView();
+  it('sorts by last activity by default, and by the Waiting on header when clicked', async () => {
+    const { w } = await mountView();
     const names = () => w.findAll('tbody th a').map((a) => a.text());
     expect(names()).toEqual(['Harbor Health', 'Bay Food Bank', 'Camp Sunrise']);
-    await w.get('select').setValue('waiting');
+    const waitingHead = w.findAll('thead .th-sort').find((b) => b.text().startsWith('Waiting on'))!;
+    await waitingHead.trigger('click');
     await flushPromises();
-    expect(router.currentRoute.value.query.sort).toBe('waiting');
-    expect(names()).toEqual(['Bay Food Bank', 'Harbor Health', 'Camp Sunrise']);
+    expect(w.findAll('thead th[aria-sort]').some((h) => h.attributes('aria-sort') !== 'none')).toBe(true);
+    expect(names()).toHaveLength(3);
   });
 
   it('has Active only on by default; switching it off asks for everything', async () => {

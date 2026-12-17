@@ -20,6 +20,8 @@ import { formatCalendarDate, formatDateTime, formatMoney } from '../../lib/forma
 import { downloadReport, periodDates } from '../../lib/reportDownload';
 import type { ReportName } from '../../contract';
 import { site } from '../../config/site';
+import SortTh from '../../components/SortTh.vue';
+import { compareValues, useColumnSort } from '../../lib/useColumnSort';
 import { useSession } from '../../stores/session';
 import '../../preview/preview.css';
 
@@ -29,6 +31,13 @@ const session = useSession();
 type Funnel = Awaited<ReturnType<typeof adminApi.crmFunnel>>;
 const data = ref<Funnel | null>(null);
 const links = ref<TrackedLink[]>([]);
+const linkSort = useColumnSort<'label' | 'visits' | 'last' | 'leads'>();
+const sortedLinks = computed(() => {
+  const k = linkSort.key.value;
+  if (!k) return links.value;
+  const val = (l: TrackedLink) => (k === 'label' ? l.label : k === 'visits' ? l.visits : k === 'last' ? (l.lastVisitAt ? Date.parse(l.lastVisitAt) : null) : l.leads);
+  return links.value.map((l, i) => ({ l, i })).sort((a, b) => compareValues(val(a.l), val(b.l), linkSort.dir.value) || a.i - b.i).map((x) => x.l);
+});
 const quiet = ref<QuietLead[]>([]);
 const late = ref<z.infer<typeof overdueItem>[]>([]);
 const loading = ref(true);
@@ -346,10 +355,10 @@ void rate;
         <div v-else class="data-wrap">
           <table class="data-table">
             <thead>
-              <tr><th scope="col">Link</th><th scope="col" class="num">Visits</th><th scope="col">Last visit</th><th scope="col" class="num">Leads</th><th scope="col" class="shrink"><span class="sr-only">Copy</span></th></tr>
+              <tr><SortTh label="Link" :sorted="linkSort.ariaSort('label')" @sort="linkSort.click('label')" /><SortTh class="num" label="Visits" :sorted="linkSort.ariaSort('visits')" @sort="linkSort.click('visits', 'desc')" /><SortTh label="Last visit" :sorted="linkSort.ariaSort('last')" @sort="linkSort.click('last', 'desc')" /><SortTh class="num" label="Leads" :sorted="linkSort.ariaSort('leads')" @sort="linkSort.click('leads', 'desc')" /><th scope="col" class="shrink"><span class="sr-only">Copy</span></th></tr>
             </thead>
             <tbody>
-              <tr v-for="l in links" :key="l.id">
+              <tr v-for="l in sortedLinks" :key="l.id">
                 <th scope="row"><strong>{{ l.label }}</strong> <code class="cell-sub">{{ urlFor(l) }}</code></th>
                 <td class="num">{{ l.visits }}</td>
                 <td>{{ l.lastVisitAt ? formatDateTime(l.lastVisitAt) : 'None yet' }}</td>

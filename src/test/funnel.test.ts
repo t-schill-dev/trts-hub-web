@@ -58,7 +58,7 @@ describe('Funnel', () => {
     expect(w.text()).toContain('Referral');
     // Tracked links are a compact table: link, visits, last visit, leads.
     const row = w.findAll('table').find((t) => t.text().includes('LinkedIn post: accessibility'))!;
-    expect(row.findAll('thead th').map((h) => h.text().replace(/Copy$/, '').trim()).filter(Boolean)).toEqual(['Link', 'Visits', 'Last visit', 'Leads']);
+    expect(row.findAll('thead th').map((h) => h.text().replace(/Copy$/, '').replace(/[↕↑↓]/g, '').trim()).filter(Boolean)).toEqual(['Link', 'Visits', 'Last visit', 'Leads']);
     expect(row.findAll('tbody td').map((d) => d.text()).slice(0, 3)).toEqual(['12', expect.stringContaining('Dec 10'), '3']);
     expect(w.text()).toContain('?src=linkedin-post-accessibility');
     expect(w.find('#link-label').exists()).toBe(true);

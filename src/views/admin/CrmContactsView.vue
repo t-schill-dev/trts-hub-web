@@ -59,15 +59,8 @@ const boardFilter = ref<'' | 'off' | 'on'>('');
 const emailFilter = ref<'' | 'has' | 'none'>('');
 const rfpOnly = ref(false);
 const isRfpRow = (r: { tags: string[] }) => r.tags.some((t) => t.trim().toLowerCase() === 'rfp');
-/** Sort buttons: click one to sort by it, click it again to reverse, a third click puts the list back in its default order. */
-const SORT_BUTTONS = [
-  { key: 'name', label: 'Name', first: 'asc' },
-  { key: 'follow', label: 'Next follow-up', first: 'asc' },
-  { key: 'activity', label: 'Last activity', first: 'desc' },
-  { key: 'stage', label: 'Stage', first: 'asc' },
-] as const;
-/** The column headers can sort too (same state as the buttons); two more columns sort only from the header. */
-type SortKey = (typeof SORT_BUTTONS)[number]['key'] | 'contact' | 'source' | 'category';
+/** Column headers sort: click one to sort by it, click it again to reverse, a third click puts the list back in its default order. */
+type SortKey = 'name' | 'follow' | 'activity' | 'stage' | 'contact' | 'source' | 'category';
 const sortKey = ref<'' | SortKey>('');
 const sortDir = ref<'asc' | 'desc'>('asc');
 function sortClick(b: { key: SortKey; first: 'asc' | 'desc' }) {
@@ -75,8 +68,6 @@ function sortClick(b: { key: SortKey; first: 'asc' | 'desc' }) {
   if (sortDir.value === b.first) { sortDir.value = b.first === 'asc' ? 'desc' : 'asc'; return; }
   sortKey.value = ''; sortDir.value = 'asc';
 }
-const sortWords = (b: { key: SortKey }) =>
-  sortKey.value !== b.key ? '' : sortDir.value === 'asc' ? ', ascending' : ', descending';
 const ariaSort = (key: SortKey) => (sortKey.value !== key ? 'none' : sortDir.value === 'asc' ? 'ascending' : 'descending');
 const HEADS: Record<'name' | 'contact' | 'category' | 'stage' | 'source' | 'follow' | 'activity', { key: SortKey; first: 'asc' | 'desc'; label: string }> = {
   name: { key: 'name', first: 'asc', label: 'Organization' },
@@ -243,15 +234,9 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
   <p v-if="restored" class="ok" role="status">{{ restored }}</p>
   <p v-if="loading" role="status">Loading contacts…</p>
   <template v-else>
-    <div class="seg" role="group" aria-label="Show">
+    <div class="seg glass-track" role="group" aria-label="Show">
       <BaseButton v-for="t in tabs" :key="t.key" type="button" class="chip" :aria-pressed="tab === t.key"
         @click="tab = t.key">{{ t.label }} <span class="count">{{ count(t.key) }}</span></BaseButton>
-    </div>
-    <div class="sort-toggle" role="group" aria-label="Sort by">
-      <span class="sort-label" aria-hidden="true">Sort by</span>
-      <BaseButton v-for="b in SORT_BUTTONS" :key="b.key" type="button" class="chip sort-btn" :aria-pressed="sortKey === b.key" @click="sortClick(b)">
-        <span class="sort-arrows" aria-hidden="true">{{ sortKey === b.key ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span>{{ b.label }}<span class="sr-only">{{ sortWords(b) }}</span>
-      </BaseButton>
     </div>
     <p v-if="fromFunnel" class="hint">Opened from the Funnel with its filters. Change any of them below.</p>
     <div class="filter-bar">
@@ -389,22 +374,9 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
 </template>
 
 <style scoped>
-thead th { vertical-align: middle; }
-/* Column headers that sort: they look like the header text, with a small arrow. */
-.th-sort { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 0.375rem; font: inherit; font-weight: 700; color: inherit; min-height: 28px; }
-.th-sort:hover:not(:disabled) { background: none; color: inherit; text-decoration: underline; }
-.th-sort:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
-th[aria-sort='ascending'] .th-sort, th[aria-sort='descending'] .th-sort { color: var(--navy); }
-th[aria-sort='none'] .sort-arrows { opacity: 0.55; }
-.sort-toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; margin: 0 0 1rem; }
-/* The sort buttons show at every width: the header row is gone (see the row cards below). */
-.sort-label { font-size: var(--text-caption); font-weight: 600; margin-right: 0.25rem; }
-.sort-btn { margin: 0; display: inline-flex; align-items: center; gap: 0.375rem; }
-/* A fixed box, so the button does not change width when the arrow flips. */
-.sort-arrows { font-size: 1.1em; line-height: 1; display: inline-block; width: 1.25em; text-align: center; }
 /* Space around the buttons: the header pair, the Clear filters button, the selection bar and the pager. */
 .page-head .head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 0.5rem; }
-.seg { gap: 0.75rem 1rem; margin-bottom: 1.25rem; }
+.seg { margin-bottom: 1.25rem; }
 
 .filter-clear, .filter-check { display: flex; align-items: flex-end; }
 .filter-clear button { margin: 0; }

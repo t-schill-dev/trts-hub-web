@@ -95,7 +95,7 @@ describe('Your tasks on Today', () => {
     const sec = w.get('section[aria-labelledby="own-tasks-h"]');
     expect(sec.text()).toContain('Renew the domain');
     expect(sec.find('form').exists()).toBe(false);
-    expect(sec.findAll('button')).toHaveLength(0);
+    expect(sec.findAll('button:not(.th-sort)')).toHaveLength(0);
     w.unmount();
   });
 

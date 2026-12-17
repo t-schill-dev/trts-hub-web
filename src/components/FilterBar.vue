@@ -53,8 +53,8 @@ const searchId = `filter-q-${Math.random().toString(36).slice(2, 8)}`;
     </div>
     <div v-if="status" class="fb-field" role="group" :aria-label="status.label">
       <span class="fb-label" aria-hidden="true">{{ status.label }}</span>
-      <div class="fb-choices">
-        <ToggleButton v-for="o in status.options" :key="o.value" type="button" class="fb-choice" :aria-pressed="filters.values.status === o.value" @click="filters.set('status', o.value)">{{ o.label }}</ToggleButton>
+      <div class="fb-choices glass-track">
+        <ToggleButton v-for="o in status.options" :key="o.value" type="button" class="glass-pill" :aria-pressed="filters.values.status === o.value" @click="filters.set('status', o.value)">{{ o.label }}</ToggleButton>
       </div>
     </div>
     <div v-for="x in extras ?? []" :key="x.key" class="fb-field">
@@ -74,13 +74,6 @@ const searchId = `filter-q-${Math.random().toString(36).slice(2, 8)}`;
 .fb-field { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
 .fb-search { flex: 1 1 14rem; max-width: 24rem; }
 .fb-label { font-size: var(--text-small, .9rem); color: var(--ink-soft, inherit); }
-.fb-choices { display: flex; flex-wrap: wrap; gap: .5rem; }
-.fb-choice {
-  min-height: 44px; margin: 0; padding: 0 1rem; color: var(--navy); font-weight: 400; cursor: pointer;
-  background: var(--white); border: 1px solid var(--pebble); border-radius: var(--radius-button);
-}
-.fb-choice:hover { background: var(--sea-soft); border-color: var(--navy); }
-.fb-choice[aria-pressed='true'] { background: var(--navy); border-color: var(--navy); color: var(--white); font-weight: 700; }
 .fb-count { margin: 0; align-self: center; }
 @media (max-width: 767px) { .fb-search { max-width: none; flex-basis: 100%; } }
 </style>

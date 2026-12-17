@@ -38,13 +38,13 @@ function typed() {
 
 <template>
   <div class="inbox-filters">
-    <div class="filter-tabs view-tabs" role="group" aria-label="View">
-      <ToggleButton v-for="t in TABS" :key="t.key" class="filter-tab" :aria-pressed="tab === t.key" @click="emit('update:tab', t.key)">
+    <div class="glass-track view-tabs" role="group" aria-label="View">
+      <ToggleButton v-for="t in TABS" :key="t.key" class="glass-pill filter-tab" :aria-pressed="tab === t.key" @click="emit('update:tab', t.key)">
         {{ t.label }}<template v-if="tabCounts">{{ ' ' }}<span class="n">{{ tabCounts[t.key] }}</span></template>
       </ToggleButton>
     </div>
-    <div class="filter-tabs" role="group" aria-label="Filter">
-      <ToggleButton v-for="f in FILTERS" :key="f.key" class="filter-tab filter-chip" :aria-pressed="filter === f.key" @click="emit('update:filter', f.key)">
+    <div class="glass-track" role="group" aria-label="Filter">
+      <ToggleButton v-for="f in FILTERS" :key="f.key" class="glass-pill filter-tab filter-chip" :aria-pressed="filter === f.key" @click="emit('update:filter', f.key)">
         {{ f.label }}<template v-if="filterCounts && f.key !== 'open'">{{ ' ' }}<span class="n">{{ filterCounts[f.key] }}</span></template>
       </ToggleButton>
     </div>
@@ -57,15 +57,6 @@ function typed() {
 
 <style scoped>
 .inbox-filters { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 0 0 12px; }
-.filter-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
-.filter-tab {
-  min-height: 44px; margin: 0; padding: 0 1rem; color: var(--navy); background: var(--white); cursor: pointer;
-  border: 1px solid var(--pebble); border-radius: var(--radius-button); font-weight: 400;
-}
-.filter-chip { border-radius: 999px; }
-.filter-tab:hover { background: var(--sea-soft); border-color: var(--navy); }
-.filter-tab[aria-pressed='true'] { background: var(--navy); border-color: var(--navy); color: var(--white); font-weight: 700; }
-.n { font-weight: 700; }
 .filter-search { flex: 1 1 240px; min-width: 0; max-width: 24rem; }
 .filter-search :deep(input) { width: 100%; }
 </style>
