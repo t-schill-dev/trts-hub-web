@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PortalIcon from '../../components/PortalIcon.vue';
 import BaseInput from '../../ui/BaseInput.vue';
+import FilterMenu from '../../components/FilterMenu.vue';
 import BaseSelect from '../../ui/BaseSelect.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 import { useFormCheck } from '../../lib/formCheck';
@@ -309,15 +310,15 @@ async function moveQuiet() {
 
   <p v-if="loading" role="status">Loading the pipeline…</p>
   <template v-else>
-    <div v-if="sources.length" class="filter-bar single">
-      <div>
-        <label for="src">Source</label>
+    <FilterMenu v-if="sources.length" :active="source ? 1 : 0">
+      <div class="fm-group">
+        <label class="fm-label" for="src">Source</label>
         <BaseSelect id="src" v-model="source">
           <option value="">All sources</option>
           <option v-for="s in sources" :key="s">{{ s }}</option>
         </BaseSelect>
       </div>
-    </div>
+    </FilterMenu>
     <p v-if="!cards.length" class="note">No leads yet. {{ session.isOwner ? 'Open Contacts, tick the people you want, and choose Add to pipeline.' : 'Leads the owner adds show here.' }}</p>
     <p v-if="nurtureHidden || showAllNurture" class="note">
       <BaseButton type="button" variant="secondary" :aria-pressed="showAllNurture" @click="showAllNurture = !showAllNurture">

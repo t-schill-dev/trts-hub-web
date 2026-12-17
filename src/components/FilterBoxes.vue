@@ -16,7 +16,7 @@ defineEmits<{ pick: [key: K] }>();
 </template>
 
 <style scoped>
-.filter-boxes { margin: .25rem 0 1rem; }
+
 .glass-pill[aria-pressed='false'] .swatch { opacity: .4; }
 .swatch { width: .9rem; height: .9rem; border-radius: 3px; outline: 2px solid var(--white); }
 </style>

@@ -385,7 +385,6 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
 <style scoped>
 /* Space around the buttons: the header pair, the Clear filters button, the selection bar and the pager. */
 .page-head .head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 0.5rem; }
-.seg { margin-bottom: 1.25rem; }
 
 .select-bar button { margin: 0.25rem 0; }
 .confirm-limit button { margin: 0.25rem 0; }

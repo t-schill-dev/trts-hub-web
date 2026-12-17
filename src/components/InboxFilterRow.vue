@@ -64,5 +64,4 @@ function typed() {
 </template>
 
 <style scoped>
-.inbox-filters .view-tabs { margin: 0 0 1.25rem; }
 </style>

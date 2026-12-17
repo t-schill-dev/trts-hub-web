@@ -75,7 +75,11 @@ legend { font-weight: 700; padding: 0 .5rem; background: var(--white); border: 1
 @media (min-width: 40rem) { .two-col { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 39.99rem) { .two-col > form + form { margin-top: 1.75rem; } }
 .page-head { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: flex-end; justify-content: space-between; }
-.page-head h1 { margin-bottom: .25rem; }
+.page-head h1 { margin-bottom: 0; }
+.page-head, .record .page-head { margin-bottom: 1.5rem; }
+.page-head.tight, .record .page-head.tight { margin-bottom: .5rem; }
+.page-head .lead-line { margin: .5rem 0 0; }
+.lead-line-after { margin: 0 0 1.5rem; }
 .stack > * + * { margin-top: 1rem; }
 .client-list { list-style: none; padding: 0; margin: 0; }
 .client-list > li { border-top: 1px solid var(--row-line); padding: .75rem 0; }
@@ -164,7 +168,6 @@ th { font-weight: 700; font-size: var(--text-caption); color: var(--muted); }
 .record .back { margin: 0 0 .75rem; }
 .back a { display: inline-block; padding-block: .5rem; }
 .row-main > a, td > a, .settings-list a { display: inline-block; padding-block: .3rem; }
-.record .page-head { margin-bottom: .25rem; }
 .record-sub { margin: 0; color: var(--muted); }
 .record .note, .record .confirm { margin-top: 1rem; }
 .record > .card { margin: 24px 0 0; }
@@ -446,6 +449,7 @@ th[aria-sort='none'] .sort-arrows { opacity: 0.55; }
 
 /* ---- Filter menu (owner rule, 17 Dec 2026): one Filters button, every choice grouped in one panel. ---- */
 .filter-menu { margin: 0 0 1.25rem; }
+.glass-track { margin-bottom: 1.25rem; }
 .fm-row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; min-height: 44px; }
 .fm-row > * { margin-top: 0; margin-bottom: 0; }
 .fm-toggle { display: inline-flex; align-items: center; gap: .5rem; }
@@ -473,5 +477,3 @@ th[aria-sort='none'] .sort-arrows { opacity: 0.55; }
    44px tall, a 7% navy tint on hover. Put .flat-actions on the wrapper; .glass-track too when they sit in a bar. */
 .flat-actions button, .flat-actions .button-link, .flat-actions .quiet-link, .glass-track > a.glass-pill { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; margin: 0; padding: 0 .9rem; border: 0; border-radius: 999px; background: transparent; color: var(--navy); font-weight: 600; text-decoration: none; box-shadow: none; }
 .flat-actions button:hover:not(:disabled), .flat-actions .button-link:hover, .flat-actions .quiet-link:hover, .glass-track > a.glass-pill:hover { background: rgba(31, 45, 61, .07); }
-/* A toolbar straight under the page's lead line gets the same breathing room everywhere. */
-.lead-line + form, .lead-line + .filter-menu, .page-head + form, .page-head + .filter-menu { margin-top: 1.75rem; }
