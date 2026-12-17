@@ -76,6 +76,8 @@ legend { font-weight: 700; padding: 0 .5rem; background: var(--white); border: 1
 @media (max-width: 39.99rem) { .two-col > form + form { margin-top: 1.75rem; } }
 .page-head { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: flex-end; justify-content: space-between; }
 .page-head h1 { margin-bottom: 0; }
+/* Header spacing rule (owner, 17 Dec 2026; reference: Contacts): 1.5rem under every page header, then the glass choice bar
+   (All, Leads, Opportunities...) with 1.25rem under it, then the Filters button. SectionBar, .glass-track and .record-head follow it. */
 .page-head, .record .page-head { margin-bottom: 1.5rem; }
 .page-head.tight, .record .page-head.tight { margin-bottom: .5rem; }
 .page-head .lead-line { margin: .5rem 0 0; }

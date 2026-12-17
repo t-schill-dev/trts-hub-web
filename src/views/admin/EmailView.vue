@@ -25,10 +25,10 @@ const emptyText = computed(() => (TABS.find((t) => t.key === tab.value) ?? TABS[
     <header class="page-head">
       <h1>Email</h1>
     </header>
+    <SectionBar :items="items" :current="tab" label="Email sections" />
     <p class="notice" role="note">
       <strong>Not connected.</strong> This is the place for your hello@ mailbox. Nothing is read or sent yet.
     </p>
-    <SectionBar :items="items" :current="tab" label="Email sections" />
     <div class="panes">
       <section class="pane list" aria-label="Messages">
         <p class="empty">{{ emptyText }}</p>

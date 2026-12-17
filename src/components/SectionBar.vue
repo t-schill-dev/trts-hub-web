@@ -39,7 +39,7 @@ onMounted(check);
 /* One soft glass track holds every sub-page; no boxes and no outlines. The current page is a raised, lighter pill inside
    the track and is bold. Hover only tints. Items stay 44px tall so they are easy to hit. */
 .section-bar {
-  display: flex; flex-wrap: wrap; gap: 2px; margin: 1rem 0 1.5rem; max-width: 100%; width: fit-content; padding: 5px;
+  display: flex; flex-wrap: wrap; gap: 2px; margin: 0 0 1.25rem; max-width: 100%; width: fit-content; padding: 5px;
   border-radius: 26px;
   background: color-mix(in srgb, var(--white) 55%, transparent);
   -webkit-backdrop-filter: blur(14px) saturate(1.15); backdrop-filter: blur(14px) saturate(1.15);
