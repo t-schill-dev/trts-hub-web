@@ -3,8 +3,9 @@
 // and the plan then uses the same calls as the Contact, Today and Pipeline screens.
 import type { CrmContactRow } from '../contract';
 import { categoryOf } from './crm';
+import { site } from '../config/site';
 
-const eastern = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
+const eastern = new Intl.DateTimeFormat('en-CA', { timeZone: site.timeZone, year: 'numeric', month: '2-digit', day: '2-digit' });
 export const todayIso = (now = new Date()) => eastern.format(now);
 const plusDays = (iso: string, n: number) => {
   const d = new Date(`${iso}T12:00:00Z`);

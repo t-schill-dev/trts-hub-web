@@ -6,7 +6,7 @@ import { RouterLink } from 'vue-router';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import { followUp, STAGE_LABEL } from '../../lib/crm';
-import { formatDateShort } from '../../lib/format';
+import { formatCalendarShort, formatDateShort } from '../../lib/format';
 import { COMMAND_HELP, findContacts, openContacts, parseCommand, type Command } from '../../lib/quickCommands';
 import type { CrmContactRow } from '../../contract';
 import '../../preview/preview.css';
@@ -42,8 +42,8 @@ const plan = computed(() => {
   if (!c) return '';
   const who = target.value?.name ?? '';
   if (c.kind === 'note') return `Add this note to ${who}: "${c.text}"`;
-  if (c.kind === 'task') return `Add a task${c.dueOn ? ` due ${formatDateShort(c.dueOn)}` : ''}${who ? ` for ${who}` : ''}: "${c.text}"`;
-  return `Set ${who}'s follow-up date to ${formatDateShort(c.dueOn)}${c.nextStep ? ` and the next step to "${c.nextStep}"` : ''}`;
+  if (c.kind === 'task') return `Add a task${c.dueOn ? ` due ${formatCalendarShort(c.dueOn)}` : ''}${who ? ` for ${who}` : ''}: "${c.text}"`;
+  return `Set ${who}'s follow-up date to ${formatCalendarShort(c.dueOn)}${c.nextStep ? ` and the next step to "${c.nextStep}"` : ''}`;
 });
 const ready = computed(() => !!command.value && !needsPick.value && !unknownWho.value && (command.value.kind === 'task' ? command.value.who === null || !!target.value : !!target.value));
 
@@ -112,7 +112,7 @@ function fill(r: CrmContactRow) { input.value = `followup ${r.name}: `; onInput(
       <ul class="plain-list">
         <li v-for="r in g.rows" :key="r.organizationId" class="open-row">
           <RouterLink :to="{ name: 'admin-contact', params: { id: r.organizationId } }">{{ r.name }}</RouterLink>
-          <span class="hint"> {{ stageText(r) }}<template v-if="r.followUpOn"> · {{ followUp(r.followUpOn).tone === 'overdue' ? 'was due ' : 'follow-up ' }}{{ formatDateShort(r.followUpOn) }}</template><template v-if="r.lastActivityAt"> · last activity {{ formatDateShort(r.lastActivityAt) }}</template></span>
+          <span class="hint"> {{ stageText(r) }}<template v-if="r.followUpOn"> · {{ followUp(r.followUpOn).tone === 'overdue' ? 'was due ' : 'follow-up ' }}{{ formatCalendarShort(r.followUpOn) }}</template><template v-if="r.lastActivityAt"> · last activity {{ formatDateShort(r.lastActivityAt) }}</template></span>
           <BaseButton variant="link" @click="fill(r)">Set date</BaseButton>
         </li>
       </ul>

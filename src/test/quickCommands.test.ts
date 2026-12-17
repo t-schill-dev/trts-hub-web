@@ -61,3 +61,12 @@ describe('open contacts', () => {
     ]);
   });
 });
+
+describe('calendar dates are shown on the same day', () => {
+  it('shows a plain date without shifting it a day back', async () => {
+    const { formatCalendarShort } = await import('../lib/format');
+    const year = new Date().getFullYear();
+    expect(formatCalendarShort(`${year}-12-18`)).toBe('Dec 18');
+    expect(formatCalendarShort(`${year}-01-01`)).toBe('Jan 1');
+  });
+});
