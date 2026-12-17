@@ -163,7 +163,7 @@ async function markUnread() {
         <h2 :id="`it-${uid}`">{{ thread.organizationName }}</h2>
         <p class="hint">{{ thread.projectName }}</p>
       </div>
-      <div class="thread-actions">
+      <div class="thread-actions flat-actions glass-track">
         <BaseButton v-if="autoRead === false" type="button" variant="secondary" icon="check" :disabled="busy" title="Mark every message in this conversation read" @click="markAllRead">Mark all read</BaseButton>
         <BaseButton type="button" variant="secondary" icon="bell" :disabled="busy" title="Show this conversation as unread again" @click="markUnread">Mark unread</BaseButton>
         <BaseButton v-if="!thread.done" type="button" variant="secondary" icon="check" :disabled="busy" title="Take it off your list until the client writes again" @click="setDone(true)">Mark done</BaseButton>

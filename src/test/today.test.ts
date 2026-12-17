@@ -46,7 +46,7 @@ describe('Today', () => {
     const w = mount(TodayView, { global: { stubs } });
     await flushPromises();
     expect(w.text()).toContain('Call Jordan');
-    expect(w.findAll('input, button, form')).toHaveLength(0);
+    expect(w.findAll('input, button:not(.th-sort), form')).toHaveLength(0);
     expect(w.get('section[aria-labelledby="own-tasks-h"]').text()).toContain('Send the proposal');
   });
 });

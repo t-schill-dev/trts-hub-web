@@ -72,9 +72,9 @@ describe('late items in the Clients view', () => {
     await flushPromises();
     const names = () => w.findAll('.client-row .name-link').map((a) => a.text());
     expect(names()).toEqual(['Pine Camp', 'Lake School', 'Bay Food Bank', 'Harbor Health']);
-    await w.get('select').setValue('name');
+    await w.findAll('thead .th-sort').find((b) => b.text().startsWith('Client'))!.trigger('click');
     await flushPromises();
-    expect(names()).toEqual(['Harbor Health', 'Pine Camp', 'Lake School', 'Bay Food Bank']);
+    expect(names()).toEqual(['Bay Food Bank', 'Harbor Health', 'Lake School', 'Pine Camp']);
   });
 
   it('keeps the list order when no client is late', async () => {
@@ -87,8 +87,6 @@ describe('late items in the Clients view', () => {
   it('can show only the clients with late items, and sort the most late first (keeping the list order for ties)', async () => {
     mockApi({ 'GET /api/admin/clients': () => json(200, { clients: list }), 'GET /api/admin/overdue': () => json(200, overdue) });
     const w = mount(ClientList, { global: { plugins: [makeRouter()] } });
-    await flushPromises();
-    await w.get('select').setValue('late');
     await flushPromises();
     expect(w.findAll('.client-row .name-link').map((a) => a.text())).toEqual(['Pine Camp', 'Lake School', 'Harbor Health']);
     await w.findAll('button').find((b) => b.text() === 'Late items')!.trigger('click');

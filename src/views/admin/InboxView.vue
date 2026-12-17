@@ -17,6 +17,8 @@ import { formatCalendarShort, formatDateShort } from '../../lib/format';
 import { usePolling } from '../../lib/usePolling';
 import { useSession } from '../../stores/session';
 import { useTeamUnread } from '../../stores/teamUnread';
+import SortTh from '../../components/SortTh.vue';
+import { compareValues, useColumnSort } from '../../lib/useColumnSort';
 import type { InboxItemsFilter, InboxItemsResponse, InboxItemsTab } from '../../contract';
 
 type Item = InboxItemsResponse['items'][number];
@@ -30,6 +32,15 @@ const session = useSession();
 const team = useTeamUnread();
 
 const one = (v: unknown) => (typeof v === 'string' ? v : '');
+const sort = useColumnSort<'type' | 'client' | 'about' | 'text' | 'when'>();
+type InboxRow = InboxItemsResponse['items'][number];
+const sortedItems = computed<InboxRow[]>(() => {
+  const items = list.value?.items ?? [];
+  const k = sort.key.value;
+  if (!k) return items;
+  const val = (i: InboxRow) => (k === 'type' ? KIND[i.kind] : k === 'client' ? i.organizationName : k === 'about' ? i.projectName : k === 'text' ? i.body : Date.parse(i.createdAt));
+  return items.map((i, n) => ({ i, n })).sort((a, b) => compareValues(val(a.i), val(b.i), sort.dir.value) || a.n - b.n).map((x) => x.i);
+});
 const q = computed(() => one(route.query.q));
 const tab = computed<InboxItemsTab>(() => TABS.find((t) => t === one(route.query.tab)) ?? 'all');
 const filter = computed<InboxItemsFilter>(() => FILTERS.find((f) => f === one(route.query.filter)) ?? 'open');
@@ -141,17 +152,17 @@ const dueText = (d: string) => formatCalendarShort(d);
             <thead>
               <tr>
                 <th scope="col" class="shrink"><span class="sr-only">Read</span></th>
-                <th scope="col">Type</th>
-                <th scope="col">Client</th>
-                <th scope="col">About</th>
-                <th scope="col">Text</th>
-                <th scope="col">When</th>
+                <SortTh label="Type" :sorted="sort.ariaSort('type')" @sort="sort.click('type')" />
+                <SortTh label="Client" :sorted="sort.ariaSort('client')" @sort="sort.click('client')" />
+                <SortTh label="About" :sorted="sort.ariaSort('about')" @sort="sort.click('about')" />
+                <SortTh label="Text" :sorted="sort.ariaSort('text')" @sort="sort.click('text')" />
+                <SortTh label="When" :sorted="sort.ariaSort('when')" @sort="sort.click('when', 'desc')" />
                 <th scope="col" class="shrink">Done</th>
                 <th v-if="canWrite" scope="col" class="shrink"><span class="sr-only">Edit</span></th>
               </tr>
             </thead>
             <tbody>
-              <template v-for="i in list.items" :key="i.id">
+              <template v-for="i in sortedItems" :key="i.id">
                 <tr class="row-link" :class="{ 'is-unread': !i.read && !i.done, 'is-muted': i.done }" @click="openRow(i)">
                   <td class="shrink" @click.stop>
                     <button type="button" class="read-toggle" :class="{ new: !i.read }" :disabled="busyId === i.id" :aria-pressed="!i.read" @click="mark(i, { read: !i.read })">

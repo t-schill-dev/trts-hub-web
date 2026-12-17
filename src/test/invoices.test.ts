@@ -75,7 +75,7 @@ describe('staff invoices', () => {
     mockApi({ 'GET /api/admin/invoices': () => json(200, { invoices: [inv()] }) });
     const w = mount(InvoicesPanel, { props: { canWrite: false } });
     await flushPromises();
-    expect(w.findAll('button')).toHaveLength(0);
+    expect(w.findAll('button:not(.th-sort)')).toHaveLength(0);
     expect(w.text()).not.toContain('Add invoice');
   });
 
