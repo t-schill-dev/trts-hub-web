@@ -21,7 +21,6 @@ import {
   type Step,
 } from '../lib/adminApi';
 import { ApiError } from '../lib/api';
-import CommentThread from './CommentThread.vue';
 import { site } from '../config/site';
 import { useSession } from '../stores/session';
 import { adminFiles } from '../lib/filesApi';
@@ -327,15 +326,10 @@ const suggestionText = computed(() => {
           </BaseButton>
         </div>
 
-        <CommentThread
-          v-if="s.type !== 'info'"
-          :step-title="s.title"
-          :owner-mode="true"
-          :owner-name="site.ownerFirstName"
-          :load="() => adminApi.stepComments(s.id)"
-          :post="(text: string) => adminApi.addStepComment(s.id, text)"
-          :set-enabled="(on: boolean) => adminApi.setStepComments(s.id, on)"
-        />
+        <p v-if="s.type !== 'info'" class="step-messages">
+          <router-link :to="{ name: 'admin-client', params: { id: organizationId }, query: { tab: 'messages' } }">Messages from the client<span class="sr-only"> about {{ s.title }}</span></router-link>
+          <span class="hint"> Comments on a step now arrive in Messages.</span>
+        </p>
         </div>
       </li>
     </ol>

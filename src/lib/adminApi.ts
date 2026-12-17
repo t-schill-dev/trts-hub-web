@@ -273,6 +273,10 @@ export const adminApi = {
   crmRevenue: () => api('/admin/crm/revenue', {}, c.crmRevenueResponse),
   crmSetFollowUp: (dealId: string, followUpOn: string | null, nextStep: string) =>
     api(`/admin/crm/deals/${dealId}/follow-up`, json('POST', requestBody(c.setFollowUpRequest, { followUpOn, nextStep })), c.okResponse),
+  quickActions: () => api('/admin/quick-actions', {}, c.quickActionsResponse),
+  quickActionSave: (body: z.input<typeof c.quickActionSaveRequest>) =>
+    api('/admin/quick-actions', json('POST', requestBody(c.quickActionSaveRequest, body)), c.quickActionSaveResponse),
+  quickActionDelete: (id: string) => api(`/admin/quick-actions/${id}`, json('DELETE', {}), c.quickActionDeleteResponse),
   crmAddNote: (organizationId: string, body: string) =>
     api(`/admin/crm/contacts/${organizationId}/notes`, json('POST', requestBody(c.addCrmNoteRequest, { body })), c.okResponse),
   clientPreview: (organizationId: string, personId?: string) =>
@@ -388,6 +392,8 @@ export function explain(code: string, field?: string): string {
       return 'A channel with that name already exists. Choose a different name.';
     case 'already_staff':
       return 'That person is already on your team.';
+    case 'quick_action_limit':
+      return 'You can keep up to 30 saved quick actions. Remove one first.';
     case 'people_limit':
       return "This would go over the client's people limit. Raise the limit first, or remove someone.";
     case 'limit_below_active':

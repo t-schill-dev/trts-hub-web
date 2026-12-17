@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 558b83a79d83a780cb5e439ba0fd3ec33b8a109afc44679d1c043216e6614ae9
+// Do not edit here: change the API's contract, then sync. sha256: ab060284bcc0cc3f6ff296c913ded0b81b1d7e744dde5e66bfc27fcf25d8794e
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -2161,3 +2161,26 @@ export const pendingReportItem = outreachReportItem.extend({
 export const pendingReport = z.object({ id: id, createdAt: z.string(), source: z.string(), items: z.array(pendingReportItem) });
 export const pendingReportsResponse = z.object({ reports: z.array(pendingReport) });
 export const resolvePendingRequest = z.object({ action: z.enum(['apply', 'reject']) });
+
+// ---- Saved quick actions (migration 0099): the owner's own shortcuts. Text recipes only; Apply still happens on the screen. ----
+export const QUICK_ACTION_KINDS = ['note', 'task', 'followup'] as const;
+export const quickAction = z.object({
+  id,
+  label: z.string(),
+  kind: z.enum(QUICK_ACTION_KINDS),
+  body: z.string(),
+  dueInDays: z.number().int().nullable(),
+});
+export const quickActionsResponse = z.object({ actions: z.array(quickAction) });
+export const quickActionSaveRequest = z
+  .object({
+    id: id.nullish().transform((v) => v ?? null),
+    label: z.string().trim().min(1).max(60),
+    kind: z.enum(QUICK_ACTION_KINDS),
+    body: z.string().trim().max(500).default(''),
+    dueInDays: z.number().int().min(0).max(365).nullish().transform((v) => v ?? null),
+  })
+  .refine((v) => v.kind !== 'note' || v.dueInDays === null, { message: 'A note has no date.' })
+  .refine((v) => v.kind === 'followup' || v.body.length > 0, { message: 'Add the words to use.' });
+export const quickActionSaveResponse = z.object({ id });
+export const quickActionDeleteResponse = z.object({ ok: z.literal(true) });
