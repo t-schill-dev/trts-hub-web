@@ -183,7 +183,7 @@ async function markUnread() {
             <span v-else-if="i.area !== 'message'" class="where">{{ WHERE[i.area] }}<template v-if="i.context"> · {{ i.context }}</template></span>
             <time :datetime="i.createdAt">{{ formatDateTime(i.createdAt) }}</time>
           </p>
-          <form v-if="i.kind === 'note' && editingNote === i.id" class="composer" novalidate @submit.prevent="saveNoteEdit(i)">
+          <form v-if="i.kind === 'note' && editingNote === i.id" class="reply-box" novalidate @submit.prevent="saveNoteEdit(i)">
             <label :for="`ne-${i.id}`" class="sr-only">Change the private note</label>
             <BaseTextarea :id="`ne-${i.id}`" v-model="noteEdit" rows="2" maxlength="4000" :disabled="busy"></BaseTextarea>
             <div class="row-actions">
@@ -207,7 +207,7 @@ async function markUnread() {
 
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
 
-    <form v-if="canWrite" class="composer" novalidate @submit.prevent="send">
+    <form v-if="canWrite" class="reply-box" novalidate @submit.prevent="send">
       <label :for="`reply-${uid}`" class="sr-only">Reply to the client</label>
       <BaseTextarea :id="`reply-${uid}`" v-model="draft" rows="3" maxlength="4000" placeholder="Write a reply…" :disabled="busy"></BaseTextarea>
       <div class="row-actions">
@@ -215,7 +215,7 @@ async function markUnread() {
         <BaseButton v-if="!noting" type="button" variant="secondary" icon="pencil" :disabled="busy" @click="noting = true">Add private note</BaseButton>
       </div>
     </form>
-    <form v-if="canWrite && noting" class="composer note-form" novalidate @submit.prevent="saveNote">
+    <form v-if="canWrite && noting" class="reply-box note-form" novalidate @submit.prevent="saveNote">
       <label :for="`note-${uid}`">Private note <span class="hint">Only your team sees it. The client never does.</span></label>
       <BaseTextarea :id="`note-${uid}`" v-model="noteDraft" rows="2" maxlength="4000" :disabled="busy"></BaseTextarea>
       <div class="row-actions">
@@ -228,21 +228,34 @@ async function markUnread() {
 </template>
 
 <style scoped>
+/* A conversation, not a stack of boxes: the client's words sit on the left in a soft bubble, yours on the right,
+   private notes in a warm bubble. No borders; colour and alignment say who wrote it. */
 .thread-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; align-items: flex-start; margin-bottom: 8px; }
 .thread-head h2 { margin: 0; }
 .thread-head .hint { margin: 2px 0 0; }
 .thread-actions, .row-actions, .entry-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
-.entries { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.entry { background: var(--ground); border-radius: 10px; padding: 10px 14px; min-width: 0; }
-.entry.k-staff { background: var(--sea-soft); }
-.entry.k-note { background: var(--waiting-bg); border-left: 4px solid var(--waiting-fg); }
-.entry-head { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; }
-.entry-head time { margin-left: auto; color: var(--muted); font-size: var(--text-caption); }
-.where { color: var(--muted); font-size: var(--text-caption); }
-.text { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }
+.entries { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.entry { display: grid; justify-items: start; min-width: 0; max-width: min(100%, 42rem); }
+.entry.k-staff { justify-self: end; justify-items: end; }
+.entry-head { margin: 0 0 4px; padding: 0 6px; display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; font-size: var(--text-caption); color: var(--muted); }
+.entry-head strong { color: var(--ink); }
+.entry-head time { color: var(--muted); }
+.where { color: var(--muted); }
+.text { margin: 0; padding: 10px 16px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); background: var(--ground); border-radius: 18px 18px 18px 6px; }
+.k-staff .text { background: var(--sea-soft); border-radius: 18px 18px 6px 18px; }
+.k-note .text { background: var(--waiting-bg); border-radius: 18px; }
+.entry-actions { margin: 4px 0 0; padding: 0 6px; }
+.entry-actions :deep(button) { margin-top: 0; min-height: 36px; border-color: transparent; background: transparent; }
+.entry-actions :deep(button:hover:not(:disabled)) { background: var(--sea-soft); }
 .unread-divider { display: flex; align-items: center; gap: 12px; font-size: var(--text-caption); font-weight: 700; color: var(--waiting-fg); }
-.unread-divider::before, .unread-divider::after { content: ''; flex: 1; border-top: 1px solid var(--waiting-fg); }
-.composer { display: grid; gap: 8px; margin-top: 14px; }
-.note-form { padding: 10px 14px; border-radius: 10px; background: var(--waiting-bg); }
+.unread-divider::before, .unread-divider::after { content: ''; flex: 1; height: 1px; background: color-mix(in srgb, var(--waiting-fg) 35%, transparent); }
+/* The reply box is one soft surface: the field fills it, the buttons sit under the text. */
+.reply-box { display: block; margin-top: 18px; padding: 10px 12px 8px; border-radius: 22px; background: var(--ground); }
+.reply-box :deep(textarea) { width: 100%; min-height: 72px; border: 0; background: transparent; resize: none; padding: 6px 8px; }
+.reply-box :deep(textarea:focus-visible) { outline-offset: 0; border-radius: 12px; }
+.reply-box .row-actions { margin: 4px 0 0; }
+.reply-box .row-actions :deep(button) { margin-top: 0; }
+.reply-box label { margin: 0 0 4px 8px; }
+.note-form { background: var(--waiting-bg); }
 .task-link { font-weight: 700; }
 </style>
