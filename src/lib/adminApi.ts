@@ -126,6 +126,13 @@ export const adminApi = {
   staffDrafts: () => api('/admin/drafts', {}, c.staffDraftsResponse),
   resolveDraft: (id: string, status: 'draft' | 'sent' | 'discarded') =>
     api(`/admin/drafts/${id}`, json('POST', requestBody(c.resolveDraftRequest, { status })), c.resolveDraftResponse),
+  // AI start page: preview first (sends nothing), then send only after the owner approves the exact text.
+  aiStart: () => api('/admin/ai', {}, c.aiStartResponse),
+  aiPreview: (text: string, organizationId: string | null) =>
+    api('/admin/ai/preview', json('POST', requestBody(c.aiPreviewRequest, { text, organizationId })), c.aiPreviewResponse),
+  aiSend: (body: { outgoing: string; restore: Record<string, string>; model: (typeof c.AI_MODELS)[number]; organizationId: string | null }) =>
+    api('/admin/ai/send', json('POST', requestBody(c.aiSendRequest, { ...body, approved: true })), c.aiSendResponse),
+  aiDiscard: (id: string) => api(`/admin/ai/drafts/${id}/discard`, json('POST', {}), c.aiDiscardResponse),
   // Cold outreach: pick leads from not contacted, approve, get drafts. Nothing is sent from here.
   outreach: () => api('/admin/outreach', {}, c.outreachOverviewResponse),
   setOutreach: (body: { paused?: boolean; dailyCap?: number }) =>
@@ -350,6 +357,10 @@ export const adminApi = {
 /** Plain-language messages for the API's error codes. Never alarming, always a way forward. */
 export function explain(code: string, field?: string): string {
   switch (code) {
+    case 'ai_unavailable':
+      return 'Claude did not answer. Nothing was saved and nothing was changed. Please try again in a minute.';
+    case 'ai_refused':
+      return 'Claude declined to answer this one. Try rewording the question.';
     case 'already_undone':
       return 'That import was already undone.';
     case 'undo_expired':
