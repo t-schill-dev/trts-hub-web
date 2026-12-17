@@ -76,14 +76,14 @@ const doneText = (m: ProjectOverviewRow['milestones'][number]) =>
     <p v-else-if="!rows" role="status">Loading…</p>
     <template v-else>
       <FilterBar :filters="filters" label="projects" placeholder="Client, project or step" :status="{ label: 'Show', options: STATUS }" :count="shown.length">
-        <div class="fb-field">
-          <span class="fb-label" aria-hidden="true">Finished projects</span>
+        <template #more><div class="fm-group">
+          <span class="fm-label" aria-hidden="true">Finished projects</span>
           <label class="switch-row" for="projects-active-only">
             <input id="projects-active-only" type="checkbox" role="switch" :checked="activeOnly" @change="setActive" />
             <span>Active only</span>
             <span class="switch-state" :class="{ 'is-on': activeOnly }">{{ activeOnly ? 'On' : 'Off: showing all projects' }}</span>
           </label>
-        </div>
+        </div></template>
       </FilterBar>
       <p v-if="!rows.length" class="note">{{ activeOnly ? 'No active client projects right now. Turn off Active only to see finished ones.' : 'No client projects yet. Invite a won lead to the portal from the Pipeline to start one.' }}</p>
       <p v-else-if="!shown.length" class="note">No project matches these filters.</p>

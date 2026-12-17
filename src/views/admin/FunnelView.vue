@@ -22,6 +22,7 @@ import type { ReportName } from '../../contract';
 import { site } from '../../config/site';
 import SortTh from '../../components/SortTh.vue';
 import { compareValues, useColumnSort } from '../../lib/useColumnSort';
+import FilterMenu from '../../components/FilterMenu.vue';
 import { useSession } from '../../stores/session';
 import '../../preview/preview.css';
 
@@ -226,10 +227,12 @@ void rate;
   <p v-if="loading" role="status">Loading the funnel…</p>
 
   <template v-else-if="data">
-    <p id="f-year" class="filter-label">Year</p>
-    <FilterBoxes label="Year" :items="yearItems" :selected="(k) => year === k" @pick="pickYear" />
-    <p id="f-month" class="filter-label">Month</p>
-    <FilterBoxes label="Month" :items="monthItems" :selected="(k) => month === k" @pick="pickMonth" />
+    <FilterMenu :active="(year !== thisYear ? 1 : 0) + (month !== null ? 1 : 0)">
+      <div class="fm-group"><span id="f-year" class="fm-label">Year</span>
+        <FilterBoxes label="Year" :items="yearItems" :selected="(k) => year === k" @pick="pickYear" /></div>
+      <div class="fm-group"><span id="f-month" class="fm-label">Month</span>
+        <FilterBoxes label="Month" :items="monthItems" :selected="(k) => month === k" @pick="pickMonth" /></div>
+    </FilterMenu>
     <p v-if="source" class="hint">Showing only <strong>{{ source }}</strong>. <BaseButton type="button" variant="secondary" @click="source = null">Show all sources</BaseButton></p>
 
     <p class="open-contacts"><router-link class="button-link" :to="contactsLink()">See these {{ total }} {{ total === 1 ? 'contact' : 'contacts' }}</router-link>

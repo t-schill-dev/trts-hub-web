@@ -118,7 +118,7 @@ onMounted(async () => {
   </nav>
   <div v-if="clients !== null && clients.length > 0" class="client-filters">
     <FilterBar :filters="filters" label="clients" placeholder="Name or project" :status="{ label: 'Show', options: STATUS }" :count="shownCount">
-      <router-link class="button-link secondary" :to="{ name: 'admin-new-client' }"><PortalIcon name="plus" />Add client</router-link>
+      <router-link class="button-link secondary fm-end" :to="{ name: 'admin-new-client' }"><PortalIcon name="plus" />Add client</router-link>
     </FilterBar>
   </div>
   <div v-else class="stage-bar" role="group" aria-label="Add">

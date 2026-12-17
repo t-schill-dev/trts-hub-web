@@ -25,6 +25,8 @@ export interface ListFilters<T extends FilterDefaults> {
   reset(): void;
   /** True when anything differs from its default. */
   isFiltered: ComputedRef<boolean>;
+  /** How many choices other than the search differ from their default (the badge on the Filters button). */
+  activeCount: ComputedRef<number>;
   /** The lower-cased, trimmed search text, ready to compare with. */
   needle: ComputedRef<string>;
 }
@@ -70,6 +72,7 @@ export function useListFilters<T extends FilterDefaults>(defaults: T): ListFilte
     setMany: (next) => write(next as Record<string, string>),
     reset: () => write(Object.fromEntries(keys.map((k) => [k, all[k]!]))),
     isFiltered: computed(() => keys.some((k) => read(k) !== all[k])),
+    activeCount: computed(() => keys.filter((k) => k !== 'q' && read(k) !== all[k]).length),
     needle: computed(() => read('q').trim().toLowerCase()),
   };
 }

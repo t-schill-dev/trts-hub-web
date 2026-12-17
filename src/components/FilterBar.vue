@@ -4,6 +4,7 @@ import BaseInput from '../ui/BaseInput.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
 import BaseButton from '../ui/BaseButton.vue';
 import ToggleButton from '../ui/ToggleButton.vue';
+import FilterMenu from './FilterMenu.vue';
 import type { ListFilters } from '../lib/useListFilters';
 // The one filter row for staff lists: a search box, the list's main status choice, and any extra
 // choices. Its values live in the web address through useListFilters (?q=, ?status=, ?<key>=), so a
@@ -46,34 +47,36 @@ const searchId = `filter-q-${Math.random().toString(36).slice(2, 8)}`;
 </script>
 
 <template>
-  <form class="filter-bar" role="search" :aria-label="`Filter ${label}`" @submit.prevent="now">
-    <div class="fb-field fb-search">
-      <label :for="searchId">Search {{ label }}</label>
-      <BaseInput :id="searchId" type="search" :model-value="text" :placeholder="placeholder" autocomplete="off" @update:model-value="typed" @keydown.esc="clear" />
-    </div>
-    <div v-if="status" class="fb-field" role="group" :aria-label="status.label">
-      <span class="fb-label" aria-hidden="true">{{ status.label }}</span>
-      <div class="fb-choices glass-track">
-        <ToggleButton v-for="o in status.options" :key="o.value" type="button" class="glass-pill" :aria-pressed="filters.values.status === o.value" @click="filters.set('status', o.value)">{{ o.label }}</ToggleButton>
+  <form role="search" :aria-label="`Filter ${label}`" @submit.prevent="now">
+    <FilterMenu :active="filters.activeCount.value">
+      <template #lead>
+        <div class="fm-search">
+          <label :for="searchId" class="sr-only">Search {{ label }}</label>
+          <BaseInput :id="searchId" type="search" :model-value="text" :placeholder="placeholder ? `Search: ${placeholder}` : `Search ${label}`" autocomplete="off" @update:model-value="typed" @keydown.esc="clear" />
+        </div>
+      </template>
+      <template #actions>
+        <slot />
+        <BaseButton v-if="filters.isFiltered.value" type="button" variant="link" class="fb-clear" @click="clear">Clear filters</BaseButton>
+        <p v-if="count !== undefined" class="fb-count hint" role="status">{{ count }} {{ label }} shown</p>
+      </template>
+      <div v-if="status" class="fm-group" role="group" :aria-label="status.label">
+        <span class="fm-label" aria-hidden="true">{{ status.label }}</span>
+        <div class="fb-choices glass-track">
+          <ToggleButton v-for="o in status.options" :key="o.value" type="button" class="glass-pill" :aria-pressed="filters.values.status === o.value" @click="filters.set('status', o.value)">{{ o.label }}</ToggleButton>
+        </div>
       </div>
-    </div>
-    <div v-for="x in extras ?? []" :key="x.key" class="fb-field">
-      <label :for="`${searchId}-${x.key}`">{{ x.label }}</label>
-      <BaseSelect :id="`${searchId}-${x.key}`" :value="filters.values[x.key]" @change="(e: Event) => filters.set(x.key, (e.target as HTMLSelectElement).value)">
-        <option v-for="o in x.options" :key="o.value" :value="o.value" :selected="o.value === filters.values[x.key]">{{ o.label }}</option>
-      </BaseSelect>
-    </div>
-    <slot />
-    <BaseButton v-if="filters.isFiltered.value" type="button" variant="link" class="fb-clear" @click="clear">Clear filters</BaseButton>
-    <p v-if="count !== undefined" class="fb-count hint" role="status">{{ count }} {{ label }} shown</p>
+      <div v-for="x in extras ?? []" :key="x.key" class="fm-group">
+        <label class="fm-label" :for="`${searchId}-${x.key}`">{{ x.label }}</label>
+        <BaseSelect :id="`${searchId}-${x.key}`" :value="filters.values[x.key]" @change="(e: Event) => filters.set(x.key, (e.target as HTMLSelectElement).value)">
+          <option v-for="o in x.options" :key="o.value" :value="o.value" :selected="o.value === filters.values[x.key]">{{ o.label }}</option>
+        </BaseSelect>
+      </div>
+      <slot name="more" />
+    </FilterMenu>
   </form>
 </template>
 
 <style scoped>
-.filter-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem 1rem; margin: 0 0 1rem; }
-.fb-field { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
-.fb-search { flex: 1 1 14rem; max-width: 24rem; }
-.fb-label { font-size: var(--text-small, .9rem); color: var(--ink-soft, inherit); }
-.fb-count { margin: 0; align-self: center; }
-@media (max-width: 767px) { .fb-search { max-width: none; flex-basis: 100%; } }
+.fb-count { margin: 0; }
 </style>

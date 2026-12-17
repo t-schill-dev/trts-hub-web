@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import BaseInput from '../ui/BaseInput.vue';
 import ToggleButton from '../ui/ToggleButton.vue';
+import FilterMenu from './FilterMenu.vue';
 // The Inbox filter row: view tabs (All, Comments, Messages, Tasks) with counts, the filters (Open, Unread, Waiting
 // on you, Done) with counts, and a search box. It keeps nothing itself: `q`, `tab` and `filter` live in the address
 // and this row only reads them and says when they change.
@@ -43,20 +44,25 @@ function typed() {
         {{ t.label }}<template v-if="tabCounts">{{ ' ' }}<span class="n">{{ tabCounts[t.key] }}</span></template>
       </ToggleButton>
     </div>
-    <div class="glass-track" role="group" aria-label="Filter">
-      <ToggleButton v-for="f in FILTERS" :key="f.key" class="glass-pill filter-tab filter-chip" :aria-pressed="filter === f.key" @click="emit('update:filter', f.key)">
-        {{ f.label }}<template v-if="filterCounts && f.key !== 'open'">{{ ' ' }}<span class="n">{{ filterCounts[f.key] }}</span></template>
-      </ToggleButton>
-    </div>
-    <form role="search" class="filter-search" @submit.prevent="emit('update:q', text.trim())">
-      <label for="inbox-search" class="sr-only">Search the inbox</label>
-      <BaseInput id="inbox-search" v-model="text" type="search" placeholder="Search client, project or text" maxlength="100" autocomplete="off" @input="typed" />
-    </form>
+    <FilterMenu :active="filter === 'open' ? 0 : 1">
+      <template #lead>
+        <form role="search" class="fm-search" @submit.prevent="emit('update:q', text.trim())">
+          <label for="inbox-search" class="sr-only">Search the inbox</label>
+          <BaseInput id="inbox-search" v-model="text" type="search" placeholder="Search client, project or text" maxlength="100" autocomplete="off" @input="typed" />
+        </form>
+      </template>
+      <div class="fm-group" role="group" aria-label="Filter">
+        <span class="fm-label" aria-hidden="true">Show</span>
+        <div class="glass-track">
+          <ToggleButton v-for="f in FILTERS" :key="f.key" class="glass-pill filter-tab filter-chip" :aria-pressed="filter === f.key" @click="emit('update:filter', f.key)">
+            {{ f.label }}<template v-if="filterCounts && f.key !== 'open'">{{ ' ' }}<span class="n">{{ filterCounts[f.key] }}</span></template>
+          </ToggleButton>
+        </div>
+      </div>
+    </FilterMenu>
   </div>
 </template>
 
 <style scoped>
-.inbox-filters { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 0 0 12px; }
-.filter-search { flex: 1 1 240px; min-width: 0; max-width: 24rem; }
-.filter-search :deep(input) { width: 100%; }
+.inbox-filters .view-tabs { margin: 0 0 1.25rem; }
 </style>

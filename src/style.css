@@ -443,3 +443,28 @@ th[aria-sort='none'] .sort-arrows { opacity: 0.55; }
 .glass-track [aria-pressed='true'] .count, .glass-track [aria-pressed='true'] .n { color: var(--navy); font-weight: 700; }
 @media (max-width: 767px) { .glass-track.scrolls { flex-wrap: nowrap; overflow-x: auto; width: auto; scrollbar-width: none; } .glass-track.scrolls::-webkit-scrollbar { display: none; } .glass-track.scrolls > * { flex: none; } }
 @media (prefers-reduced-motion: reduce) { .glass-pill, .glass-track > button.chip { transition: none; } }
+
+/* ---- Filter menu (owner rule, 17 Dec 2026): one Filters button, every choice grouped in one panel. ---- */
+.filter-menu { margin: 0 0 1.25rem; }
+.fm-row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; min-height: 44px; }
+.fm-row > * { margin-top: 0; margin-bottom: 0; }
+.fm-toggle { display: inline-flex; align-items: center; gap: .5rem; }
+.fm-toggle[aria-expanded='true'] { background: var(--white, #fff); box-shadow: 0 1px 2px rgba(22, 36, 54, .12); }
+.fm-badge { display: inline-grid; place-items: center; min-width: 1.4rem; height: 1.4rem; padding: 0 .4rem; border-radius: 999px; background: var(--navy, #1f2d3d); color: #fff; font-size: .8rem; font-weight: 700; }
+.fm-panel { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); align-items: start; gap: 1.25rem 1.5rem; margin-top: .75rem; padding: 1.25rem 1.5rem; border-radius: 20px; background: rgba(255, 255, 255, .55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 1px 2px rgba(22, 36, 54, .06), 0 8px 24px rgba(22, 36, 54, .08); }
+.fm-panel[hidden] { display: none; }
+.fm-group:has(.glass-track) { grid-column: 1 / -1; }
+.fm-group:has(.glass-track) .glass-track { align-self: flex-start; max-width: 100%; }
+.fm-group { display: flex; flex-direction: column; gap: .4rem; min-width: 0; }
+.fm-label { font-size: .85rem; font-weight: 700; color: var(--ink-soft, inherit); }
+.fm-group select, .fm-group .glass-track { margin: 0; }
+.fm-group select { width: 100%; }
+.fm-search { flex: 1 1 16rem; max-width: 26rem; min-width: 0; }
+.fm-search input { width: 100%; }
+@media (max-width: 767px) { .fm-search { max-width: none; flex-basis: 100%; } .fm-panel { padding: 1rem; } .fm-group { flex: 1 1 100%; } .fm-group select { width: 100%; } }
+.fm-end { margin-left: auto; }
+.fm-group .filter-boxes { max-width: 100%; margin: 0; }
+.fm-group .period-dates { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.fm-row > .button-link, .fm-row > button, .fm-row > .fm-search { margin: 0; }
+.fm-row > .button-link, .fm-row > button { min-height: 44px; box-sizing: border-box; }
+.fm-row > .fb-count { margin: 0; }

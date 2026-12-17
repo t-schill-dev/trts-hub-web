@@ -95,7 +95,7 @@ describe('Projects overview', () => {
     // The switch is a labelled control inside the filter bar, with its state in words.
     expect(w.get('label.switch-row').text()).toContain('Active only');
     expect(w.get('label.switch-row').text()).toContain('Off: showing all projects');
-    expect(w.get('.filter-bar').find('input[role="switch"]').exists()).toBe(true);
+    expect(w.get('.filter-menu').find('input[role="switch"]').exists()).toBe(true);
     await w.get('input[role="switch"]').setValue(true);
     await flushPromises();
     expect(router.currentRoute.value.query.active).toBeUndefined();
