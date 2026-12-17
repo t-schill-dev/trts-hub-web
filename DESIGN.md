@@ -561,3 +561,6 @@ Decided with the owner while building the "UI revamp" (web PRs #191 to #196). Th
 **Tooltips (8 December 2026).** The owner allowed tooltips on truncated names and icon-only buttons (see Navigation, Tooltip). They replace the browser's own `title` tip on those elements, so no one sees two.
 
 **Not used on purpose.** Toasts (the 144 status messages sit beside the action that caused them, steadier and harder to miss), underlined tab lines (sub-pages use the section bar boxes) and modal dialogs (the three pop-ups are inline confirmations or non-modal panels so cards can still be dragged).
+
+### No bell (owner rule, 17 December 2026)
+The staff top bar has no notification bell. New client activity shows as a number on the **Inbox** menu item (and Messages for team messages). The Inbox icon is an envelope.

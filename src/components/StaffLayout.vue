@@ -5,7 +5,6 @@ import BaseButton from '../ui/BaseButton.vue';
 // planned item (staffMenu.ts); items not built yet open a "Not built yet" page.
 import { computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import NotificationBell from './NotificationBell.vue';
 import PortalIcon from './PortalIcon.vue';
 import FavoriteNavRow from './FavoriteNavRow.vue';
 import { STAFF_BOTTOM, STAFF_MAIN, STAFF_MORE, STAFF_TABS, type StaffItem } from './staffMenu';
@@ -126,7 +125,6 @@ async function signOut() {
           <span>Staff</span>
         </router-link>
       </header>
-      <div class="staff-topbar"><NotificationBell /></div>
       <main id="main" tabindex="-1" class="portal-main staff-main">
         <slot />
       </main>
@@ -154,6 +152,4 @@ async function signOut() {
 </template>
 
 <style scoped>
-.staff-topbar { display: flex; justify-content: flex-end; padding: 12px 24px 0; }
-@media (max-width: 720px) { .staff-topbar { padding: 8px 12px 0; } }
 </style>
