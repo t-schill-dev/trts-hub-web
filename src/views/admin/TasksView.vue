@@ -5,6 +5,8 @@ import BaseInput from '../../ui/BaseInput.vue';
 import BaseSelect from '../../ui/BaseSelect.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 import PortalIcon from '../../components/PortalIcon.vue';
+import QuickCommand from '../../components/QuickCommand.vue';
+import FilterMenu from '../../components/FilterMenu.vue';
 import SortTh from '../../components/SortTh.vue';
 import { compareValues, useColumnSort } from '../../lib/useColumnSort';
 import { computed, onMounted, ref } from 'vue';
@@ -84,6 +86,31 @@ async function finish(t: CrmTaskDetail) {
   }
 }
 
+// Edit one task in place: its words, its date and its contact.
+const editId = ref<string | null>(null);
+const edit = ref({ title: '', dueOn: '', organizationId: '' });
+const editMissing = ref('');
+function startEdit(t: CrmTaskDetail) {
+  editId.value = t.id;
+  edit.value = { title: t.title, dueOn: t.dueOn ?? '', organizationId: t.organizationId ?? '' };
+  editMissing.value = '';
+}
+async function saveEdit() {
+  editMissing.value = ''; problem.value = ''; notice.value = '';
+  if (!edit.value.title.trim()) { editMissing.value = 'Type what the task is.'; return; }
+  busy.value = true;
+  try {
+    await adminApi.crmUpdateTask(editId.value!, { title: edit.value.title.trim(), dueOn: edit.value.dueOn || null, organizationId: edit.value.organizationId || null });
+    notice.value = `Saved: ${edit.value.title.trim()}`;
+    editId.value = null;
+    await load();
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+  } finally {
+    busy.value = false;
+  }
+}
+
 const adding = ref(false);
 const title = ref('');
 const dueOn = ref('');
@@ -152,14 +179,19 @@ async function add() {
   <section class="panel" aria-labelledby="list-h">
     <div class="list-head">
       <h2 id="list-h">{{ FILTERS.find((f) => f.key === filter)!.label }} <span class="count">{{ shown.length }}</span></h2>
-      <div class="list-tools">
-        <nav class="glass-track" aria-label="Filter tasks">
-          <button v-for="f in FILTERS" :key="f.key" type="button" class="glass-pill" :aria-pressed="filter === f.key" @click="filter = f.key">{{ f.label }}</button>
-        </nav>
+    </div>
+    <FilterMenu :active="filter === 'open' ? 0 : 1">
+      <template #lead>
         <label class="sr-only" for="t-search">Search tasks</label>
         <BaseInput id="t-search" v-model="query" type="search" placeholder="Search tasks" />
+      </template>
+      <div class="fm-group">
+        <label class="fm-label" for="t-filter">Show</label>
+        <BaseSelect id="t-filter" v-model="filter">
+          <option v-for="f in FILTERS" :key="f.key" :value="f.key">{{ f.label }}</option>
+        </BaseSelect>
       </div>
-    </div>
+    </FilterMenu>
     <p v-if="!shown.length" class="note">{{ filter === 'done' ? 'Nothing finished in the last 7 days.' : 'No tasks here.' }}</p>
     <div v-else class="data-wrap">
       <table class="data-table">
@@ -173,7 +205,29 @@ async function add() {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="t in shown" :key="t.id">
+          <template v-for="t in shown" :key="t.id">
+          <tr v-if="editId === t.id" class="editing">
+            <td colspan="4">
+              <form class="task-fields" novalidate @submit.prevent="saveEdit">
+                <div><label :for="`e-title-${t.id}`">Task</label><BaseInput :id="`e-title-${t.id}`" v-model="edit.title" maxlength="300" autocomplete="off" /></div>
+                <div><label :for="`e-due-${t.id}`">Due</label><BaseInput :id="`e-due-${t.id}`" v-model="edit.dueOn" type="date" /></div>
+                <div>
+                  <label :for="`e-org-${t.id}`">Contact</label>
+                  <BaseSelect :id="`e-org-${t.id}`" v-model="edit.organizationId">
+                    <option value="">No contact</option>
+                    <option v-if="t.organizationId && !contacts.some((c) => c.id === t.organizationId)" :value="t.organizationId">{{ t.organizationName }}</option>
+                    <option v-for="c in contacts" :key="c.id" :value="c.id">{{ c.name }}</option>
+                  </BaseSelect>
+                </div>
+                <div class="edit-actions">
+                  <BaseButton type="submit" :disabled="busy" icon="check">Save</BaseButton>
+                  <BaseButton type="button" variant="secondary" icon="close" @click="editId = null">Cancel</BaseButton>
+                </div>
+                <p v-if="editMissing" class="problem edit-problem" role="alert">{{ editMissing }}</p>
+              </form>
+            </td>
+          </tr>
+          <tr v-else>
             <th scope="row" class="wrap">
               {{ t.title }}
               <router-link v-if="links[t.id]" class="quiet-link msg-link" :to="{ name: 'admin-inbox', query: { thread: links[t.id] } }"><PortalIcon name="mail" />Open message<span class="sr-only">: {{ t.title }}</span></router-link>
@@ -189,14 +243,22 @@ async function add() {
                 <span v-if="TONE_TEXT[dueTone(t.dueOn, today)]" class="tag" :class="`tag-${dueTone(t.dueOn, today)}`">{{ TONE_TEXT[dueTone(t.dueOn, today)] }}</span>
               </template>
             </td>
-            <td class="shrink">
+            <td class="shrink actions">
+              <BaseButton v-if="session.isOwner" type="button" variant="secondary" icon="pencil" @click="startEdit(t)">Edit<span class="sr-only">: {{ t.title }}</span></BaseButton>
               <BaseButton v-if="session.isOwner && !t.done" type="button" variant="secondary" icon="check" @click="finish(t)">Done<span class="sr-only">: {{ t.title }}</span></BaseButton>
             </td>
           </tr>
+          </template>
         </tbody>
       </table>
     </div>
   </section>
+
+  <details v-if="session.isOwner" class="panel quick">
+    <summary>Quick add with a command</summary>
+    <p class="hint">Type a short command to add a note or a task, or to set a follow-up date, and save the ones you use often. You read what it will do before anything is saved.</p>
+    <QuickCommand @applied="load" />
+  </details>
 </template>
 
 <style scoped>
@@ -216,6 +278,12 @@ button.tile:hover:not(:disabled) { background: var(--white); color: var(--navy);
 .list-head h2 { margin: 0; }
 .count { font-size: var(--text-caption); font-weight: 700; color: var(--muted); background: var(--ground); border: 1px solid var(--line); border-radius: 999px; padding: 0 .6rem; }
 .list-tools { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
+.actions { white-space: nowrap; }
+.actions > * + * { margin-left: .5rem; }
+.edit-actions { display: flex; gap: .5rem; align-items: center; }
+.edit-problem { grid-column: 1 / -1; margin: 0; }
+.quick { margin-top: 1rem; }
+.quick > summary { cursor: pointer; font-weight: 700; color: var(--navy); }
 .msg-link { display: inline-flex; margin-left: .5rem; font-weight: 400; }
 @media (prefers-reduced-motion: reduce) { button.tile:hover:not(:disabled) { transform: none; } }
 </style>

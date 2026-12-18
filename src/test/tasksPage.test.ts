@@ -45,6 +45,8 @@ describe('the Tasks page', () => {
     expect(w.findAll('tbody th').map((t) => t.text())).toEqual(['Task 1', 'Task 2', 'Task 4', 'Task 3']);
     await w.findAll('.tile')[2]!.trigger('click');
     expect(w.findAll('tbody th').map((t) => t.text())).toEqual(['Task 1']);
+    await w.get('#t-filter').setValue('open');
+    expect(w.find('.fm-badge').exists()).toBe(false);
     await w.findAll('.tile')[3]!.trigger('click');
     expect(w.findAll('tbody th').map((t) => t.text())).toEqual(['Task 5']);
     w.unmount();
@@ -58,6 +60,44 @@ describe('the Tasks page', () => {
     await w.get('#t-search').setValue('harbor');
     expect(w.findAll('tbody th').map((t) => t.text())).toEqual(['Task 1']);
     w.unmount();
+  });
+});
+
+describe('editing a task on the Tasks page', () => {
+  it('opens the task in place and saves its words, date and contact', async () => {
+    as('owner');
+    const sent: { path: string; body: unknown }[] = [];
+    const base = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation((url, init) => {
+      if (init?.method === 'PATCH') { sent.push({ path: String(url), body: JSON.parse(String(init.body)) }); return json({ ok: true }); }
+      return base(url, init);
+    });
+    const w = mount(TasksView, { global: { stubs }, attachTo: document.body });
+    await flushPromises();
+    await w.findAll('button').find((b) => b.text().startsWith('Edit'))!.trigger('click');
+    await w.get('input[id^="e-title-"]').setValue('Reworded');
+    await w.get('input[id^="e-due-"]').setValue('2026-12-30');
+    await w.get('tr.editing form').trigger('submit');
+    await flushPromises();
+    expect(sent).toEqual([{ path: '/api/admin/crm/tasks/t1', body: { title: 'Reworded', dueOn: '2026-12-30', organizationId: O } }]);
+    expect(w.text()).toContain('Saved: Reworded');
+    w.unmount();
+  });
+
+  it('asks for words instead of saving an empty title, and the assistant has no Edit button', async () => {
+    as('owner');
+    const w = mount(TasksView, { global: { stubs }, attachTo: document.body });
+    await flushPromises();
+    await w.findAll('button').find((b) => b.text().startsWith('Edit'))!.trigger('click');
+    await w.get('input[id^="e-title-"]').setValue('  ');
+    await w.get('tr.editing form').trigger('submit');
+    expect(w.text()).toContain('Type what the task is.');
+    w.unmount();
+    as('assistant');
+    const w2 = mount(TasksView, { global: { stubs }, attachTo: document.body });
+    await flushPromises();
+    expect(w2.findAll('button').some((b) => b.text().startsWith('Edit'))).toBe(false);
+    w2.unmount();
   });
 });
 

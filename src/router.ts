@@ -82,7 +82,8 @@ export const router = createRouter({
     { path: '/admin/connect/claude', name: 'admin-connect-claude', component: () => import('./views/admin/ConnectClaudeView.vue') },
     { path: '/admin/tasks', name: 'admin-tasks', component: () => import('./views/admin/TasksView.vue') },
     { path: '/admin/today', name: 'admin-today', component: () => import('./views/admin/TodayView.vue') },
-    { path: '/admin/quick', name: 'admin-quick', component: () => import('./views/admin/QuickActionsView.vue') },
+    // Quick actions became the "Quick add with a command" panel on the Tasks page.
+    { path: '/admin/quick', name: 'admin-quick', redirect: { name: 'admin-tasks' } },
     { path: '/admin/calendar', name: 'admin-calendar', component: () => import('./views/admin/CalendarView.vue') },
     { path: '/admin/messages', name: 'admin-messages', component: () => import('./views/admin/MessagesView.vue') },
     { path: '/admin/inbox', name: 'admin-inbox', component: () => import('./views/admin/InboxView.vue') },

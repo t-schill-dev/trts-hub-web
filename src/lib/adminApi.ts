@@ -299,6 +299,8 @@ export const adminApi = {
   crmToday: () => api('/admin/crm/today', {}, c.crmTodayResponse),
   crmAddTask: (body: z.input<typeof c.addTaskRequest>) =>
     api('/admin/crm/tasks', json('POST', requestBody(c.addTaskRequest, body)), c.addTaskResponse),
+  crmUpdateTask: (id: string, body: z.input<typeof c.updateTaskRequest>) =>
+    api(`/admin/crm/tasks/${id}`, json('PATCH', body), c.okResponse),
   crmSetTaskDone: (id: string, done: boolean) =>
     api(`/admin/crm/tasks/${id}/done`, json('POST', requestBody(c.setTaskDoneRequest, { done })), c.okResponse),
   /** The Inbox: one row per client conversation. status = all | unread | waiting, q = search text. */

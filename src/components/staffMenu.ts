@@ -20,7 +20,6 @@ export const STAFF_MAIN: StaffItem[] = [
   { name: 'admin-today', label: 'Today', icon: 'sun', current: ['admin-today'], group: 'Productivity' },
   { name: 'admin-tasks', label: 'Tasks', icon: 'tasks', current: ['admin-tasks'], group: 'Productivity' },
   { name: 'admin-calendar', label: 'Calendar', icon: 'calendar', current: ['admin-calendar'], group: 'Productivity' },
-  { name: 'admin-quick', label: 'Quick actions', icon: 'bolt', current: ['admin-quick'], group: 'Productivity' },
   { name: 'admin-pipeline', label: 'Pipeline', icon: 'board', current: ['admin-pipeline'], group: 'Pipeline and contacts' },
   { name: 'admin-funnel', label: 'Funnel', icon: 'funnel', current: ['admin-funnel'], group: 'Pipeline and contacts' },
   { name: 'admin-contacts', label: 'Contacts', icon: 'users', current: ['admin-contacts', 'admin-contact', 'admin-invite'], group: 'Pipeline and contacts' },
@@ -47,7 +46,7 @@ export const STAFF_MORE = [...STAFF_MAIN.filter((i) => !TAB_NAMES.includes(i.nam
 
 /** Phone More page: the items sit under the bottom tab they belong with, in the tab order. */
 const MORE_GROUPS: { heading: string; names: string[] }[] = [
-  { heading: 'Productivity', names: ['admin-tasks', 'admin-calendar', 'admin-quick'] },
+  { heading: 'Productivity', names: ['admin-tasks', 'admin-calendar'] },
   { heading: 'Pipeline and contacts', names: ['admin-funnel', 'admin-marketing'] },
   { heading: 'Clients', names: ['admin', 'admin-projects', 'admin-inbox'] },
   { heading: 'Finance', names: ['admin-accounting-invoices', 'admin-accounting-books', 'admin-reports'] },

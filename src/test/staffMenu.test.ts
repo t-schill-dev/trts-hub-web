@@ -24,8 +24,9 @@ describe('staff menu', () => {
   it('the sidebar groups read Pipeline and contacts, then Clients, then Finance, with Productivity (Today, Tasks, Calendar) on top', () => {
     const groups = STAFF_MAIN.map((i) => i.group).filter((g, n, all) => all.indexOf(g) === n);
     expect(groups).toEqual(['Productivity', 'Pipeline and contacts', 'Clients', 'Finance', 'Team', 'Planned']);
-    expect(STAFF_MAIN.filter((i) => i.group === 'Productivity').map((i) => i.label)).toEqual(['Today', 'Tasks', 'Calendar', 'Quick actions']);
-    expect(STAFF_MAIN.find((i) => i.name === 'admin-tasks')!.icon).not.toBe(STAFF_MAIN.find((i) => i.name === 'admin-quick')!.icon);
+    expect(STAFF_MAIN.filter((i) => i.group === 'Productivity').map((i) => i.label)).toEqual(['Today', 'Tasks', 'Calendar']);
+    expect(STAFF_MAIN.some((i) => i.name === 'admin-quick')).toBe(false); // folded into the Tasks page
+    expect(STAFF_MAIN.find((i) => i.name === 'admin-tasks')!.icon).toBe('tasks');
     expect(STAFF_MAIN.filter((i) => i.group === 'Clients').map((i) => i.label)).toEqual(['All clients', 'All projects', 'Inbox']);
   });
 

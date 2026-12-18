@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 60401c4811f588a31cdb69e19e0f6eb7c19395ed442a890d573f40a9068feaca
+// Do not edit here: change the API's contract, then sync. sha256: 52f27a92546aa306af444aedccc21b510d1983dc081894465397486cccc057ad
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -1035,6 +1035,8 @@ export const addTaskRequest = z.object({
   dueOn: isoDate.nullish().transform((s) => s ?? null),
   organizationId: z.string().uuid().nullish().transform((s) => s ?? null),
 });
+/** PATCH /admin/crm/tasks/:id: the same three fields as adding one. */
+export const updateTaskRequest = addTaskRequest;
 export const addTaskResponse = z.object({ id: z.string() });
 /** POST /admin/crm/tasks/:id/done */
 export const setTaskDoneRequest = z.object({ done: z.boolean() });
