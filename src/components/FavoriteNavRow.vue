@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // One favorite client in the staff sidebar (plan option A), a bullet in a plain list under All clients: the name (cut short
 // with the full name on hover), the unread count and a "..." button. Right-click or a long press opens the same menu.
+// The row can be dragged onto another favorite to change the order (the list sets that up); Alt with the up or down arrow does it from the keyboard.
 // The unread number is messages plus comments for this client (D5); pressing it opens that client's Messages tab.
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -12,7 +13,7 @@ import BaseTooltip from '../ui/BaseTooltip.vue';
 import PortalIcon, { PATHS } from './PortalIcon.vue';
 import { useFavorites } from '../stores/favorites';
 
-const props = defineProps<{ id: string; name: string; unread: number; first: boolean; last: boolean }>();
+const props = defineProps<{ id: string; name: string; unread: number }>();
 const route = useRoute();
 const router = useRouter();
 const favorites = useFavorites();
@@ -25,14 +26,12 @@ const actions = computed<Action[]>(() => [
   { key: 'open', label: 'Open', icon: 'arrowRight', run: () => router.push({ name: 'admin-client', params: { id: props.id } }) },
   { key: 'messages', label: 'Open messages', icon: 'message', run: () => router.push(messagesTo.value) },
   { key: 'preview', label: 'Preview as client', icon: 'eye', run: () => router.push({ name: 'admin-preview-client', query: { client: props.id } }) },
-  { key: 'up', label: 'Move up', icon: 'arrowUp', run: () => favorites.move(props.id, -1), disabled: props.first, after: true },
-  { key: 'down', label: 'Move down', icon: 'arrowDown', run: () => favorites.move(props.id, 1), disabled: props.last },
   { key: 'remove', label: 'Remove from favorites', icon: 'star', run: () => favorites.remove(props.id), after: true },
 ]);
 </script>
 
 <template>
-  <li class="fav-item">
+  <li class="fav-item" draggable="true" @keydown.alt.up.prevent="favorites.move(id, -1)" @keydown.alt.down.prevent="favorites.move(id, 1)">
     <ContextMenuRoot>
       <ContextMenuTrigger as-child>
         <div class="fav-row" :class="{ current }">

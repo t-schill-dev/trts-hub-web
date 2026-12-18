@@ -262,6 +262,7 @@ The service repository's default branch is uat, so its scheduled workflows run. 
 | **12 Dec 2026** | Section 19 added: LaunchBay-style upgrades (projects overview, shared filter bar, Inbox, project templates, intake webhook, stage windows and email choice, new automation triggers and actions, daily brief). Migrations 0077 to 0087 on UAT. |
 | **12 Dec 2026** | Section 19.7 added: owner feedback on the LaunchBay upgrades (Inbox as a table of single items with per-item read and done marks, shared data table and link rule, Projects switch, Project templates table, intake panel always shown, Books link). Migration 0088 written, not applied. |
 | **12 Dec 2026** | Section 19.8 added: three small automations (A4 kickoff booking ticks the step, A2 failure flag for scheduled jobs, A10 starter rules for steps past their date). Migrations 0089 to 0091 written, not applied. |
+| **18 Dec 2026** | Sections 19.11 to 19.14 added: cold outreach and the Claude connector (0095 to 0098), client page steps and deliverables (0099 to 0107), the Tasks page, Today and business health (0108, 0109), Books and local setup. Migrations 0099 to 0109 are applied on QA and prod; 0095 to 0098 are on prod, and QA lacks 0098. |
 
 - 24 Nov 2026: decisions S1 to S5 in the plan (section 2.4). CRM added inside the portal (section 16); `admins` becomes `staff` with roles owner and assistant; diagrams and sign-in text updated.
 
@@ -500,3 +501,38 @@ Plan items A5, A9 and tracked link visit counts. Three migrations, written and n
 - **Not built.** Lost-card window (the decision log of 5 December says keep 30 days, and the plan names no other number).
 - **Tests.** Service `planBatch3.test.ts` (visits, Won draft, once-only, resolve and restore, roles, weekly generation and its skips); `crm` and `automations` tests updated for the new Won task. Web `drafts.test.ts`, `funnel.test.ts`.
 
+### 19.11 Cold outreach and the Claude connector (migrations 0095 to 0098)
+
+Applied on prod on 18 December 2026. On QA, 0095 to 0097 are applied and 0098 is not.
+
+- **0095 cold outreach.** `outreach_settings` (one row: pause switch, On at the start; daily cap 10, 1 to 25, counted per US Eastern day; the opt-out line) and the draft kind `outreach`. Functions: overview, settings, save draft, sent. A lead is drafted once, never when do-not-contact or archived, and the opt-out line is added in `save_draft`. Nothing sends email; the owner sends each draft by hand.
+- **0096 Claude status report.** `admin_outreach_report` applies a pasted JSON report (drafted, sent, replied, opted out, bounced, skipped) after a preview. Owner only.
+- **0097 Claude connector.** `connector_on` switch (Off at the start; the connector refuses every call while Off) and `outreach_pending_reports`. A report from Claude only ever waits; the owner's Apply runs it. At most 50 wait.
+- **0098 saved quick actions.** The owner's saved shortcuts (note, task or follow-up text recipes, at most 30). A shortcut only fills the command box.
+- **Where it lives in the web app.** Outreach button and Claude reports on the Pipeline page (owner only); the connector switch on Settings > Claude; drafts in Email > Drafts.
+
+### 19.12 Client page steps, templates and deliverables (migrations 0099 to 0107)
+
+Applied on QA and on prod (18 December 2026).
+
+- Add, edit, move and remove a step (0099, 0100); move a deliverable to a place, approved ones included, with a confirm (0101, 0106); onboarding templates (0102); the Design document handled like every other deliverable (0103); four step kinds: Information, Review and approve, Send documents, Client action (0104); a file or a link on each deliverable round (0105).
+- **Owner approves a deliverable (0107).** `admin_approve_deliverable`, `POST /admin/deliverables/:id/approve`, owner only. It needs one posted round, freezes open rounds and unlocks the next deliverable. The client's own approval still works.
+- Client page tabs: Overview, People, Messages, Requirements, Files. Drag and drop uses native HTML5 (`lib/dragReorder.ts`, `DragHandle.vue`).
+
+### 19.13 Tasks page, Today and business health (migrations 0108 and 0109)
+
+Applied on QA, and on prod on 18 December 2026.
+
+- **0108 tasks overview.** `crm_tasks_overview`: every open task and those finished in the last 7 days, with who and when. `GET /admin/crm/tasks`, any active staff member.
+- **0109 edit task.** `crm_update_task`: words, date and contact. `PATCH /admin/crm/tasks/:id`, owner only. A finished task can be edited; its finish time stays.
+- **Tasks page** (`/admin/tasks`): four count tiles that filter (Open, Due today, Overdue, Finished in 7 days), search and the shared Filters button, a sortable table, add, edit in place, Done (owner only). "Quick add with a command" holds the old Quick actions; `/admin/quick` redirects here. Message tasks link back to the message.
+- **Today** is the staff landing page. It shows Business health, then "These tasks need your attention": three columns (Clients, Pipeline, Tasks), each capped at four, most urgent first, with "See all" links. Each item is its own tile and has one link. There is no add-task form on Today; tasks are added on the Tasks page. The Calendar page has an Upcoming view (`?view=upcoming`).
+- **Business health** (`components/BusinessHealth.vue`, `lib/businessHealth.ts`): three small rings for open projects, open leads and open invoices. Each ring splits into going well, neither and worth a look, and every slice is named in the legend. No red, no scores. Invoices: sent, past due, and paid in the last 30 days; drafts are left out.
+- **Navigation.** The first sidebar section is Productivity (Today, Tasks, Calendar). The browser tab reads "Client Portal" on client addresses and "TRTS Hub" otherwise (`tabTitleFor` in `lib/addressSide.ts`).
+- **Tests.** Web `taskStats`, `tasksPage`, `businessHealth`, updated `staffMenu`, `today`, `tasksPanel`; service `crm` (overview and edit).
+
+### 19.14 Books (Ledgerline) and local work
+
+- On QA and prod the service reaches Books through the service binding `LEDGERLINE` (worker `ledgerline-ai`) with the secret `LEDGERLINE_API_TOKEN`. Locally there is no binding: set `LEDGERLINE_API_URL` and `LEDGERLINE_API_TOKEN` in `.dev.vars` (see `.dev.vars.example`). The token is made in Books under Settings > TRTS hub access.
+- The QA service logged Books answering 502 on 13 December 2026 and nothing since. The `books-qa` address does not answer.
+- Cloudflare R2 CORS on `trts-hub-files-uat` now allows the QA hub and portal addresses; client uploads on QA failed before that.

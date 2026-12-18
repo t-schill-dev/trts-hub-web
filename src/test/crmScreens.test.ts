@@ -181,17 +181,27 @@ describe('CRM screens by role', () => {
     await flushPromises();
     expect(rec.text()).toContain('Client portal tab');
     // The stage the client sees is shown on the Client portal tab.
-    const mirror = mount(ClientStageMirror, { props: { organizationId: ORG, stepsDone: 1, stepsTotal: 3 } });
+    const mirror = mount(ClientStageMirror, {
+      props: { organizationId: ORG, phase: 'onboarding', stepsDone: 1, stepsTotal: 3 },
+      slots: { onboarding: '<p>Onboarding steps go here</p>', project: '<p>Project work goes here</p>' },
+    });
     await flushPromises();
-    expect(mirror.text()).toContain('What the client sees now');
-    expect(mirror.text()).toContain('Onboarding');
-    await mirror.find('button.tracker-bar').trigger('click');
-    expect(mirror.find('.phase[data-state="active"]').text()).toContain('Onboarding');
-    expect(mirror.text()).toContain('Sign the Services Agreement');
-    expect(mirror.text()).toContain('Not started');
-    expect(mirror.text()).toContain('Waiting on the client');
     expect(mirror.text()).toContain('1 of 3 steps done');
-    expect(mirror.text()).toContain('Course material review');
+    expect(mirror.text()).toContain('Waiting on the client');
+    // The stage the work is in starts open and is marked as now; the others are one click away.
+    expect(mirror.find('.tl[data-state="active"]').text()).toContain('Onboarding');
+    expect(mirror.text()).toContain('Onboarding steps go here');
+    expect(mirror.text()).not.toContain('Project work goes here');
+    // The timeline is the navigation: the stage the work is in shows first; click another to render it.
+    const nav = mirror.findAll('.timeline-h button');
+    expect(nav.map((h) => h.attributes('aria-pressed'))).toEqual(['true', 'false', 'false']);
+    expect(mirror.findAll('.timeline-h .tl').map((t) => t.attributes('data-state'))).toEqual(['active', 'later', 'later']);
+    await nav[1]!.trigger('click');
+    expect(mirror.text()).toContain('Project work goes here');
+    expect(mirror.text()).not.toContain('Onboarding steps go here');
+    await mirror.setProps({ phase: 'project', partsDone: 2, partsTotal: 5 });
+    expect(mirror.findAll('.timeline-h .tl').map((t) => t.attributes('data-state'))).toEqual(['completed', 'active', 'later']);
+    expect(mirror.text()).toContain('2 of 5 deliverables approved');
   });
 
   it('says the portal stage in a few words for every state', () => {

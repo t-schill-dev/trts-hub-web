@@ -203,7 +203,8 @@
 .more-list a[aria-current='page'] { color: var(--navy); background: var(--white); border-radius: var(--radius-nav); padding-inline: .75rem; }
 
 /* Staff screens inside the frame */
-.staff-main .page-head { margin-bottom: 1rem; }
+.staff-main .page-head { margin-bottom: 1.5rem; }
+.staff-main .page-head.tight { margin-bottom: .5rem; }
 .staff-main .card { margin-bottom: 24px; }
 
 /* ------------------------------------------------------------- tab bar */

@@ -16,6 +16,11 @@ export function sideOfHost(hostname: string): Side {
   return parts.word === 'hub' ? 'staff' : 'client';
 }
 
+/** The name in the browser tab: clients see "Client Portal", staff (and any other address) "TRTS Hub". */
+export function tabTitleFor(side: Side): string {
+  return side === 'client' ? 'Client Portal' : 'TRTS Hub';
+}
+
 /** The side of the address in the browser now. */
 export function currentSide(): Side {
   return sideOfHost(window.location.hostname);

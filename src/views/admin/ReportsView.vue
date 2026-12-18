@@ -7,6 +7,7 @@ import { adminApi } from '../../lib/adminApi';
 import type { ReportName } from '../../contract';
 import { downloadReport, periodDates } from '../../lib/reportDownload';
 import { formatMoney } from '../../lib/format';
+import FilterMenu from '../../components/FilterMenu.vue';
 import { useSession } from '../../stores/session';
 import '../../preview/preview.css';
 
@@ -74,12 +75,15 @@ async function download(card: Card) {
   </div>
   <p v-if="!session.isOwner" class="note">Only the owner can download reports.</p>
   <template v-else>
-    <p id="period-label" class="filter-label">Period</p>
-    <FilterBoxes label="Period" :items="periodItems" :selected="(k) => year === k && !customDates" @pick="pickYear" />
-    <div class="period-dates">
-      <label for="period-from">From</label><BaseInput id="period-from" v-model="range.from" type="date" />
-      <label for="period-to">To</label><BaseInput id="period-to" v-model="range.to" type="date" />
-    </div>
+    <FilterMenu :active="(year !== thisYear - 1 || customDates) ? 1 : 0">
+      <div class="fm-group"><span id="period-label" class="fm-label">Period</span>
+        <FilterBoxes label="Period" :items="periodItems" :selected="(k) => year === k && !customDates" @pick="pickYear" /></div>
+      <div class="fm-group"><span class="fm-label">Dates</span>
+        <div class="period-dates">
+          <label for="period-from">From</label><BaseInput id="period-from" v-model="range.from" type="date" />
+          <label for="period-to">To</label><BaseInput id="period-to" v-model="range.to" type="date" />
+        </div></div>
+    </FilterMenu>
     <p class="hint">The period fills the dates of every report that has them. You can change the dates by hand. Dates are US Eastern time.</p>
     <p v-if="problem || loadProblem" class="problem" role="alert">{{ problem || loadProblem }}</p>
     <p v-if="done" class="ok" role="status">{{ done }}</p>

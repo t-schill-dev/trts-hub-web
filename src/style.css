@@ -75,7 +75,13 @@ legend { font-weight: 700; padding: 0 .5rem; background: var(--white); border: 1
 @media (min-width: 40rem) { .two-col { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 39.99rem) { .two-col > form + form { margin-top: 1.75rem; } }
 .page-head { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: flex-end; justify-content: space-between; }
-.page-head h1 { margin-bottom: .25rem; }
+.page-head h1 { margin-bottom: 0; }
+/* Header spacing rule (owner, 17 Dec 2026; reference: Contacts): 1.5rem under every page header, then the glass choice bar
+   (All, Leads, Opportunities...) with 1.25rem under it, then the Filters button. SectionBar, .glass-track and .record-head follow it. */
+.page-head, .record .page-head { margin-bottom: 1.5rem; }
+.page-head.tight, .record .page-head.tight { margin-bottom: .5rem; }
+.page-head .lead-line { margin: .5rem 0 0; }
+.lead-line-after { margin: 0 0 1.5rem; }
 .stack > * + * { margin-top: 1rem; }
 .client-list { list-style: none; padding: 0; margin: 0; }
 .client-list > li { border-top: 1px solid var(--row-line); padding: .75rem 0; }
@@ -164,7 +170,6 @@ th { font-weight: 700; font-size: var(--text-caption); color: var(--muted); }
 .record .back { margin: 0 0 .75rem; }
 .back a { display: inline-block; padding-block: .5rem; }
 .row-main > a, td > a, .settings-list a { display: inline-block; padding-block: .3rem; }
-.record .page-head { margin-bottom: .25rem; }
 .record-sub { margin: 0; color: var(--muted); }
 .record .note, .record .confirm { margin-top: 1rem; }
 .record > .card { margin: 24px 0 0; }
@@ -276,7 +281,7 @@ form > button.secondary + button[type='submit'] { margin-left: .75rem; }
 
 /* One record, two tabs: a line pointing to what lives on the other tab. */
 .tab-pointer { margin: 1rem 0; color: var(--muted); }
-.portal-head { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; margin-top: 1.25rem; }
+.portal-head { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; margin-top: 1.75rem; }
 .portal-head .record-sub { margin: 0; }
 
 /* Danger zone: light yellow for what can be undone, light red for delete. */
@@ -410,3 +415,72 @@ button.fold-btn:hover:not(:disabled) { background: none; color: inherit; }
   .files-panel .files-table td.file-actions::before { content: none; }
 }
 .files-panel .received-heading { margin-top: 1.5rem; }
+
+/* Sortable column headers (SortTh, and the Contacts table): the header text is the button, with a small arrow.
+   One look on every list. */
+thead th { vertical-align: middle; }
+.th-sort { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 0.375rem; font: inherit; font-weight: 700; color: inherit; min-height: 28px; }
+.th-sort:hover:not(:disabled) { background: none; color: inherit; text-decoration: underline; }
+.th-sort:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+th[aria-sort='ascending'] .th-sort, th[aria-sort='descending'] .th-sort { color: var(--navy); }
+th[aria-sort='none'] .sort-arrows { opacity: 0.55; }
+/* A fixed box, so the header does not change width when the arrow flips. */
+.sort-arrows { font-size: 1.1em; line-height: 1; display: inline-block; width: 1.25em; text-align: center; }
+
+/* Glass track and pills: the one look for every bar of choices (section bar, Show and Filter toggles, view tabs).
+   The track is a soft translucent surface with no border; each choice is a borderless pill; the chosen one is raised and white. */
+.glass-track {
+  display: flex; flex-wrap: wrap; gap: 2px; width: fit-content; max-width: 100%; padding: 5px; border-radius: 26px;
+  background: color-mix(in srgb, var(--white) 55%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15); backdrop-filter: blur(14px) saturate(1.15);
+  box-shadow: 0 1px 2px rgba(31, 51, 69, .06), 0 8px 24px rgba(31, 51, 69, .06);
+}
+.glass-pill, .glass-track > button.chip {
+  display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 44px; margin: 0; padding: 0 1.1rem;
+  color: var(--navy); font-size: var(--text-body); font-weight: 400; white-space: nowrap; cursor: pointer;
+  border: 0; border-radius: 999px; background: transparent;
+  transition: background-color .18s ease-out, box-shadow .18s ease-out;
+}
+.glass-pill:hover, .glass-track > button.chip:hover:not(:disabled):not([aria-pressed='true']) { background: color-mix(in srgb, var(--navy) 7%, transparent); color: var(--navy); border: 0; }
+.glass-pill[aria-pressed='true'], .glass-track > button.chip[aria-pressed='true'] { background: var(--white); color: var(--navy); font-weight: 700; box-shadow: 0 1px 3px rgba(31, 51, 69, .18); }
+.glass-pill:focus-visible, .glass-track > button.chip:focus-visible { outline: 3px solid var(--navy); outline-offset: 1px; }
+.glass-track .count, .glass-track .n { color: var(--muted); font-weight: 400; }
+.glass-track [aria-pressed='true'] .count, .glass-track [aria-pressed='true'] .n { color: var(--navy); font-weight: 700; }
+@media (max-width: 767px) { .glass-track.scrolls { flex-wrap: nowrap; overflow-x: auto; width: auto; scrollbar-width: none; } .glass-track.scrolls::-webkit-scrollbar { display: none; } .glass-track.scrolls > * { flex: none; } }
+@media (prefers-reduced-motion: reduce) { .glass-pill, .glass-track > button.chip { transition: none; } }
+
+/* ---- Filter menu (owner rule, 17 Dec 2026): one Filters button, every choice grouped in one panel. ---- */
+.filter-menu { margin: 0 0 1.25rem; }
+.glass-track { margin-bottom: 1.25rem; }
+.fm-row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; min-height: 44px; }
+.fm-row > * { margin-top: 0; margin-bottom: 0; }
+.fm-toggle { display: inline-flex; align-items: center; gap: .5rem; }
+.fm-toggle[aria-expanded='true'] { background: var(--white, #fff); box-shadow: 0 1px 2px rgba(22, 36, 54, .12); }
+.fm-badge { display: inline-grid; place-items: center; min-width: 1.4rem; height: 1.4rem; padding: 0 .4rem; border-radius: 999px; background: var(--navy, #1f2d3d); color: #fff; font-size: .8rem; font-weight: 700; }
+.fm-panel { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); align-items: start; gap: 1.25rem 1.5rem; margin-top: .75rem; padding: 1.25rem 1.5rem; border-radius: 20px; background: rgba(255, 255, 255, .55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 1px 2px rgba(22, 36, 54, .06), 0 8px 24px rgba(22, 36, 54, .08); }
+.fm-panel[hidden] { display: none; }
+.fm-group:has(.glass-track) { grid-column: 1 / -1; }
+.fm-group:has(.glass-track) .glass-track { align-self: flex-start; max-width: 100%; }
+.fm-group { display: flex; flex-direction: column; gap: .4rem; min-width: 0; }
+.fm-label { font-size: .85rem; font-weight: 700; color: var(--ink-soft, inherit); }
+.fm-group select, .fm-group .glass-track { margin: 0; }
+.fm-group select { width: 100%; }
+.fm-search { flex: 1 1 16rem; max-width: 26rem; min-width: 0; }
+.fm-search input { width: 100%; }
+@media (max-width: 767px) { .fm-search { max-width: none; flex-basis: 100%; } .fm-panel { padding: 1rem; } .fm-group { flex: 1 1 100%; } .fm-group select { width: 100%; } }
+.fm-end { margin-left: auto; }
+.fm-group .filter-boxes { max-width: 100%; margin: 0; }
+.fm-group .period-dates { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.fm-row > .button-link, .fm-row > button, .fm-row > .fm-search { margin: 0; }
+.fm-row > .button-link, .fm-row > button { min-height: 44px; box-sizing: border-box; }
+.fm-row > .fb-count { margin: 0; }
+
+/* Flat actions (owner rule, 17 Dec 2026): row and header actions are not outlined boxes. Text with a small icon,
+   44px tall, a 7% navy tint on hover. Put .flat-actions on the wrapper; .glass-track too when they sit in a bar. */
+.flat-actions button, .flat-actions .button-link, .flat-actions .quiet-link, .glass-track > a.glass-pill { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; margin: 0; padding: 0 .9rem; border: 0; border-radius: 999px; background: transparent; color: var(--navy); font-weight: 600; text-decoration: none; box-shadow: none; }
+.flat-actions button:hover:not(:disabled), .flat-actions .button-link:hover, .flat-actions .quiet-link:hover, .glass-track > a.glass-pill:hover { background: rgba(31, 45, 61, .07); }
+
+/* Drag-and-drop reordering (lib/dragReorder.ts): the row in hand fades, a line shows where it would land. */
+.reorder-dragging { opacity: .5; }
+.reorder-above { box-shadow: 0 -3px 0 0 var(--navy); }
+.reorder-below { box-shadow: 0 3px 0 0 var(--navy); }

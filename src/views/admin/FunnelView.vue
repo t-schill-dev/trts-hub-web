@@ -20,6 +20,9 @@ import { formatCalendarDate, formatDateTime, formatMoney } from '../../lib/forma
 import { downloadReport, periodDates } from '../../lib/reportDownload';
 import type { ReportName } from '../../contract';
 import { site } from '../../config/site';
+import SortTh from '../../components/SortTh.vue';
+import { compareValues, useColumnSort } from '../../lib/useColumnSort';
+import FilterMenu from '../../components/FilterMenu.vue';
 import { useSession } from '../../stores/session';
 import '../../preview/preview.css';
 
@@ -29,6 +32,13 @@ const session = useSession();
 type Funnel = Awaited<ReturnType<typeof adminApi.crmFunnel>>;
 const data = ref<Funnel | null>(null);
 const links = ref<TrackedLink[]>([]);
+const linkSort = useColumnSort<'label' | 'visits' | 'last' | 'leads'>();
+const sortedLinks = computed(() => {
+  const k = linkSort.key.value;
+  if (!k) return links.value;
+  const val = (l: TrackedLink) => (k === 'label' ? l.label : k === 'visits' ? l.visits : k === 'last' ? (l.lastVisitAt ? Date.parse(l.lastVisitAt) : null) : l.leads);
+  return links.value.map((l, i) => ({ l, i })).sort((a, b) => compareValues(val(a.l), val(b.l), linkSort.dir.value) || a.i - b.i).map((x) => x.l);
+});
 const quiet = ref<QuietLead[]>([]);
 const late = ref<z.infer<typeof overdueItem>[]>([]);
 const loading = ref(true);
@@ -217,10 +227,12 @@ void rate;
   <p v-if="loading" role="status">Loading the funnel…</p>
 
   <template v-else-if="data">
-    <p id="f-year" class="filter-label">Year</p>
-    <FilterBoxes label="Year" :items="yearItems" :selected="(k) => year === k" @pick="pickYear" />
-    <p id="f-month" class="filter-label">Month</p>
-    <FilterBoxes label="Month" :items="monthItems" :selected="(k) => month === k" @pick="pickMonth" />
+    <FilterMenu :active="(year !== thisYear ? 1 : 0) + (month !== null ? 1 : 0)">
+      <div class="fm-group"><span id="f-year" class="fm-label">Year</span>
+        <FilterBoxes label="Year" :items="yearItems" :selected="(k) => year === k" @pick="pickYear" /></div>
+      <div class="fm-group"><span id="f-month" class="fm-label">Month</span>
+        <FilterBoxes label="Month" :items="monthItems" :selected="(k) => month === k" @pick="pickMonth" /></div>
+    </FilterMenu>
     <p v-if="source" class="hint">Showing only <strong>{{ source }}</strong>. <BaseButton type="button" variant="secondary" @click="source = null">Show all sources</BaseButton></p>
 
     <p class="open-contacts"><router-link class="button-link" :to="contactsLink()">See these {{ total }} {{ total === 1 ? 'contact' : 'contacts' }}</router-link>
@@ -346,10 +358,10 @@ void rate;
         <div v-else class="data-wrap">
           <table class="data-table">
             <thead>
-              <tr><th scope="col">Link</th><th scope="col" class="num">Visits</th><th scope="col">Last visit</th><th scope="col" class="num">Leads</th><th scope="col" class="shrink"><span class="sr-only">Copy</span></th></tr>
+              <tr><SortTh label="Link" :sorted="linkSort.ariaSort('label')" @sort="linkSort.click('label')" /><SortTh class="num" label="Visits" :sorted="linkSort.ariaSort('visits')" @sort="linkSort.click('visits', 'desc')" /><SortTh label="Last visit" :sorted="linkSort.ariaSort('last')" @sort="linkSort.click('last', 'desc')" /><SortTh class="num" label="Leads" :sorted="linkSort.ariaSort('leads')" @sort="linkSort.click('leads', 'desc')" /><th scope="col" class="shrink"><span class="sr-only">Copy</span></th></tr>
             </thead>
             <tbody>
-              <tr v-for="l in links" :key="l.id">
+              <tr v-for="l in sortedLinks" :key="l.id">
                 <th scope="row"><strong>{{ l.label }}</strong> <code class="cell-sub">{{ urlFor(l) }}</code></th>
                 <td class="num">{{ l.visits }}</td>
                 <td>{{ l.lastVisitAt ? formatDateTime(l.lastVisitAt) : 'None yet' }}</td>

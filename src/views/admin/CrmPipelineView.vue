@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PortalIcon from '../../components/PortalIcon.vue';
 import BaseInput from '../../ui/BaseInput.vue';
+import FilterMenu from '../../components/FilterMenu.vue';
 import BaseSelect from '../../ui/BaseSelect.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 import { useFormCheck } from '../../lib/formCheck';
@@ -13,6 +14,8 @@ import { site } from '../../config/site';
 import { useSession } from '../../stores/session';
 import { formatMoney, formatDate, formatDateTime, formatCalendarShort } from '../../lib/format';
 import MoveStage from '../../components/MoveStage.vue';
+import OutreachButton from '../../components/OutreachButton.vue';
+import ClaudeReports from '../../components/ClaudeReports.vue';
 import ProposalSend from '../../components/ProposalSend.vue';
 import '../../preview/preview.css';
 
@@ -35,9 +38,21 @@ function startDrag(card: CrmBoardCard, e: DragEvent) {
     e.dataTransfer.setData('text/plain', card.dealId);
   }
 }
+let lastDragEnd = 0;
 function endDrag() {
   dragging.value = null;
+  lastDragEnd = Date.now();
 }
+// Clicking a card (not its name, menus or buttons) opens a details panel. A drag never opens it: the browser
+// sends no click after a drag, and a click within a moment of a drop is ignored as well.
+const detail = ref<CrmBoardCard | null>(null);
+function openCard(card: CrmBoardCard, e: Event) {
+  if (Date.now() - lastDragEnd < 300) return;
+  const t = e.target as HTMLElement | null;
+  if (t?.closest('a, button, select, input, textarea, summary, details, label, form')) return;
+  detail.value = card;
+}
+const detailCall = computed(() => (detail.value ? nextCall.value[detail.value.organizationId] ?? null : null));
 // Drop straight onto a column. The column under the pointer is highlighted while a card is held.
 const hoverStage = ref<CrmStage | null>(null);
 function overColumn(e: DragEvent, stage: CrmStage) {
@@ -247,6 +262,7 @@ async function loadQuiet() {
 }
 onMounted(loadQuiet);
 const quietPicked = computed(() => quiet.value.filter((q) => !quietOff.value.has(q.dealId)));
+const outreachDrafted = ref(false);
 function toggleQuiet(id: string, on: boolean) {
   const next = new Set(quietOff.value);
   if (on) next.delete(id); else next.add(id);
@@ -277,6 +293,11 @@ async function moveQuiet() {
     </div>
   </div>
   <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+  <template v-if="session.isOwner">
+    <OutreachButton :is-owner="session.isOwner" @drafted="outreachDrafted = true" />
+    <p v-if="outreachDrafted" class="ok" role="status">Drafts are ready. <router-link :to="{ name: 'admin-email', query: { tab: 'drafts' } }">Review them in Email, Drafts</router-link>.</p>
+    <ClaudeReports part="reports" @applied="load" />
+  </template>
   <section v-if="session.isOwner && quiet.length" class="quiet-prompt" aria-labelledby="quiet-title">
     <h2 id="quiet-title">{{ quiet.length }} {{ quiet.length === 1 ? 'lead has' : 'leads have' }} been quiet for 21 days</h2>
     <p>Nothing has happened on them in three weeks. Moving them to Nurture makes room on the board. Nothing moves until you say so.</p>
@@ -297,15 +318,15 @@ async function moveQuiet() {
 
   <p v-if="loading" role="status">Loading the pipeline…</p>
   <template v-else>
-    <div v-if="sources.length" class="filter-bar single">
-      <div>
-        <label for="src">Source</label>
+    <FilterMenu v-if="sources.length" :active="source ? 1 : 0">
+      <div class="fm-group">
+        <label class="fm-label" for="src">Source</label>
         <BaseSelect id="src" v-model="source">
           <option value="">All sources</option>
           <option v-for="s in sources" :key="s">{{ s }}</option>
         </BaseSelect>
       </div>
-    </div>
+    </FilterMenu>
     <p v-if="!cards.length" class="note">No leads yet. {{ session.isOwner ? 'Open Contacts, tick the people you want, and choose Add to pipeline.' : 'Leads the owner adds show here.' }}</p>
     <p v-if="nurtureHidden || showAllNurture" class="note">
       <BaseButton type="button" variant="secondary" :aria-pressed="showAllNurture" @click="showAllNurture = !showAllNurture">
@@ -328,8 +349,8 @@ async function moveQuiet() {
         <h2><span><span class="sr-only">{{ col.group }}: </span>{{ STAGE_LABEL[col.stage] }}</span><span>{{ col.cards.length }}<span v-if="LIMIT[col.stage]" :class="{ 'over-limit': overLimit(col.stage, col.cards.length) }"> / {{ LIMIT[col.stage] }}</span></span></h2>
         <p v-if="overLimit(col.stage, col.cards.length)" class="hint over-note">Over the limit of {{ LIMIT[col.stage] }}. Move some on, or to Nurture.</p>
         <article v-for="d in visibleCards(col.stage, col.cards)" :key="d.dealId" class="deal m-card m-settle-in"
-          :class="[{ dragging: dragging?.dealId === d.dealId }, arrivalClass(d)]" :draggable="session.isOwner"
-          @dragstart="startDrag(d, $event)" @dragend="endDrag">
+          :class="[{ dragging: dragging?.dealId === d.dealId }, arrivalClass(d)]" :draggable="session.isOwner" tabindex="0"
+          @click="openCard(d, $event)" @keydown.enter.self="openCard(d, $event)" @dragstart="startDrag(d, $event)" @dragend="endDrag">
           <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
           <span class="row-sub">{{ [d.contactName && d.contactName !== d.organizationName ? d.contactName : d.contactName ? '' : 'No contact', d.source].filter(Boolean).join(' · ') }}</span>
           <span v-if="d.valueEstimate !== null || d.followUpOn" class="row-sub deal-meta">{{ [d.valueEstimate !== null ? formatMoney(d.valueEstimate) : '', d.followUpOn ? formatCalendarShort(d.followUpOn) : ''].filter(Boolean).join(' · ') }}</span>
@@ -358,8 +379,8 @@ async function moveQuiet() {
           @dragover="overColumn($event, 'won')" @dragleave="hoverStage = null" @drop.prevent="dropOn('won')">
           <h2><span>Won</span><span>{{ closedWon.length }}</span></h2>
           <article v-for="d in closedWon" :key="d.dealId" class="deal deal-compact m-settle-in"
-            :class="[{ dragging: dragging?.dealId === d.dealId }, arrivalClass(d)]" :draggable="session.isOwner"
-            @dragstart="startDrag(d, $event)" @dragend="endDrag">
+            :class="[{ dragging: dragging?.dealId === d.dealId }, arrivalClass(d)]" :draggable="session.isOwner" tabindex="0"
+            @click="openCard(d, $event)" @keydown.enter.self="openCard(d, $event)" @dragstart="startDrag(d, $event)" @dragend="endDrag">
             <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
             <span v-if="d.valueEstimate !== null" class="row-sub">{{ formatMoney(d.valueEstimate) }}</span>
             <router-link v-if="session.isOwner && d.lifecycle === 'lead'" draggable="false" class="button-link"
@@ -380,8 +401,8 @@ async function moveQuiet() {
             <BaseButton type="button" variant="secondary" @click="lostCard = null" icon="close">Cancel</BaseButton>
           </form>
           <article v-for="d in closedLost" :key="d.dealId" class="deal deal-compact m-settle-in"
-            :class="[{ dragging: dragging?.dealId === d.dealId }, arrivalClass(d)]" :draggable="session.isOwner"
-            @dragstart="startDrag(d, $event)" @dragend="endDrag">
+            :class="[{ dragging: dragging?.dealId === d.dealId }, arrivalClass(d)]" :draggable="session.isOwner" tabindex="0"
+            @click="openCard(d, $event)" @keydown.enter.self="openCard(d, $event)" @dragstart="startDrag(d, $event)" @dragend="endDrag">
             <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
             <span class="row-sub">{{ d.lostReason ?? 'No reason noted' }}{{ d.valueEstimate !== null ? ` · ${formatMoney(d.valueEstimate)}` : '' }}</span>
             <MoveStage v-if="session.isOwner" :id="d.dealId" :stage="d.stage" :name="d.organizationName" :is-rfp="d.isRfp" @move="(s, r) => move(d, s, r)" />
@@ -405,8 +426,8 @@ async function moveQuiet() {
             <BaseButton type="submit" icon="ban" title="Close this deal as lost and record why">Mark as Lost</BaseButton>
             <BaseButton type="button" variant="secondary" @click="lostCard = null" icon="close">Cancel</BaseButton>
           </form>
-          <article v-for="d in col.cards" :key="d.dealId" class="deal deal-compact" :class="{ dragging: dragging?.dealId === d.dealId }" :draggable="session.isOwner"
-            @dragstart="startDrag(d, $event)" @dragend="endDrag">
+          <article v-for="d in col.cards" :key="d.dealId" class="deal deal-compact" :class="{ dragging: dragging?.dealId === d.dealId }" :draggable="session.isOwner" tabindex="0"
+            @click="openCard(d, $event)" @keydown.enter.self="openCard(d, $event)" @dragstart="startDrag(d, $event)" @dragend="endDrag">
             <router-link :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
             <span class="row-sub">{{ [d.contactName && d.contactName !== d.organizationName ? d.contactName : '', d.source].filter(Boolean).join(' · ') }}</span>
             <span v-if="d.stage === 'lost'" class="row-sub">{{ d.lostReason ?? 'No reason noted' }}</span>
@@ -428,6 +449,27 @@ async function moveQuiet() {
       </ul>
       <BaseButton type="button" variant="secondary" @click="sideList = null" icon="close">Close</BaseButton>
     </section>
+    <aside v-if="detail" class="side-list card-detail" role="dialog" aria-modal="false" aria-labelledby="detail-title" @keydown.esc="detail = null">
+      <h2 id="detail-title"><router-link :to="{ name: 'admin-contact', params: { id: detail.organizationId } }" title="Open this contact in Contacts">{{ detail.organizationName }}</router-link></h2>
+      <p class="hint">Click the name to open the full contact in Contacts.</p>
+      <dl class="detail-list">
+        <div><dt>Stage</dt><dd>{{ STAGE_LABEL[detail.stage] }}</dd></div>
+        <div v-if="detail.contactName"><dt>Contact</dt><dd>{{ detail.contactName }}</dd></div>
+        <div v-if="detail.contactEmail"><dt>Email</dt><dd>{{ detail.contactEmail }}</dd></div>
+        <div v-if="detail.source"><dt>Source</dt><dd>{{ detail.source }}</dd></div>
+        <div v-if="detail.valueEstimate !== null"><dt>Estimated value</dt><dd>{{ formatMoney(detail.valueEstimate) }}</dd></div>
+        <div v-if="detail.followUpOn"><dt>Follow up</dt><dd>{{ formatCalendarShort(detail.followUpOn) }} ({{ followUp(detail.followUpOn).text }})</dd></div>
+        <div v-if="detailCall"><dt>Call booked</dt><dd>{{ formatDateTime(detailCall) }}</dd></div>
+        <div v-if="detail.nextStep"><dt>Next step</dt><dd>{{ detail.nextStep }}</dd></div>
+        <div v-if="detail.stage === 'proposal_sent'"><dt>Proposal</dt><dd>{{ detail.proposalSentAt ? `Sent ${formatDate(detail.proposalSentAt)}` : 'Not sent yet' }}</dd></div>
+        <div v-if="detail.stage === 'lost'"><dt>Lost because</dt><dd>{{ detail.lostReason ?? 'No reason noted' }}</dd></div>
+        <div v-if="detail.isRfp"><dt>Label</dt><dd>RFP</dd></div>
+      </dl>
+      <div class="row-actions">
+        <router-link class="button-link" :to="{ name: 'admin-contact', params: { id: detail.organizationId } }"><PortalIcon name="user" />Open contact</router-link>
+        <BaseButton type="button" variant="secondary" @click="detail = null" icon="close">Close</BaseButton>
+      </div>
+    </aside>
     <div v-if="nurtureCard" class="nurture-pop" role="dialog" aria-modal="false" aria-labelledby="nurture-title" @keydown.esc="nurtureCard = null">
       <h2 id="nurture-title">{{ nurtureCard.organizationName }} is in Nurture</h2>
       <div class="nurture-row">
@@ -450,7 +492,7 @@ async function moveQuiet() {
         <BaseButton type="button" variant="secondary" @click="nurtureCard = null" icon="close">Close</BaseButton>
       </div>
     </div>
-    <p class="hint board-hint">Drag a card to move it, or use its Move to menu, which works on every device.</p>
+    <p class="hint board-hint">Drag a card to move it, click a card for details, or use its Move to menu, which works on every device.</p>
     <p class="hint phone-hint">Pick a stage to see its cards. Use a card's Move to menu to change its stage.</p>
   </template>
 </template>
@@ -463,6 +505,11 @@ async function moveQuiet() {
 .quiet-list input { width: 1.5rem; height: 1.5rem; min-height: 0; }
 .over-limit { color: var(--danger, #8a1c1c); font-weight: 600; }
 .show-more { margin-top: 0.5rem; }
+.detail-list { margin: 0 0 1rem; display: grid; gap: 0.5rem; }
+.detail-list div { display: grid; gap: 2px; }
+.detail-list dt { font-size: var(--text-caption); color: var(--muted); font-weight: 700; }
+.detail-list dd { margin: 0; overflow-wrap: anywhere; }
+.card-detail h2 a { text-decoration: underline; }
 .side-list { position: fixed; inset: 0 0 0 auto; width: min(26rem, 100%); background: #fff; border-left: 1px solid var(--sand-edge); padding: 1rem; overflow: auto; z-index: 20; box-shadow: -4px 0 16px rgba(0, 0, 0, 0.12); }
 .side-list ul { list-style: none; margin: 0 0 1rem; padding: 0; }
 .side-list li { display: flex; flex-direction: column; gap: 2px; padding: 0.5rem 0; border-bottom: 1px solid var(--sand-edge); }

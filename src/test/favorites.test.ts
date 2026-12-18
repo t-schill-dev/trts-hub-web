@@ -20,6 +20,10 @@ describe('favorite clients', () => {
     expect(f.items.map((x) => x.id)).toEqual(['b', 'a']);
     f.move('b', -1); // already first: nothing moves
     expect(f.items.map((x) => x.id)).toEqual(['b', 'a']);
+    f.moveTo('a', 0); // drag and drop: dropped on the first row
+    expect(f.items.map((x) => x.id)).toEqual(['a', 'b']);
+    f.moveTo('a', 1);
+    expect(f.items.map((x) => x.id)).toEqual(['b', 'a']);
     // a new store for the same person reads the same list; another person starts empty
     setActivePinia(createPinia());
     const again = useFavorites(); again.start('saige@trts.example');

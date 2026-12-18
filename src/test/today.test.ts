@@ -34,9 +34,11 @@ describe('Today', () => {
     expect(w.text()).toContain('1 follow-up due.');
     expect(w.text()).toContain('Call Jordan');
     expect(w.text()).toContain('Overdue');
-    expect(w.text()).toContain('Discovery call');
-    expect(w.text()).toContain('Open record');
-    // Open tasks are listed under Your tasks (see tasksPanel.test.ts); nothing else on the page can be changed.
+    // A call three days away is not today: Today only links to it, and the Calendar's Upcoming list shows it.
+    expect(w.text()).not.toContain('Discovery call');
+    expect(w.text()).toContain('1 more item coming up');
+    expect(w.text()).toContain('Call Jordan'); // the title is the one link to the record
+    // Contacts holds the follow-up and the call; open tasks are under Tasks (see tasksPanel.test.ts); nothing else can be changed.
     expect(w.get('section[aria-labelledby="own-tasks-h"]').text()).toContain('Send the proposal');
     expect(w.findAll('input, button, form, select, textarea').every((e) => e.element.closest('section[aria-labelledby="own-tasks-h"]'))).toBe(true);
   });
@@ -46,7 +48,7 @@ describe('Today', () => {
     const w = mount(TodayView, { global: { stubs } });
     await flushPromises();
     expect(w.text()).toContain('Call Jordan');
-    expect(w.findAll('input, button, form')).toHaveLength(0);
+    expect(w.findAll('input, button:not(.th-sort), form')).toHaveLength(0);
     expect(w.get('section[aria-labelledby="own-tasks-h"]').text()).toContain('Send the proposal');
   });
 });
@@ -64,13 +66,30 @@ describe('Today with client steps', () => {
     }));
     const w = mount(TodayView, { global: { stubs } });
     await flushPromises();
-    expect(w.text()).toContain('3 client steps for you to move');
+    // One row per client, showing only its next step, so three steps for one client are one client.
+    expect(w.text()).toContain('1 client waiting on you');
+    expect(w.get('section[aria-labelledby="clients-h"]').findAll('.ranked > li')).toHaveLength(1);
     expect(w.text()).toContain('Add the signing link');
-    // A client's step shows what the owner has to do, never just the client's task.
+    expect(w.text()).not.toContain('Pay the deposit invoice');
+    expect(w.text()).not.toContain('Upload your documents');
+    expect(w.text()).toContain('Harbor Health');
+  });
+
+  it('shows the next step of each of several clients, with the action worded for the owner', async () => {
+    as('owner');
+    const ORG2 = '22222222-2222-4222-8222-222222222222';
+    vi.mocked(fetch).mockImplementation(() => json(200, {
+      ...data, followUps: [], tasks: [], calls: [],
+      clientSteps: [
+        { stepId: 's2', title: 'Pay the deposit invoice (25%)', dueAt: null, organizationId: ORG, organizationName: 'Harbor Health', reason: 'add_link' },
+        { stepId: 's3', title: 'Upload your documents', dueAt: null, organizationId: ORG2, organizationName: 'Pine Camp', reason: 'list_documents' },
+      ],
+    }));
+    const w = mount(TodayView, { global: { stubs } });
+    await flushPromises();
+    expect(w.text()).toContain('2 clients waiting on you');
     expect(w.text()).toContain('Add the link: Pay the deposit invoice (25%)');
     expect(w.text()).toContain('List the documents needed: Upload your documents');
-    expect(w.text()).not.toContain('Waiting on you');
-    expect(w.text()).toContain('Harbor Health');
   });
 });
 
@@ -100,14 +119,13 @@ describe('Today ranking', () => {
     });
     const w = mount(TodayView, { global: { stubs } });
     await flushPromises();
-    const order = w.findAll('.ranked > li strong').map((x) => x.text());
-    expect(order).toEqual(['Long overdue', 'Due today', 'Add the signing link']);
-    expect(w.get('.ranked').text()).toContain('Open record');
+    const clients = w.get('section[aria-labelledby="clients-h"]');
+    const contacts = w.get('section[aria-labelledby="contacts-h"]');
+    expect(clients.findAll('.ranked > li strong').map((x) => x.text())).toEqual(['Add the signing link']);
+    // Contacts: overdue first, then due today, then new leads nobody has contacted.
+    expect(contacts.findAll('.ranked > li strong').map((x) => x.text())).toEqual(['Long overdue', 'Due today', 'Harbor Health']);
+    expect(contacts.text()).toContain('Casey M. · Contact form');
+    expect(contacts.text()).not.toContain('Old lead');
     expect(w.text()).toContain('Good');
-    expect(w.get('.ranked').text()).not.toContain('Plan the week');
-    const web = w.get('section[aria-labelledby="web"]').text();
-    expect(web).toContain('Harbor Health');
-    expect(web).toContain('Casey M. · Contact form');
-    expect(web).not.toContain('Old lead');
   });
 });

@@ -207,6 +207,12 @@ The owner dislikes manual steps and uses no automation tool besides Claude's own
 
 **Owner to decide:** the order, any item to drop, and any manual step missing from this list.
 
+### Status on 18 December 2026
+
+- **Built and applied on prod (QA lacks only 0098):** cold outreach drafts with a pause switch, daily cap and opt-out line (section 4, Q10; migrations 0095 to 0098), the Claude connector with a switch and an owner-applied report (section 9), saved quick actions, the Tasks page, the new Today page with business health, steps and deliverables on the client page (0099 to 0107), and the owner's Approve button.
+- **Automations:** A2, A4, A5, A9 and A10 built earlier (0089 to 0094); A1, A3, A6, A7, A8 and A11 to A13 not built.
+- **Next:** promote `uat` to `main`; check the Books token on prod; decide whether Today's few stays on Today.
+
 ## 13. Sources
 
 Business Hub Plan (27 October 2026) and Hub Suite Plan (19 November 2026), both superseded; `docs/client-portal-plan.md` and `docs/phases/crm-phases-2026-11-24.md`; the API's Cal.com webhook (migration 0015); Ledgerline's code on uat (no two-step sign-in, single-owner access rules). Google's 7-day limit for unreviewed apps and Resend's ban on cold email come from earlier project research and weren't re-checked on 25 November.

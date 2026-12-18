@@ -9,6 +9,8 @@ import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../lib/adminApi';
 import { ApiError } from '../lib/api';
 import { matchesSearch } from '../lib/useListFilters';
+import SortTh from './SortTh.vue';
+import { compareValues, useColumnSort } from '../lib/useColumnSort';
 import { formatCalendarDate, formatInvoiceAmount, parseAmountCents } from '../lib/format';
 import type { z } from 'zod';
 import type { invoiceRecord } from '../contract';
@@ -34,12 +36,20 @@ async function load() {
 }
 onMounted(load);
 
+type SortKey = 'label' | 'client' | 'project' | 'amount' | 'status' | 'sent' | 'paid' | 'follow';
+const sort = useColumnSort<SortKey>();
 const shown = computed(() => {
   const all = invoices.value ?? [];
   const f = props.filter ?? 'all';
   const byStatus = f === 'all' ? all : f === 'unpaid' ? all.filter((i) => i.status === 'sent') : all.filter((i) => i.status === (f === 'paid' ? 'paid' : 'draft'));
-  return props.needle ? byStatus.filter((i) => matchesSearch(props.needle!, i.organizationName, i.projectName, i.label)) : byStatus;
+  const list = props.needle ? byStatus.filter((i) => matchesSearch(props.needle!, i.organizationName, i.projectName, i.label)) : byStatus;
+  const k = sort.key.value;
+  if (!k) return list;
+  const val = (i: Invoice): string | number | null =>
+    k === 'label' ? i.label : k === 'client' ? i.organizationName : k === 'project' ? i.projectName : k === 'amount' ? i.amountCents : k === 'status' ? (i.overdue ? 'Overdue' : statusWord(i)) : k === 'sent' ? i.sentOn : k === 'paid' ? i.paidOn : i.followUpOn;
+  return list.map((i, n) => ({ i, n })).sort((a, b) => compareValues(val(a.i), val(b.i), sort.dir.value) || a.n - b.n).map((x) => x.i);
 });
+
 const statusWord = (i: Invoice) => (i.status === 'draft' ? 'Draft' : i.status === 'sent' ? 'Unpaid' : 'Paid');
 const tone = (i: Invoice) => (i.overdue ? 'overdue' : i.status === 'paid' ? 'done' : i.status === 'sent' ? 'waiting' : 'later');
 const project = computed(() => props.projects?.[0]);
@@ -95,8 +105,15 @@ async function add() {
         <caption class="sr-only">Invoices</caption>
         <thead>
           <tr>
-            <th scope="col">Invoice</th><th v-if="!organizationId" scope="col">Client</th><th scope="col">Project</th>
-            <th scope="col" class="num">Amount</th><th scope="col">Status</th><th scope="col">Sent</th><th scope="col">Paid</th><th scope="col">Follow up</th><th scope="col">Link or file</th>
+            <SortTh label="Invoice" :sorted="sort.ariaSort('label')" @sort="sort.click('label')" />
+            <SortTh v-if="!organizationId" label="Client" :sorted="sort.ariaSort('client')" @sort="sort.click('client')" />
+            <SortTh label="Project" :sorted="sort.ariaSort('project')" @sort="sort.click('project')" />
+            <SortTh class="num" label="Amount" :sorted="sort.ariaSort('amount')" @sort="sort.click('amount', 'desc')" />
+            <SortTh label="Status" :sorted="sort.ariaSort('status')" @sort="sort.click('status')" />
+            <SortTh label="Sent" :sorted="sort.ariaSort('sent')" @sort="sort.click('sent', 'desc')" />
+            <SortTh label="Paid" :sorted="sort.ariaSort('paid')" @sort="sort.click('paid', 'desc')" />
+            <SortTh label="Follow up" :sorted="sort.ariaSort('follow')" @sort="sort.click('follow')" />
+            <th scope="col">Link or file</th>
             <th v-if="canWrite" scope="col"><span class="sr-only">Actions</span></th>
           </tr>
         </thead>

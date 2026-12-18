@@ -5,12 +5,14 @@ import BaseButton from '../../ui/BaseButton.vue';
 // Project templates: one step list per service. Each step has a due window in days after the kickoff date.
 // Applying a template copies its steps into a project, so changing a template never changes a project that
 // already has them. Sits next to the default onboarding steps (same step editor, same save pattern).
-import { computed, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import StepListEditor from '../../components/StepListEditor.vue';
 import { adminApi, explain, formatDateTime, type StepItem } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import { useSession } from '../../stores/session';
 
+const props = withDefaults(defineProps<{ stage?: 'project' | 'onboarding' }>(), { stage: 'project' });
+const isOnboarding = computed(() => props.stage === 'onboarding');
 const session = useSession();
 const list = ref<{ id: string; service: string; description: string; stepCount: number; updatedAt: string }[] | null>(null);
 /** null = nothing open; 'new' = a template being made; otherwise the open template's id. */
@@ -21,11 +23,12 @@ const items = ref<StepItem[]>([]);
 const updatedAt = ref<string | null>(null);
 const notice = ref<{ ok: boolean; text: string } | null>(null);
 const busy = ref(false);
+const editor = ref<InstanceType<typeof StepListEditor> | null>(null);
 const canEdit = computed(() => session.isOwner);
 
 async function loadList() {
   try {
-    list.value = await adminApi.templates();
+    list.value = await adminApi.templates(props.stage);
   } catch (e) {
     list.value = [];
     notice.value = { ok: false, text: explain(e instanceof ApiError ? e.code : 'unknown') };
@@ -59,13 +62,14 @@ async function open(id: string, keepNotice = false) {
 }
 
 async function save() {
-  if (!service.value.trim()) return void (notice.value = { ok: false, text: 'Give the template a service name.' });
+  if (!service.value.trim()) return void (notice.value = { ok: false, text: 'Give the template a name.' });
   const missing = items.value.findIndex((s) => !s.title.trim());
   if (missing >= 0) return void (notice.value = { ok: false, text: `Step ${missing + 1} needs a title.` });
   busy.value = true;
   notice.value = null;
   const body = {
     service: service.value.trim(),
+    ...(openId.value === 'new' ? { stage: props.stage } : {}),
     description: description.value.trim(),
     items: items.value.map((s) => ({ ...s, title: s.title.trim() })),
   };
@@ -75,6 +79,8 @@ async function save() {
     notice.value = { ok: true, text: 'Saved. Projects that already have steps from this template do not change.' };
     await loadList();
     await open(openId.value!, true);
+    await nextTick();
+    editor.value?.collapseAll();
   } catch (e) {
     notice.value = { ok: false, text: e instanceof ApiError ? explain(e.code, e.field) : explain('unknown') };
   } finally {
@@ -100,8 +106,8 @@ async function remove() {
 
 <template>
   <div class="record">
-    <h2>Project templates</h2>
-    <p class="record-sub">One step list for each service. Add one to a new client, a new project, or a client page; the steps are copied and their due dates are counted from the kickoff date.</p>
+    <h2>{{ isOnboarding ? 'Onboarding templates' : 'Project templates' }}</h2>
+    <p class="record-sub">{{ isOnboarding ? 'Named lists of onboarding steps, such as a short start for a returning client. Pick one in the Add client or Start project setup; the steps are copied there and can still be changed.' : 'One step list for each service. Pick one in the Add client or Start project setup; the steps are copied and their due dates are counted from the kickoff date.' }}</p>
     <section class="card" aria-labelledby="tpl-list">
       <h3 id="tpl-list">Templates</h3>
       <p v-if="list === null" role="status">Loading…</p>
@@ -133,11 +139,11 @@ async function remove() {
       <p v-if="updatedAt" class="hint">Last saved {{ formatDateTime(updatedAt) }}</p>
       <form novalidate @submit.prevent="save">
         <fieldset :disabled="!canEdit">
-          <label for="tpl-service">Service</label>
+          <label for="tpl-service">{{ isOnboarding ? 'Name' : 'Service' }}</label>
           <BaseInput id="tpl-service" v-model="service" maxlength="80" />
           <label for="tpl-description">What it covers (for you)</label>
           <BaseTextarea id="tpl-description" v-model="description" maxlength="1000" rows="2" />
-          <StepListEditor v-model="items" id-prefix="tpl-step" due-days />
+          <StepListEditor ref="editor" v-model="items" id-prefix="tpl-step" due-days />
         </fieldset>
         <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" role="status">{{ notice.text }}</p>
         <div v-if="canEdit" class="row-actions">

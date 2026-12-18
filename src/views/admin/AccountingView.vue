@@ -12,7 +12,7 @@ const heading = computed(() => (route.name === 'admin-accounting-books' ? 'Books
 <template>
   <div class="record">
     <BaseBreadcrumb :items="[{ label: 'Finance', to: { name: 'admin-accounting-invoices' } }, { label: heading }]" />
-    <header class="page-head">
+    <header class="page-head tight">
       <div>
         <h1>{{ heading }}</h1>
       </div>

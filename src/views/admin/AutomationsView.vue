@@ -15,6 +15,8 @@ import { resultLine, ruleSentence, onlyIfWords, type AutomationLogRow, type Auto
 import { RECIPES, type Recipe } from '../../lib/automationRecipes';
 import type { automationsResponse, dailyBriefResponse, followUpScreenResponse } from '../../contract';
 import { useSession } from '../../stores/session';
+import SortTh from '../../components/SortTh.vue';
+import { compareValues, useColumnSort } from '../../lib/useColumnSort';
 
 type Screen = z.output<typeof automationsResponse>;
 type Timings = z.output<typeof followUpScreenResponse>['timings'];
@@ -37,6 +39,14 @@ const tpl = ref<{ id: string | null; name: string; subject: string; body: string
 const tplProblem = ref('');
 const emailsOpen = ref(false);
 const logOpen = ref(false);
+const logSort = useColumnSort<'when' | 'rule' | 'who' | 'result'>();
+const sortedLog = computed(() => {
+  const log = data.value?.log ?? [];
+  const k = logSort.key.value;
+  if (!k) return log;
+  const val = (l: (typeof log)[number]) => (k === 'when' ? Date.parse(l.at) : k === 'rule' ? l.ruleName : k === 'who' ? l.contact : l.result);
+  return log.map((l, i) => ({ l, i })).sort((a, b) => compareValues(val(a.l), val(b.l), logSort.dir.value) || a.i - b.i).map((x) => x.l);
+});
 
 async function load() {
   try {
@@ -314,9 +324,9 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
         <p v-if="data.log.length === 0">Nothing has run yet.</p>
         <div v-else class="table-wrap">
           <table class="stack-table">
-            <thead><tr><th scope="col">When</th><th scope="col">Rule</th><th scope="col">For</th><th scope="col">Result</th></tr></thead>
+            <thead><tr><SortTh label="When" :sorted="logSort.ariaSort('when')" @sort="logSort.click('when', 'desc')" /><SortTh label="Rule" :sorted="logSort.ariaSort('rule')" @sort="logSort.click('rule')" /><SortTh label="For" :sorted="logSort.ariaSort('who')" @sort="logSort.click('who')" /><SortTh label="Result" :sorted="logSort.ariaSort('result')" @sort="logSort.click('result')" /></tr></thead>
             <tbody>
-              <tr v-for="l in data.log" :key="l.id">
+              <tr v-for="l in sortedLog" :key="l.id">
                 <td>{{ formatDateTime(l.at) }}</td>
                 <td>{{ l.ruleName }}</td>
                 <td><router-link :to="{ name: 'admin-contact', params: { id: l.organizationId } }">{{ l.contact }}</router-link></td>
