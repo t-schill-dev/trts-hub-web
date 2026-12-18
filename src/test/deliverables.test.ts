@@ -328,14 +328,14 @@ describe('staff: posting a round', () => {
     expect(files.upload).not.toHaveBeenCalled();
   });
 
-  it('only the final delivery offers a link, and the link is sent as given', async () => {
+  it('any deliverable can be posted as a link, and the link is sent as given', async () => {
     mockApi({
       'GET /api/admin/projects/p1/deliverables': () => listing([d(1, { state: 'approved' }), d(2, { isFinal: true, state: 'waiting_owner' })]),
       'POST /api/admin/deliverables/d2/rounds': () => json(201, { deliverables: [d(1, { state: 'approved' }), d(2, { isFinal: true, state: 'in_review', rounds: [rnd(1, { document: null, linkUrl: 'https://lms.example/course' })] })] }),
     });
     const w = await mountWith(DeliverablesPanel, { organizationId: 'o1', projectId: 'p1' });
     await w.findAll('button').find((b) => b.text().startsWith('Post round 1'))!.trigger('click');
-    expect(w.text()).toContain('A link (final delivery)');
+    expect(w.text()).toContain('What are you posting?');
     await w.find('input[type=radio][value=link]').setValue(true);
     await w.find('input[type=url]').setValue('https://lms.example/course');
     await w.find('form').trigger('submit');
@@ -345,13 +345,13 @@ describe('staff: posting a round', () => {
     expect(w.find('ul.round-history li a').attributes('href')).toBe('https://lms.example/course');
   });
 
-  it('a module that is not final has no link choice; a locked one has no Post button', async () => {
+  it('a locked module has no Post button; an open one offers a file or a link', async () => {
     mockApi({ 'GET /api/admin/projects/p1/deliverables': () => listing([d(1), d(2)]) });
     const w = await mountWith(DeliverablesPanel, { organizationId: 'o1', projectId: 'p1' });
     const posts = w.findAll('button').filter((b) => b.text().startsWith('Post round'));
     expect(posts).toHaveLength(1); // the design document only; Module 1 is locked
     await posts[0]!.trigger('click');
-    expect(w.text()).not.toContain('A link (final delivery)');
+    expect(w.find('input[type=radio][value=link]').exists()).toBe(true);
   });
 
   it('says plainly when posting is refused, and keeps the form open', async () => {

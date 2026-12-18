@@ -249,3 +249,27 @@ describe('Default onboarding steps', () => {
     expect((w.get('#default-step-body-1').element as HTMLElement).style.display).toBe('none'); // the steps close again after a save
   });
 });
+
+describe('Step kinds', () => {
+  it('names four kinds by what the client does, and a client action by sign, pay, book or other', async () => {
+    const { KINDS, kindOf, actionOf, patchForKind, previewLine } = await import('../lib/stepKinds');
+    expect(KINDS.map((k) => k.label)).toEqual(['Information', 'Review and approve', 'Send documents', 'Client action']);
+    expect(kindOf({ type: 'acknowledge' })).toBe('approval'); // the old kind is the same as approve
+    expect(patchForKind('client_action', { type: 'info' })).toEqual({ type: 'external_link', linkSlot: null });
+    expect(patchForKind('upload_request', { type: 'external_link', linkSlot: 'agreement' })).toMatchObject({ type: 'upload_request', linkSlot: null, link: null });
+    expect(actionOf({ type: 'external_link', linkSlot: 'deposit_invoice' })).toBe('pay');
+    expect(previewLine({ type: 'external_link', linkSlot: 'agreement', title: 'Sign the agreement' })).toContain('Waiting for your signature');
+    expect(previewLine({ type: 'approval', title: 'x' })).toContain('Approve or Request changes');
+  });
+
+  it('the picker changes the kind and shows what happens', async () => {
+    const StepKindPicker = (await import('../components/StepKindPicker.vue')).default;
+    const w = mount(StepKindPicker, { props: { step: { type: 'info', title: 'Welcome', linkSlot: null }, idPrefix: 'k' } });
+    expect(w.text()).toContain('What happens:');
+    await w.get('#k-kind').setValue('client_action');
+    expect(w.emitted('patch')![0]).toEqual([{ type: 'external_link', linkSlot: null }]);
+    await w.setProps({ step: { type: 'external_link', title: 'Pay', linkSlot: null } });
+    await w.get('#k-action').setValue('pay');
+    expect(w.emitted('patch')!.at(-1)).toEqual([{ linkSlot: 'deposit_invoice' }]);
+  });
+});

@@ -14,6 +14,8 @@ export const clientApi = {
   steps: () => api('/me/steps', {}, c.clientStepsResponse),
   /** Note that the person opened the step's link (it opens in a new tab). */
   opened: (stepId: string) => api(`/me/steps/${stepId}/opened`, post(), c.okResponse),
+  /** Review and approve: approve it, or ask for changes with a note. */
+  decide: (stepId: string, body: { decision: 'approve' | 'changes'; comment?: string }) => api(`/me/steps/${stepId}/decide`, post(body), c.okResponse),
   /** Actions the owner asked this client to do. */
   actions: () => api('/me/actions', {}, c.actionsResponse),
   completeAction: (id: string) => api(`/me/actions/${id}/done`, post(), c.okResponse),

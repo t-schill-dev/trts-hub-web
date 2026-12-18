@@ -261,7 +261,7 @@ const canRemove = (d: Item) => d.state !== 'approved';
     <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" :role="notice.ok ? 'status' : 'alert'">{{ notice.text }}</p>
     <p v-if="phase === 'onboarding'" class="hint">The design document appears here when you move the project to the Project phase.</p>
     <p v-else-if="!items.length" class="hint">No deliverables yet.</p>
-    <p v-if="phase !== 'onboarding'" class="hint">The design document comes first. Each module after it opens when the one before is approved. The final delivery can be a file or a link.</p>
+    <p v-if="phase !== 'onboarding'" class="hint">The design document comes first. Each module after it opens when the one before is approved. Each one is posted for review as a file or a link.</p>
     <ol class="deliverable-list" aria-label="Deliverables, in order">
       <li v-for="(d, i) in items" :id="`deliverable-${d.id}`" :key="d.id" class="deliverable panel" :class="{ 'is-open': isOpen(d), 'is-done': d.state === 'approved', ...reorder.rowClass(i, d.id) }"
         @dragover="reorder.over($event, i)" @drop.prevent="reorder.drop(i)">
@@ -320,7 +320,7 @@ const canRemove = (d: Item) => d.state !== 'approved';
           <BaseInput :id="`t-${d.id}`" v-model="edit.title" maxlength="200" />
           <label :for="`r-${d.id}`">Business days to review</label>
           <BaseInput :id="`r-${d.id}`" v-model.number="edit.reviewDays" type="number" min="1" max="30" />
-          <label v-if="d.kind !== 'design_document'" class="check"><input v-model="edit.isFinal" type="checkbox" /> This is the final delivery (can be a link)</label>
+          <label v-if="d.kind !== 'design_document'" class="check"><input v-model="edit.isFinal" type="checkbox" /> This is the final delivery</label>
           <p v-if="missing" class="problem" role="alert">{{ missing }}</p>
           <div class="row-actions">
             <BaseButton type="submit" :disabled="busy" icon="check">Save</BaseButton>
@@ -334,10 +334,10 @@ const canRemove = (d: Item) => d.state !== 'approved';
         </div>
         <form v-if="posting === d.id" class="confirm" novalidate @submit.prevent="postRound(d)">
           <p><strong>Post round {{ d.rounds.length + 1 }}</strong>: the client has {{ d.reviewDays }} business days to review it<template v-if="d.rounds.length >= d.includedRounds"> (more than the usual {{ d.includedRounds }}, in case you charge for it)</template>.</p>
-          <fieldset v-if="d.isFinal">
+          <fieldset>
             <legend>What are you posting?</legend>
             <label class="check"><input v-model="how" type="radio" value="file" /> A file</label>
-            <label class="check"><input v-model="how" type="radio" value="link" /> A link (final delivery)</label>
+            <label class="check"><input v-model="how" type="radio" value="link" /> A link</label>
           </fieldset>
           <template v-if="how === 'file'">
             <label :for="`f-${d.id}`">File</label>
@@ -375,7 +375,7 @@ const canRemove = (d: Item) => d.state !== 'approved';
         <BaseInput id="new-deliverable" v-model="form.title" maxlength="200" />
         <label for="new-review">Business days to review</label>
         <BaseInput id="new-review" v-model.number="form.reviewDays" type="number" min="1" max="30" />
-        <label class="check"><input v-model="form.isFinal" type="checkbox" /> This is the final delivery (can be a link)</label>
+        <label class="check"><input v-model="form.isFinal" type="checkbox" /> This is the final delivery</label>
         <p v-if="missing" class="problem" role="alert">{{ missing }}</p>
         <div class="row-actions">
           <BaseButton type="submit" :disabled="busy" icon="plus">Add deliverable</BaseButton>

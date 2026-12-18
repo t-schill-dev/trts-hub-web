@@ -369,7 +369,12 @@ const suggestionText = computed(() => {
         <p v-if="completedText(s)" class="hint">{{ completedText(s) }}</p>
         <ProposalFile v-if="isProposalStep(s)" :organization-id="organizationId" />
 
-        <template v-if="s.type === 'external_link'">
+        <div v-if="s.changesRequested && s.status === 'open' && session.isOwner" class="confirm">
+          <p><strong>The client asked for changes.</strong> Their note is in <router-link :to="{ name: 'admin-client', params: { id: organizationId }, query: { tab: 'messages' } }">Messages</router-link>. Update what they review, then send it again.</p>
+          <BaseButton type="button" :disabled="busy" icon="send" @click="run(() => adminApi.resubmitStep(s.id), 'Sent for review again.')">Send for review again<span class="sr-only">: {{ s.title }}</span></BaseButton>
+        </div>
+
+        <template v-if="s.type === 'external_link' || s.type === 'info' || s.type === 'approval'">
           <p>
             Link: <a v-if="s.link" :href="s.link" target="_blank" rel="noopener noreferrer">{{ s.link }}<span class="sr-only"> (opens in a new tab)</span></a>
             <template v-else-if="s.linkSlot === 'deposit_invoice' && sent[s.id]?.fileName">none (the invoice is a file)</template>
@@ -448,7 +453,7 @@ const suggestionText = computed(() => {
             <BaseButton type="button" :disabled="busy" @click="setStatus(s, 'done')">{{ doneLabel(s) }}<span class="sr-only">: {{ s.title }}</span></BaseButton>
             <BaseButton type="button" variant="secondary" :disabled="busy" @click="setStatus(s, 'skipped')" icon="arrowRight">Skip<span class="sr-only">: {{ s.title }}</span></BaseButton>
           </template>
-          <BaseButton v-if="s.type === 'external_link' && editing?.id !== s.id" type="button" :class="s.link ? 'link push' : 'secondary'" @click="editLink(s)" :icon="s.link ? 'pencil' : 'plus'">
+          <BaseButton v-if="(s.type === 'external_link' || s.type === 'approval') && editing?.id !== s.id" type="button" :class="s.link ? 'link push' : 'secondary'" @click="editLink(s)" :icon="s.link ? 'pencil' : 'plus'">
             {{ s.link ? 'Edit link' : 'Add link' }}<span class="sr-only">: {{ s.title }}</span>
           </BaseButton>
           <template v-if="canAskClient(s)">

@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 735b876b4217b30036465d5f07040eccfda1e076e083b915ea8059dda0f22cee
+// Do not edit here: change the API's contract, then sync. sha256: 268076538e0642d48a50016e0a5cb82d0e1fc5260e1ccf312da5fe97bbd9b257
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -358,6 +358,8 @@ export const step = z.object({
   signingProvider: z.enum(SIGNING_PROVIDERS).nullable(),
   linkSentAt: timestamp.nullable(),
   clientOpenedAt: timestamp.nullable(),
+  /** A review step the client asked changes on; it waits on the owner until sent again. */
+  changesRequested: z.boolean().optional(),
   unlocksAfterStepId: z.string().nullable(),
   items: z.array(uploadItem),
 });
@@ -580,8 +582,13 @@ export const clientStep = z.object({
   completedByName: z.string().nullable(),
   lockedByTitle: z.string().nullable(),
   lockedBySlot: z.enum(LINK_SLOTS).nullable(),
+  changesRequested: z.boolean().optional(),
   items: z.array(uploadItem),
 });
+/** POST /me/steps/:id/decide: approve a review step, or ask for changes (a note is required then). */
+export const decideStepRequest = z
+  .object({ decision: z.enum(['approve', 'changes']), comment: z.string().trim().max(2000).optional() })
+  .refine((b) => b.decision === 'approve' || !!b.comment, 'say what to change');
 
 /** GET /me/steps (Getting started). */
 export const clientStepsResponse = z.object({
@@ -2023,11 +2030,13 @@ export const applyTemplateRequest = z.object({ templateId: id, kickoffDate: kick
 export const applyTemplateResponse = z.object({ added: z.number().int(), kickoffDate: z.string() });
 /** POST /admin/projects/:id/steps: add one onboarding step by hand, at the end of the list. */
 export const addStepRequest = z.object({
-  type: z.enum(STEP_TYPES).default('acknowledge'),
+  type: z.enum(STEP_TYPES).default('approval'),
   forWhom: z.enum(FOR_WHOM).default('client_team'),
   title: requiredText(200),
   body: optionalText(4000),
   link: httpsLink,
+  /** A client action: signing, paying or booking, which sets the wording. */
+  linkSlot: z.enum(LINK_SLOTS).nullish(),
   dueOn: kickoffDay.nullish(),
 });
 export const addStepResponse = z.object({ id: z.string() });

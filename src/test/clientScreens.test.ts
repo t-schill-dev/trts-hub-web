@@ -114,7 +114,7 @@ const sevenSteps = (): ClientStep[] => [
       { id: 'i2', label: 'Brand guide', status: 'still_needed', receivedAt: null },
     ],
   }),
-  step({ id: 's6', type: 'acknowledge', title: 'Review the course material' }),
+  step({ id: 's6', type: 'approval', title: 'Review the course material' }),
   step({ id: 's7', type: 'external_link', title: 'Book your kickoff call', linkSlot: 'kickoff', link: 'https://cal.example/k', state: 'locked', lockedBySlot: 'deposit_invoice', lockedByTitle: 'Pay the deposit invoice (25%)' }),
 ];
 
@@ -198,19 +198,16 @@ describe('client Home', () => {
     expect(mine.get('a').attributes('href')).toBe('/getting-started#step-s6');
   });
 
-  it("never asks the client to act on the course review: it is the owner's, as on Getting started", async () => {
+  it('asks the client to approve a review step as their next step', async () => {
     mockApi({
       'GET /api/me/overview': () =>
         json(200, overview({
-          nextStep: { ...overview().nextStep!, id: 's6', title: 'Review the course material', body: 'Take a look at the material.', type: 'acknowledge', link: null, linkSlot: null },
+          nextStep: { ...overview().nextStep!, id: 's6', title: 'Review the course material', body: 'Take a look at the material.', type: 'approval', link: null, linkSlot: null },
           waitingOnYou: [],
         })),
     });
     const w = await mountWith(HomeView);
-    const card = w.get('.next-step');
-    expect(card.text()).not.toContain('Review the course material');
-    expect(card.text()).not.toContain('See the status');
-    expect(w.get('.two-col > div:last-child').text()).toContain('Reviewing your course material');
+    expect(w.get('.next-step').text()).toContain('Review the course material');
   });
 
   it("says what the owner is doing in the owner's words, not the client's task title", async () => {
@@ -323,7 +320,7 @@ describe('Getting started', () => {
     ]);
     const tags = w.findAll('.task .task-head .tag').map((t) => t.text());
     expect(tags).toEqual([
-      'Done', 'Done', 'Not started', `Waiting on ${site.ownerFirstName}`, 'In progress', `Waiting on ${site.ownerFirstName}`, 'Can start after your deposit',
+      'Done', 'Done', 'Waiting for your signature', `Waiting on ${site.ownerFirstName}`, 'In progress', 'Needs your approval', 'Can start after your deposit',
     ]);
     expect(w.text()).toContain('1 of 2 received');
     expect(w.text()).toContain('Still needed');
@@ -336,22 +333,50 @@ describe('Getting started', () => {
     expect(kickoff.text()).toContain('Opens the booking calendar, outside the portal');
   });
 
-  it('shows the course review as Saige reviewing, with no button for the client', async () => {
-    mockApi(routes());
+  it('review and approve: Approve closes it; Request changes needs a note and waits on the owner', async () => {
+    mockApi({ ...routes(), 'POST /api/me/steps/s6/decide': () => json(200, { ok: true }) });
     const w = await mountWith(GettingStartedView);
-    expect(w.find('#step-s6 button').exists()).toBe(false);
-    expect(w.get('#step-s6').text()).toContain('is being reviewed');
+    const row = () => w.get('#step-s6');
+    expect(row().findAll('button').map((b) => b.text())).toEqual(['Approve', 'Request changes']);
+    await row().findAll('button').find((b) => b.text() === 'Approve')!.trigger('click');
+    await flushPromises();
+    expect(calls.find((c) => c.path === '/api/me/steps/s6/decide')!.body).toEqual({ decision: 'approve' });
+
+    await row().findAll('button').find((b) => b.text() === 'Request changes')!.trigger('click');
+    await row().get('textarea').setValue('Please shorten section 2');
+    await row().get('form').trigger('submit');
+    await flushPromises();
+    expect(calls.filter((c) => c.path === '/api/me/steps/s6/decide').at(-1)!.body).toEqual({ decision: 'changes', comment: 'Please shorten section 2' });
   });
 
-  it('shows the course review as Done once Saige has marked it', async () => {
+  it('review and approve: asks for a note before sending a change request, and shows the waiting state', async () => {
+    mockApi({ ...routes(), 'POST /api/me/steps/s6/decide': () => json(200, { ok: true }) });
+    const w = await mountWith(GettingStartedView);
+    await w.get('#step-s6').findAll('button').find((b) => b.text() === 'Request changes')!.trigger('click');
+    await w.get('#step-s6').get('form').trigger('submit');
+    await flushPromises();
+    expect(w.text()).toContain('Tell us what to change');
+    expect(calls.filter((c) => c.path.endsWith('/decide'))).toEqual([]);
+
+    mockApi({
+      ...routes(),
+      'GET /api/me/steps': () => json(200, { phase: 'onboarding', steps: sevenSteps().map((x) => (x.id === 's6' ? { ...x, state: 'waiting_on_owner', changesRequested: true } : x)) }),
+    });
+    const w2 = await mountWith(GettingStartedView);
+    expect(w2.get('#step-s6').text()).toContain('Changes requested');
+    expect(w2.get('#step-s6').text()).toContain('You asked for changes');
+    expect(w2.get('#step-s6').find('button').exists()).toBe(false);
+  });
+
+  it('shows the review as approved once it is done', async () => {
     mockApi({
       ...routes(),
       'GET /api/me/steps': () =>
-        json(200, { phase: 'onboarding', steps: sevenSteps().map((s) => (s.id === 's6' ? { ...s, state: 'done', completedAt: '2026-11-12T15:00:00Z' } : s)) }),
+        json(200, { phase: 'onboarding', steps: sevenSteps().map((x) => (x.id === 's6' ? { ...x, state: 'done', completedByName: 'Lee Park', completedAt: '2026-11-12T15:00:00Z' } : x)) }),
     });
     const w = await mountWith(GettingStartedView);
-    expect(w.get('#step-s6').text()).toContain('Done');
-    expect(w.get('#step-s6').text()).not.toContain('is being reviewed');
+    expect(w.get('#step-s6').text()).toContain('Approved by Lee Park');
+    expect(w.get('#step-s6').find('button').exists()).toBe(false);
   });
 
   it('tells the client when the link or the document list is still to come (empty values)', async () => {

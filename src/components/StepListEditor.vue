@@ -4,17 +4,17 @@ import BaseSelect from '../ui/BaseSelect.vue';
 import BaseTextarea from '../ui/BaseTextarea.vue';
 import BaseButton from '../ui/BaseButton.vue';
 import DragHandle from './DragHandle.vue';
+import StepKindPicker from './StepKindPicker.vue';
 import { useDragReorder } from '../lib/dragReorder';
 // Edits a list of onboarding steps: used by the Add client wizard (this
 // client's copy) and by the default step list. Plain form controls, every
 // field labelled, move up/down with buttons (no drag and drop needed).
 import { reactive } from 'vue';
-import { FOR_WHOM_LABEL, STEP_TYPE_LABEL, type ForWhom, type StepItem, type StepType } from '../lib/adminApi';
+import { FOR_WHOM_LABEL, STEP_TYPE_LABEL, type ForWhom, type StepItem } from '../lib/adminApi';
 
 const props = defineProps<{ modelValue: StepItem[]; idPrefix: string; showLinks?: boolean; template?: boolean; dueDays?: boolean }>();
 const emit = defineEmits<{ 'update:modelValue': [StepItem[]] }>();
 
-const types = Object.keys(STEP_TYPE_LABEL) as StepType[];
 const whom = Object.keys(FOR_WHOM_LABEL) as ForWhom[];
 /** The reminder switch: Off, or days before the due date. A step with no value yet uses the portal default of 2. */
 const REMINDER_CHOICES = [1, 2, 3, 5, 7, 14];
@@ -71,7 +71,7 @@ function add() {
   open.add(props.modelValue.length);
   update([
     ...props.modelValue,
-    { type: 'info', forWhom: 'client_team', title: '', body: '', link: null, linkSlot: null, reminderDaysBefore: 2 },
+    { type: 'approval', forWhom: 'client_team', title: '', body: '', link: null, linkSlot: null, reminderDaysBefore: 2 },
   ]);
 }
 </script>
@@ -96,14 +96,9 @@ function add() {
         <BaseInput :id="`${idPrefix}-title-${i}`" :value="step.title" maxlength="200" required
           @input="set(i, { title: ($event.target as HTMLInputElement).value })" />
 
+        <StepKindPicker :step="step" :id-prefix="`${idPrefix}-${i}`" @patch="set(i, $event)" />
+
         <div class="two-col">
-          <div>
-            <label :for="`${idPrefix}-type-${i}`">Kind of step</label>
-            <BaseSelect :id="`${idPrefix}-type-${i}`" :value="step.type"
-              @change="set(i, { type: ($event.target as HTMLSelectElement).value as StepType })">
-              <option v-for="t in types" :key="t" :value="t">{{ STEP_TYPE_LABEL[t] }}</option>
-            </BaseSelect>
-          </div>
           <div>
             <label :for="`${idPrefix}-whom-${i}`">Who it is for</label>
             <BaseSelect :id="`${idPrefix}-whom-${i}`" :value="step.forWhom"
@@ -117,8 +112,8 @@ function add() {
         <BaseTextarea :id="`${idPrefix}-body-${i}`" :value="step.body" maxlength="4000" rows="3"
           @input="set(i, { body: ($event.target as HTMLTextAreaElement).value })" />
 
-        <template v-if="showLinks && step.type === 'external_link'">
-          <label :for="`${idPrefix}-link-${i}`">Link (https://)</label>
+        <template v-if="step.type === 'info' || step.type === 'approval' || (showLinks && step.type === 'external_link')">
+          <label :for="`${idPrefix}-link-${i}`">{{ step.type === 'external_link' ? 'Link (https://)' : 'Link to show the client (https://, optional)' }}</label>
           <BaseInput :id="`${idPrefix}-link-${i}`" type="url" inputmode="url" :value="step.link ?? ''"
             :aria-describedby="step.linkSlot ? `${idPrefix}-slot-${i}` : undefined"
             @input="set(i, { link: ($event.target as HTMLInputElement).value || null })" />

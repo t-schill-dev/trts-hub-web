@@ -214,7 +214,7 @@ export const adminApi = {
   deleteTemplate: (id: string) => api(`/admin/templates/${id}`, json('DELETE', {}), c.okResponse),
   applyTemplate: (projectId: string, templateId: string, kickoffDate?: string) =>
     api(`/admin/projects/${projectId}/apply-template`, json('POST', requestBody(c.applyTemplateRequest, { templateId, kickoffDate })), c.applyTemplateResponse),
-  addStep: (projectId: string, body: { title: string; type: StepType; forWhom: ForWhom; body?: string; link?: string | null; dueOn?: string | null }) =>
+  addStep: (projectId: string, body: { title: string; type: StepType; forWhom: ForWhom; body?: string; link?: string | null; linkSlot?: LinkSlot | null; dueOn?: string | null }) =>
     api(`/admin/projects/${projectId}/steps`, json('POST', requestBody(c.addStepRequest, body)), c.addStepResponse),
   stageWindows: (projectId: string) => api(`/admin/projects/${projectId}/stage-windows`, {}, c.stageWindowsResponse).then((r) => r.windows),
   setStageWindow: (projectId: string, phase: (typeof c.STAGE_KEYS)[number], text: string) =>
@@ -224,6 +224,7 @@ export const adminApi = {
   updateStep: (stepId: string, body: z.input<typeof c.updateStepRequest>) =>
     api(`/admin/steps/${stepId}`, json('PATCH', requestBody(c.updateStepRequest, body)), c.okResponse),
   /** One place up or down (keyboard), or to a place in the list counted from 0 (drag and drop). */
+  resubmitStep: (stepId: string) => api(`/admin/steps/${stepId}/resubmit`, json('POST', {}), c.okResponse),
   moveStep: (stepId: string, to: { direction: 'up' | 'down' } | { toIndex: number }) =>
     api(`/admin/steps/${stepId}/move`, json('POST', requestBody(c.moveStepRequest, to)), c.okResponse),
   removeStep: (stepId: string, force = false) =>
@@ -388,7 +389,7 @@ export function explain(code: string, field?: string): string {
     case 'file_in_use':
       return 'A round uses this file, so it cannot be removed.';
     case 'link_not_allowed':
-      return 'Only the final delivery can be a link. Use a file here.';
+      return 'This could not be posted as a link. Use a file instead.';
     case 'final_exists':
       return 'This project already has a final delivery. Change that one first.';
     case 'already_approved':
@@ -494,10 +495,10 @@ function fieldLabel(field: string): string {
 
 export const STEP_TYPE_LABEL: Record<StepType, string> = {
   info: 'Information',
-  external_link: 'Link (happens outside the portal)',
-  upload_request: 'Upload request',
-  acknowledge: '"I\'ve reviewed this"',
-  approval: 'Approval',
+  external_link: 'Client action',
+  upload_request: 'Send documents',
+  acknowledge: 'Review and approve',
+  approval: 'Review and approve',
 };
 
 export const FOR_WHOM_LABEL: Record<ForWhom, string> = {
@@ -554,6 +555,9 @@ export const ACTIVITY_LABEL: Record<string, string> = {
   step_link_changed: 'Step link changed',
   step_link_opened: 'Client opened the link',
   step_acknowledged: 'Client confirmed the review',
+  step_approved: 'Client approved',
+  step_changes_requested: 'Client asked for changes',
+  step_resubmitted: 'Sent for review again',
   upload_items_saved: 'Document list saved',
   item_received: 'Document received',
   item_still_needed: 'Document back to still needed',
@@ -587,9 +591,9 @@ export const ADMIN_STATE_LABEL: Record<StepState, string> = {
 /** The word and tint for a step's badge: "Your turn" and "Waiting on the client" each have their own tint. */
 export function stepBadge(s: Step): { word: string; tone: 'waiting' | 'working' | 'plain' } {
   if (s.type === 'info') return { word: 'Shown to the client', tone: 'plain' };
-  // An acknowledge step the client has not seen is the owner's to move; an upload request the owner has not
-  // reviewed is the client's. The other types follow the state as it is.
-  if (s.type === 'acknowledge' && s.state === 'not_started') return { word: 'Your turn', tone: 'waiting' };
+  // A review the client asked changes on is the owner's turn; a review not yet decided is the client's.
+  if (s.changesRequested && s.state === 'waiting_on_owner') return { word: 'Changes requested', tone: 'waiting' };
+  if ((s.type === 'approval' || s.type === 'acknowledge') && s.state === 'not_started') return { word: 'Waiting for approval', tone: 'working' };
   if (s.type === 'upload_request' && s.state === 'waiting_on_owner') return { word: 'Waiting on the client', tone: 'working' };
   if (s.state === 'waiting_on_owner') return { word: 'Your turn', tone: 'waiting' };
   if (s.state === 'not_started') return { word: 'Waiting on the client', tone: 'working' };
