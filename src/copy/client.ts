@@ -12,7 +12,17 @@ export const PROVIDER_NAME: Record<SigningProvider, string> = {
 };
 
 /** Status words (DESIGN.md: Colors, Status pairs). Colour is never the only signal. */
-export function stateWord(step: Pick<ClientStep, 'state' | 'lockedBySlot'>): string {
+export function stateWord(step: Pick<ClientStep, 'state' | 'lockedBySlot'> & { type?: ClientStep['type']; linkSlot?: LinkSlot | null; changesRequested?: boolean }): string {
+  // Say what the client is expected to do, in the words of the step.
+  if (step.state === 'not_started') {
+    if (step.type === 'approval' || step.type === 'acknowledge') return 'Needs your approval';
+    if (step.type === 'external_link') {
+      if (step.linkSlot === 'agreement') return 'Waiting for your signature';
+      if (step.linkSlot === 'deposit_invoice') return 'Waiting for your payment';
+      if (step.linkSlot === 'kickoff') return 'Waiting for you to book';
+    }
+  }
+  if (step.state === 'waiting_on_owner' && step.changesRequested) return 'Changes requested';
   const words: Record<StepState, string> = {
     not_started: 'Not started',
     waiting_on_owner: `Waiting on ${owner}`,
@@ -58,7 +68,7 @@ export function ownerDoing(step: { title: string; type?: ClientStep['type']; lin
   if (step.linkSlot === 'deposit_invoice') return 'Confirming your deposit payment';
   if (step.linkSlot === 'kickoff') return 'Checking your kickoff booking';
   if (step.type === 'upload_request') return 'Marking your documents Received as they arrive';
-  if (step.type === 'acknowledge') return 'Reviewing your course material';
+  if (step.type === 'approval' || step.type === 'acknowledge') return 'Making the changes you asked for';
   if (step.type === 'info') return `Reviewing “${step.title}”`;
   return step.title;
 }
@@ -100,7 +110,7 @@ export const copy = {
   stepsBelow: (n: number) => (n === 1 ? 'You have one step waiting. It is listed under Where things stand.' : `You have ${n} steps waiting. They are listed under Where things stand.`),
   wrappedUp: `Your project is wrapped up. Thank you for working with ${owner}. You can still reach ${owner} with the contact details here.`,
   loadProblem: 'We could not load your project just now. Nothing you did caused this.',
-  reviewWaiting: 'Your course material is being reviewed. It shows as Done here when the review is finished. You do not need to do anything.',
+  changesSent: (o: string) => `You asked for changes. ${o} will update it and send it to you again.`,
   newTab: '(opens in a new tab)',
 } as const;
 

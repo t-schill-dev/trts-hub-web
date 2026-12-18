@@ -108,17 +108,18 @@ export const router = createRouter({
       path: '/admin/settings',
       component: () => import('./views/admin/SettingsShell.vue'),
       children: [
-        { path: '', name: 'admin-settings', redirect: { name: 'admin-steps' } },
-        { path: 'steps', name: 'admin-steps', component: () => import('./views/admin/DefaultStepsView.vue') },
-        { path: 'templates', name: 'admin-templates', component: () => import('./views/admin/ProjectTemplatesView.vue') },
+        { path: '', name: 'admin-settings', redirect: { name: 'admin-templates' } },
+        { path: 'steps', name: 'admin-steps', redirect: { name: 'admin-templates', query: { section: 'onboarding' } } },
+        { path: 'templates', name: 'admin-templates', component: () => import('./views/admin/TemplatesView.vue') },
         { path: 'team', name: 'admin-team', component: () => import('./views/admin/TeamView.vue') },
         { path: 'security', name: 'admin-security', component: () => import('./views/admin/SecurityView.vue') },
         { path: 'follow-up-timing', name: 'admin-follow-up-timing', component: () => import('./views/admin/FollowUpTimingView.vue') },
         { path: 'automations', name: 'admin-automations', component: () => import('./views/admin/AutomationsView.vue') },
+        { path: 'claude', name: 'admin-claude', component: () => import('./views/admin/ClaudeSettingsView.vue') },
         { path: 'later', name: 'admin-settings-later', component: () => import('./views/admin/SettingsView.vue') },
       ],
     },
-    { path: '/admin/steps', redirect: { name: 'admin-steps' } },
+    { path: '/admin/steps', redirect: { name: 'admin-templates', query: { section: 'onboarding' } } },
     { path: '/admin/more', name: 'admin-more', component: () => import('./views/admin/StaffMoreView.vue') },
     // Relationship-management preview: sample data only, never on prod (see previewGate).
     { path: '/preview/client', name: 'preview-client', component: () => import('./preview/ClientPreviewView.vue'), meta: { preview: true } },
@@ -160,12 +161,12 @@ router.beforeEach(async (to) => {
   // The start page "/" stays on both: it sends each person to their own screen.
   const otherSidePage = side === 'staff' ? Boolean(to.meta.client) && to.name !== 'home' : side === 'client' ? adminRoute : false;
   if (otherSidePage) return { name: 'not-found', params: { rest: to.path.split('/').slice(1) }, query: to.query, hash: to.hash };
-  if (to.name === 'sign-in') return session.signedIn ? { name: session.isAdmin ? 'admin' : 'home' } : true;
+  if (to.name === 'sign-in') return session.signedIn ? { name: session.isAdmin ? 'admin-today' : 'home' } : true;
   if (to.name === 'not-found') return true;
   if (!session.signedIn) return { name: 'sign-in' };
   if (adminRoute && !session.isAdmin) return { name: 'home' };
   // The client screens belong to client people; the admin works in the console.
-  if (to.meta.client && session.isAdmin) return { name: 'admin' };
+  if (to.meta.client && session.isAdmin) return { name: 'admin-today' };
   // The authenticator step happens on the Admin page; send the admin there first.
   if (adminRoute && to.name !== 'admin' && session.me?.needsSecondStep) return { name: 'admin' };
   return true;

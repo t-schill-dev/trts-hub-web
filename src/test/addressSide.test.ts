@@ -68,7 +68,7 @@ describe('each address shows only its own side', () => {
 
   it('hub: the start page still sends staff to their own screen; signed out goes to sign-in', async () => {
     on('staff', admin);
-    expect((await go('/')).name).toBe('admin');
+    expect((await go('/')).name).toBe('admin-today');
     setActivePinia(createPinia());
     on('staff', null);
     expect((await go('/')).name).toBe('sign-in');

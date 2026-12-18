@@ -4,7 +4,7 @@
 import { onMounted, ref } from 'vue';
 import { adminApi, formatDateTime } from '../lib/adminApi';
 
-const props = defineProps<{ organizationId: string }>();
+const props = defineProps<{ organizationId: string; bare?: boolean }>();
 const submissions = ref<Awaited<ReturnType<typeof adminApi.intakeAnswers>>>([]);
 const loaded = ref(false);
 onMounted(async () => {
@@ -14,8 +14,8 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section class="card" aria-labelledby="intake-heading">
-    <h2 id="intake-heading">What their project is about</h2>
+  <component :is="bare ? 'div' : 'section'" :class="{ card: !bare }" aria-labelledby="intake-heading">
+    <component :is="bare ? 'h3' : 'h2'" id="intake-heading">What their project is about</component>
     <p v-if="!loaded" role="status" class="hint">Loading…</p>
     <p v-else-if="!submissions.length" class="hint intake-empty">
       No answers yet. They arrive here on their own when the client submits the intake form with the same email address they use for the portal (the form sends them in through the Tally webhook). Nothing needs to be typed in by hand.
@@ -29,7 +29,7 @@ onMounted(async () => {
         </template>
       </dl>
     </div>
-  </section>
+  </component>
 </template>
 
 <style scoped>

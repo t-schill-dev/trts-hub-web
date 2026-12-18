@@ -16,6 +16,7 @@ const kickoff = defineModel<string>('kickoff', { default: '' });
 const emit = defineEmits<{ add: [items: StepItem[]]; applied: [] }>();
 
 const templates = ref<{ id: string; service: string; stepCount: number }[]>([]);
+const onboardingTemplates = ref<{ id: string; service: string; stepCount: number }[]>([]);
 const chosen = ref('');
 const notice = ref<{ ok: boolean; text: string } | null>(null);
 const busy = ref(false);
@@ -24,12 +25,14 @@ const today = () => new Date().toLocaleDateString('en-CA');
 onMounted(async () => {
   if (!kickoff.value) kickoff.value = today();
   try {
-    templates.value = await adminApi.templates();
+    onboardingTemplates.value = await adminApi.templates('onboarding').catch(() => []);
+    templates.value = await adminApi.templates('project');
   } catch {
     templates.value = [];
+    onboardingTemplates.value = [];
   }
 });
-const picked = computed(() => templates.value.find((t) => t.id === chosen.value));
+const picked = computed(() => [...onboardingTemplates.value, ...templates.value].find((t) => t.id === chosen.value));
 
 async function add() {
   if (!picked.value) {
@@ -57,15 +60,20 @@ async function add() {
 </script>
 
 <template>
-  <fieldset v-if="templates.length" class="template-picker">
+  <fieldset v-if="templates.length || onboardingTemplates.length" class="template-picker">
     <legend>Add steps from a template</legend>
-    <p class="hint">One step list for each service. Due dates are counted from the kickoff date.</p>
+    <p class="hint">Onboarding templates and one step list for each service. Due dates are counted from the kickoff date.</p>
     <div class="two-col">
       <div>
         <label :for="`${idPrefix}-template`">Template</label>
         <BaseSelect :id="`${idPrefix}-template`" v-model="chosen">
-          <option value="" disabled>Choose a service</option>
-          <option v-for="t in templates" :key="t.id" :value="t.id">{{ t.service }} ({{ t.stepCount }} steps)</option>
+          <option value="" disabled>Choose a template</option>
+          <optgroup v-if="onboardingTemplates.length" label="Onboarding">
+            <option v-for="t in onboardingTemplates" :key="t.id" :value="t.id">{{ t.service }} ({{ t.stepCount }} steps)</option>
+          </optgroup>
+          <optgroup v-if="templates.length" label="Project">
+            <option v-for="t in templates" :key="t.id" :value="t.id">{{ t.service }} ({{ t.stepCount }} steps)</option>
+          </optgroup>
         </BaseSelect>
       </div>
       <div>

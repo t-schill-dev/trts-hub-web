@@ -34,11 +34,7 @@ onMounted(load);
 
 const data = computed(() => overview.data);
 const project = computed(() => data.value?.project ?? null);
-/** The course review belongs to the owner (Getting started shows it as "Waiting on" the owner, and
- *  the client does nothing until it is done), so it is never the client's next step or theirs to wait on. */
-const ownersReview = (s: { type: string; state?: string }) => s.type === 'acknowledge' && s.state !== 'done';
-const rawNext = computed(() => data.value?.nextStep ?? null);
-const next = computed(() => (rawNext.value && !ownersReview(rawNext.value) ? rawNext.value : null));
+const next = computed(() => data.value?.nextStep ?? null);
 const hello = computed(() => greeting(new Date(), session.me?.displayName));
 const contact = computed(() => data.value?.contact ?? null);
 
@@ -47,11 +43,10 @@ const approverStep = computed(() => (next.value ? null : data.value?.approverSte
 
 /** Uploading documents is the client's job, even when the API lists the step as the owner's. */
 const ownersUpload = computed(() => (data.value?.waitingOnOwner ?? []).filter((s) => s.type === 'upload_request'));
-const yours = computed(() => [...(data.value?.waitingOnYou ?? []).filter((s) => !ownersReview(s)), ...ownersUpload.value]);
+const yours = computed(() => [...(data.value?.waitingOnYou ?? []), ...ownersUpload.value]);
 const approvers = computed(() => data.value?.waitingOnApprover ?? []);
 const owners = computed(() => {
-  const reviews = [rawNext.value, ...(data.value?.waitingOnYou ?? [])].filter((s) => s && ownersReview(s));
-  return [...reviews, ...(data.value?.waitingOnOwner ?? []).filter((s) => s.type !== 'upload_request')].map((s) => ({ id: s!.id, text: ownerDoing(s!) }));
+  return (data.value?.waitingOnOwner ?? []).filter((s) => s.type !== 'upload_request').map((s) => ({ id: s.id, text: ownerDoing(s) }));
 });
 
 const closed = computed(() => project.value?.phase === 'closed');

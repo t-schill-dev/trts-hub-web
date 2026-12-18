@@ -8,8 +8,8 @@ describe('where a notification opens', () => {
     expect(itemLink({ ...base, area: 'message', targetId: null })).toEqual({ name: 'admin-client', params: { id: 'org-1' }, query: { tab: 'messages' } });
   });
   it('a step comment opens that step; a part and a requirement open theirs', () => {
-    expect((itemLink({ ...base, area: 'step', targetId: 's1' }) as { query: unknown }).query).toEqual({ tab: 'start', step: 's1' });
-    expect((itemLink({ ...base, area: 'deliverable', targetId: 'd1' }) as { query: unknown }).query).toEqual({ tab: 'project', deliverable: 'd1' });
+    expect((itemLink({ ...base, area: 'step', targetId: 's1' }) as { query: unknown }).query).toEqual({ tab: 'overview', step: 's1' });
+    expect((itemLink({ ...base, area: 'deliverable', targetId: 'd1' }) as { query: unknown }).query).toEqual({ tab: 'overview', deliverable: 'd1' });
     expect((itemLink({ ...base, area: 'requirement', targetId: 'r1' }) as { query: unknown }).query).toEqual({ tab: 'requirements', requirement: 'r1' });
   });
 });

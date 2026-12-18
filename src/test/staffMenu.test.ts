@@ -46,7 +46,7 @@ describe('settings', () => {
     const shell = (await import('../views/admin/SettingsShell.vue')).default;
     const w = mount(shell, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' }, RouterView: { template: '<div />' } }, provide: { [routeLocationKey as symbol]: { name: 'admin-team' } } } });
     expect(w.get('h1').text()).toBe('Settings');
-    expect(w.findAll('.section-link').map((a) => a.text())).toEqual(['Default onboarding steps', 'Project templates', 'Team and roles', 'Sign-in security', 'Follow-up timing', 'Automations', 'Coming later']);
+    expect(w.findAll('.section-link').map((a) => a.text())).toEqual(['Templates', 'Team and roles', 'Sign-in security', 'Follow-up timing', 'Automations', 'Claude', 'Coming later']);
     const later = (await import('../views/admin/SettingsView.vue')).default;
     const l = mount(later, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
     expect(l.findAll('h2').map((h) => h.text())).toEqual(['Coming later']);
@@ -56,6 +56,6 @@ describe('settings', () => {
       expect(raw).not.toContain('Back to settings');
     }
     const router = (await import('../router.ts?raw')).default as string;
-    expect(router).toContain("path: '/admin/steps', redirect: { name: 'admin-steps' }");
+    expect(router).toContain("path: '/admin/steps', redirect: { name: 'admin-templates', query: { section: 'onboarding' } }");
   });
 });

@@ -62,6 +62,8 @@ function makeRouter() {
       { path: '/admin/projects', name: 'admin-projects', component: { template: '<p>p</p>' } },
       { path: '/admin/clients', name: 'admin', component: { template: '<p>c</p>' } },
       { path: '/admin/today', name: 'admin-today', component: { template: '<p>today</p>' } },
+      { path: '/admin/calendar', name: 'admin-calendar', component: { template: '<p>calendar</p>' } },
+      { path: '/admin/email', name: 'admin-email', component: { template: '<p>email</p>' } },
       { path: '/admin/contacts/:id', name: 'admin-contact', component: { template: '<p>contact</p>' } },
     ],
   });
@@ -301,7 +303,7 @@ describe('Today and the menu', () => {
     const router = makeRouter();
     const w = mount(TodayView, { global: { plugins: [router] } });
     await flushPromises();
-    const sec = w.get('section[aria-labelledby="tasks-h"]');
+    const sec = w.get('[aria-labelledby="tasks-h"]');
     expect(sec.text()).toContain('Reply to Harbor Health: Can we move the call?');
     expect(sec.text()).not.toContain('Unrelated task');
     expect(sec.get('a').attributes('href')).toBe(`/admin/inbox?thread=${P1}`);

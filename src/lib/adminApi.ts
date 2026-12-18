@@ -179,8 +179,9 @@ export const adminApi = {
     api(`/admin/rounds/${roundId}/comments`, json('POST', requestBody(c.addRoundCommentRequest, { body })), c.deliverablesResponse),
   postRound: (deliverableId: string, body: z.input<typeof c.postRoundRequest>) =>
     api(`/admin/deliverables/${deliverableId}/rounds`, json('POST', requestBody(c.postRoundRequest, body)), c.deliverablesResponse),
-  moveDeliverable: (id: string, direction: 'up' | 'down') =>
-    api(`/admin/deliverables/${id}/move`, json('POST', requestBody(c.moveDeliverableRequest, { direction })), c.deliverablesResponse),
+  moveDeliverable: (id: string, to: { direction: 'up' | 'down' } | { toIndex: number }) =>
+    api(`/admin/deliverables/${id}/move`, json('POST', requestBody(c.moveDeliverableRequest, to)), c.deliverablesResponse),
+  approveDeliverable: (id: string) => api(`/admin/deliverables/${id}/approve`, json('POST', {}), c.deliverablesResponse),
   removeDeliverable: (id: string) => api(`/admin/deliverables/${id}`, json('DELETE', {}), c.deliverablesResponse),
   archiveClient: (id: string, archived: boolean) =>
     api(`/admin/clients/${id}/archive`, json('POST', requestBody(c.archiveClientRequest, { archived })), c.okResponse),
@@ -205,7 +206,7 @@ export const adminApi = {
   saveDefaultSteps: (items: StepItem[]) =>
     api('/admin/templates/default', json('PUT', requestBody(c.saveDefaultStepsRequest, { items })), c.okResponse),
   // Project templates (one step list per service), stage windows, intake answers
-  templates: () => api('/admin/templates', {}, c.templatesResponse).then((r) => r.templates),
+  templates: (stage: 'project' | 'onboarding' = 'project') => api(`/admin/templates${stage === 'onboarding' ? '?stage=onboarding' : ''}`, {}, c.templatesResponse).then((r) => r.templates),
   template: (id: string) => api(`/admin/templates/${id}`, {}, c.templateResponse),
   createTemplate: (body: z.input<typeof c.saveTemplateRequest>) =>
     api('/admin/templates', json('POST', requestBody(c.saveTemplateRequest, body)), c.saveTemplateResponse),
@@ -214,6 +215,8 @@ export const adminApi = {
   deleteTemplate: (id: string) => api(`/admin/templates/${id}`, json('DELETE', {}), c.okResponse),
   applyTemplate: (projectId: string, templateId: string, kickoffDate?: string) =>
     api(`/admin/projects/${projectId}/apply-template`, json('POST', requestBody(c.applyTemplateRequest, { templateId, kickoffDate })), c.applyTemplateResponse),
+  addStep: (projectId: string, body: { title: string; type: StepType; forWhom: ForWhom; body?: string; link?: string | null; linkSlot?: LinkSlot | null; dueOn?: string | null }) =>
+    api(`/admin/projects/${projectId}/steps`, json('POST', requestBody(c.addStepRequest, body)), c.addStepResponse),
   stageWindows: (projectId: string) => api(`/admin/projects/${projectId}/stage-windows`, {}, c.stageWindowsResponse).then((r) => r.windows),
   setStageWindow: (projectId: string, phase: (typeof c.STAGE_KEYS)[number], text: string) =>
     api(`/admin/projects/${projectId}/stage-windows/${phase}`, json('PUT', requestBody(c.setStageWindowRequest, { text })), c.stageWindowsResponse).then((r) => r.windows),
@@ -221,6 +224,12 @@ export const adminApi = {
   // Phase 3: step controls
   updateStep: (stepId: string, body: z.input<typeof c.updateStepRequest>) =>
     api(`/admin/steps/${stepId}`, json('PATCH', requestBody(c.updateStepRequest, body)), c.okResponse),
+  /** One place up or down (keyboard), or to a place in the list counted from 0 (drag and drop). */
+  resubmitStep: (stepId: string) => api(`/admin/steps/${stepId}/resubmit`, json('POST', {}), c.okResponse),
+  moveStep: (stepId: string, to: { direction: 'up' | 'down' } | { toIndex: number }) =>
+    api(`/admin/steps/${stepId}/move`, json('POST', requestBody(c.moveStepRequest, to)), c.okResponse),
+  removeStep: (stepId: string, force = false) =>
+    api(`/admin/steps/${stepId}/remove`, json('POST', requestBody(c.removeStepRequest, { force })), c.okResponse),
   signingCounter: (organizationId?: string) =>
     api(organizationId ? `/admin/clients/${organizationId}/signing-counter` : '/admin/signing-counter', {}, c.signingCounterResponse),
   saveUploadItems: (stepId: string, items: { id?: string; label: string }[]) =>
@@ -381,7 +390,7 @@ export function explain(code: string, field?: string): string {
     case 'file_in_use':
       return 'A round uses this file, so it cannot be removed.';
     case 'link_not_allowed':
-      return 'Only the final delivery can be a link. Use a file here.';
+      return 'This could not be posted as a link. Use a file instead.';
     case 'final_exists':
       return 'This project already has a final delivery. Change that one first.';
     case 'already_approved':
@@ -422,6 +431,10 @@ export function explain(code: string, field?: string): string {
       return 'Choose which signing tool this agreement link is from (PandaDoc or Documenso).';
     case 'info_step':
       return 'Information steps are always shown as done; there is nothing to change.';
+    case 'step_has_history':
+      return 'Something already happened on this step, so it was not removed. Confirm the warning to remove it anyway.';
+    case 'invalid_title':
+      return 'Type a title for the step.';
     case 'steps_open':
       return 'Some steps are still open. Mark each one done or skip it first.';
     case 'wrong_phase':
@@ -483,10 +496,10 @@ function fieldLabel(field: string): string {
 
 export const STEP_TYPE_LABEL: Record<StepType, string> = {
   info: 'Information',
-  external_link: 'Link (happens outside the portal)',
-  upload_request: 'Upload request',
-  acknowledge: '"I\'ve reviewed this"',
-  approval: 'Approval',
+  external_link: 'Client action',
+  upload_request: 'Send documents',
+  acknowledge: 'Review and approve',
+  approval: 'Review and approve',
 };
 
 export const FOR_WHOM_LABEL: Record<ForWhom, string> = {
@@ -536,9 +549,16 @@ export const ACTIVITY_LABEL: Record<string, string> = {
   step_done: 'Step done',
   step_skipped: 'Step skipped',
   step_reopened: 'Step reopened',
+  step_added: 'Step added',
+  step_edited: 'Step edited',
+  step_moved: 'Step moved',
+  step_removed: 'Step removed',
   step_link_changed: 'Step link changed',
   step_link_opened: 'Client opened the link',
   step_acknowledged: 'Client confirmed the review',
+  step_approved: 'Client approved',
+  step_changes_requested: 'Client asked for changes',
+  step_resubmitted: 'Sent for review again',
   upload_items_saved: 'Document list saved',
   item_received: 'Document received',
   item_still_needed: 'Document back to still needed',
@@ -572,9 +592,9 @@ export const ADMIN_STATE_LABEL: Record<StepState, string> = {
 /** The word and tint for a step's badge: "Your turn" and "Waiting on the client" each have their own tint. */
 export function stepBadge(s: Step): { word: string; tone: 'waiting' | 'working' | 'plain' } {
   if (s.type === 'info') return { word: 'Shown to the client', tone: 'plain' };
-  // An acknowledge step the client has not seen is the owner's to move; an upload request the owner has not
-  // reviewed is the client's. The other types follow the state as it is.
-  if (s.type === 'acknowledge' && s.state === 'not_started') return { word: 'Your turn', tone: 'waiting' };
+  // A review the client asked changes on is the owner's turn; a review not yet decided is the client's.
+  if (s.changesRequested && s.state === 'waiting_on_owner') return { word: 'Changes requested', tone: 'waiting' };
+  if ((s.type === 'approval' || s.type === 'acknowledge') && s.state === 'not_started') return { word: 'Waiting for approval', tone: 'working' };
   if (s.type === 'upload_request' && s.state === 'waiting_on_owner') return { word: 'Waiting on the client', tone: 'working' };
   if (s.state === 'waiting_on_owner') return { word: 'Your turn', tone: 'waiting' };
   if (s.state === 'not_started') return { word: 'Waiting on the client', tone: 'working' };

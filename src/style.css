@@ -479,3 +479,8 @@ th[aria-sort='none'] .sort-arrows { opacity: 0.55; }
    44px tall, a 7% navy tint on hover. Put .flat-actions on the wrapper; .glass-track too when they sit in a bar. */
 .flat-actions button, .flat-actions .button-link, .flat-actions .quiet-link, .glass-track > a.glass-pill { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; margin: 0; padding: 0 .9rem; border: 0; border-radius: 999px; background: transparent; color: var(--navy); font-weight: 600; text-decoration: none; box-shadow: none; }
 .flat-actions button:hover:not(:disabled), .flat-actions .button-link:hover, .flat-actions .quiet-link:hover, .glass-track > a.glass-pill:hover { background: rgba(31, 45, 61, .07); }
+
+/* Drag-and-drop reordering (lib/dragReorder.ts): the row in hand fades, a line shows where it would land. */
+.reorder-dragging { opacity: .5; }
+.reorder-above { box-shadow: 0 -3px 0 0 var(--navy); }
+.reorder-below { box-shadow: 0 3px 0 0 var(--navy); }

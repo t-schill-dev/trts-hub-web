@@ -126,7 +126,7 @@ async function mountClient() {
 }
 
 describe('"what needs you" counts on the client page tabs', () => {
-  it('shows a count in words beside Getting started and Requirements only when above zero', async () => {
+  it('shows a count in words beside Overview and Requirements only when above zero', async () => {
     mockApi({
       'GET /api/admin/clients/org-1': () => json(200, pageWith([step('1', 'waiting_on_owner'), step('2', 'waiting_on_owner'), step('3', 'in_progress'), step('4', 'done', 'done')])),
       'GET /api/admin/requirements?organizationId=org-1': () => json(200, { requirements: [req('r1', true), req('r2', false)] }),
@@ -134,8 +134,8 @@ describe('"what needs you" counts on the client page tabs', () => {
     const w = await mountClient();
     await flushPromises();
     const tabs = w.findAll('.section-link').map((t) => t.text());
-    expect(tabs).toContain('Overview');
-    expect(tabs).toContain('Project');
+    expect(tabs.some((t) => t.startsWith('Overview'))).toBe(true);
+    expect(tabs).toContain('People');
     const counts = w.findAll('.section-link .section-count');
     expect(counts).toHaveLength(2);
     // the number is what you see; the words are what a screen reader (and anyone who cannot see colour) gets
@@ -148,7 +148,7 @@ describe('"what needs you" counts on the client page tabs', () => {
     const w = await mountClient();
     await flushPromises();
     expect(w.findAll('.section-count')).toHaveLength(0);
-    expect(w.findAll('.section-link').map((t) => t.text())).toContain('Getting started');
+    expect(w.findAll('.section-link').map((t) => t.text())).toContain('Overview');
   });
 });
 
