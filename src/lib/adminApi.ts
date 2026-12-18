@@ -179,8 +179,8 @@ export const adminApi = {
     api(`/admin/rounds/${roundId}/comments`, json('POST', requestBody(c.addRoundCommentRequest, { body })), c.deliverablesResponse),
   postRound: (deliverableId: string, body: z.input<typeof c.postRoundRequest>) =>
     api(`/admin/deliverables/${deliverableId}/rounds`, json('POST', requestBody(c.postRoundRequest, body)), c.deliverablesResponse),
-  moveDeliverable: (id: string, direction: 'up' | 'down') =>
-    api(`/admin/deliverables/${id}/move`, json('POST', requestBody(c.moveDeliverableRequest, { direction })), c.deliverablesResponse),
+  moveDeliverable: (id: string, to: { direction: 'up' | 'down' } | { toIndex: number }) =>
+    api(`/admin/deliverables/${id}/move`, json('POST', requestBody(c.moveDeliverableRequest, to)), c.deliverablesResponse),
   removeDeliverable: (id: string) => api(`/admin/deliverables/${id}`, json('DELETE', {}), c.deliverablesResponse),
   archiveClient: (id: string, archived: boolean) =>
     api(`/admin/clients/${id}/archive`, json('POST', requestBody(c.archiveClientRequest, { archived })), c.okResponse),
@@ -205,7 +205,7 @@ export const adminApi = {
   saveDefaultSteps: (items: StepItem[]) =>
     api('/admin/templates/default', json('PUT', requestBody(c.saveDefaultStepsRequest, { items })), c.okResponse),
   // Project templates (one step list per service), stage windows, intake answers
-  templates: () => api('/admin/templates', {}, c.templatesResponse).then((r) => r.templates),
+  templates: (stage: 'project' | 'onboarding' = 'project') => api(`/admin/templates${stage === 'onboarding' ? '?stage=onboarding' : ''}`, {}, c.templatesResponse).then((r) => r.templates),
   template: (id: string) => api(`/admin/templates/${id}`, {}, c.templateResponse),
   createTemplate: (body: z.input<typeof c.saveTemplateRequest>) =>
     api('/admin/templates', json('POST', requestBody(c.saveTemplateRequest, body)), c.saveTemplateResponse),
@@ -214,6 +214,8 @@ export const adminApi = {
   deleteTemplate: (id: string) => api(`/admin/templates/${id}`, json('DELETE', {}), c.okResponse),
   applyTemplate: (projectId: string, templateId: string, kickoffDate?: string) =>
     api(`/admin/projects/${projectId}/apply-template`, json('POST', requestBody(c.applyTemplateRequest, { templateId, kickoffDate })), c.applyTemplateResponse),
+  addStep: (projectId: string, body: { title: string; type: StepType; forWhom: ForWhom; body?: string; link?: string | null; dueOn?: string | null }) =>
+    api(`/admin/projects/${projectId}/steps`, json('POST', requestBody(c.addStepRequest, body)), c.addStepResponse),
   stageWindows: (projectId: string) => api(`/admin/projects/${projectId}/stage-windows`, {}, c.stageWindowsResponse).then((r) => r.windows),
   setStageWindow: (projectId: string, phase: (typeof c.STAGE_KEYS)[number], text: string) =>
     api(`/admin/projects/${projectId}/stage-windows/${phase}`, json('PUT', requestBody(c.setStageWindowRequest, { text })), c.stageWindowsResponse).then((r) => r.windows),
@@ -221,6 +223,11 @@ export const adminApi = {
   // Phase 3: step controls
   updateStep: (stepId: string, body: z.input<typeof c.updateStepRequest>) =>
     api(`/admin/steps/${stepId}`, json('PATCH', requestBody(c.updateStepRequest, body)), c.okResponse),
+  /** One place up or down (keyboard), or to a place in the list counted from 0 (drag and drop). */
+  moveStep: (stepId: string, to: { direction: 'up' | 'down' } | { toIndex: number }) =>
+    api(`/admin/steps/${stepId}/move`, json('POST', requestBody(c.moveStepRequest, to)), c.okResponse),
+  removeStep: (stepId: string, force = false) =>
+    api(`/admin/steps/${stepId}/remove`, json('POST', requestBody(c.removeStepRequest, { force })), c.okResponse),
   signingCounter: (organizationId?: string) =>
     api(organizationId ? `/admin/clients/${organizationId}/signing-counter` : '/admin/signing-counter', {}, c.signingCounterResponse),
   saveUploadItems: (stepId: string, items: { id?: string; label: string }[]) =>
@@ -422,6 +429,10 @@ export function explain(code: string, field?: string): string {
       return 'Choose which signing tool this agreement link is from (PandaDoc or Documenso).';
     case 'info_step':
       return 'Information steps are always shown as done; there is nothing to change.';
+    case 'step_has_history':
+      return 'Something already happened on this step, so it was not removed. Confirm the warning to remove it anyway.';
+    case 'invalid_title':
+      return 'Type a title for the step.';
     case 'steps_open':
       return 'Some steps are still open. Mark each one done or skip it first.';
     case 'wrong_phase':
@@ -536,6 +547,10 @@ export const ACTIVITY_LABEL: Record<string, string> = {
   step_done: 'Step done',
   step_skipped: 'Step skipped',
   step_reopened: 'Step reopened',
+  step_added: 'Step added',
+  step_edited: 'Step edited',
+  step_moved: 'Step moved',
+  step_removed: 'Step removed',
   step_link_changed: 'Step link changed',
   step_link_opened: 'Client opened the link',
   step_acknowledged: 'Client confirmed the review',

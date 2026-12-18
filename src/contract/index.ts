@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: ab060284bcc0cc3f6ff296c913ded0b81b1d7e744dde5e66bfc27fcf25d8794e
+// Do not edit here: change the API's contract, then sync. sha256: 735b876b4217b30036465d5f07040eccfda1e076e083b915ea8059dda0f22cee
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -289,8 +289,23 @@ export const updateStepRequest = z
     status: z.enum(['done', 'skipped', 'open']).optional(),
     link: httpsLink.optional(),
     signingProvider: z.enum(SIGNING_PROVIDERS).nullish(),
+    /** Edit the step itself: its title, what the client reads, who it is for, its due date (null = none). */
+    title: requiredText(200).optional(),
+    body: z.string().trim().max(4000).optional(),
+    forWhom: z.enum(FOR_WHOM).optional(),
+    dueOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
   })
-  .refine((b) => b.status !== undefined || b.link !== undefined, 'nothing to change');
+  .refine(
+    (b) => b.status !== undefined || b.link !== undefined || b.title !== undefined || b.body !== undefined || b.forWhom !== undefined || b.dueOn !== undefined,
+    'nothing to change',
+  );
+
+/** POST /admin/steps/:id/move: one place up or down (keyboard), or to a place in the list, counted from 0 (drag and drop). */
+export const moveStepRequest = z
+  .object({ direction: z.enum(['up', 'down']).optional(), toIndex: z.number().int().min(0).max(100).optional() })
+  .refine((b) => b.direction !== undefined || b.toIndex !== undefined, 'say where');
+/** POST /admin/steps/:id/remove. A step with history needs force: true, sent after the person confirms the warning. */
+export const removeStepRequest = z.object({ force: z.boolean().default(false) });
 
 /** PUT /admin/steps/:id/upload-items. Items with an id are renamed; new ones have none. */
 export const saveUploadItemsRequest = z.object({
@@ -1484,7 +1499,9 @@ export type InboxListResponse = z.output<typeof inboxListResponse>;
 export type InboxThreadResponse = z.output<typeof inboxThreadResponse>;
 
 /** POST /admin/deliverables/:id/move (owner only). */
-export const moveDeliverableRequest = z.object({ direction: z.enum(['up', 'down']) });
+export const moveDeliverableRequest = z
+  .object({ direction: z.enum(['up', 'down']).optional(), toIndex: z.number().int().min(0).max(100).optional() })
+  .refine((b) => b.direction !== undefined || b.toIndex !== undefined, 'say where');
 
 // ------------------------------------------------------------------- invoices (Phase 6a)
 /** US or Canadian dollars; amounts are whole cents and are never converted. */
@@ -1975,6 +1992,8 @@ export const templateSummary = z.object({
   id: z.string(),
   name: z.string(),
   service: z.string(),
+  /** 'project': one list per service; 'onboarding': a named list of onboarding steps. */
+  stage: z.enum(['onboarding', 'project']).default('project'),
   description: z.string(),
   stepCount: z.number().int(),
   updatedAt: timestamp,
@@ -1993,6 +2012,8 @@ export const templateResponse = z.object({
 /** POST /admin/templates (new) and PUT /admin/templates/:id (replace). */
 export const saveTemplateRequest = z.object({
   service: requiredText(80),
+  /** Only read for a new template. */
+  stage: z.enum(['onboarding', 'project']).optional(),
   description: optionalText(1000),
   items: stepList,
 });
@@ -2000,6 +2021,16 @@ export const saveTemplateResponse = z.object({ id: z.string() });
 /** POST /admin/projects/:id/apply-template: copy the template's steps into the project. */
 export const applyTemplateRequest = z.object({ templateId: id, kickoffDate: kickoffDay.optional() });
 export const applyTemplateResponse = z.object({ added: z.number().int(), kickoffDate: z.string() });
+/** POST /admin/projects/:id/steps: add one onboarding step by hand, at the end of the list. */
+export const addStepRequest = z.object({
+  type: z.enum(STEP_TYPES).default('acknowledge'),
+  forWhom: z.enum(FOR_WHOM).default('client_team'),
+  title: requiredText(200),
+  body: optionalText(4000),
+  link: httpsLink,
+  dueOn: kickoffDay.nullish(),
+});
+export const addStepResponse = z.object({ id: z.string() });
 
 /** One saved Tally submission: cleaned question and answer text. */
 export const intakeAnswer = z.object({ label: z.string(), value: z.string() });
@@ -2162,7 +2193,7 @@ export const pendingReport = z.object({ id: id, createdAt: z.string(), source: z
 export const pendingReportsResponse = z.object({ reports: z.array(pendingReport) });
 export const resolvePendingRequest = z.object({ action: z.enum(['apply', 'reject']) });
 
-// ---- Saved quick actions (migration 0099): the owner's own shortcuts. Text recipes only; Apply still happens on the screen. ----
+// ---- Saved quick actions (migration 0098): the owner's own shortcuts. Text recipes only; Apply still happens on the screen. ----
 export const QUICK_ACTION_KINDS = ['note', 'task', 'followup'] as const;
 export const quickAction = z.object({
   id,

@@ -15,6 +15,7 @@ import { useTeamUnread } from '../stores/teamUnread';
 import { useFavorites } from '../stores/favorites';
 import { adminApi } from '../lib/adminApi';
 import { usePolling } from '../lib/usePolling';
+import { useDragReorder } from '../lib/dragReorder';
 
 const route = useRoute();
 const router = useRouter();
@@ -23,6 +24,8 @@ const overview = useOverview();
 const team = useTeamUnread();
 // Unread team messages: checked on load and every 30 seconds while the tab is visible.
 const favorites = useFavorites();
+/** The favorites can be dragged into a new order. */
+const favReorder = useDragReorder({ ids: () => favorites.shown.map((f) => f.id), onMove: (id, to) => favorites.moveTo(id, to) });
 onMounted(() => {
   team.load();
   // My favorite clients: loaded for this account, then checked against the client list so archived ones drop out.
@@ -87,7 +90,8 @@ async function signOut() {
                 <!-- The owner's own list, directly under All clients (decision D7): at most 5, in the order they chose. -->
                 <ul v-if="i.name === 'admin' && favorites.shown.length" class="fav-list" aria-label="Favorite clients">
                   <FavoriteNavRow v-for="(f, n) in favorites.shown" :key="f.id" :id="f.id" :name="f.name" :unread="team.byClient[f.id] ?? 0"
-                    :first="n === 0" :last="n === favorites.shown.length - 1" />
+                    :class="favReorder.rowClass(n, f.id)" @dragstart="favReorder.start($event, f.id)" @dragend="favReorder.end()"
+                    @dragover="favReorder.over($event, n)" @drop.prevent="favReorder.drop(n)" />
                 </ul>
               </li>
             </ul>

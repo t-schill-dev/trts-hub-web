@@ -217,3 +217,34 @@ describe('Intake answers (staff)', () => {
     expect(none.find('dl').exists()).toBe(false);
   });
 });
+
+describe('Templates page', () => {
+  it('has a Project and an Onboarding section; Onboarding holds the starting list and named templates', async () => {
+    const raw = (await import('../views/admin/TemplatesView.vue?raw')).default as string;
+    expect(raw).toContain("label: 'Project'");
+    expect(raw).toContain("label: 'Onboarding'");
+    expect(raw).toContain('<DefaultStepsView />');
+    expect(raw).toContain('stage="onboarding"');
+  });
+});
+
+describe('Default onboarding steps', () => {
+  it('saves a changed step', async () => {
+    const DefaultStepsView = (await import('../views/admin/DefaultStepsView.vue')).default;
+    const mk = (type: string, title: string, linkSlot: string | null = null, extra: object = {}) => ({ type, forWhom: 'client_team', title, body: 'Some text.', link: null, linkSlot, reminderDaysBefore: 2, startsOff: false, ...extra });
+    const items = [mk('info', 'Welcome to your project space'), mk('info', 'Your proposal'), mk('external_link', 'Sign the Services Agreement', 'agreement'), mk('external_link', 'Pay the deposit invoice (25%)', 'deposit_invoice'),
+      mk('upload_request', 'Upload your documents'), mk('acknowledge', 'Review the course material'), mk('external_link', 'Book your kickoff call', 'kickoff'),
+      mk('external_link', 'Project survey (optional)', null, { link: 'https://tally.so/r/GeelEe', startsOff: true, reminderDaysBefore: null })];
+    const stored = { id: 't', name: 'Default', stage: 'onboarding', items, updatedAt: '2026-11-12T15:00:00Z' };
+    mockApi({ 'GET /api/admin/templates/default': () => json(200, stored), 'PUT /api/admin/templates/default': () => json(200, { ok: true }) });
+    const w = mount(DefaultStepsView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
+    await flushPromises();
+    await w.get('button[aria-controls="default-step-body-1"]').trigger('click');
+    await w.get('#default-step-title-1').setValue('Your proposal, edited');
+    await w.get('form').trigger('submit');
+    await flushPromises();
+    const put = calls.find((c) => c.method === 'PUT');
+    expect(put?.body.items[1].title).toBe('Your proposal, edited');
+    expect(w.text()).toContain('Saved');
+  });
+});

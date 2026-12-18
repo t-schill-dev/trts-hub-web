@@ -9,8 +9,8 @@ export const itemHeading = (i: ClientItem) => `${i.authorName ?? 'Someone'} at $
 
 const TAB: Record<ClientItem['area'], { tab: string; param: string | null }> = {
   message: { tab: 'messages', param: null },
-  step: { tab: 'start', param: 'step' },
-  deliverable: { tab: 'project', param: 'deliverable' },
+  step: { tab: 'overview', param: 'step' },
+  deliverable: { tab: 'overview', param: 'deliverable' },
   requirement: { tab: 'requirements', param: 'requirement' },
 };
 /** The exact place the client wrote: the client's page, on the right tab, scrolled to the step, part or requirement. */

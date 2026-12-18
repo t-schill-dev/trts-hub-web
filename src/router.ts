@@ -108,9 +108,9 @@ export const router = createRouter({
       path: '/admin/settings',
       component: () => import('./views/admin/SettingsShell.vue'),
       children: [
-        { path: '', name: 'admin-settings', redirect: { name: 'admin-steps' } },
-        { path: 'steps', name: 'admin-steps', component: () => import('./views/admin/DefaultStepsView.vue') },
-        { path: 'templates', name: 'admin-templates', component: () => import('./views/admin/ProjectTemplatesView.vue') },
+        { path: '', name: 'admin-settings', redirect: { name: 'admin-templates' } },
+        { path: 'steps', name: 'admin-steps', redirect: { name: 'admin-templates', query: { section: 'onboarding' } } },
+        { path: 'templates', name: 'admin-templates', component: () => import('./views/admin/TemplatesView.vue') },
         { path: 'team', name: 'admin-team', component: () => import('./views/admin/TeamView.vue') },
         { path: 'security', name: 'admin-security', component: () => import('./views/admin/SecurityView.vue') },
         { path: 'follow-up-timing', name: 'admin-follow-up-timing', component: () => import('./views/admin/FollowUpTimingView.vue') },
@@ -118,7 +118,7 @@ export const router = createRouter({
         { path: 'later', name: 'admin-settings-later', component: () => import('./views/admin/SettingsView.vue') },
       ],
     },
-    { path: '/admin/steps', redirect: { name: 'admin-steps' } },
+    { path: '/admin/steps', redirect: { name: 'admin-templates', query: { section: 'onboarding' } } },
     { path: '/admin/more', name: 'admin-more', component: () => import('./views/admin/StaffMoreView.vue') },
     // Relationship-management preview: sample data only, never on prod (see previewGate).
     { path: '/preview/client', name: 'preview-client', component: () => import('./preview/ClientPreviewView.vue'), meta: { preview: true } },

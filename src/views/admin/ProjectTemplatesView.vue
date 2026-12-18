@@ -11,6 +11,8 @@ import { adminApi, explain, formatDateTime, type StepItem } from '../../lib/admi
 import { ApiError } from '../../lib/api';
 import { useSession } from '../../stores/session';
 
+const props = withDefaults(defineProps<{ stage?: 'project' | 'onboarding' }>(), { stage: 'project' });
+const isOnboarding = computed(() => props.stage === 'onboarding');
 const session = useSession();
 const list = ref<{ id: string; service: string; description: string; stepCount: number; updatedAt: string }[] | null>(null);
 /** null = nothing open; 'new' = a template being made; otherwise the open template's id. */
@@ -25,7 +27,7 @@ const canEdit = computed(() => session.isOwner);
 
 async function loadList() {
   try {
-    list.value = await adminApi.templates();
+    list.value = await adminApi.templates(props.stage);
   } catch (e) {
     list.value = [];
     notice.value = { ok: false, text: explain(e instanceof ApiError ? e.code : 'unknown') };
@@ -59,13 +61,14 @@ async function open(id: string, keepNotice = false) {
 }
 
 async function save() {
-  if (!service.value.trim()) return void (notice.value = { ok: false, text: 'Give the template a service name.' });
+  if (!service.value.trim()) return void (notice.value = { ok: false, text: 'Give the template a name.' });
   const missing = items.value.findIndex((s) => !s.title.trim());
   if (missing >= 0) return void (notice.value = { ok: false, text: `Step ${missing + 1} needs a title.` });
   busy.value = true;
   notice.value = null;
   const body = {
     service: service.value.trim(),
+    ...(openId.value === 'new' ? { stage: props.stage } : {}),
     description: description.value.trim(),
     items: items.value.map((s) => ({ ...s, title: s.title.trim() })),
   };
@@ -100,8 +103,8 @@ async function remove() {
 
 <template>
   <div class="record">
-    <h2>Project templates</h2>
-    <p class="record-sub">One step list for each service. Add one to a new client, a new project, or a client page; the steps are copied and their due dates are counted from the kickoff date.</p>
+    <h2>{{ isOnboarding ? 'Onboarding templates' : 'Project templates' }}</h2>
+    <p class="record-sub">{{ isOnboarding ? 'Named lists of onboarding steps, such as a short start for a returning client. Pick one in the Add client or Start project setup; the steps are copied there and can still be changed.' : 'One step list for each service. Pick one in the Add client or Start project setup; the steps are copied and their due dates are counted from the kickoff date.' }}</p>
     <section class="card" aria-labelledby="tpl-list">
       <h3 id="tpl-list">Templates</h3>
       <p v-if="list === null" role="status">Loading…</p>
@@ -133,7 +136,7 @@ async function remove() {
       <p v-if="updatedAt" class="hint">Last saved {{ formatDateTime(updatedAt) }}</p>
       <form novalidate @submit.prevent="save">
         <fieldset :disabled="!canEdit">
-          <label for="tpl-service">Service</label>
+          <label for="tpl-service">{{ isOnboarding ? 'Name' : 'Service' }}</label>
           <BaseInput id="tpl-service" v-model="service" maxlength="80" />
           <label for="tpl-description">What it covers (for you)</label>
           <BaseTextarea id="tpl-description" v-model="description" maxlength="1000" rows="2" />

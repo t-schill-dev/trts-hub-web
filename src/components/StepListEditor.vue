@@ -3,6 +3,8 @@ import BaseInput from '../ui/BaseInput.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
 import BaseTextarea from '../ui/BaseTextarea.vue';
 import BaseButton from '../ui/BaseButton.vue';
+import DragHandle from './DragHandle.vue';
+import { useDragReorder } from '../lib/dragReorder';
 // Edits a list of onboarding steps: used by the Add client wizard (this
 // client's copy) and by the default step list. Plain form controls, every
 // field labelled, move up/down with buttons (no drag and drop needed).
@@ -25,13 +27,16 @@ function update(next: StepItem[]) {
 function set(i: number, patch: Partial<StepItem>) {
   update(props.modelValue.map((s, j) => (j === i ? { ...s, ...patch } : s)));
 }
-function move(i: number, by: -1 | 1) {
+/** Move the step at index `from` to index `to` (drag and drop, or one place with the arrow keys on its grip). */
+function moveTo(from: number, to: number) {
+  if (to < 0 || to >= props.modelValue.length || to === from) return;
   const next = [...props.modelValue];
-  const [item] = next.splice(i, 1);
-  next.splice(i + by, 0, item!);
+  const [item] = next.splice(from, 1);
+  next.splice(to, 0, item!);
   update(next);
-  shifted(i, i + by);
+  shifted(from, to);
 }
+const reorder = useDragReorder({ ids: () => props.modelValue.map((_, i) => String(i)), onMove: (id, to) => moveTo(Number(id), to) });
 function remove(i: number) {
   update(props.modelValue.filter((_, j) => j !== i));
   shifted(i, null);
@@ -52,7 +57,8 @@ function shifted(from: number, to: number | null) {
       if (n < from) open.add(n);
       else if (n > from) open.add(n - 1);
     } else if (n === from) open.add(to);
-    else if (n === to) open.add(from);
+    else if (from < to && n > from && n <= to) open.add(n - 1);
+    else if (from > to && n >= to && n < from) open.add(n + 1);
     else open.add(n);
   }
 }
@@ -68,13 +74,13 @@ function add() {
 <template>
   <p class="hint">Reminder emails go out before a step's due date, and only when the step has one. Choose Off on a step that needs none.</p>
   <ol class="step-list">
-    <li v-for="(step, i) in modelValue" :key="i" class="step-item">
+    <li v-for="(step, i) in modelValue" :key="i" class="step-item" :class="reorder.rowClass(i, String(i))"
+      @dragover="reorder.over($event, i)" @drop.prevent="reorder.drop(i)">
       <div class="step-row">
+        <DragHandle :label="`step ${i + 1}`" @dragstart="reorder.start($event, String(i))" @dragend="reorder.end()" @up="moveTo(i, i - 1)" @down="moveTo(i, i + 1)" />
         <span class="step-row-title"><strong>Step {{ i + 1 }}<span v-if="step.title">: {{ step.title }}</span></strong>
           <span class="hint">{{ STEP_TYPE_LABEL[step.type] }}, {{ FOR_WHOM_LABEL[step.forWhom] }}</span></span>
         <span class="icon-actions">
-          <BaseButton type="button" variant="secondary" icon-only icon="arrowUp" :disabled="i === 0" @click="move(i, -1)" title="Move up">Move up step {{ i + 1 }}</BaseButton>
-          <BaseButton type="button" variant="secondary" icon-only icon="arrowDown" :disabled="i === modelValue.length - 1" @click="move(i, 1)" title="Move down">Move down step {{ i + 1 }}</BaseButton>
           <BaseButton type="button" variant="secondary" icon-only :icon="isOpen(i) ? 'close' : 'pencil'" :aria-expanded="isOpen(i)" :aria-controls="`${idPrefix}-body-${i}`" @click="toggle(i)">{{ isOpen(i) ? 'Close' : 'Edit' }} step {{ i + 1 }}</BaseButton>
           <BaseButton type="button" variant="danger" icon-only icon="trash" :disabled="modelValue.length === 1" @click="remove(i)" title="Remove">Remove step {{ i + 1 }}</BaseButton>
         </span>
@@ -144,8 +150,8 @@ function add() {
 </template>
 
 <style scoped>
-.step-row { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; }
-.step-row-title { display: flex; flex-direction: column; min-width: 0; }
+.step-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .5rem 1rem; align-items: center; text-align: left; }
+.step-row-title { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; text-align: left; overflow-wrap: anywhere; }
 .step-row-title .hint { margin: 0; }
 .check-row { display: flex; align-items: center; gap: .5rem; min-height: 44px; margin-top: .5rem; font-weight: 400; }
 .check-row input { flex: none; width: 1.25rem; height: 1.25rem; }

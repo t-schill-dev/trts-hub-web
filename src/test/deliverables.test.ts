@@ -155,7 +155,7 @@ describe('staff: Deliverables panel', () => {
     expect(calls.filter((c) => c.method === 'POST')).toEqual([]);
   });
 
-  it('move buttons never pass the design document, and remove asks first', async () => {
+  it('the design document moves and can be removed like the rest; remove asks first', async () => {
     const items = [d(1), d(2), d(3)];
     mockApi({
       'GET /api/admin/projects/p1/deliverables': () => json(200, listing(items)),
@@ -165,29 +165,35 @@ describe('staff: Deliverables panel', () => {
     const w = await mountWith(DeliverablesPanel, { organizationId: 'o1', projectId: 'p1' });
     const rows = w.findAll('li.deliverable');
     const button = (row: number, text: string) => rows[row]!.findAll('button').find((b) => b.text().startsWith(text))!;
-    // the design document can be edited and posted, but never moved or removed
-    expect(rows[0]!.findAll('button:not(.fold-btn)').map((b) => b.text().split(':')[0])).toEqual(['Move up', 'Move down', 'Edit', 'Post round 1']); // never Remove
-    expect(button(0, 'Move up').attributes('disabled')).toBeDefined();
-    expect(button(0, 'Move down').attributes('disabled')).toBeDefined();
-    expect(button(1, 'Move up').attributes('disabled')).toBeDefined(); // would pass the design document
-    expect(button(2, 'Move up').attributes('disabled')).toBeUndefined();
-    expect(button(2, 'Move down').attributes('disabled')).toBeDefined(); // last
-    await button(2, 'Move up').trigger('click');
+    // the design document has the same tools as the others: grip, edit, post, remove
+    expect(rows[0]!.findAll('button:not(.fold-btn)').map((b) => b.text().split(':')[0])).toEqual(['Edit', 'Post round 1', 'Remove']);
+    expect(rows[0]!.find('.drag-handle').exists()).toBe(true);
+    expect(rows[2]!.find('.drag-handle').exists()).toBe(true);
+    // the arrow keys on the grip move one place
+    await rows[2]!.get('.drag-handle').trigger('keydown', { key: 'ArrowUp' });
     await flushPromises();
-    expect(calls.find((c) => c.path.endsWith('/move'))!.body).toEqual({ direction: 'up' });
+    expect(calls.find((c) => c.path.endsWith('/move'))!.body).toEqual({ toIndex: 1 });
+    // drag and drop: the last one dropped on the second row
+    const dt = { setData: () => {}, setDragImage: () => {}, effectAllowed: '', dropEffect: '' };
+    const now = w.findAll('li.deliverable'); // the list came back reordered
+    await now[2]!.get('.drag-handle').trigger('dragstart', { dataTransfer: dt });
+    await now[1]!.trigger('dragover', { dataTransfer: dt });
+    expect(now[1]!.classes()).toContain('reorder-above');
+    await now[1]!.trigger('drop', { dataTransfer: dt });
+    await flushPromises();
+    expect(calls.filter((c) => c.path.endsWith('/move')).at(-1)!.body).toEqual({ toIndex: 1 });
     // remove: nothing is sent until the owner says yes
     await w.findAll('li.deliverable')[2]!.findAll('button').find((b) => b.text().startsWith('Remove'))!.trigger('click');
     expect(calls.filter((c) => c.method === 'DELETE')).toEqual([]);
     expect(w.text()).toContain('The client will no longer see it.');
   });
 
-  it('the design document has no Remove, and a second final delivery shows a plain sentence', async () => {
+  it('a second final delivery shows a plain sentence', async () => {
     mockApi({
       'GET /api/admin/projects/p1/deliverables': () => json(200, listing([d(1), d(2)])),
       'POST /api/admin/projects/p1/deliverables': () => json(409, { error: 'final_exists' }),
     });
     const w = await mountWith(DeliverablesPanel, { organizationId: 'o1', projectId: 'p1' });
-    expect(w.findAll('li.deliverable')[0]!.text()).not.toContain('Remove');
     await w.find('button.secondary:not(.compact)').trigger('click');
     await w.find('#new-deliverable').setValue('Another final');
     await w.find('input[type=checkbox]').setValue(true);
@@ -648,7 +654,7 @@ describe('folding deliverables', () => {
     });
     const w = await mountWith(DeliverablesPanel, { organizationId: 'o1', projectId: 'p1' });
     const rows = w.findAll('li.deliverable');
-    expect([rows[0]!.find('.fold-btn').attributes('aria-expanded'), rows[1]!.find('.fold-btn').attributes('aria-expanded')]).toEqual(['false', 'true']);
+    expect([rows[0]!.find('.fold-btn').attributes('aria-expanded'), rows[1]!.find('.fold-btn').attributes('aria-expanded')]).toEqual(['false', 'false']);
     expect(rows[1]!.text()).toContain('Round 3 (usual: 2)');
     await rows[0]!.find('.fold-btn').trigger('click');
     expect(rows[0]!.find('.fold-btn').attributes('aria-expanded')).toBe('true');
