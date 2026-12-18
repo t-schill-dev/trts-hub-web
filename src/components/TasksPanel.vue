@@ -108,7 +108,7 @@ async function finish(t: CrmTask) {
         </tbody>
       </table>
     </div>
-    <form v-if="canEdit" class="task-add" novalidate @submit.prevent="add">
+    <form v-if="canEdit && !compact" class="task-add" novalidate @submit.prevent="add">
       <div class="task-add-fields">
         <div>
           <label for="task-title">New task</label>
