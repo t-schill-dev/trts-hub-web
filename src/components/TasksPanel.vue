@@ -13,7 +13,7 @@ import { compareValues, useColumnSort } from '../lib/useColumnSort';
 import { formatCalendarDate } from '../lib/format';
 import type { CrmTask } from '../contract';
 
-const props = defineProps<{ tasks: CrmTask[]; contacts: { id: string; name: string }[]; canEdit: boolean }>();
+const props = defineProps<{ tasks: CrmTask[]; contacts: { id: string; name: string }[]; canEdit: boolean; compact?: boolean }>();
 const emit = defineEmits<{ changed: [] }>();
 
 const title = ref('');
@@ -70,9 +70,23 @@ async function finish(t: CrmTask) {
 </script>
 
 <template>
-  <section v-if="visible" class="panel" aria-labelledby="own-tasks-h">
-    <h2 id="own-tasks-h">Your tasks</h2>
+  <section v-if="visible" :class="{ panel: !compact, 'tasks-compact': compact }" aria-labelledby="own-tasks-h">
+    <component :is="compact ? 'h3' : 'h2'" id="own-tasks-h">Your tasks</component>
     <p v-if="!tasks.length" class="note">No open tasks.</p>
+    <!-- Narrow column (Today): a list instead of a table. -->
+    <ul v-else-if="compact" class="row-list">
+      <li v-for="t in sortedTasks" :key="t.id">
+        <span class="row-main">
+          <strong class="row-title">{{ t.title }}</strong>
+          <span class="row-sub">
+            {{ t.dueOn ? `Due ${formatCalendarDate(t.dueOn)}` : 'No date' }}<template v-if="t.organizationId"> · <router-link class="name-link" :to="{ name: 'admin-contact', params: { id: t.organizationId } }">{{ t.organizationName }}</router-link></template>
+          </span>
+        </span>
+        <span v-if="canEdit" class="row-end flat-actions">
+          <BaseButton type="button" variant="secondary" icon="check" @click="finish(t)">Done<span class="sr-only">: {{ t.title }}</span></BaseButton>
+        </span>
+      </li>
+    </ul>
     <div v-else class="data-wrap">
       <table class="data-table">
         <caption class="sr-only">Open tasks</caption>
@@ -122,5 +136,6 @@ async function finish(t: CrmTask) {
 <style scoped>
 .task-add { margin-top: 1rem; display: grid; gap: .75rem; }
 .task-add-fields { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); align-items: end; }
+.tasks-compact .task-add-fields { grid-template-columns: 1fr; }
 .task-add-fields label { display: block; margin-bottom: .25rem; }
 </style>

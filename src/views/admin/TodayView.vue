@@ -289,7 +289,8 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
       </ul>
     </section>
 
-    <section class="today-group" aria-labelledby="clients-h">
+    <div class="today-cols">
+    <section class="panel today-col" aria-labelledby="clients-h">
       <h2 id="clients-h" class="group-h">Clients <span class="group-count">{{ clientRows.length }}</span></h2>
       <p v-if="!clientRows.length" class="note all-clear m-fade-in">No client is waiting on you.</p>
       <ol v-else class="row-list ranked">
@@ -306,7 +307,7 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
       </ol>
     </section>
 
-    <section class="today-group" aria-labelledby="contacts-h">
+    <section class="panel today-col" aria-labelledby="contacts-h">
       <h2 id="contacts-h" class="group-h">Contacts <span class="group-count">{{ contactRows.length }}</span></h2>
       <p v-if="!contactRows.length" class="note all-clear m-fade-in">No follow-ups, calls or new leads are due.</p>
       <ol v-else class="row-list ranked">
@@ -322,7 +323,32 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
         </li>
       </ol>
 
-      <div v-if="few.length || fewNote" class="few" aria-labelledby="few-h" role="group">
+    </section>
+
+    <section class="panel today-col" aria-labelledby="tasks-group-h">
+      <h2 id="tasks-group-h" class="group-h">Tasks <span class="group-count">{{ tasks.length + ownTasks.length }}</span></h2>
+      <div v-if="tasks.length" class="msg-tasks" aria-labelledby="tasks-h" role="group">
+        <h3 id="tasks-h">Messages to answer</h3>
+        <ul class="row-list">
+          <li v-for="t in tasks" :key="t.id">
+            <span class="row-main">
+              <strong class="row-title">{{ t.title }}</strong>
+              <span class="row-sub">
+                <template v-if="t.dueOn">Due {{ formatCalendarDate(t.dueOn) }}</template><template v-else>No due date</template>
+                <template v-if="t.organizationName"> · {{ t.organizationName }}</template>
+              </span>
+            </span>
+            <span class="row-end flat-actions">
+              <router-link class="quiet-link" :to="{ name: 'admin-inbox', query: { thread: taskLinks[t.id] } }"><PortalIcon name="mail" />Open message<span class="sr-only">: {{ t.title }}</span></router-link>
+              </span>
+          </li>
+        </ul>
+      </div>
+      <TasksPanel compact :tasks="ownTasks" :contacts="taskContacts" :can-edit="session.isOwner" @changed="reloadTasks" />
+    </section>
+    </div>
+
+      <section v-if="few.length || fewNote" class="panel few" aria-labelledby="few-h" role="group">
         <h3 id="few-h">Today's few</h3>
         <p class="hint">Up to 5 people from Contacts who are not on the pipeline, best fit first, then the oldest import. Nobody is added unless you choose. Anyone marked do not contact is left out.</p>
         <p v-if="fewNote" class="ok" role="status">{{ fewNote }}</p>
@@ -343,31 +369,7 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
           <BaseButton type="button" @click="addFew(few.find((x) => x.organizationId === fewConfirm!.id)!, true)" icon="plus">Add anyway</BaseButton>
           <BaseButton type="button" variant="secondary" @click="fewConfirm = null" icon="close">Cancel</BaseButton>
         </div>
-      </div>
-    </section>
-
-    <div class="today-group" role="group" aria-labelledby="tasks-group-h">
-      <h2 id="tasks-group-h" class="group-h">Tasks <span class="group-count">{{ tasks.length + ownTasks.length }}</span></h2>
-      <section v-if="tasks.length" class="panel" aria-labelledby="tasks-h">
-        <h3 id="tasks-h">Messages to answer</h3>
-        <ul class="row-list">
-          <li v-for="t in tasks" :key="t.id">
-            <span class="row-main">
-              <strong class="row-title">{{ t.title }}</strong>
-              <span class="row-sub">
-                <template v-if="t.dueOn">Due {{ formatCalendarDate(t.dueOn) }}</template><template v-else>No due date</template>
-                <template v-if="t.organizationName"> · {{ t.organizationName }}</template>
-              </span>
-            </span>
-            <span class="row-end flat-actions">
-              <router-link class="quiet-link" :to="{ name: 'admin-inbox', query: { thread: taskLinks[t.id] } }"><PortalIcon name="mail" />Open message<span class="sr-only">: {{ t.title }}</span></router-link>
-              <BaseButton v-if="session.isOwner" type="button" variant="secondary" icon="check" @click="finishTask(t)">Done<span class="sr-only">: {{ t.title }}</span></BaseButton>
-            </span>
-          </li>
-        </ul>
       </section>
-      <TasksPanel :tasks="ownTasks" :contacts="taskContacts" :can-edit="session.isOwner" @changed="reloadTasks" />
-    </div>
 
     <p v-if="drafts.length" class="note upcoming-link">
       <router-link :to="{ name: 'admin-email', query: { tab: 'drafts' } }">{{ drafts.length }} {{ drafts.length === 1 ? 'draft' : 'drafts' }} to review</router-link> in Email.
@@ -379,23 +381,18 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
 </template>
 
 <style scoped>
-.today-group { margin-bottom: 24px; }
+.today-cols { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); align-items: start; margin-bottom: 24px; }
+.today-col { margin: 0; min-width: 0; }
+.msg-tasks { margin-bottom: 1rem; }
+.msg-tasks h3 { margin: 0 0 .5rem; }
 .group-h { display: flex; align-items: center; gap: .5rem; }
 .group-count { font-size: var(--text-caption); font-weight: 700; color: var(--muted); background: var(--ground); border: 1px solid var(--line); border-radius: 999px; padding: 0 .6rem; }
 .few { margin-top: 1rem; }
 .upcoming-link { margin: 0 0 24px; }
-.ranked > li { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; gap: .75rem 1rem; align-items: center; }
-.rank {
-  display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: 999px;
-  background: var(--ground); border: 1px solid var(--line); color: var(--navy); font-weight: 700; font-size: var(--text-ui);
-}
+.today-col .row-list > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; }
+.today-col .row-main { flex: 1 1 10rem; min-width: 0; }
 .kind { font-size: var(--text-caption); font-weight: 700; color: var(--muted); text-transform: none; }
 .kind-line { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; }
 .row-title { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; }
 .row-end { display: inline-flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: center; justify-content: flex-end; }
-@media (max-width: 40rem) {
-  .ranked > li { grid-template-columns: 2rem minmax(0, 1fr); }
-  .row-end { grid-column: 2; justify-content: flex-start; }
-}
-.quick-links { margin: 0 0 1.25rem; }
 </style>

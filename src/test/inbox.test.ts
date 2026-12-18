@@ -303,7 +303,7 @@ describe('Today and the menu', () => {
     const router = makeRouter();
     const w = mount(TodayView, { global: { plugins: [router] } });
     await flushPromises();
-    const sec = w.get('section[aria-labelledby="tasks-h"]');
+    const sec = w.get('[aria-labelledby="tasks-h"]');
     expect(sec.text()).toContain('Reply to Harbor Health: Can we move the call?');
     expect(sec.text()).not.toContain('Unrelated task');
     expect(sec.get('a').attributes('href')).toBe(`/admin/inbox?thread=${P1}`);
