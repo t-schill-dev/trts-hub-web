@@ -246,5 +246,6 @@ describe('Default onboarding steps', () => {
     const put = calls.find((c) => c.method === 'PUT');
     expect(put?.body.items[1].title).toBe('Your proposal, edited');
     expect(w.text()).toContain('Saved');
+    expect((w.get('#default-step-body-1').element as HTMLElement).style.display).toBe('none'); // the steps close again after a save
   });
 });

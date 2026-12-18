@@ -62,6 +62,11 @@ function shifted(from: number, to: number | null) {
     else open.add(n);
   }
 }
+/** Close every step again; the pages call this after a save. */
+function collapseAll() {
+  open.clear();
+}
+defineExpose({ collapseAll });
 function add() {
   open.add(props.modelValue.length);
   update([

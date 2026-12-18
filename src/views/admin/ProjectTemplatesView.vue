@@ -5,7 +5,7 @@ import BaseButton from '../../ui/BaseButton.vue';
 // Project templates: one step list per service. Each step has a due window in days after the kickoff date.
 // Applying a template copies its steps into a project, so changing a template never changes a project that
 // already has them. Sits next to the default onboarding steps (same step editor, same save pattern).
-import { computed, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import StepListEditor from '../../components/StepListEditor.vue';
 import { adminApi, explain, formatDateTime, type StepItem } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
@@ -23,6 +23,7 @@ const items = ref<StepItem[]>([]);
 const updatedAt = ref<string | null>(null);
 const notice = ref<{ ok: boolean; text: string } | null>(null);
 const busy = ref(false);
+const editor = ref<InstanceType<typeof StepListEditor> | null>(null);
 const canEdit = computed(() => session.isOwner);
 
 async function loadList() {
@@ -78,6 +79,8 @@ async function save() {
     notice.value = { ok: true, text: 'Saved. Projects that already have steps from this template do not change.' };
     await loadList();
     await open(openId.value!, true);
+    await nextTick();
+    editor.value?.collapseAll();
   } catch (e) {
     notice.value = { ok: false, text: e instanceof ApiError ? explain(e.code, e.field) : explain('unknown') };
   } finally {
@@ -140,7 +143,7 @@ async function remove() {
           <BaseInput id="tpl-service" v-model="service" maxlength="80" />
           <label for="tpl-description">What it covers (for you)</label>
           <BaseTextarea id="tpl-description" v-model="description" maxlength="1000" rows="2" />
-          <StepListEditor v-model="items" id-prefix="tpl-step" due-days />
+          <StepListEditor ref="editor" v-model="items" id-prefix="tpl-step" due-days />
         </fieldset>
         <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" role="status">{{ notice.text }}</p>
         <div v-if="canEdit" class="row-actions">
