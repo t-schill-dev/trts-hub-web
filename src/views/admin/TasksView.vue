@@ -178,7 +178,7 @@ async function add() {
 
   <section class="panel" aria-labelledby="list-h">
     <div class="list-head">
-      <h2 id="list-h">{{ FILTERS.find((f) => f.key === filter)!.label }} <span class="count">{{ shown.length }}</span></h2>
+      <h2 id="list-h">Tasks <span class="count">{{ shown.length }}</span></h2>
     </div>
     <FilterMenu :active="filter === 'open' ? 0 : 1">
       <template #lead>
@@ -267,12 +267,12 @@ async function add() {
 .task-fields label { display: block; margin-bottom: .25rem; }
 .tiles { list-style: none; margin: 0 0 1.25rem; padding: 0; display: grid; gap: .875rem; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
 .tiles > li { padding: 0; border: 0; }
-.tile { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: grid; gap: .125rem; padding: .875rem 1rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-panel); box-shadow: 0 1px 2px rgba(31, 51, 69, .06); color: var(--navy); }
+.tile { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: grid; gap: .125rem; padding: .875rem 1rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-panel); color: var(--navy); }
 button.tile:hover:not(:disabled) { background: var(--white); color: var(--navy); transform: translateY(-2px); }
 .tile:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
 .tile.on { border-color: var(--navy); box-shadow: 0 0 0 1px var(--navy); }
 .tile-label { font-weight: 700; color: var(--muted); font-size: var(--text-ui); }
-.tile-n { font-family: var(--font-serif); font-weight: 600; font-size: 2rem; line-height: 1.1; }
+.tile-n { font-family: var(--font-serif); font-weight: 600; font-size: var(--text-headline); line-height: 1.1; }
 .tile-note { color: var(--muted); font-size: var(--text-caption); }
 .list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; margin-bottom: .5rem; }
 .list-head h2 { margin: 0; }

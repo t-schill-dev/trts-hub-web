@@ -50,7 +50,8 @@ const line = computed(() => {
 </template>
 
 <style scoped>
-.strip { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; margin-bottom: 20px; }
+.strip { display: grid; align-items: center; gap: 1rem 2rem; margin-bottom: 20px; grid-template-columns: 1fr; }
+@media (min-width: 52rem) { .strip { grid-template-columns: auto auto 1fr; } }
 .ring-box { display: flex; align-items: center; gap: .875rem; }
 .ring { width: 64px; height: 64px; }
 .ring-bg { fill: none; stroke: var(--line); stroke-width: 8; }
@@ -60,9 +61,9 @@ const line = computed(() => {
 .week { display: grid; gap: .25rem; }
 .bars { list-style: none; margin: 0; padding: 0; display: flex; align-items: flex-end; gap: .5rem; height: 54px; }
 .bars li { display: grid; justify-items: center; gap: 2px; width: 1.25rem; padding: 0; border: 0; }
-.bar { width: 100%; border-radius: 4px; background: var(--line); }
+.bar { width: 100%; border-radius: 999px; background: var(--line); }
 .bar.on { background: var(--done-fg); }
 .day { font-size: var(--text-caption); color: var(--muted); }
-.status { margin: 0; flex: 1 1 14rem; color: var(--navy); }
+.status { margin: 0; color: var(--navy); }
 @media (prefers-reduced-motion: reduce) { .ring-fg { transition: none; } }
 </style>

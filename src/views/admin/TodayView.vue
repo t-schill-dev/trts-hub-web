@@ -315,9 +315,8 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
 
     <section class="attention" aria-labelledby="attn-h">
     <h2 id="attn-h">These tasks need your attention</h2>
-    <p class="hint">The most urgent few of each kind. Overdue comes first, then what is due today.</p>
     <div class="today-cols">
-    <section class="panel today-col" aria-labelledby="clients-h">
+    <section class="today-col" aria-labelledby="clients-h">
       <h3 id="clients-h" class="group-h">Clients <span class="group-count">{{ clientRows.length }}</span></h3>
       <p v-if="!clientRows.length" class="note all-clear m-fade-in">No client is waiting on you.</p>
       <ol v-else class="row-list ranked">
@@ -327,15 +326,12 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
             <router-link class="row-title" :to="r.to"><strong>{{ r.title }}</strong></router-link>
             <span v-if="r.sub" class="row-sub">{{ r.sub }}</span>
           </span>
-          <span class="row-end flat-actions">
-            <router-link class="quiet-link" :to="r.to"><PortalIcon name="folder" />Open client<span class="sr-only">: {{ r.title }}</span></router-link>
-          </span>
         </li>
       </ol>
       <p v-if="clientRows.length > clientsShown.length" class="see-all"><router-link :to="{ name: 'admin-projects', query: { status: 'you', sort: 'waiting' } }">See all {{ clientRows.length }} clients waiting on you</router-link></p>
     </section>
 
-    <section class="panel today-col" aria-labelledby="contacts-h">
+    <section class="today-col" aria-labelledby="contacts-h">
       <h3 id="contacts-h" class="group-h">Pipeline <span class="group-count">{{ contactRows.length }}</span></h3>
       <p v-if="!contactRows.length" class="note all-clear m-fade-in">No follow-ups, calls or new leads are due in the pipeline.</p>
       <ol v-else class="row-list ranked">
@@ -345,30 +341,24 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
             <router-link class="row-title" :to="r.to"><strong>{{ r.title }}</strong></router-link>
             <span v-if="r.sub" class="row-sub">{{ r.sub }}</span>
           </span>
-          <span class="row-end flat-actions">
-            <router-link class="quiet-link" :to="r.to"><PortalIcon name="folder" />Open record<span class="sr-only">: {{ r.title }}</span></router-link>
-          </span>
         </li>
       </ol>
       <p v-if="contactRows.length > pipelineShown.length" class="see-all"><router-link :to="{ name: 'admin-pipeline' }">Open the pipeline ({{ contactRows.length }} items)</router-link></p>
     </section>
 
-    <section class="panel today-col" aria-labelledby="tasks-group-h">
+    <section class="today-col" aria-labelledby="tasks-group-h">
       <h3 id="tasks-group-h" class="group-h">Tasks <span class="group-count">{{ tasksTotal }}</span></h3>
       <div v-if="tasks.length" class="msg-tasks" aria-labelledby="tasks-h" role="group">
-        <h3 id="tasks-h">Messages to answer</h3>
+        <h4 id="tasks-h">Messages to answer</h4>
         <ul class="row-list">
           <li v-for="t in messageTasksShown" :key="t.id">
             <span class="row-main">
-              <strong class="row-title">{{ t.title }}</strong>
+              <router-link class="row-title" :to="{ name: 'admin-inbox', query: { thread: taskLinks[t.id] } }"><PortalIcon name="mail" /><strong>{{ t.title }}</strong></router-link>
               <span class="row-sub">
                 <template v-if="t.dueOn">Due {{ formatCalendarDate(t.dueOn) }}</template><template v-else>No due date</template>
                 <template v-if="t.organizationName"> · {{ t.organizationName }}</template>
               </span>
             </span>
-            <span class="row-end flat-actions">
-              <router-link class="quiet-link" :to="{ name: 'admin-inbox', query: { thread: taskLinks[t.id] } }"><PortalIcon name="mail" />Open message<span class="sr-only">: {{ t.title }}</span></router-link>
-              </span>
           </li>
         </ul>
       </div>
@@ -379,7 +369,7 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
     </section>
 
       <section v-if="few.length || fewNote" class="panel few" aria-labelledby="few-h" role="group">
-        <h3 id="few-h">Today's few</h3>
+        <h2 id="few-h">Today's few</h2>
         <p class="hint">Up to 5 people from Contacts who are not on the pipeline, best fit first, then the oldest import. Nobody is added unless you choose. Anyone marked do not contact is left out.</p>
         <p v-if="fewNote" class="ok" role="status">{{ fewNote }}</p>
         <ul class="row-list">
@@ -415,10 +405,9 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
 .today-col { margin: 0; min-width: 0; }
 .msg-tasks { margin-bottom: 1rem; }
 .attention { margin-bottom: 24px; }
-.attention > .hint { margin: 0 0 .75rem; }
 .attention .today-cols { margin-bottom: 0; }
 .see-all { margin: .75rem 0 0; }
-.msg-tasks h3 { margin: 0 0 .5rem; }
+.msg-tasks h4 { margin: 0 0 .5rem; font-size: var(--text-ui); color: var(--muted); }
 .group-h { display: flex; align-items: center; gap: .5rem; }
 .group-count { font-size: var(--text-caption); font-weight: 700; color: var(--muted); background: var(--ground); border: 1px solid var(--line); border-radius: 999px; padding: 0 .6rem; }
 .few { margin-top: 1rem; }
@@ -426,7 +415,7 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
 .today-col .row-list, .today-col :deep(.tasks-compact .row-list) { display: grid; gap: .625rem; margin: 0; padding: 0; list-style: none; }
 .today-col :deep(.task-add) { margin-top: .625rem; }
 /* Each item is its own rounded tile, so it reads apart from the next one. */
-.today-col .row-list > li, .today-col :deep(.tasks-compact .row-list > li), .today-col :deep(.task-add) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-panel); padding: .75rem 1rem; box-shadow: 0 1px 2px rgba(31, 51, 69, .06); }
+.today-col .row-list > li, .today-col :deep(.tasks-compact .row-list > li), .today-col :deep(.task-add) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-panel); padding: .75rem 1rem; }
 .today-col .row-main { flex: 1 1 10rem; min-width: 0; }
 .kind { font-size: var(--text-caption); font-weight: 700; color: var(--muted); text-transform: none; }
 .kind-line { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; }
