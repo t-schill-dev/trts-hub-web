@@ -39,7 +39,7 @@ describe('the daily brief is merged into Today', () => {
     const w = mount(TodayView, { global: { stubs }, attachTo: document.body });
     await flushPromises();
     expect(w.find('.daily-brief').exists()).toBe(false);
-    expect(w.findAll('h2.group-h').map((h) => h.text().replace(/\s*\d+$/, ''))).toEqual(['Clients', 'Contacts', 'Tasks']);
+    expect(w.findAll('h3.group-h').map((h) => h.text().replace(/\s*\d+$/, ''))).toEqual(['Clients', 'Pipeline', 'Tasks']);
     w.unmount();
   });
 

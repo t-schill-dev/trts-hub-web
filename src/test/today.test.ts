@@ -37,7 +37,7 @@ describe('Today', () => {
     // A call three days away is not today: Today only links to it, and the Calendar's Upcoming list shows it.
     expect(w.text()).not.toContain('Discovery call');
     expect(w.text()).toContain('1 more item coming up');
-    expect(w.text()).toContain('Open record');
+    expect(w.text()).toContain('Call Jordan'); // the title is the one link to the record
     // Contacts holds the follow-up and the call; open tasks are under Tasks (see tasksPanel.test.ts); nothing else can be changed.
     expect(w.get('section[aria-labelledby="own-tasks-h"]').text()).toContain('Send the proposal');
     expect(w.findAll('input, button, form, select, textarea').every((e) => e.element.closest('section[aria-labelledby="own-tasks-h"]'))).toBe(true);

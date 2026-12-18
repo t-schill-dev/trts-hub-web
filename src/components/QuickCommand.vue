@@ -1,20 +1,19 @@
 <script setup lang="ts">
-import BaseButton from '../../ui/BaseButton.vue';
-import BaseInput from '../../ui/BaseInput.vue';
+import BaseButton from '../ui/BaseButton.vue';
+import BaseInput from '../ui/BaseInput.vue';
 import { computed, onMounted, ref } from 'vue';
-import { RouterLink } from 'vue-router';
-import { adminApi, explain } from '../../lib/adminApi';
-import { ApiError } from '../../lib/api';
-import { followUp, STAGE_LABEL } from '../../lib/crm';
-import { formatCalendarShort, formatDateShort } from '../../lib/format';
-import { COMMAND_HELP, findContacts, openContacts, parseCommand, shortcutCommand, type Command } from '../../lib/quickCommands';
-import type { CrmContactRow } from '../../contract';
-import type * as C from '../../contract';
+import { adminApi, explain } from '../lib/adminApi';
+import { ApiError } from '../lib/api';
+import { STAGE_LABEL } from '../lib/crm';
+import { formatCalendarShort } from '../lib/format';
+import { COMMAND_HELP, findContacts, parseCommand, shortcutCommand, type Command } from '../lib/quickCommands';
+import type { CrmContactRow } from '../contract';
+import type * as C from '../contract';
 import type { z } from 'zod';
-import '../../preview/preview.css';
 
-// Quick actions: type a short command, read what it will do, press Apply. No AI is involved. Below it, the open leads and
-// opportunities sorted by what needs you first.
+// Quick add: type a short command, read what it will do, press Apply. No AI is involved. Saved shortcuts fill the box.
+// It lives on the Tasks page. After a command is applied the page is told, so its list is read again.
+const emit = defineEmits<{ applied: [] }>();
 const rows = ref<CrmContactRow[]>([]);
 const loadProblem = ref('');
 const input = ref('');
@@ -106,26 +105,19 @@ async function apply() {
     done.value = 'Done: ' + plan.value;
     input.value = ''; picked.value = '';
     await load();
+    emit('applied');
   } catch (e) { problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.'; }
   busy.value = false;
 }
 
-const summary = computed(() => openContacts(rows.value));
 const stageText = (r: CrmContactRow) => (r.stage ? STAGE_LABEL[r.stage] : '');
-function fill(r: CrmContactRow) { input.value = `followup ${r.name}: `; onInput(); document.getElementById('qa-input')?.focus(); }
 </script>
 
 <template>
-  <div class="page-head">
-    <div>
-      <h1>Quick actions</h1>
-      <p class="lead-line">Type a short command to add a note or task, or to set a follow-up date. You read what it will do before anything is saved.</p>
-    </div>
-  </div>
+  <div class="quick-add">
   <p v-if="loadProblem" class="problem" role="alert">{{ loadProblem }}</p>
-
   <section class="card" aria-labelledby="qa-h">
-    <h2 id="qa-h">Command</h2>
+    <h3 id="qa-h">Command</h3>
     <label for="qa-input">What do you want to do?</label>
     <BaseInput id="qa-input" v-model="input" type="text" autocomplete="off" placeholder="note Pat Lee: wants a call on Friday" @input="onInput" @keydown.enter.prevent="apply" />
     <ul class="hint">
@@ -144,7 +136,7 @@ function fill(r: CrmContactRow) { input.value = `followup ${r.name}: `; onInput(
   </section>
 
   <section class="card" aria-labelledby="my-h">
-    <h2 id="my-h">My quick actions</h2>
+    <h3 id="my-h">My shortcuts</h3>
     <p class="hint">Save the things you type often. Pick a contact, press a shortcut, and it fills the command box above. You still read the plan and press Apply.</p>
     <label for="qa-who">For which contact?</label>
     <BaseInput id="qa-who" v-model="shortcutWho" type="text" autocomplete="off" placeholder="Pat Lee (not needed for a task)" />
@@ -176,26 +168,12 @@ function fill(r: CrmContactRow) { input.value = `followup ${r.name}: `; onInput(
     </form>
   </section>
 
-  <section aria-labelledby="open-h">
-    <h2 id="open-h">Open contacts ({{ summary.total }})</h2>
-    <p class="hint">Open leads and opportunities, with what needs you first. Click a name for the full record, or "Set date" to start a follow-up command.</p>
-    <p v-if="!summary.total && !loadProblem" class="note">No open contacts right now.</p>
-    <article v-for="g in summary.groups" :key="g.key" class="card">
-      <h3>{{ g.title }} ({{ g.rows.length }})</h3>
-      <p class="hint">{{ g.hint }}</p>
-      <ul class="plain-list">
-        <li v-for="r in g.rows" :key="r.organizationId" class="open-row">
-          <RouterLink :to="{ name: 'admin-contact', params: { id: r.organizationId } }">{{ r.name }}</RouterLink>
-          <span class="hint"> {{ stageText(r) }}<template v-if="r.followUpOn"> · {{ followUp(r.followUpOn).tone === 'overdue' ? 'was due ' : 'follow-up ' }}{{ formatCalendarShort(r.followUpOn) }}</template><template v-if="r.lastActivityAt"> · last activity {{ formatDateShort(r.lastActivityAt) }}</template></span>
-          <BaseButton variant="link" @click="fill(r)">Set date</BaseButton>
-        </li>
-      </ul>
-    </article>
-  </section>
+  </div>
 </template>
 
 <style scoped>
 .plain-list { list-style: none; margin: 0; padding: 0; }
 .open-row { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; padding: 4px 0; }
 .check { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+.quick-add { display: grid; gap: 1rem; }
 </style>

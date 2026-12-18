@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 268076538e0642d48a50016e0a5cb82d0e1fc5260e1ccf312da5fe97bbd9b257
+// Do not edit here: change the API's contract, then sync. sha256: 82e03bda61f8d178b9cbe70c3ab52ab3e09085a4b4461febb1fea155f770608f
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -993,6 +993,10 @@ export const crmTask = z.object({
   organizationId: z.string().nullable(),
   organizationName: z.string().nullable(),
 });
+/** A task as the Tasks page lists it: open ones, and ones finished in the last 7 days with when. */
+export const crmTaskDetail = crmTask.extend({ doneAt: z.string().nullable() });
+export const crmTasksOverviewResponse = z.object({ tasks: z.array(crmTaskDetail) });
+export type CrmTaskDetail = z.output<typeof crmTaskDetail>;
 export const crmFollowUp = z.object({
   dealId: z.string(),
   organizationId: z.string(),
@@ -1031,6 +1035,8 @@ export const addTaskRequest = z.object({
   dueOn: isoDate.nullish().transform((s) => s ?? null),
   organizationId: z.string().uuid().nullish().transform((s) => s ?? null),
 });
+/** PATCH /admin/crm/tasks/:id: the same three fields as adding one. */
+export const updateTaskRequest = addTaskRequest;
 export const addTaskResponse = z.object({ id: z.string() });
 /** POST /admin/crm/tasks/:id/done */
 export const setTaskDoneRequest = z.object({ done: z.boolean() });
@@ -1536,6 +1542,7 @@ export const invoiceRecord = z.object({
   overdue: z.boolean(),
   createdAt: z.string(),
 });
+export type InvoiceRecord = z.output<typeof invoiceRecord>;
 export const invoicesResponse = z.object({ invoices: z.array(invoiceRecord) });
 /** What a client sees of an invoice: no follow-up date, no overdue flag, no other client details. */
 export const clientInvoiceRecord = invoiceRecord.omit({ organizationId: true, organizationName: true, projectId: true, followUpOn: true, overdue: true });

@@ -2,6 +2,8 @@
 import PortalIcon from '../../components/PortalIcon.vue';
 import JobFlagsCard from '../../components/JobFlagsCard.vue';
 import TasksPanel from '../../components/TasksPanel.vue';
+import BusinessHealth from '../../components/BusinessHealth.vue';
+import { sortByUrgency } from '../../lib/taskStats';
 import BaseButton from '../../ui/BaseButton.vue';
 // Today: what needs the owner now, read only. Every row links to the record
 // where the change is made. Follow-ups come from the pipeline (open deals with
@@ -13,7 +15,7 @@ import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { z } from 'zod';
 import { formatCalendarDate } from '../../lib/format';
-import type { JobFlag, StaffDraft, TodaysFewItem, overdueItem, CalendarEvent, CrmCall, CrmClientStep, CrmContactRow, CrmFollowUp, CrmTask } from '../../contract';
+import type { JobFlag, StaffDraft, TodaysFewItem, overdueItem, CalendarEvent, CrmCall, CrmClientStep, CrmContactRow, CrmFollowUp, CrmTask, CrmTaskDetail, ProjectOverviewRow, InvoiceRecord } from '../../contract';
 import type { RouteLocationRaw } from 'vue-router';
 import { greeting } from '../../copy/client';
 import { site } from '../../config/site';
@@ -35,6 +37,23 @@ const agenda = ref<CalendarEvent[]>([]);
 const websiteLeads = ref<CrmContactRow[]>([]);
 type OverdueItem = z.infer<typeof overdueItem>;
 const overdue = ref<OverdueItem[]>([]);
+/** Every open task and the ones finished in the last 7 days, the open projects and every contact: feed the business health check. Bonuses, so Today loads without them. */
+const healthProjects = ref<ProjectOverviewRow[]>([]);
+const healthContacts = ref<CrmContactRow[]>([]);
+const healthInvoices = ref<InvoiceRecord[]>([]);
+const overview = ref<CrmTaskDetail[]>([]);
+async function loadOverview() {
+  try {
+    overview.value = (await adminApi.crmTasks()).tasks;
+  } catch {
+    overview.value = [];
+  }
+}
+onMounted(async () => {
+  await loadOverview();
+  try { healthProjects.value = await adminApi.projectsOverview(true); } catch { healthProjects.value = []; }
+  try { healthInvoices.value = (await adminApi.invoices()).invoices; } catch { healthInvoices.value = []; }
+});
 const loading = ref(true);
 const problem = ref('');
 
@@ -72,6 +91,7 @@ async function load() {
     // New from the website: inbound leads nobody has contacted yet. Also a bonus.
     try {
       const all = await adminApi.crmContacts();
+      healthContacts.value = all;
       taskContacts.value = all.filter((c) => c.active).map((c) => ({ id: c.organizationId, name: c.name })).sort((a, b) => a.name.localeCompare(b.name));
       websiteLeads.value = all
         .filter((c) => c.active && c.lifecycle === 'lead' && c.origin === 'inbound' && c.stage === 'to_contact')
@@ -95,6 +115,7 @@ async function reloadTasks() {
     const links = taskLinks.value;
     tasks.value = r.tasks.filter((t) => !t.done && links[t.id]);
     ownTasks.value = r.tasks.filter((t) => !t.done && !links[t.id]);
+    await loadOverview();
   } catch {
     /* the list stays as it was */
   }
@@ -204,6 +225,15 @@ const todaysCalls = computed(() => calls.value.filter((k) => dayOf(k.startsAt) =
 const laterCalls = computed(() => calls.value.filter((k) => dayOf(k.startsAt) > todayKey()));
 const tone = (on: string | null) => { const t = followUp(on).tone; return t === 'none' ? 'soon' : t; };
 
+/** Today shows only the most urgent few of each kind; the full lists are one link away. */
+const CAP = 4;
+const clientsShown = computed(() => clientRows.value.slice(0, CAP));
+const pipelineShown = computed(() => contactRows.value.slice(0, CAP));
+const messageTasksShown = computed(() => sortByUrgency(tasks.value, todayKey()).slice(0, CAP));
+const ownTasksShown = computed(() => sortByUrgency(ownTasks.value, todayKey()).slice(0, CAP));
+const tasksTotal = computed(() => tasks.value.length + ownTasks.value.length);
+const tasksShownCount = computed(() => messageTasksShown.value.length + ownTasksShown.value.length);
+
 const hello = computed(() => greeting(new Date(), session.isOwner ? site.ownerFirstName : session.me?.displayName));
 const dateLine = new Intl.DateTimeFormat('en-US', { timeZone: site.timeZone, weekday: 'long', month: 'long', day: 'numeric' }).format(new Date());
 
@@ -289,67 +319,65 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
       </ul>
     </section>
 
+    <BusinessHealth :projects="healthProjects" :contacts="healthContacts" :invoices="healthInvoices" :today="todayKey()" :day-of="dayOf" />
+
+    <section class="attention" aria-labelledby="attn-h">
+    <h2 id="attn-h">These tasks need your attention</h2>
     <div class="today-cols">
-    <section class="panel today-col" aria-labelledby="clients-h">
-      <h2 id="clients-h" class="group-h">Clients <span class="group-count">{{ clientRows.length }}</span></h2>
+    <section class="today-col" aria-labelledby="clients-h">
+      <h3 id="clients-h" class="group-h">Clients <span class="group-count">{{ clientRows.length }}</span></h3>
       <p v-if="!clientRows.length" class="note all-clear m-fade-in">No client is waiting on you.</p>
       <ol v-else class="row-list ranked">
-        <li v-for="r in clientRows" :key="r.key">
+        <li v-for="r in clientsShown" :key="r.key">
           <span class="row-main">
             <span class="kind-line"><span class="kind">{{ r.kind }}</span><span class="tag" :class="`tag-${r.tone}`">{{ r.when }}</span></span>
             <router-link class="row-title" :to="r.to"><strong>{{ r.title }}</strong></router-link>
             <span v-if="r.sub" class="row-sub">{{ r.sub }}</span>
           </span>
-          <span class="row-end flat-actions">
-            <router-link class="quiet-link" :to="r.to"><PortalIcon name="folder" />Open client<span class="sr-only">: {{ r.title }}</span></router-link>
-          </span>
         </li>
       </ol>
+      <p v-if="clientRows.length > clientsShown.length" class="see-all"><router-link :to="{ name: 'admin-projects', query: { status: 'you', sort: 'waiting' } }">See all {{ clientRows.length }} clients waiting on you</router-link></p>
     </section>
 
-    <section class="panel today-col" aria-labelledby="contacts-h">
-      <h2 id="contacts-h" class="group-h">Contacts <span class="group-count">{{ contactRows.length }}</span></h2>
-      <p v-if="!contactRows.length" class="note all-clear m-fade-in">No follow-ups, calls or new leads are due.</p>
+    <section class="today-col" aria-labelledby="contacts-h">
+      <h3 id="contacts-h" class="group-h">Pipeline <span class="group-count">{{ contactRows.length }}</span></h3>
+      <p v-if="!contactRows.length" class="note all-clear m-fade-in">No follow-ups, calls or new leads are due in the pipeline.</p>
       <ol v-else class="row-list ranked">
-        <li v-for="r in contactRows" :key="r.key">
+        <li v-for="r in pipelineShown" :key="r.key">
           <span class="row-main">
             <span class="kind-line"><span class="kind">{{ r.kind }}</span><span class="tag" :class="`tag-${r.tone}`">{{ r.when }}</span></span>
             <router-link class="row-title" :to="r.to"><strong>{{ r.title }}</strong></router-link>
             <span v-if="r.sub" class="row-sub">{{ r.sub }}</span>
           </span>
-          <span class="row-end flat-actions">
-            <router-link class="quiet-link" :to="r.to"><PortalIcon name="folder" />Open record<span class="sr-only">: {{ r.title }}</span></router-link>
-          </span>
         </li>
       </ol>
-
+      <p v-if="contactRows.length > pipelineShown.length" class="see-all"><router-link :to="{ name: 'admin-pipeline' }">Open the pipeline ({{ contactRows.length }} items)</router-link></p>
     </section>
 
-    <section class="panel today-col" aria-labelledby="tasks-group-h">
-      <h2 id="tasks-group-h" class="group-h">Tasks <span class="group-count">{{ tasks.length + ownTasks.length }}</span></h2>
+    <section class="today-col" aria-labelledby="tasks-group-h">
+      <h3 id="tasks-group-h" class="group-h"><router-link class="group-link" :to="{ name: 'admin-tasks' }">Tasks</router-link> <span class="group-count">{{ tasksTotal }}</span></h3>
       <div v-if="tasks.length" class="msg-tasks" aria-labelledby="tasks-h" role="group">
-        <h3 id="tasks-h">Messages to answer</h3>
+        <h4 id="tasks-h">Messages to answer</h4>
         <ul class="row-list">
-          <li v-for="t in tasks" :key="t.id">
+          <li v-for="t in messageTasksShown" :key="t.id">
             <span class="row-main">
-              <strong class="row-title">{{ t.title }}</strong>
+              <router-link class="row-title" :to="{ name: 'admin-inbox', query: { thread: taskLinks[t.id] } }"><PortalIcon name="mail" /><strong>{{ t.title }}</strong></router-link>
               <span class="row-sub">
                 <template v-if="t.dueOn">Due {{ formatCalendarDate(t.dueOn) }}</template><template v-else>No due date</template>
                 <template v-if="t.organizationName"> · {{ t.organizationName }}</template>
               </span>
             </span>
-            <span class="row-end flat-actions">
-              <router-link class="quiet-link" :to="{ name: 'admin-inbox', query: { thread: taskLinks[t.id] } }"><PortalIcon name="mail" />Open message<span class="sr-only">: {{ t.title }}</span></router-link>
-              </span>
           </li>
         </ul>
       </div>
-      <TasksPanel compact :tasks="ownTasks" :contacts="taskContacts" :can-edit="session.isOwner" @changed="reloadTasks" />
+      <p v-if="tasksTotal > tasksShownCount" class="see-all"><router-link :to="{ name: 'admin-tasks' }">See all {{ tasksTotal }} tasks</router-link></p>
+      <TasksPanel compact :tasks="ownTasksShown" :contacts="taskContacts" :can-edit="session.isOwner" @changed="reloadTasks" />
     </section>
     </div>
+    </section>
 
       <section v-if="few.length || fewNote" class="panel few" aria-labelledby="few-h" role="group">
-        <h3 id="few-h">Today's few</h3>
+        <h2 id="few-h">Today's few</h2>
         <p class="hint">Up to 5 people from Contacts who are not on the pipeline, best fit first, then the oldest import. Nobody is added unless you choose. Anyone marked do not contact is left out.</p>
         <p v-if="fewNote" class="ok" role="status">{{ fewNote }}</p>
         <ul class="row-list">
@@ -384,12 +412,20 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
 .today-cols { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); align-items: start; margin-bottom: 24px; }
 .today-col { margin: 0; min-width: 0; }
 .msg-tasks { margin-bottom: 1rem; }
-.msg-tasks h3 { margin: 0 0 .5rem; }
+.attention { margin-bottom: 24px; }
+.attention .today-cols { margin-bottom: 0; }
+.see-all { margin: .75rem 0 0; }
+.msg-tasks h4 { margin: 0 0 .5rem; font-size: var(--text-ui); color: var(--muted); }
+.group-link { color: inherit; text-decoration: none; }
+.group-link:hover { text-decoration: underline; }
 .group-h { display: flex; align-items: center; gap: .5rem; }
 .group-count { font-size: var(--text-caption); font-weight: 700; color: var(--muted); background: var(--ground); border: 1px solid var(--line); border-radius: 999px; padding: 0 .6rem; }
 .few { margin-top: 1rem; }
 .upcoming-link { margin: 0 0 24px; }
-.today-col .row-list > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; }
+.today-col .row-list, .today-col :deep(.tasks-compact .row-list) { display: grid; gap: .625rem; margin: 0; padding: 0; list-style: none; }
+.today-col :deep(.task-add) { margin-top: .625rem; }
+/* Each item is its own rounded tile, so it reads apart from the next one. */
+.today-col .row-list > li, .today-col :deep(.tasks-compact .row-list > li), .today-col :deep(.task-add) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-panel); padding: .75rem 1rem; }
 .today-col .row-main { flex: 1 1 10rem; min-width: 0; }
 .kind { font-size: var(--text-caption); font-weight: 700; color: var(--muted); text-transform: none; }
 .kind-line { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; }
