@@ -74,7 +74,6 @@ async function signOut() {
             <span class="logo-brand">{{ site.brandName }}</span>
           </span>
         </router-link>
-        <p class="staff-marker">Staff</p>
         <template v-for="s in sections" :key="s.label || 'top'">
           <div class="nav-section">
             <p v-if="s.label" class="group-label">{{ s.label }}</p>

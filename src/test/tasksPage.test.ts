@@ -1,0 +1,77 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import TasksView from '../views/admin/TasksView.vue';
+import TodayView from '../views/admin/TodayView.vue';
+import { useSession } from '../stores/session';
+
+const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
+const O = '11111111-1111-4111-8111-111111111111';
+const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const task = (i: number, over: Record<string, unknown> = {}) => ({ id: `t${i}`, title: `Task ${i}`, dueOn: null, done: false, doneAt: null, organizationId: null, organizationName: null, ...over });
+let list: unknown[];
+const stubs = { RouterLink: { template: '<a><slot /></a>' } };
+const as = (role: 'owner' | 'assistant') => { useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole: role }; };
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+  list = [
+    task(1, { dueOn: day(-3), organizationId: O, organizationName: 'Harbor Health' }), task(2, { dueOn: day(0) }), task(3, { dueOn: day(5) }), task(4),
+    task(5, { done: true, doneAt: new Date().toISOString() }),
+  ];
+  vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
+    const p = String(url);
+    if (p === '/api/admin/crm/tasks') return json({ tasks: list });
+    if (p === '/api/admin/crm/today') return json({ tasks: list.filter((t: any) => !t.done), followUps: [], calls: [], clientSteps: [] });
+    if (p === '/api/admin/inbox/task-links') return json({ links: [] });
+    if (p.startsWith('/api/admin/crm/contacts')) return json({ contacts: [] });
+    if (p === '/api/admin/crm/todays-few') return json({ limit: 5, addedToday: 0, items: [] });
+    return json({ events: [], items: [], overdue: [] });
+  });
+});
+afterEach(() => vi.restoreAllMocks());
+
+describe('the Tasks page', () => {
+  it('shows four counts and the open tasks, most urgent first; a tile filters the list', async () => {
+    as('owner');
+    const w = mount(TasksView, { global: { stubs }, attachTo: document.body });
+    await flushPromises();
+    const tiles = w.findAll('.tile').map((t) => t.text());
+    expect(tiles[0]).toContain('Open');
+    expect(tiles[0]).toContain('4');
+    expect(tiles[1]).toContain('Due today');
+    expect(tiles[2]).toContain('Overdue');
+    expect(tiles[3]).toContain('Finished');
+    expect(w.findAll('tbody th').map((t) => t.text())).toEqual(['Task 1', 'Task 2', 'Task 4', 'Task 3']);
+    await w.findAll('.tile')[2]!.trigger('click');
+    expect(w.findAll('tbody th').map((t) => t.text())).toEqual(['Task 1']);
+    await w.findAll('.tile')[3]!.trigger('click');
+    expect(w.findAll('tbody th').map((t) => t.text())).toEqual(['Task 5']);
+    w.unmount();
+  });
+
+  it('searches, and only the owner sees Done and Add task', async () => {
+    as('assistant');
+    const w = mount(TasksView, { global: { stubs }, attachTo: document.body });
+    await flushPromises();
+    expect(w.findAll('button').some((b) => b.text().startsWith('Done') || b.text() === 'Add task')).toBe(false);
+    await w.get('#t-search').setValue('harbor');
+    expect(w.findAll('tbody th').map((t) => t.text())).toEqual(['Task 1']);
+    w.unmount();
+  });
+});
+
+describe('Today shows only the most urgent tasks', () => {
+  it('caps the Tasks column at four and links to all of them', async () => {
+    as('owner');
+    list = Array.from({ length: 7 }, (_, i) => task(i + 1, { dueOn: day(i - 3) }));
+    const w = mount(TodayView, { global: { stubs }, attachTo: document.body });
+    await flushPromises();
+    const col = w.get('section[aria-labelledby="tasks-group-h"]');
+    expect(col.findAll('li').map((li) => li.text()).filter((t) => t.includes('Task '))).toHaveLength(4);
+    expect(col.text()).toContain('See all 7 tasks');
+    expect(w.text()).toContain('These tasks need your attention');
+    expect(w.find('section[aria-label="Your status"]').exists()).toBe(true);
+    w.unmount();
+  });
+});

@@ -80,6 +80,7 @@ export const router = createRouter({
     { path: '/admin/contacts/import', name: 'admin-import', component: () => import('./views/admin/ImportContactsView.vue') },
     { path: '/admin/contacts', name: 'admin-contacts', component: () => import('./views/admin/CrmContactsView.vue') },
     { path: '/admin/connect/claude', name: 'admin-connect-claude', component: () => import('./views/admin/ConnectClaudeView.vue') },
+    { path: '/admin/tasks', name: 'admin-tasks', component: () => import('./views/admin/TasksView.vue') },
     { path: '/admin/today', name: 'admin-today', component: () => import('./views/admin/TodayView.vue') },
     { path: '/admin/quick', name: 'admin-quick', component: () => import('./views/admin/QuickActionsView.vue') },
     { path: '/admin/calendar', name: 'admin-calendar', component: () => import('./views/admin/CalendarView.vue') },

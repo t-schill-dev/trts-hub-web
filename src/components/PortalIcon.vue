@@ -22,6 +22,10 @@ export const PATHS = {
   more: ['M5 12h.01', 'M12 12h.01', 'M19 12h.01'],
   external: ['M14 4h6v6', 'M20 4 11 13', 'M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'],
   check: ['m5 12 5 5 9-10'],
+  /** A checklist: a task. */
+  tasks: ['M4 5h6v6H4z', 'm5.5 8 1.5 1.5L9 7', 'M14 7h7', 'M4 15h6v6H4z', 'M14 18h7'],
+  /** A lightning bolt: a quick action. */
+  bolt: ['M13 3 5 13.5h6L10 21l9-11h-6.5z'],
   star: ['m12 3.5 2.7 5.5 6 .9-4.4 4.2 1 6-5.3-2.8-5.3 2.8 1-6-4.4-4.2 6-.9z'],
   chevron: ['m6 9 6 6 6-6'],
   plus: ['M12 5v14', 'M5 12h14'],

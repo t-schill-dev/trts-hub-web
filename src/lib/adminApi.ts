@@ -295,6 +295,7 @@ export const adminApi = {
     api('/admin/staff', json('POST', requestBody(c.addAssistantRequest, { email, totpCode })), c.addAssistantResponse),
   staffRemove: (id: string, totpCode: string) =>
     api(`/admin/staff/${id}/remove`, json('POST', requestBody(c.removeStaffRequest, { totpCode })), c.removePersonResponse),
+  crmTasks: () => api('/admin/crm/tasks', {}, c.crmTasksOverviewResponse),
   crmToday: () => api('/admin/crm/today', {}, c.crmTodayResponse),
   crmAddTask: (body: z.input<typeof c.addTaskRequest>) =>
     api('/admin/crm/tasks', json('POST', requestBody(c.addTaskRequest, body)), c.addTaskResponse),

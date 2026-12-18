@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 268076538e0642d48a50016e0a5cb82d0e1fc5260e1ccf312da5fe97bbd9b257
+// Do not edit here: change the API's contract, then sync. sha256: 60401c4811f588a31cdb69e19e0f6eb7c19395ed442a890d573f40a9068feaca
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -993,6 +993,10 @@ export const crmTask = z.object({
   organizationId: z.string().nullable(),
   organizationName: z.string().nullable(),
 });
+/** A task as the Tasks page lists it: open ones, and ones finished in the last 7 days with when. */
+export const crmTaskDetail = crmTask.extend({ doneAt: z.string().nullable() });
+export const crmTasksOverviewResponse = z.object({ tasks: z.array(crmTaskDetail) });
+export type CrmTaskDetail = z.output<typeof crmTaskDetail>;
 export const crmFollowUp = z.object({
   dealId: z.string(),
   organizationId: z.string(),

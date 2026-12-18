@@ -2,6 +2,8 @@
 import PortalIcon from '../../components/PortalIcon.vue';
 import JobFlagsCard from '../../components/JobFlagsCard.vue';
 import TasksPanel from '../../components/TasksPanel.vue';
+import TodayStrip from '../../components/TodayStrip.vue';
+import { sortByUrgency } from '../../lib/taskStats';
 import BaseButton from '../../ui/BaseButton.vue';
 // Today: what needs the owner now, read only. Every row links to the record
 // where the change is made. Follow-ups come from the pipeline (open deals with
@@ -13,7 +15,7 @@ import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { z } from 'zod';
 import { formatCalendarDate } from '../../lib/format';
-import type { JobFlag, StaffDraft, TodaysFewItem, overdueItem, CalendarEvent, CrmCall, CrmClientStep, CrmContactRow, CrmFollowUp, CrmTask } from '../../contract';
+import type { JobFlag, StaffDraft, TodaysFewItem, overdueItem, CalendarEvent, CrmCall, CrmClientStep, CrmContactRow, CrmFollowUp, CrmTask, CrmTaskDetail } from '../../contract';
 import type { RouteLocationRaw } from 'vue-router';
 import { greeting } from '../../copy/client';
 import { site } from '../../config/site';
@@ -35,6 +37,16 @@ const agenda = ref<CalendarEvent[]>([]);
 const websiteLeads = ref<CrmContactRow[]>([]);
 type OverdueItem = z.infer<typeof overdueItem>;
 const overdue = ref<OverdueItem[]>([]);
+/** Every open task and the ones finished in the last 7 days: feeds the status strip. A bonus, so Today loads without it. */
+const overview = ref<CrmTaskDetail[]>([]);
+async function loadOverview() {
+  try {
+    overview.value = (await adminApi.crmTasks()).tasks;
+  } catch {
+    overview.value = [];
+  }
+}
+onMounted(loadOverview);
 const loading = ref(true);
 const problem = ref('');
 
@@ -95,6 +107,7 @@ async function reloadTasks() {
     const links = taskLinks.value;
     tasks.value = r.tasks.filter((t) => !t.done && links[t.id]);
     ownTasks.value = r.tasks.filter((t) => !t.done && !links[t.id]);
+    await loadOverview();
   } catch {
     /* the list stays as it was */
   }
@@ -204,6 +217,15 @@ const todaysCalls = computed(() => calls.value.filter((k) => dayOf(k.startsAt) =
 const laterCalls = computed(() => calls.value.filter((k) => dayOf(k.startsAt) > todayKey()));
 const tone = (on: string | null) => { const t = followUp(on).tone; return t === 'none' ? 'soon' : t; };
 
+/** Today shows only the most urgent few of each kind; the full lists are one link away. */
+const CAP = 4;
+const clientsShown = computed(() => clientRows.value.slice(0, CAP));
+const pipelineShown = computed(() => contactRows.value.slice(0, CAP));
+const messageTasksShown = computed(() => sortByUrgency(tasks.value, todayKey()).slice(0, CAP));
+const ownTasksShown = computed(() => sortByUrgency(ownTasks.value, todayKey()).slice(0, CAP));
+const tasksTotal = computed(() => tasks.value.length + ownTasks.value.length);
+const tasksShownCount = computed(() => messageTasksShown.value.length + ownTasksShown.value.length);
+
 const hello = computed(() => greeting(new Date(), session.isOwner ? site.ownerFirstName : session.me?.displayName));
 const dateLine = new Intl.DateTimeFormat('en-US', { timeZone: site.timeZone, weekday: 'long', month: 'long', day: 'numeric' }).format(new Date());
 
@@ -289,12 +311,17 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
       </ul>
     </section>
 
+    <TodayStrip :tasks="overview" :today="todayKey()" :day-of="dayOf" :clients-waiting="clientRows.length" />
+
+    <section class="attention" aria-labelledby="attn-h">
+    <h2 id="attn-h">These tasks need your attention</h2>
+    <p class="hint">The most urgent few of each kind. Overdue comes first, then what is due today.</p>
     <div class="today-cols">
     <section class="panel today-col" aria-labelledby="clients-h">
-      <h2 id="clients-h" class="group-h">Clients <span class="group-count">{{ clientRows.length }}</span></h2>
+      <h3 id="clients-h" class="group-h">Clients <span class="group-count">{{ clientRows.length }}</span></h3>
       <p v-if="!clientRows.length" class="note all-clear m-fade-in">No client is waiting on you.</p>
       <ol v-else class="row-list ranked">
-        <li v-for="r in clientRows" :key="r.key">
+        <li v-for="r in clientsShown" :key="r.key">
           <span class="row-main">
             <span class="kind-line"><span class="kind">{{ r.kind }}</span><span class="tag" :class="`tag-${r.tone}`">{{ r.when }}</span></span>
             <router-link class="row-title" :to="r.to"><strong>{{ r.title }}</strong></router-link>
@@ -305,13 +332,14 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
           </span>
         </li>
       </ol>
+      <p v-if="clientRows.length > clientsShown.length" class="see-all"><router-link :to="{ name: 'admin-projects', query: { status: 'you', sort: 'waiting' } }">See all {{ clientRows.length }} clients waiting on you</router-link></p>
     </section>
 
     <section class="panel today-col" aria-labelledby="contacts-h">
-      <h2 id="contacts-h" class="group-h">Pipeline <span class="group-count">{{ contactRows.length }}</span></h2>
+      <h3 id="contacts-h" class="group-h">Pipeline <span class="group-count">{{ contactRows.length }}</span></h3>
       <p v-if="!contactRows.length" class="note all-clear m-fade-in">No follow-ups, calls or new leads are due in the pipeline.</p>
       <ol v-else class="row-list ranked">
-        <li v-for="r in contactRows" :key="r.key">
+        <li v-for="r in pipelineShown" :key="r.key">
           <span class="row-main">
             <span class="kind-line"><span class="kind">{{ r.kind }}</span><span class="tag" :class="`tag-${r.tone}`">{{ r.when }}</span></span>
             <router-link class="row-title" :to="r.to"><strong>{{ r.title }}</strong></router-link>
@@ -322,15 +350,15 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
           </span>
         </li>
       </ol>
-
+      <p v-if="contactRows.length > pipelineShown.length" class="see-all"><router-link :to="{ name: 'admin-pipeline' }">Open the pipeline ({{ contactRows.length }} items)</router-link></p>
     </section>
 
     <section class="panel today-col" aria-labelledby="tasks-group-h">
-      <h2 id="tasks-group-h" class="group-h">Tasks <span class="group-count">{{ tasks.length + ownTasks.length }}</span></h2>
+      <h3 id="tasks-group-h" class="group-h">Tasks <span class="group-count">{{ tasksTotal }}</span></h3>
       <div v-if="tasks.length" class="msg-tasks" aria-labelledby="tasks-h" role="group">
         <h3 id="tasks-h">Messages to answer</h3>
         <ul class="row-list">
-          <li v-for="t in tasks" :key="t.id">
+          <li v-for="t in messageTasksShown" :key="t.id">
             <span class="row-main">
               <strong class="row-title">{{ t.title }}</strong>
               <span class="row-sub">
@@ -344,9 +372,11 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
           </li>
         </ul>
       </div>
-      <TasksPanel compact :tasks="ownTasks" :contacts="taskContacts" :can-edit="session.isOwner" @changed="reloadTasks" />
+      <p v-if="tasksTotal > tasksShownCount" class="see-all"><router-link :to="{ name: 'admin-tasks' }">See all {{ tasksTotal }} tasks</router-link></p>
+      <TasksPanel compact :tasks="ownTasksShown" :contacts="taskContacts" :can-edit="session.isOwner" @changed="reloadTasks" />
     </section>
     </div>
+    </section>
 
       <section v-if="few.length || fewNote" class="panel few" aria-labelledby="few-h" role="group">
         <h3 id="few-h">Today's few</h3>
@@ -384,6 +414,10 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
 .today-cols { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); align-items: start; margin-bottom: 24px; }
 .today-col { margin: 0; min-width: 0; }
 .msg-tasks { margin-bottom: 1rem; }
+.attention { margin-bottom: 24px; }
+.attention > .hint { margin: 0 0 .75rem; }
+.attention .today-cols { margin-bottom: 0; }
+.see-all { margin: .75rem 0 0; }
 .msg-tasks h3 { margin: 0 0 .5rem; }
 .group-h { display: flex; align-items: center; gap: .5rem; }
 .group-count { font-size: var(--text-caption); font-weight: 700; color: var(--muted); background: var(--ground); border: 1px solid var(--line); border-radius: 999px; padding: 0 .6rem; }
