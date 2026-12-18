@@ -2,7 +2,7 @@
 import PortalIcon from '../../components/PortalIcon.vue';
 import JobFlagsCard from '../../components/JobFlagsCard.vue';
 import TasksPanel from '../../components/TasksPanel.vue';
-import TodayStrip from '../../components/TodayStrip.vue';
+import BusinessHealth from '../../components/BusinessHealth.vue';
 import { sortByUrgency } from '../../lib/taskStats';
 import BaseButton from '../../ui/BaseButton.vue';
 // Today: what needs the owner now, read only. Every row links to the record
@@ -15,7 +15,7 @@ import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { z } from 'zod';
 import { formatCalendarDate } from '../../lib/format';
-import type { JobFlag, StaffDraft, TodaysFewItem, overdueItem, CalendarEvent, CrmCall, CrmClientStep, CrmContactRow, CrmFollowUp, CrmTask, CrmTaskDetail } from '../../contract';
+import type { JobFlag, StaffDraft, TodaysFewItem, overdueItem, CalendarEvent, CrmCall, CrmClientStep, CrmContactRow, CrmFollowUp, CrmTask, CrmTaskDetail, ProjectOverviewRow } from '../../contract';
 import type { RouteLocationRaw } from 'vue-router';
 import { greeting } from '../../copy/client';
 import { site } from '../../config/site';
@@ -37,7 +37,9 @@ const agenda = ref<CalendarEvent[]>([]);
 const websiteLeads = ref<CrmContactRow[]>([]);
 type OverdueItem = z.infer<typeof overdueItem>;
 const overdue = ref<OverdueItem[]>([]);
-/** Every open task and the ones finished in the last 7 days: feeds the status strip. A bonus, so Today loads without it. */
+/** Every open task and the ones finished in the last 7 days, the open projects and every contact: feed the business health check. Bonuses, so Today loads without them. */
+const healthProjects = ref<ProjectOverviewRow[]>([]);
+const healthContacts = ref<CrmContactRow[]>([]);
 const overview = ref<CrmTaskDetail[]>([]);
 async function loadOverview() {
   try {
@@ -46,7 +48,10 @@ async function loadOverview() {
     overview.value = [];
   }
 }
-onMounted(loadOverview);
+onMounted(async () => {
+  await loadOverview();
+  try { healthProjects.value = await adminApi.projectsOverview(true); } catch { healthProjects.value = []; }
+});
 const loading = ref(true);
 const problem = ref('');
 
@@ -84,6 +89,7 @@ async function load() {
     // New from the website: inbound leads nobody has contacted yet. Also a bonus.
     try {
       const all = await adminApi.crmContacts();
+      healthContacts.value = all;
       taskContacts.value = all.filter((c) => c.active).map((c) => ({ id: c.organizationId, name: c.name })).sort((a, b) => a.name.localeCompare(b.name));
       websiteLeads.value = all
         .filter((c) => c.active && c.lifecycle === 'lead' && c.origin === 'inbound' && c.stage === 'to_contact')
@@ -311,7 +317,7 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
       </ul>
     </section>
 
-    <TodayStrip :tasks="overview" :today="todayKey()" :day-of="dayOf" :clients-waiting="clientRows.length" />
+    <BusinessHealth :projects="healthProjects" :contacts="healthContacts" :tasks="overview" :today="todayKey()" :day-of="dayOf" />
 
     <section class="attention" aria-labelledby="attn-h">
     <h2 id="attn-h">These tasks need your attention</h2>

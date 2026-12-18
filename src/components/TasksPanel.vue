@@ -71,7 +71,7 @@ async function finish(t: CrmTask) {
 
 <template>
   <section v-if="visible" :class="{ panel: !compact, 'tasks-compact': compact }" aria-labelledby="own-tasks-h">
-    <component :is="compact ? 'h3' : 'h2'" id="own-tasks-h">Your tasks</component>
+    <component :is="compact ? 'h3' : 'h2'" id="own-tasks-h" :class="{ 'sr-only': compact }">Your tasks</component>
     <p v-if="!tasks.length" class="note">No open tasks.</p>
     <!-- Narrow column (Today): a list instead of a table. -->
     <ul v-else-if="compact" class="row-list">

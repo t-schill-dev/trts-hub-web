@@ -112,7 +112,7 @@ describe('Today shows only the most urgent tasks', () => {
     expect(col.text()).toContain('See all 7 tasks');
     expect(w.text()).toContain('These tasks need your attention');
     expect(w.find('form.task-add').exists()).toBe(false); // tasks are added on the Tasks page, not on Today
-    expect(w.find('section[aria-label="Your status"]').exists()).toBe(true);
+    expect(w.find('section[aria-labelledby="health-h"]').exists()).toBe(true);
     w.unmount();
   });
 });
