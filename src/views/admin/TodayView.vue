@@ -308,8 +308,8 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
     </section>
 
     <section class="panel today-col" aria-labelledby="contacts-h">
-      <h2 id="contacts-h" class="group-h">Contacts <span class="group-count">{{ contactRows.length }}</span></h2>
-      <p v-if="!contactRows.length" class="note all-clear m-fade-in">No follow-ups, calls or new leads are due.</p>
+      <h2 id="contacts-h" class="group-h">Pipeline <span class="group-count">{{ contactRows.length }}</span></h2>
+      <p v-if="!contactRows.length" class="note all-clear m-fade-in">No follow-ups, calls or new leads are due in the pipeline.</p>
       <ol v-else class="row-list ranked">
         <li v-for="r in contactRows" :key="r.key">
           <span class="row-main">
@@ -389,7 +389,10 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
 .group-count { font-size: var(--text-caption); font-weight: 700; color: var(--muted); background: var(--ground); border: 1px solid var(--line); border-radius: 999px; padding: 0 .6rem; }
 .few { margin-top: 1rem; }
 .upcoming-link { margin: 0 0 24px; }
-.today-col .row-list > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; }
+.today-col .row-list, .today-col :deep(.tasks-compact .row-list) { display: grid; gap: .625rem; margin: 0; padding: 0; list-style: none; }
+.today-col :deep(.task-add) { margin-top: .625rem; }
+/* Each item is its own rounded tile, so it reads apart from the next one. */
+.today-col .row-list > li, .today-col :deep(.tasks-compact .row-list > li), .today-col :deep(.task-add) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-panel); padding: .75rem 1rem; box-shadow: 0 1px 2px rgba(31, 51, 69, .06); }
 .today-col .row-main { flex: 1 1 10rem; min-width: 0; }
 .kind { font-size: var(--text-caption); font-weight: 700; color: var(--muted); text-transform: none; }
 .kind-line { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; }
