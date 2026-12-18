@@ -68,7 +68,7 @@ async function signOut() {
   <div class="portal staff">
     <div class="sidebar-col">
       <nav class="sidebar" aria-label="Staff">
-        <router-link class="logo" :to="{ name: 'admin' }">
+        <router-link class="logo" :to="{ name: 'admin-today' }">
           <span class="logo-tile"><PortalIcon name="click" /></span>
           <span class="logo-text">
             <span class="logo-brand">{{ site.brandName }}</span>
@@ -124,7 +124,7 @@ async function signOut() {
 
     <div class="portal-body">
       <header class="phone-top">
-        <router-link class="phone-logo" :to="{ name: 'admin' }">
+        <router-link class="phone-logo" :to="{ name: 'admin-today' }">
           <span class="logo-tile"><PortalIcon name="click" /></span>
           <span>Staff</span>
         </router-link>

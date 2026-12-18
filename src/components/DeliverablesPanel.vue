@@ -19,6 +19,7 @@ import { useDragReorder } from '../lib/dragReorder';
 import { formatCalendarDate, formatDate, formatDateTime } from '../lib/format';
 import { ApiError } from '../lib/api';
 import { useSession } from '../stores/session';
+import ConfirmDialog from './ConfirmDialog.vue';
 import type { z } from 'zod';
 import type { adminDeliverablesResponse } from '../contract';
 
@@ -235,22 +236,39 @@ async function moveTo(id: string, toIndex: number) {
     notice.value = { ok: false, text: explain(e instanceof ApiError ? e.code : 'unknown') };
   }
 }
-const move = (d: Item, direction: 'up' | 'down') => moveTo(d.id, items.value!.findIndex((x) => x.id === d.id) + (direction === 'up' ? -1 : 1));
-/** Drag and drop. Approved ones stay put, so only the rest can be picked up or landed on. The design document moves like any other. */
-const movable = (d: Item) => d.state !== 'approved';
+/** A deliverable that was already approved, or has rounds, asks first: moving it changes what the client sees in order. */
+const warnMove = ref<{ id: string; toIndex: number; title: string } | null>(null);
+function askMove(id: string, toIndex: number) {
+  const d = items.value?.find((x) => x.id === id);
+  if (d && (d.state === 'approved' || d.rounds.length)) warnMove.value = { id, toIndex, title: d.title };
+  else moveTo(id, toIndex);
+}
+async function confirmMove() {
+  const w = warnMove.value;
+  warnMove.value = null;
+  if (w) await moveTo(w.id, w.toIndex);
+}
+const move = (d: Item, direction: 'up' | 'down') => askMove(d.id, items.value!.findIndex((x) => x.id === d.id) + (direction === 'up' ? -1 : 1));
+/** Drag and drop: every deliverable can be picked up and dropped, the design document and approved ones included. */
+const movable = (_d: Item) => true;
 const reorder = useDragReorder({
   ids: () => (items.value ?? []).map((x) => x.id),
   canDrop: (i) => !!items.value && movable(items.value[i]!),
-  onMove: moveTo,
+  onMove: askMove,
 });
 const removing = ref<string | null>(null);
 async function remove(d: Item) {
   if (await run(() => adminApi.removeDeliverable(d.id), `"${d.title}" removed.`)) removing.value = null;
 }
-/** A deliverable can move between others that are not approved. */
-const canMoveUp = (i: number) => !!items.value && i > 0 && movable(items.value[i]!) && movable(items.value[i - 1]!);
-const canMoveDown = (i: number) => !!items.value && i < items.value.length - 1 && movable(items.value[i]!) && movable(items.value[i + 1]!);
+const canMoveUp = (i: number) => !!items.value && i > 0;
+const canMoveDown = (i: number) => !!items.value && i < items.value.length - 1;
 const canRemove = (d: Item) => d.state !== 'approved';
+/** The owner can mark one approved by hand once something was posted; the client's own approval does the same by itself. */
+const approving = ref<string | null>(null);
+const canApprove = (d: Item) => session.isOwner && d.state !== 'approved' && d.state !== 'locked' && d.rounds.length > 0;
+async function approve(d: Item) {
+  if (await run(() => adminApi.approveDeliverable(d.id), `"${d.title}" marked approved.`)) approving.value = null;
+}
 </script>
 
 <template>
@@ -328,9 +346,17 @@ const canRemove = (d: Item) => d.state !== 'approved';
           </div>
         </form>
         <div v-else-if="session.isOwner && d.state !== 'approved'" class="row-actions">
+          <BaseButton v-if="canApprove(d) && approving !== d.id" type="button" class="compact" :disabled="busy" @click="approving = d.id" icon="check">Mark approved<span class="sr-only">: {{ d.title }}</span></BaseButton>
           <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="startEdit(d)" icon="pencil" icon-only title="Edit">Edit<span class="sr-only">: {{ d.title }}</span></BaseButton>
           <BaseButton v-if="canPost(d) && posting !== d.id" type="button" :disabled="busy" @click="startPost(d)" icon="send">Post round {{ d.rounds.length + 1 }}<span class="sr-only">: {{ d.title }}</span></BaseButton>
           <BaseButton v-if="canRemove(d) && removing !== d.id" type="button" variant="secondary" class="compact" :disabled="busy" @click="removing = d.id" icon="trash" icon-only title="Remove">Remove<span class="sr-only">: {{ d.title }}</span></BaseButton>
+        </div>
+        <div v-if="approving === d.id" class="confirm" role="group" :aria-label="`Mark ${d.title} approved`">
+          <p><strong>Mark “{{ d.title }}” approved?</strong> The open round closes and the next deliverable opens. Use this when the client said yes outside the portal. A client who approves in the portal does this by itself.</p>
+          <div class="row-actions">
+            <BaseButton type="button" :disabled="busy" @click="approve(d)" icon="check">Yes, mark approved</BaseButton>
+            <BaseButton type="button" variant="secondary" :disabled="busy" @click="approving = null" icon="close">Cancel</BaseButton>
+          </div>
         </div>
         <form v-if="posting === d.id" class="confirm" novalidate @submit.prevent="postRound(d)">
           <p><strong>Post round {{ d.rounds.length + 1 }}</strong>: the client has {{ d.reviewDays }} business days to review it<template v-if="d.rounds.length >= d.includedRounds"> (more than the usual {{ d.includedRounds }}, in case you charge for it)</template>.</p>
@@ -368,6 +394,9 @@ const canRemove = (d: Item) => d.state !== 'approved';
         </div>
       </li>
     </ol>
+    <ConfirmDialog :open="!!warnMove" :title="`Move “${warnMove?.title}”?`" confirm-label="Yes, move it" :busy="busy" @confirm="confirmMove" @cancel="warnMove = null">
+      <p>This deliverable was already approved or has rounds. Moving it only changes the order the client sees. Its approval and rounds stay as they are.</p>
+    </ConfirmDialog>
     <template v-if="canAdd">
       <BaseButton v-if="!adding" type="button" variant="secondary" @click="adding = true" icon="plus">Add deliverable</BaseButton>
       <form v-else class="confirm" novalidate @submit.prevent="add">

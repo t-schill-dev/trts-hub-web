@@ -2,6 +2,8 @@
 import BaseInput from '../../ui/BaseInput.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 import { useFormCheck } from '../../lib/formCheck';
+import UpcomingList from '../../components/UpcomingList.vue';
+import { useRoute, useRouter } from 'vue-router';
 // Calendar: each staff member's own calendars, read in by a private iCal link.
 // The page starts empty; "Link my calendar" walks through getting the link
 // and pasting it. Links are secrets: they are typed into the box once, sent to
@@ -12,6 +14,12 @@ import { ApiError } from '../../lib/api';
 import type { CalendarEvent, CalendarLink } from '../../contract';
 import { site } from '../../config/site';
 import '../../preview/preview.css';
+
+const route = useRoute();
+const router = useRouter();
+/** Two views: the calendars and their events, or Upcoming (follow-ups, calls and client steps after today). */
+const view = computed(() => (route.query.view === 'upcoming' ? 'upcoming' : 'calendar'));
+const setView = (v: 'calendar' | 'upcoming') => router.replace({ query: v === 'upcoming' ? { view: 'upcoming' } : {} });
 
 /** Validate on submit: buttons stay enabled and say what is missing. */
 const check = useFormCheck();
@@ -118,9 +126,15 @@ const removeLink = (c: CalendarLink) =>
       {{ setupOpen ? 'Close' : 'Add calendar' }}
     </BaseButton>
   </div>
+  <nav class="view-pills glass-track" aria-label="Calendar views">
+    <button type="button" class="glass-pill" :class="{ on: view === 'calendar' }" :aria-pressed="view === 'calendar'" @click="setView('calendar')">Calendar</button>
+    <button type="button" class="glass-pill" :class="{ on: view === 'upcoming' }" :aria-pressed="view === 'upcoming'" @click="setView('upcoming')">Upcoming</button>
+  </nav>
   <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
 
-  <template v-if="!loading">
+  <UpcomingList v-if="view === 'upcoming'" />
+
+  <template v-if="!loading && view === 'calendar'">
     <!-- Empty state: nothing linked yet. -->
     <section v-if="!hasCalendars && !setupOpen" class="panel" aria-labelledby="empty-h">
       <h2 id="empty-h">Link calendar</h2>

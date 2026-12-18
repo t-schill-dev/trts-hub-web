@@ -2,16 +2,19 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import axe from 'axe-core';
+import EmailView from '../views/admin/EmailView.vue';
 import TodayView from '../views/admin/TodayView.vue';
+import { routeLocationKey } from 'vue-router';
 import { useSession } from '../stores/session';
 
-// A5 and A9: drafts for the owner to review on Today. Nothing is sent; Sent and Discard only tidy the list.
+// A5 and A9: drafts for the owner to review, on the Email page (Drafts). Today only says how many wait. Nothing is sent; Sent and Discard only tidy the list.
 const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
 const draft = (over: Record<string, unknown> = {}) => ({
   id: 'd1', kind: 'welcome', organizationId: 'o1', organizationName: 'Camp Example', projectId: null, title: 'Welcome draft for Camp Example',
   subject: 'Welcome, and what happens next', body: 'Hello Jordan,\n\nThank you for choosing to work with us.', details: {}, status: 'draft', createdAt: '2026-12-08T15:00:00Z', ...over,
 });
 const stubs = { RouterLink: { template: '<a><slot /></a>' } };
+const onDrafts = { stubs, provide: { [routeLocationKey as symbol]: { name: 'admin-email', query: { tab: 'drafts' } } } };
 let resolved: { path: string; body: unknown }[];
 let drafts: unknown[];
 
@@ -34,10 +37,10 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-describe('drafts on Today', () => {
+describe('drafts in Email', () => {
   it('lists each draft with its text, says nothing is sent, and has no alarming words', async () => {
     useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole: 'owner' };
-    const w = mount(TodayView, { global: { stubs }, attachTo: document.body });
+    const w = mount(EmailView, { global: onDrafts, attachTo: document.body });
     await flushPromises();
     const card = w.get('.drafts-card');
     expect(card.get('h2').text()).toBe('Drafts to review');
@@ -53,7 +56,7 @@ describe('drafts on Today', () => {
 
   it('the owner marks one sent or discards it, and it leaves the list', async () => {
     useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole: 'owner' };
-    const w = mount(TodayView, { global: { stubs }, attachTo: document.body });
+    const w = mount(EmailView, { global: onDrafts, attachTo: document.body });
     await flushPromises();
     const sent = w.get('.drafts-card').findAll('button').find((b) => b.text().startsWith('Sent'))!;
     await sent.trigger('click');
@@ -70,16 +73,27 @@ describe('drafts on Today', () => {
 
   it('the assistant can read and copy but not change drafts; no card when there are none', async () => {
     useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole: 'assistant' };
-    const w = mount(TodayView, { global: { stubs }, attachTo: document.body });
+    const w = mount(EmailView, { global: onDrafts, attachTo: document.body });
     await flushPromises();
     const names = w.get('.drafts-card').findAll('button').map((b) => b.text());
     expect(names.some((n) => n.startsWith('Copy text'))).toBe(true);
     expect(names.some((n) => n.startsWith('Sent') || n.startsWith('Discard'))).toBe(false);
     w.unmount();
     drafts = [];
-    const w2 = mount(TodayView, { global: { stubs }, attachTo: document.body });
+    const w2 = mount(EmailView, { global: onDrafts, attachTo: document.body });
     await flushPromises();
     expect(w2.find('.drafts-card').exists()).toBe(false);
     w2.unmount();
+  });
+});
+
+describe('drafts on Today', () => {
+  it('only says how many drafts wait, with a link to Email', async () => {
+    useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole: 'owner' };
+    const w = mount(TodayView, { global: { stubs }, attachTo: document.body });
+    await flushPromises();
+    expect(w.find('.drafts-card').exists()).toBe(false);
+    expect(w.text()).toContain('2 drafts to review');
+    w.unmount();
   });
 });

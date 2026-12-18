@@ -8,6 +8,8 @@ import type { pendingReport } from '../contract';
 type PendingReport = z.infer<typeof pendingReport>;
 import BaseButton from '../ui/BaseButton.vue';
 
+/** 'reports': only what waits for the owner's OK (Pipeline). 'switch': only the connector on/off (Settings). 'all': both. */
+const props = withDefaults(defineProps<{ part?: 'all' | 'reports' | 'switch' }>(), { part: 'all' });
 const emit = defineEmits<{ applied: [] }>();
 const on = ref(false);
 const reports = ref<PendingReport[]>([]);
@@ -50,14 +52,16 @@ async function resolve(id: string, action: 'apply' | 'reject') {
 </script>
 
 <template>
-  <section v-if="loaded && (on || reports.length)" class="panel" aria-labelledby="claude-reports-h">
+  <section v-if="loaded && props.part !== 'switch' && (props.part === 'reports' ? reports.length : on || reports.length)" class="panel" aria-labelledby="claude-reports-h">
     <h2 id="claude-reports-h">Waiting for your OK</h2>
     <p class="hint">
       Claude can read the leads you reserved and leave a status report. A report changes nothing until you apply it.
       The connector is {{ on ? 'on' : 'off' }}.
     </p>
-    <BaseButton v-if="on" type="button" variant="secondary" icon="ban" @click="flip(false)">Switch connector off</BaseButton>
-    <BaseButton v-else type="button" variant="secondary" icon="check" @click="flip(true)">Switch connector on</BaseButton>
+    <template v-if="props.part === 'all'">
+      <BaseButton v-if="on" type="button" variant="secondary" icon="ban" @click="flip(false)">Switch connector off</BaseButton>
+      <BaseButton v-else type="button" variant="secondary" icon="check" @click="flip(true)">Switch connector on</BaseButton>
+    </template>
     <p v-if="!reports.length" class="empty-note">Nothing is waiting.</p>
     <ul class="quiet-list">
       <li v-for="r in reports" :key="r.id">
@@ -80,10 +84,11 @@ async function resolve(id: string, action: 'apply' | 'reject') {
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <p v-if="note" class="note" role="status">{{ note }}</p>
   </section>
-  <section v-else-if="loaded" class="panel" aria-labelledby="claude-off-h">
+  <section v-else-if="loaded && props.part !== 'reports'" class="panel" aria-labelledby="claude-off-h">
     <h2 id="claude-off-h">Claude connector</h2>
-    <p class="hint">Off. When on, your Claude chat can read reserved leads and leave a report here for your OK.</p>
-    <BaseButton type="button" variant="secondary" icon="check" @click="flip(true)">Switch connector on</BaseButton>
+    <p class="hint">{{ on ? 'On. Your Claude chat can read the leads you reserved and leave a report for your OK. A report changes nothing until you apply it, on the Pipeline page.' : 'Off. When on, your Claude chat can read reserved leads and leave a report on the Pipeline page for your OK.' }}</p>
+    <BaseButton v-if="on" type="button" variant="secondary" icon="ban" @click="flip(false)">Switch connector off</BaseButton>
+    <BaseButton v-else type="button" variant="secondary" icon="check" @click="flip(true)">Switch connector on</BaseButton>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
   </section>
 </template>

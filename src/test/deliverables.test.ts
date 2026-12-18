@@ -188,6 +188,40 @@ describe('staff: Deliverables panel', () => {
     expect(w.text()).toContain('The client will no longer see it.');
   });
 
+  it('the owner can mark a deliverable approved by hand, after a confirmation', async () => {
+    const posted = d(1, { state: 'in_review', rounds: [rnd(1)] });
+    mockApi({
+      'GET /api/admin/projects/p1/deliverables': () => json(200, listing([posted, d(2, { state: 'locked' })])),
+      'POST /api/admin/deliverables/d1/approve': () => json(200, { deliverables: [d(1, { state: 'approved' }), d(2)] }),
+    });
+    const w = await mountWith(DeliverablesPanel, { organizationId: 'o1', projectId: 'p1' });
+    const btn = () => w.findAll('button').find((b) => b.text().startsWith('Mark approved'));
+    expect(btn()).toBeTruthy();
+    await btn()!.trigger('click');
+    expect(calls.filter((c) => c.path.endsWith('/approve'))).toEqual([]);
+    await w.findAll('button').find((b) => b.text() === 'Yes, mark approved')!.trigger('click');
+    await flushPromises();
+    expect(calls.filter((c) => c.path.endsWith('/approve'))).toHaveLength(1);
+    expect(w.text()).toContain('marked approved');
+  });
+
+  it('an approved deliverable can be moved, after a warning', async () => {
+    const items = [d(1, { state: 'approved' }), d(2), d(3)];
+    mockApi({
+      'GET /api/admin/projects/p1/deliverables': () => json(200, listing(items)),
+      'POST /api/admin/deliverables/d1/move': () => json(200, { deliverables: [d(2), d(1, { state: 'approved', sortOrder: 2 }), d(3)] }),
+    });
+    const w = await mountWith(DeliverablesPanel, { organizationId: 'o1', projectId: 'p1' });
+    const rows = w.findAll('li.deliverable');
+    expect(rows[0]!.find('.drag-handle').exists()).toBe(true);
+    await rows[0]!.get('.drag-handle').trigger('keydown', { key: 'ArrowDown' });
+    expect(calls.filter((c) => c.path.endsWith('/move'))).toEqual([]);
+    expect(w.text()).toContain('already approved');
+    await w.findAll('button').find((b) => b.text() === 'Yes, move it')!.trigger('click');
+    await flushPromises();
+    expect(calls.find((c) => c.path.endsWith('/move'))!.body).toEqual({ toIndex: 1 });
+  });
+
   it('a second final delivery shows a plain sentence', async () => {
     mockApi({
       'GET /api/admin/projects/p1/deliverables': () => json(200, listing([d(1), d(2)])),

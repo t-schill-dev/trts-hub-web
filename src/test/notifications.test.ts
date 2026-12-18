@@ -118,7 +118,8 @@ describe('Today: late items', () => {
     useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole: 'owner' };
     const w = mount(TodayView, { global: { stubs } });
     await flushPromises();
-    expect(w.text()).toContain('Late for 3 or more business days');
+    // Late items are folded into the Clients list of Today, tagged with how late they are.
+    expect(w.get('section[aria-labelledby="clients-h"]').text()).toContain('Sign the agreement');
     expect(w.text()).toContain('3 business days late');
     expect(w.text()).toContain('Harbor Co');
     expect(w.text()).toContain('due Dec 3, 2026');

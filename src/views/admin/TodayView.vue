@@ -1,10 +1,6 @@
 <script setup lang="ts">
 import PortalIcon from '../../components/PortalIcon.vue';
-import DailyBriefCard from '../../components/DailyBriefCard.vue';
 import JobFlagsCard from '../../components/JobFlagsCard.vue';
-import DraftsCard from '../../components/DraftsCard.vue';
-import OutreachButton from '../../components/OutreachButton.vue';
-import ClaudeReports from '../../components/ClaudeReports.vue';
 import TasksPanel from '../../components/TasksPanel.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 // Today: what needs the owner now, read only. Every row links to the record
@@ -17,7 +13,7 @@ import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { z } from 'zod';
 import { formatCalendarDate } from '../../lib/format';
-import type { DailyBrief, JobFlag, StaffDraft, TodaysFewItem, overdueItem, CalendarEvent, CrmCall, CrmClientStep, CrmContactRow, CrmFollowUp, CrmTask } from '../../contract';
+import type { JobFlag, StaffDraft, TodaysFewItem, overdueItem, CalendarEvent, CrmCall, CrmClientStep, CrmContactRow, CrmFollowUp, CrmTask } from '../../contract';
 import type { RouteLocationRaw } from 'vue-router';
 import { greeting } from '../../copy/client';
 import { site } from '../../config/site';
@@ -129,50 +125,15 @@ async function loadFew() {
 }
 onMounted(loadFew);
 
-// The daily brief: a bonus, so Today still loads without it.
-const brief = ref<{ brief: DailyBrief; emailOn: boolean } | null>(null);
-onMounted(async () => {
-  try {
-    brief.value = await adminApi.dailyBrief();
-  } catch {
-    brief.value = null;
-  }
-});
-// Drafts for the owner to review and send by hand (welcome after a Won deal, weekly client update). A bonus too.
+// Drafts live in Email, Drafts. Today only says how many wait.
 const drafts = ref<StaffDraft[]>([]);
-const draftBusy = ref('');
-async function loadDrafts() {
+onMounted(async () => {
   try {
     drafts.value = (await adminApi.staffDrafts()).drafts;
   } catch {
     drafts.value = [];
   }
-}
-onMounted(loadDrafts);
-// Someone asked not to hear from you: they are marked do not contact (kept off every list and rule), then the draft goes.
-async function optOut(d: StaffDraft) {
-  draftBusy.value = d.id;
-  try {
-    await adminApi.setDoNotContact(d.organizationId, true);
-  } catch (e) {
-    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
-    draftBusy.value = '';
-    return;
-  }
-  await resolveDraft(d.id, 'discarded');
-}
-async function resolveDraft(id: string, status: 'sent' | 'discarded') {
-  draftBusy.value = id;
-  try {
-    await adminApi.resolveDraft(id, status);
-    drafts.value = drafts.value.filter((d) => d.id !== id);
-    reloadTasks();
-  } catch (e) {
-    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
-  } finally {
-    draftBusy.value = '';
-  }
-}
+});
 // Scheduled jobs that failed or stopped running: a bonus too, shown only when something is flagged.
 const jobFlags = ref<JobFlag[]>([]);
 const jobBusy = ref('');
@@ -222,13 +183,13 @@ const later = computed(() => followUps.value.filter((f) => followUp(f.followUpOn
 const summary = computed(() => {
   const n = due.value.length;
   const c = todaysCalls.value.length;
-  const s = clientSteps.value.length;
+  const s = clientRows.value.length;
   if (!n && !c && !s) return 'Nothing needs you right now.';
   // Only the counts that are not zero, so the line stays short.
   const parts = [
     n && `${n} ${n === 1 ? 'follow-up' : 'follow-ups'} due`,
     c && `${c} ${c === 1 ? 'call' : 'calls'} today`,
-    s && `${s} client ${s === 1 ? 'step' : 'steps'} for you to move`,
+    s && `${s} ${s === 1 ? 'client' : 'clients'} waiting on you`,
   ].filter(Boolean);
   const text = parts.join(', ');
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
@@ -246,19 +207,43 @@ const tone = (on: string | null) => { const t = followUp(on).tone; return t === 
 const hello = computed(() => greeting(new Date(), session.isOwner ? site.ownerFirstName : session.me?.displayName));
 const dateLine = new Intl.DateTimeFormat('en-US', { timeZone: site.timeZone, weekday: 'long', month: 'long', day: 'numeric' }).format(new Date());
 
-/**
- * One ranked list of what to do next. Order: overdue (oldest first), today's
- * calls by time, then what is due today, then client steps waiting on you
- * with no date.
- */
 type Row = {
   key: string; kind: string; title: string; sub: string; when: string;
   tone: 'overdue' | 'today' | 'soon' | 'waiting'; rank: number; sort: string;
   to: RouteLocationRaw; orgId: string;
 };
-const ranked = computed<Row[]>(() => {
+const byUrgency = (a: Row, b: Row) => a.rank - b.rank || a.sort.localeCompare(b.sort);
+const bucket = (on: string) => (followUp(on).tone === 'overdue' ? 0 : 2);
+
+/**
+ * Clients: one row per client that is waiting on the owner, showing only its next step. A client whose items are
+ * 3 or more business days late with the client, and who has nothing waiting on the owner, is listed too, tagged late.
+ */
+const clientRows = computed<Row[]>(() => {
+  const best = new Map<string, Row>();
+  const keep = (r: Row) => {
+    const have = best.get(r.orgId);
+    if (!have || byUrgency(r, have) < 0) best.set(r.orgId, r);
+  };
+  for (const k of clientSteps.value) {
+    const on = k.dueAt ? dayOf(k.dueAt) : null;
+    if (on && on > todayKey()) continue; // dated after today: listed in the Calendar's Upcoming
+    keep({ key: `s-${k.stepId}`, kind: 'Your move', title: (OWNER_MOVE[k.reason] ?? OWNER_MOVE.owner_step)(k.title), sub: k.organizationName,
+      when: on ? followUp(on).text : 'No date', tone: on ? tone(on) : 'waiting', rank: on ? bucket(on) : 3, sort: on ?? '',
+      to: { name: 'admin-client', params: { id: k.organizationId }, query: { step: k.stepId } }, orgId: k.organizationId });
+  }
+  for (const o of overdue.value) {
+    if (best.has(o.organizationId)) continue;
+    const query = o.kind === 'step' ? { step: o.targetId } : o.kind === 'round' ? { deliverable: o.targetId } : {};
+    keep({ key: `late-${o.kind}-${o.targetId}`, kind: 'With the client', title: o.title, sub: `${o.organizationName} · due ${formatCalendarDate(o.dueOn)}`,
+      when: `${o.businessDaysOverdue} business days late`, tone: 'overdue', rank: 0, sort: o.dueOn,
+      to: { name: 'admin-client', params: { id: o.organizationId }, query }, orgId: o.organizationId });
+  }
+  return [...best.values()].sort(byUrgency);
+});
+/** Contacts: follow-ups due, today's calls and new website leads, most urgent first. */
+const contactRows = computed<Row[]>(() => {
   const rows: Row[] = [];
-  const bucket = (on: string) => (followUp(on).tone === 'overdue' ? 0 : 2);
   for (const f of due.value) {
     rows.push({ key: `f-${f.dealId}`, kind: 'Follow-up', title: f.nextStep || 'Follow up', sub: `${f.organizationName} · ${STAGE_LABEL[f.stage]}`,
       when: followUp(f.followUpOn).text, tone: tone(f.followUpOn), rank: bucket(f.followUpOn), sort: f.followUpOn,
@@ -268,31 +253,15 @@ const ranked = computed<Row[]>(() => {
     rows.push({ key: `c-${k.uid}`, kind: 'Call', title: k.title, sub: k.organizationName, when: callTime(k.startsAt), tone: 'today',
       rank: 1, sort: k.startsAt, to: { name: 'admin-contact', params: { id: k.organizationId } }, orgId: k.organizationId });
   }
-  for (const k of clientSteps.value) {
-    const on = k.dueAt ? dayOf(k.dueAt) : null;
-    if (on && followUp(on).tone === 'soon') continue; // later: listed under Coming up
-    rows.push({ key: `s-${k.stepId}`, kind: 'Your move', title: (OWNER_MOVE[k.reason] ?? OWNER_MOVE.owner_step)(k.title), sub: k.organizationName,
-      when: on ? followUp(on).text : 'No date', tone: on ? tone(on) : 'waiting', rank: on ? bucket(on) : 3, sort: on ?? '',
-      to: { name: 'admin-client', params: { id: k.organizationId }, query: {} }, orgId: k.organizationId });
+  for (const c of websiteLeads.value) {
+    rows.push({ key: `lead-${c.organizationId}`, kind: 'New lead', title: c.name,
+      sub: [c.contactName !== c.name ? c.contactName : null, c.source].filter(Boolean).join(' · ') || 'Inbound lead', when: 'Not contacted yet', tone: 'waiting',
+      rank: 3, sort: '', to: { name: 'admin-contact', params: { id: c.organizationId } }, orgId: c.organizationId });
   }
-  // A client that is already in the Late list above is not listed a second time here.
-  const late = new Set(overdue.value.map((o) => o.organizationId));
-  return rows.filter((r) => !late.has(r.orgId)).sort((a, b) => a.rank - b.rank || a.sort.localeCompare(b.sort));
+  return rows.sort(byUrgency);
 });
-/** Later follow-ups, calls and client steps, by date. */
-const comingUp = computed(() => {
-  const rows: { key: string; title: string; sub: string; when: string; sort: string; to: RouteLocationRaw }[] = [];
-  for (const f of later.value) rows.push({ key: `f-${f.dealId}`, title: f.nextStep || 'Follow up', sub: `Follow-up · ${f.organizationName}`,
-    when: followUp(f.followUpOn).text, sort: f.followUpOn, to: { name: 'admin-contact', params: { id: f.organizationId } } });
-  for (const k of laterCalls.value) rows.push({ key: `c-${k.uid}`, title: k.title, sub: `Call · ${k.organizationName}`,
-    when: `${callDay(k.startsAt)}, ${callTime(k.startsAt)}`, sort: dayOf(k.startsAt), to: { name: 'admin-contact', params: { id: k.organizationId } } });
-  for (const k of clientSteps.value) {
-    const on = k.dueAt ? dayOf(k.dueAt) : null;
-    if (on && followUp(on).tone === 'soon') rows.push({ key: `s-${k.stepId}`, title: (OWNER_MOVE[k.reason] ?? OWNER_MOVE.owner_step)(k.title), sub: `Your move · ${k.organizationName}`,
-      when: followUp(on).text, sort: on, to: { name: 'admin-client', params: { id: k.organizationId }, query: {} } });
-  }
-  return rows.sort((a, b) => a.sort.localeCompare(b.sort));
-});
+/** What is scheduled after today (the Calendar's Upcoming list shows it), for the small link at the bottom. */
+const upcomingCount = computed(() => later.value.length + laterCalls.value.length + clientSteps.value.filter((k) => k.dueAt && dayOf(k.dueAt) > todayKey()).length);
 </script>
 
 <template>
@@ -302,154 +271,119 @@ const comingUp = computed(() => {
       <p class="lead-line" role="status">{{ dateLine }}. {{ loading ? 'Loading…' : summary }}</p>
     </div>
   </div>
-  <nav class="quick-links glass-track scrolls" aria-label="Quick links">
-    <router-link class="glass-pill" :to="{ name: 'admin-projects', query: { status: 'you', sort: 'waiting' } }">What is waiting on you</router-link>
-    <router-link class="glass-pill" :to="{ name: 'admin-projects', query: { status: 'client' } }">What is waiting on clients</router-link>
-    <router-link class="glass-pill" :to="{ name: 'admin' }">Open a client</router-link>
-  </nav>
   <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
 
   <template v-if="!loading">
     <JobFlagsCard v-if="jobFlags.length" :flags="jobFlags" :busy="jobBusy" @ack="ackJob" />
 
-    <section v-if="overdue.length" class="panel" aria-labelledby="late">
-      <h2 id="late">Late for 3 or more business days</h2>
-      <p class="hint">These are with the client. They have had their one reminder; nothing more is emailed to them.</p>
+    <section v-if="agenda.length" class="panel" aria-labelledby="ag">
+      <h2 id="ag">On my calendar today</h2>
       <ul class="row-list">
-        <li v-for="o in overdue" :key="o.kind + o.targetId">
+        <li v-for="e in agenda" :key="e.id">
           <span class="row-main">
-            <span class="kind-line"><span class="tag tag-overdue">{{ o.businessDaysOverdue }} business days late</span></span>
-            <router-link class="row-title" :to="{ name: 'admin-client', params: { id: o.organizationId } }"><strong>{{ o.title }}</strong></router-link>
-            <span class="row-sub">{{ o.organizationName }} · due {{ formatCalendarDate(o.dueOn) }}</span>
+            <strong>{{ e.title }}</strong>
+            <span class="row-sub">{{ e.calendarName }}</span>
           </span>
-          <span class="row-end flat-actions">
-            <router-link class="quiet-link" :to="{ name: 'admin-client', params: { id: o.organizationId } }"><PortalIcon name="external" />Open client<span class="sr-only">: {{ o.title }}</span></router-link>
-          </span>
+          <span class="tag tag-today">{{ e.allDay ? 'All day' : callTime(e.startsAt) }}</span>
         </li>
       </ul>
     </section>
 
-    <section v-if="few.length || fewNote" class="panel" aria-labelledby="few-h">
-      <h2 id="few-h">Today's few</h2>
-      <p class="hint">Up to 5 people from Contacts who are not on the pipeline, best fit first, then the oldest import. Nobody is added unless you choose. Anyone marked do not contact is left out.</p>
-      <p v-if="fewNote" class="ok" role="status">{{ fewNote }}</p>
-      <ul class="row-list">
-        <li v-for="i in few" :key="i.organizationId">
+    <section class="today-group" aria-labelledby="clients-h">
+      <h2 id="clients-h" class="group-h">Clients <span class="group-count">{{ clientRows.length }}</span></h2>
+      <p v-if="!clientRows.length" class="note all-clear m-fade-in">No client is waiting on you.</p>
+      <ol v-else class="row-list ranked">
+        <li v-for="r in clientRows" :key="r.key">
           <span class="row-main">
-            <span class="kind-line"><span v-if="i.fit" class="tag tag-soon">{{ i.fit }}</span></span>
-            <router-link class="row-title" :to="{ name: 'admin-contact', params: { id: i.organizationId } }"><strong>{{ i.name }}</strong></router-link>
-            <span class="row-sub">{{ [i.contactName, i.source].filter(Boolean).join(' · ') }}</span>
+            <span class="kind-line"><span class="kind">{{ r.kind }}</span><span class="tag" :class="`tag-${r.tone}`">{{ r.when }}</span></span>
+            <router-link class="row-title" :to="r.to"><strong>{{ r.title }}</strong></router-link>
+            <span v-if="r.sub" class="row-sub">{{ r.sub }}</span>
           </span>
-          <span v-if="session.isOwner" class="row-end flat-actions">
-            <BaseButton type="button" variant="secondary" :disabled="fewBusy === i.organizationId" @click="addFew(i)" icon="plus">Add to New<span class="sr-only">: {{ i.name }}</span></BaseButton>
+          <span class="row-end flat-actions">
+            <router-link class="quiet-link" :to="r.to"><PortalIcon name="folder" />Open client<span class="sr-only">: {{ r.title }}</span></router-link>
           </span>
         </li>
-      </ul>
-      <div v-if="fewConfirm" class="confirm-limit" role="alertdialog" aria-labelledby="few-limit" @keydown.esc="fewConfirm = null">
-        <p id="few-limit"><strong>New already holds {{ fewConfirm.current }} and the limit is {{ fewConfirm.limit }}.</strong> Add {{ fewConfirm.name }} anyway?</p>
-        <BaseButton type="button" @click="addFew(few.find((x) => x.organizationId === fewConfirm!.id)!, true)" icon="plus">Add anyway</BaseButton>
-        <BaseButton type="button" variant="secondary" @click="fewConfirm = null" icon="close">Cancel</BaseButton>
+      </ol>
+    </section>
+
+    <section class="today-group" aria-labelledby="contacts-h">
+      <h2 id="contacts-h" class="group-h">Contacts <span class="group-count">{{ contactRows.length }}</span></h2>
+      <p v-if="!contactRows.length" class="note all-clear m-fade-in">No follow-ups, calls or new leads are due.</p>
+      <ol v-else class="row-list ranked">
+        <li v-for="r in contactRows" :key="r.key">
+          <span class="row-main">
+            <span class="kind-line"><span class="kind">{{ r.kind }}</span><span class="tag" :class="`tag-${r.tone}`">{{ r.when }}</span></span>
+            <router-link class="row-title" :to="r.to"><strong>{{ r.title }}</strong></router-link>
+            <span v-if="r.sub" class="row-sub">{{ r.sub }}</span>
+          </span>
+          <span class="row-end flat-actions">
+            <router-link class="quiet-link" :to="r.to"><PortalIcon name="folder" />Open record<span class="sr-only">: {{ r.title }}</span></router-link>
+          </span>
+        </li>
+      </ol>
+
+      <div v-if="few.length || fewNote" class="few" aria-labelledby="few-h" role="group">
+        <h3 id="few-h">Today's few</h3>
+        <p class="hint">Up to 5 people from Contacts who are not on the pipeline, best fit first, then the oldest import. Nobody is added unless you choose. Anyone marked do not contact is left out.</p>
+        <p v-if="fewNote" class="ok" role="status">{{ fewNote }}</p>
+        <ul class="row-list">
+          <li v-for="i in few" :key="i.organizationId">
+            <span class="row-main">
+              <span class="kind-line"><span v-if="i.fit" class="tag tag-soon">{{ i.fit }}</span></span>
+              <router-link class="row-title" :to="{ name: 'admin-contact', params: { id: i.organizationId } }"><strong>{{ i.name }}</strong></router-link>
+              <span class="row-sub">{{ [i.contactName, i.source].filter(Boolean).join(' · ') }}</span>
+            </span>
+            <span v-if="session.isOwner" class="row-end flat-actions">
+              <BaseButton type="button" variant="secondary" :disabled="fewBusy === i.organizationId" @click="addFew(i)" icon="plus">Add to New<span class="sr-only">: {{ i.name }}</span></BaseButton>
+            </span>
+          </li>
+        </ul>
+        <div v-if="fewConfirm" class="confirm-limit" role="alertdialog" aria-labelledby="few-limit" @keydown.esc="fewConfirm = null">
+          <p id="few-limit"><strong>New already holds {{ fewConfirm.current }} and the limit is {{ fewConfirm.limit }}.</strong> Add {{ fewConfirm.name }} anyway?</p>
+          <BaseButton type="button" @click="addFew(few.find((x) => x.organizationId === fewConfirm!.id)!, true)" icon="plus">Add anyway</BaseButton>
+          <BaseButton type="button" variant="secondary" @click="fewConfirm = null" icon="close">Cancel</BaseButton>
+        </div>
       </div>
     </section>
 
-    <section class="panel do-next" aria-labelledby="next">
-      <h2 id="next">Do next</h2>
-      <p v-if="!ranked.length" class="note all-clear m-fade-in">All clear. Nothing is overdue or due today. What is coming up is below.</p>
-      <template v-else>
-        <p class="hint">Most urgent first: overdue, then today's calls by time, then what is due today.</p>
-        <TransitionGroup tag="ol" name="m" class="row-list ranked">
-          <li v-for="(r, i) in ranked" :key="r.key">
-            <span class="rank" aria-hidden="true">{{ i + 1 }}</span>
+    <div class="today-group" role="group" aria-labelledby="tasks-group-h">
+      <h2 id="tasks-group-h" class="group-h">Tasks <span class="group-count">{{ tasks.length + ownTasks.length }}</span></h2>
+      <section v-if="tasks.length" class="panel" aria-labelledby="tasks-h">
+        <h3 id="tasks-h">Messages to answer</h3>
+        <ul class="row-list">
+          <li v-for="t in tasks" :key="t.id">
             <span class="row-main">
-              <span class="kind-line"><span class="kind">{{ r.kind }}</span><span class="tag" :class="`tag-${r.tone}`">{{ r.when }}</span></span>
-              <router-link class="row-title" :to="r.to"><strong>{{ r.title }}</strong></router-link>
-              <span v-if="r.sub" class="row-sub">{{ r.sub }}</span>
+              <strong class="row-title">{{ t.title }}</strong>
+              <span class="row-sub">
+                <template v-if="t.dueOn">Due {{ formatCalendarDate(t.dueOn) }}</template><template v-else>No due date</template>
+                <template v-if="t.organizationName"> · {{ t.organizationName }}</template>
+              </span>
             </span>
             <span class="row-end flat-actions">
-              <router-link class="quiet-link" :to="r.to"><PortalIcon name="folder" />Open record<span class="sr-only">: {{ r.title }}</span></router-link>
+              <router-link class="quiet-link" :to="{ name: 'admin-inbox', query: { thread: taskLinks[t.id] } }"><PortalIcon name="mail" />Open message<span class="sr-only">: {{ t.title }}</span></router-link>
+              <BaseButton v-if="session.isOwner" type="button" variant="secondary" icon="check" @click="finishTask(t)">Done<span class="sr-only">: {{ t.title }}</span></BaseButton>
             </span>
-          </li>
-        </TransitionGroup>
-      </template>
-    </section>
-
-    <section v-if="tasks.length" class="panel" aria-labelledby="tasks-h">
-      <h2 id="tasks-h">Messages to answer</h2>
-      <ul class="row-list">
-        <li v-for="t in tasks" :key="t.id">
-          <span class="row-main">
-            <strong class="row-title">{{ t.title }}</strong>
-            <span class="row-sub">
-              <template v-if="t.dueOn">Due {{ formatCalendarDate(t.dueOn) }}</template><template v-else>No due date</template>
-              <template v-if="t.organizationName"> · {{ t.organizationName }}</template>
-            </span>
-          </span>
-          <span class="row-end flat-actions">
-            <router-link class="quiet-link" :to="{ name: 'admin-inbox', query: { thread: taskLinks[t.id] } }"><PortalIcon name="mail" />Open message<span class="sr-only">: {{ t.title }}</span></router-link>
-            <BaseButton v-if="session.isOwner" type="button" variant="secondary" icon="check" @click="finishTask(t)">Done<span class="sr-only">: {{ t.title }}</span></BaseButton>
-          </span>
-        </li>
-      </ul>
-    </section>
-
-    <TasksPanel :tasks="ownTasks" :contacts="taskContacts" :can-edit="session.isOwner" @changed="reloadTasks" />
-
-    <OutreachButton v-if="session.isOwner" :is-owner="session.isOwner" @drafted="loadDrafts" />
-    <ClaudeReports v-if="session.isOwner" @applied="loadDrafts" />
-
-    <DraftsCard v-if="drafts.length" :drafts="drafts" :busy="draftBusy" :can-edit="session.isOwner" @resolve="resolveDraft" @opt-out="optOut" />
-
-    <DailyBriefCard v-if="brief" :brief="brief.brief" :email-on="brief.emailOn" />
-
-    <div class="today-grid">
-      <section class="panel" aria-labelledby="web">
-        <h2 id="web">New from your website</h2>
-        <p v-if="!websiteLeads.length" class="note">No new inbound leads. People who reach out through your website or Cal.com show here until you contact them.</p>
-        <ul v-else class="row-list">
-          <li v-for="c in websiteLeads" :key="c.organizationId">
-            <span class="row-main">
-              <strong>{{ c.name }}</strong>
-              <span class="row-sub">{{ [c.contactName !== c.name ? c.contactName : null, c.source].filter(Boolean).join(' · ') || 'Inbound lead' }}</span>
-            </span>
-            <router-link class="button-link secondary" :to="{ name: 'admin-contact', params: { id: c.organizationId } }"><PortalIcon name="eye" />Review lead<span class="sr-only">: {{ c.name }}</span></router-link>
           </li>
         </ul>
       </section>
-
-      <section class="panel" aria-labelledby="up">
-        <h2 id="up">Coming up</h2>
-        <p v-if="!comingUp.length" class="note">Nothing scheduled after today. Set a follow-up date on a deal and it appears here.</p>
-        <ul v-else class="row-list">
-          <li v-for="r in comingUp" :key="r.key">
-            <span class="row-main">
-              <router-link :to="r.to"><strong>{{ r.title }}</strong></router-link>
-              <span class="row-sub">{{ r.sub }}</span>
-            </span>
-            <span class="tag tag-soon">{{ r.when }}</span>
-          </li>
-        </ul>
-      </section>
-
-      <section v-if="agenda.length" class="panel" aria-labelledby="ag">
-        <h2 id="ag">On my calendar today</h2>
-        <ul class="row-list">
-          <li v-for="e in agenda" :key="e.id">
-            <span class="row-main">
-              <strong>{{ e.title }}</strong>
-              <span class="row-sub">{{ e.calendarName }}</span>
-            </span>
-            <span class="tag tag-today">{{ e.allDay ? 'All day' : callTime(e.startsAt) }}</span>
-          </li>
-        </ul>
-        <p class="note"><router-link :to="{ name: 'admin-calendar' }">Open Calendar</router-link></p>
-      </section>
-
+      <TasksPanel :tasks="ownTasks" :contacts="taskContacts" :can-edit="session.isOwner" @changed="reloadTasks" />
     </div>
+
+    <p v-if="drafts.length" class="note upcoming-link">
+      <router-link :to="{ name: 'admin-email', query: { tab: 'drafts' } }">{{ drafts.length }} {{ drafts.length === 1 ? 'draft' : 'drafts' }} to review</router-link> in Email.
+    </p>
+    <p class="note upcoming-link">
+      <router-link :to="{ name: 'admin-calendar', query: { view: 'upcoming' } }">{{ upcomingCount ? `${upcomingCount} more ${upcomingCount === 1 ? 'item' : 'items'} coming up` : 'See what is coming up' }}</router-link> in Calendar.
+    </p>
   </template>
 </template>
 
 <style scoped>
-.do-next { margin-bottom: 24px; }
+.today-group { margin-bottom: 24px; }
+.group-h { display: flex; align-items: center; gap: .5rem; }
+.group-count { font-size: var(--text-caption); font-weight: 700; color: var(--muted); background: var(--ground); border: 1px solid var(--line); border-radius: 999px; padding: 0 .6rem; }
+.few { margin-top: 1rem; }
+.upcoming-link { margin: 0 0 24px; }
 .ranked > li { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; gap: .75rem 1rem; align-items: center; }
 .rank {
   display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: 999px;

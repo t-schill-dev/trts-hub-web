@@ -181,6 +181,7 @@ export const adminApi = {
     api(`/admin/deliverables/${deliverableId}/rounds`, json('POST', requestBody(c.postRoundRequest, body)), c.deliverablesResponse),
   moveDeliverable: (id: string, to: { direction: 'up' | 'down' } | { toIndex: number }) =>
     api(`/admin/deliverables/${id}/move`, json('POST', requestBody(c.moveDeliverableRequest, to)), c.deliverablesResponse),
+  approveDeliverable: (id: string) => api(`/admin/deliverables/${id}/approve`, json('POST', {}), c.deliverablesResponse),
   removeDeliverable: (id: string) => api(`/admin/deliverables/${id}`, json('DELETE', {}), c.deliverablesResponse),
   archiveClient: (id: string, archived: boolean) =>
     api(`/admin/clients/${id}/archive`, json('POST', requestBody(c.archiveClientRequest, { archived })), c.okResponse),

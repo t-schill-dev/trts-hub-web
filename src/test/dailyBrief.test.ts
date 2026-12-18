@@ -1,7 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import axe from 'axe-core';
 import TodayView from '../views/admin/TodayView.vue';
 import { useSession } from '../stores/session';
 
@@ -35,39 +34,21 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-describe('the daily brief on Today', () => {
-  it('shows what is waiting on you, on clients and coming up, with counts and "and N more"; nothing here is written by a client', async () => {
-    const w = mount(TodayView, { global: { stubs }, attachTo: document.body });
-    await flushPromises();
-    const card = w.get('.daily-brief');
-    expect(card.get('h2').text()).toBe('Daily brief');
-    expect(card.findAll('h3').map((h) => h.text())).toEqual(['Waiting on you', 'Waiting on clients', 'Coming up this week']);
-    expect(card.text()).toContain('Call the printer');
-    expect(card.text()).toContain('Harbor');
-    expect(card.text()).toContain('Client messages to answer');
-    expect(card.text()).toContain('and 8 more');
-    expect(card.text()).toContain('Nothing here.'); // the "coming up" column is empty
-    expect(card.text()).toContain('The morning email is off.');
-    expect(card.text()).not.toMatch(/overdue|missing/i);
-    const r = await axe.run(card.element as HTMLElement, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
-    expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`)).toEqual([]);
-    w.unmount();
-  });
-
-  it('says when the morning email is on', async () => {
-    brief = () => json(briefAnswer({ emailOn: true }));
-    const w = mount(TodayView, { global: { stubs }, attachTo: document.body });
-    await flushPromises();
-    expect(w.get('.daily-brief').text()).toContain('This also arrives by email on weekday mornings.');
-    w.unmount();
-  });
-
-  it('Today still loads when the brief cannot be read', async () => {
-    brief = () => json({ error: 'unknown' }, 500);
+describe('the daily brief is merged into Today', () => {
+  it('has no separate brief card; Clients, Contacts and Tasks hold what the brief used to list', async () => {
     const w = mount(TodayView, { global: { stubs }, attachTo: document.body });
     await flushPromises();
     expect(w.find('.daily-brief').exists()).toBe(false);
-    expect(w.text()).toContain('Do next');
+    expect(w.findAll('h2.group-h').map((h) => h.text().replace(/\s*\d+$/, ''))).toEqual(['Clients', 'Contacts', 'Tasks']);
+    w.unmount();
+  });
+
+  it('does not call the brief at all, so Today loads even when it is down', async () => {
+    brief = () => json({ error: 'unknown' }, 500);
+    const w = mount(TodayView, { global: { stubs }, attachTo: document.body });
+    await flushPromises();
+    expect(vi.mocked(fetch).mock.calls.map((c) => String(c[0]))).not.toContain('/api/admin/daily-brief');
+    expect(w.text()).toContain('Clients');
     w.unmount();
   });
 });

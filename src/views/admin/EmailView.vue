@@ -6,6 +6,12 @@
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import SectionBar from '../../components/SectionBar.vue';
+import DraftsCard from '../../components/DraftsCard.vue';
+import { onMounted, ref } from 'vue';
+import type { StaffDraft } from '../../contract';
+import { adminApi, explain } from '../../lib/adminApi';
+import { ApiError } from '../../lib/api';
+import { useSession } from '../../stores/session';
 
 type Tab = { key: string; label: string; empty: string };
 const TABS: Tab[] = [
@@ -17,6 +23,42 @@ const TABS: Tab[] = [
 const route = useRoute();
 const tab = computed(() => TABS.find((t) => t.key === route.query.tab)?.key ?? 'inbox');
 const items = TABS.map((t) => ({ key: t.key, label: t.label, to: { name: 'admin-email', query: t.key === 'inbox' ? {} : { tab: t.key } } }));
+const session = useSession();
+// Drafts the hub wrote for you (welcome after a Won deal, weekly client update, outreach to cold leads): read, edit and send by hand.
+const drafts = ref<StaffDraft[]>([]);
+const draftBusy = ref('');
+const problem = ref('');
+async function loadDrafts() {
+  try {
+    drafts.value = (await adminApi.staffDrafts()).drafts;
+  } catch {
+    drafts.value = [];
+  }
+}
+onMounted(loadDrafts);
+async function resolveDraft(id: string, status: 'sent' | 'discarded') {
+  draftBusy.value = id;
+  try {
+    await adminApi.resolveDraft(id, status);
+    drafts.value = drafts.value.filter((d) => d.id !== id);
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+  } finally {
+    draftBusy.value = '';
+  }
+}
+// Someone asked not to hear from you: they are marked do not contact (kept off every list and rule), then the draft goes.
+async function optOut(d: StaffDraft) {
+  draftBusy.value = d.id;
+  try {
+    await adminApi.setDoNotContact(d.organizationId, true);
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+    draftBusy.value = '';
+    return;
+  }
+  await resolveDraft(d.id, 'discarded');
+}
 const emptyText = computed(() => (TABS.find((t) => t.key === tab.value) ?? TABS[0]!).empty);
 </script>
 
@@ -26,6 +68,8 @@ const emptyText = computed(() => (TABS.find((t) => t.key === tab.value) ?? TABS[
       <h1>Email</h1>
     </header>
     <SectionBar :items="items" :current="tab" label="Email sections" />
+    <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+    <DraftsCard v-if="tab === 'drafts' && drafts.length" :drafts="drafts" :busy="draftBusy" :can-edit="session.isOwner" @resolve="resolveDraft" @opt-out="optOut" />
     <p class="notice" role="note">
       <strong>Not connected.</strong> This is the place for your hello@ mailbox. Nothing is read or sent yet.
     </p>
