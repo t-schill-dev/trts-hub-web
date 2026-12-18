@@ -1,14 +1,13 @@
-/** The business health check on Today: three counts (open projects, open leads, open tasks), each with one thing that is
+/** The business health check on Today: three counts (open projects, open leads, open invoices), each with one thing that is
  *  going well and one thing worth a look. It states facts in plain words: no scores, no red, no targets. A line is left
  *  out when there is nothing true to say, so a quiet week never reads as a failure. Days are plain YYYY-MM-DD. */
-import type { CrmContactRow, ProjectOverviewRow } from '../contract';
-import { taskStats, type TaskLike } from './taskStats';
+import type { CrmContactRow, InvoiceRecord, ProjectOverviewRow } from '../contract';
 
 /** One slice of a row's bar. `good` is going well, `look` is worth a look, `plain` is neither. */
 export type Segment = { label: string; count: number; tone: 'good' | 'plain' | 'look' };
 export type HealthTile = {
   segments: Segment[];
-  key: 'projects' | 'leads' | 'tasks';
+  key: 'projects' | 'leads' | 'money';
   label: string;
   count: number;
   unit: string;
@@ -69,17 +68,22 @@ export function leadsTile(rows: CrmContactRow[], today: string, dayOf: (iso: str
   return { segments, key: 'leads', label: 'Open leads', count: open.length, unit: open.length === 1 ? 'lead' : 'leads', good, look, to: 'admin-pipeline', linkText: 'See the pipeline' };
 }
 
-export function tasksTile(tasks: (TaskLike & { doneAt?: string | null })[], today: string, dayOf: (iso: string) => string): HealthTile {
-  const s = taskStats(tasks, today, dayOf);
+/** Invoices sent to clients. Drafts are not counted (nothing has been asked of anyone yet). Paid counts the last 30 days so
+ *  old history never swamps the ring. Slices are invoice counts, since amounts can be in different currencies. */
+export function moneyTile(invoices: InvoiceRecord[], today: string): HealthTile {
+  const sent = invoices.filter((i) => i.status === 'sent');
+  const pastDue = sent.filter((i) => i.overdue).length;
+  const paidRecently = invoices.filter((i) => i.status === 'paid' && i.paidOn && daysBetween(i.paidOn, today) >= 0 && daysBetween(i.paidOn, today) <= 30).length;
+  const waiting = sent.length - pastDue;
   return {
+    key: 'money', label: 'Open invoices', count: sent.length, unit: sent.length === 1 ? 'invoice' : 'invoices',
     segments: [
-      { label: 'Finished in 7 days', count: s.doneWeek, tone: 'good' },
-      { label: 'Open, on time', count: s.open - s.overdue, tone: 'plain' },
-      { label: 'Past their date', count: s.overdue, tone: 'look' },
+      { label: 'Paid in 30 days', count: paidRecently, tone: 'good' },
+      { label: 'Sent, not yet due', count: waiting, tone: 'plain' },
+      { label: 'Past due', count: pastDue, tone: 'look' },
     ],
-    key: 'tasks', label: 'Open tasks', count: s.open, unit: s.open === 1 ? 'task' : 'tasks',
-    good: s.doneWeek ? `${plural(s.doneWeek, 'task', 'tasks')} finished in the last 7 days.` : null,
-    look: s.overdue ? `${plural(s.overdue, 'task is', 'tasks are')} past its date.` : s.dueToday ? `${plural(s.dueToday, 'task is', 'tasks are')} due today.` : null,
-    to: 'admin-tasks', linkText: 'See tasks',
+    good: paidRecently ? `${plural(paidRecently, 'invoice was', 'invoices were')} paid in the last 30 days.` : null,
+    look: pastDue ? `${plural(pastDue, 'invoice is', 'invoices are')} past due.` : null,
+    to: 'admin-accounting-invoices', linkText: 'See invoices',
   };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leadsTile, projectsTile, tasksTile } from '../lib/businessHealth';
+import { leadsTile, moneyTile, projectsTile } from '../lib/businessHealth';
 
 const today = '2026-12-18';
 const dayOf = (iso: string) => iso.slice(0, 10);
@@ -30,10 +30,15 @@ describe('business health', () => {
     expect(quiet).toMatchObject({ count: 0, good: null, look: null });
   });
 
-  it('tasks: celebrates what was finished and flags what is late without scoring', () => {
-    const t = tasksTile([
-      { id: '1', title: 'a', dueOn: '2026-12-01', done: false }, { id: '2', title: 'b', dueOn: null, done: true, doneAt: '2026-12-17T09:00:00Z' },
-    ], today, dayOf);
-    expect(t).toMatchObject({ count: 1, good: '1 task finished in the last 7 days.', look: '1 task is past its date.' });
+  it('money: counts sent invoices, paid in the last 30 days, and past due; drafts and old payments stay out', () => {
+    const inv = (over: Record<string, unknown>) => ({ status: 'sent', overdue: false, paidOn: null, ...over }) as never;
+    const t = moneyTile([
+      inv({}), inv({ overdue: true }), inv({ status: 'paid', paidOn: '2026-12-10' }), inv({ status: 'paid', paidOn: '2026-09-01' }), inv({ status: 'draft' }),
+    ], today);
+    expect(t.count).toBe(2);
+    expect(t.segments.map((x) => x.count)).toEqual([1, 1, 1]);
+    expect(t.good).toBe('1 invoice was paid in the last 30 days.');
+    expect(t.look).toBe('1 invoice is past due.');
+    expect(moneyTile([], today)).toMatchObject({ count: 0, good: null, look: null });
   });
 });

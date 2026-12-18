@@ -1,21 +1,20 @@
 <script setup lang="ts">
-// The business health check on Today: one small ring per area (open projects, open leads, tasks), side by side. Each ring
+// The business health check on Today: one small ring per area (open projects, open leads, open invoices), side by side. Each ring
 // is a whole split into what is going well, what is neither, and what is worth a look. Rings suit this because every area
 // is one whole in at most three parts; they are not for comparing areas, so each shows its own count in the middle. Every
 // slice is named in the legend with its count, so colour never carries the meaning alone. Nothing is red or scored.
 import { computed } from 'vue';
-import { projectsTile, leadsTile, tasksTile, type HealthTile } from '../lib/businessHealth';
-import type { CrmContactRow, ProjectOverviewRow } from '../contract';
-import type { TaskLike } from '../lib/taskStats';
+import { projectsTile, leadsTile, moneyTile, type HealthTile } from '../lib/businessHealth';
+import type { CrmContactRow, ProjectOverviewRow, InvoiceRecord } from '../contract';
 
 const props = defineProps<{
   projects: ProjectOverviewRow[];
   contacts: CrmContactRow[];
-  tasks: (TaskLike & { doneAt?: string | null })[];
+  invoices: InvoiceRecord[];
   today: string;
   dayOf: (iso: string) => string;
 }>();
-const tiles = computed(() => [projectsTile(props.projects), leadsTile(props.contacts, props.today, props.dayOf), tasksTile(props.tasks, props.today, props.dayOf)]);
+const tiles = computed(() => [projectsTile(props.projects), leadsTile(props.contacts, props.today, props.dayOf), moneyTile(props.invoices, props.today)]);
 const total = (t: HealthTile) => t.segments.reduce((n, s) => n + s.count, 0);
 const R = 15.915; // circumference 100, so a slice's length is its percentage
 const GAP = 1.2;

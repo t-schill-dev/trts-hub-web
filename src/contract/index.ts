@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 52f27a92546aa306af444aedccc21b510d1983dc081894465397486cccc057ad
+// Do not edit here: change the API's contract, then sync. sha256: 82e03bda61f8d178b9cbe70c3ab52ab3e09085a4b4461febb1fea155f770608f
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -1542,6 +1542,7 @@ export const invoiceRecord = z.object({
   overdue: z.boolean(),
   createdAt: z.string(),
 });
+export type InvoiceRecord = z.output<typeof invoiceRecord>;
 export const invoicesResponse = z.object({ invoices: z.array(invoiceRecord) });
 /** What a client sees of an invoice: no follow-up date, no overdue flag, no other client details. */
 export const clientInvoiceRecord = invoiceRecord.omit({ organizationId: true, organizationName: true, projectId: true, followUpOn: true, overdue: true });

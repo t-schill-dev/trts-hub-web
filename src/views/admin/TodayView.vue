@@ -15,7 +15,7 @@ import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import type { z } from 'zod';
 import { formatCalendarDate } from '../../lib/format';
-import type { JobFlag, StaffDraft, TodaysFewItem, overdueItem, CalendarEvent, CrmCall, CrmClientStep, CrmContactRow, CrmFollowUp, CrmTask, CrmTaskDetail, ProjectOverviewRow } from '../../contract';
+import type { JobFlag, StaffDraft, TodaysFewItem, overdueItem, CalendarEvent, CrmCall, CrmClientStep, CrmContactRow, CrmFollowUp, CrmTask, CrmTaskDetail, ProjectOverviewRow, InvoiceRecord } from '../../contract';
 import type { RouteLocationRaw } from 'vue-router';
 import { greeting } from '../../copy/client';
 import { site } from '../../config/site';
@@ -40,6 +40,7 @@ const overdue = ref<OverdueItem[]>([]);
 /** Every open task and the ones finished in the last 7 days, the open projects and every contact: feed the business health check. Bonuses, so Today loads without them. */
 const healthProjects = ref<ProjectOverviewRow[]>([]);
 const healthContacts = ref<CrmContactRow[]>([]);
+const healthInvoices = ref<InvoiceRecord[]>([]);
 const overview = ref<CrmTaskDetail[]>([]);
 async function loadOverview() {
   try {
@@ -51,6 +52,7 @@ async function loadOverview() {
 onMounted(async () => {
   await loadOverview();
   try { healthProjects.value = await adminApi.projectsOverview(true); } catch { healthProjects.value = []; }
+  try { healthInvoices.value = (await adminApi.invoices()).invoices; } catch { healthInvoices.value = []; }
 });
 const loading = ref(true);
 const problem = ref('');
@@ -317,7 +319,7 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
       </ul>
     </section>
 
-    <BusinessHealth :projects="healthProjects" :contacts="healthContacts" :tasks="overview" :today="todayKey()" :day-of="dayOf" />
+    <BusinessHealth :projects="healthProjects" :contacts="healthContacts" :invoices="healthInvoices" :today="todayKey()" :day-of="dayOf" />
 
     <section class="attention" aria-labelledby="attn-h">
     <h2 id="attn-h">These tasks need your attention</h2>
@@ -353,7 +355,7 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
     </section>
 
     <section class="today-col" aria-labelledby="tasks-group-h">
-      <h3 id="tasks-group-h" class="group-h">Tasks <span class="group-count">{{ tasksTotal }}</span></h3>
+      <h3 id="tasks-group-h" class="group-h"><router-link class="group-link" :to="{ name: 'admin-tasks' }">Tasks</router-link> <span class="group-count">{{ tasksTotal }}</span></h3>
       <div v-if="tasks.length" class="msg-tasks" aria-labelledby="tasks-h" role="group">
         <h4 id="tasks-h">Messages to answer</h4>
         <ul class="row-list">
@@ -414,6 +416,8 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
 .attention .today-cols { margin-bottom: 0; }
 .see-all { margin: .75rem 0 0; }
 .msg-tasks h4 { margin: 0 0 .5rem; font-size: var(--text-ui); color: var(--muted); }
+.group-link { color: inherit; text-decoration: none; }
+.group-link:hover { text-decoration: underline; }
 .group-h { display: flex; align-items: center; gap: .5rem; }
 .group-count { font-size: var(--text-caption); font-weight: 700; color: var(--muted); background: var(--ground); border: 1px solid var(--line); border-radius: 999px; padding: 0 .6rem; }
 .few { margin-top: 1rem; }
