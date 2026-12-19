@@ -273,7 +273,7 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
       <strong>Connected</strong> to {{ mailbox.address || 'your mailbox' }}. Star, read marks and Delete (to Trash) change Gmail too. Nothing is sent.
       <span v-if="threads?.lastSyncedAt">Last checked {{ when(threads.lastSyncedAt) }}.</span>
       <span v-if="threads && !threads.backfillDone">Still reading the last 30 days.</span>
-      <button v-if="session.isOwner" type="button" class="check" :disabled="syncing" @click="checkNow">{{ syncing ? 'Checking' : 'Check now' }}</button>
+      <button v-if="session.isOwner" type="button" class="check" :disabled="syncing" :aria-label="syncing ? 'Checking for new mail' : 'Check now'" title="Check now" @click="checkNow"><PortalIcon name="refresh" /></button>
     </p>
     <p v-if="mailProblem" class="problem" role="alert">{{ mailProblem }}</p>
     <p v-if="threads?.lastError" class="problem" role="alert">The last mail check failed ({{ threads.lastError }}). It tries again every few minutes.</p>
@@ -327,7 +327,7 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
               </button>
               <span v-if="session.isOwner" class="hover-actions">
                 <button type="button" :aria-label="tab === 'trash' ? 'Restore' : 'Delete'" :title="tab === 'trash' ? 'Restore' : 'Delete'" @click="act(t.id, tab === 'trash' ? 'restore' : 'trash')"><PortalIcon :name="tab === 'trash' ? 'undo' : 'trash'" /></button>
-                <button type="button" :aria-label="t.unread ? 'Mark read' : 'Mark unread'" :title="t.unread ? 'Mark read' : 'Mark unread'" @click="act(t.id, t.unread ? 'read' : 'unread')"><PortalIcon :name="t.unread ? 'mailOpen' : 'mail'" /></button>
+                <button type="button" :aria-label="t.unread ? 'Mark read' : 'Mark unread'" :title="t.unread ? 'Mark read' : 'Mark unread'" @click="act(t.id, t.unread ? 'read' : 'unread')"><PortalIcon :name="t.unread ? 'mailOpen' : 'mailUnread'" /></button>
                 <button type="button" :aria-label="t.starred ? 'Remove star' : 'Add star'" :title="t.starred ? 'Remove star' : 'Add star'" @click="act(t.id, t.starred ? 'unstar' : 'star')" :class="{ on: t.starred }"><PortalIcon name="star" /></button>
               </span>
             </li>
@@ -338,12 +338,12 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
       <section v-if="thread || !isMailTab" class="pane reading" aria-label="Reading pane">
         <article v-if="thread">
           <div class="toolbar actions" role="toolbar" aria-label="Conversation actions">
-            <button type="button" class="back" @click="closeThread"><PortalIcon name="arrowLeft" /> Back to list</button>
+            <button type="button" class="back" aria-label="Back to list" title="Back to list" @click="closeThread"><PortalIcon name="arrowLeft" /></button>
             <template v-if="session.isOwner">
-              <button type="button" @click="act(thread.id, thread.starred ? 'unstar' : 'star')"><PortalIcon name="star" :class="{ filled: thread.starred }" /> {{ thread.starred ? 'Remove star' : 'Star' }}</button>
-              <button type="button" @click="act(thread.id, 'unread')"><PortalIcon name="mail" /> Mark unread</button>
-              <button v-if="thread.trashed" type="button" @click="act(thread.id, 'restore')"><PortalIcon name="undo" /> Restore</button>
-              <button v-else type="button" @click="act(thread.id, 'trash')"><PortalIcon name="trash" /> Delete</button>
+              <button type="button" :aria-label="thread.starred ? 'Remove star' : 'Star'" :title="thread.starred ? 'Remove star' : 'Star'" @click="act(thread.id, thread.starred ? 'unstar' : 'star')"><PortalIcon name="star" :class="{ filled: thread.starred }" /></button>
+              <button type="button" aria-label="Mark unread" title="Mark unread" @click="act(thread.id, 'unread')"><PortalIcon name="mailUnread" /></button>
+              <button v-if="thread.trashed" type="button" aria-label="Restore" title="Restore" @click="act(thread.id, 'restore')"><PortalIcon name="undo" /></button>
+              <button v-else type="button" aria-label="Delete" title="Delete" @click="act(thread.id, 'trash')"><PortalIcon name="trash" /></button>
             </template>
           </div>
           <p v-if="session.isOwner && (thread.labels.length || addable.length)" class="folders">
@@ -381,11 +381,11 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
 .reading { padding: 1.25rem; overflow: hidden; }
 .record, .notice { max-width: 100%; }
 .empty { margin: .75rem; opacity: .8; }
-.check { margin-left: .75rem; }
+.check { margin: 0 0 0 .75rem; min-height: 0; padding: .4rem; vertical-align: middle; }
 .toolbar { display: flex; align-items: center; gap: .5rem; padding: .25rem .5rem .5rem; border-bottom: 1px solid var(--line); margin-bottom: .25rem; }
 .toolbar .count-all { margin-left: auto; font-size: .9em; opacity: .75; }
 .toolbar.actions { padding-left: 0; margin-bottom: .75rem; flex-wrap: wrap; }
-.toolbar.actions button { display: inline-flex; align-items: center; gap: .35rem; }
+.toolbar.actions button { min-height: 0; margin: 0; padding: .5rem; width: 2.5rem; height: 2.5rem; }
 .icon :deep(svg), .star :deep(svg), .hover-actions :deep(svg), .actions :deep(svg) { width: 1.1rem; height: 1.1rem; }
 .star.on :deep(svg), .hover-actions .on :deep(svg), .filled { fill: currentColor; }
 /* The list buttons are plain: the global navy button look must not show on a row. */

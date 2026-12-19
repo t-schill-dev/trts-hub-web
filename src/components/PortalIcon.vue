@@ -54,6 +54,8 @@ export const PATHS = {
   ban: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M5.6 5.6l12.8 12.8'],
   /** The click icon from the websites: a cursor with rays (decision D17; DESIGN.md: Shapes). */
   refresh: ['M20 11a8 8 0 0 0-14.5-3.5L4 9', 'M4 4v5h5', 'M4 13a8 8 0 0 0 14.5 3.5L20 15', 'M20 20v-5h-5'],
+  /** An envelope; the dot at the top left is drawn in the template. */
+  mailUnread: ['M4 9h16v11H4z', 'm4 10 8 5.5 8-5.5'],
   mailOpen: ['M3 9l9-6 9 6v11H3z', 'm3 9 9 6 9-6'],
   click: ['M10 10l9.5 3.6-4.2 1.6-1.6 4.2z', 'M7 3.5v3', 'M3.5 7h3', 'M4.4 4.4l2.1 2.1', 'M10.5 4.8l-1 1.7', 'M4.8 10.5l1.7-1'],
 } as const;
@@ -63,5 +65,6 @@ export const PATHS = {
   <svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
     <path v-for="(d, i) in PATHS[name]" :key="i" :d="d" />
+    <circle v-if="name === 'mailUnread'" cx="6" cy="5" r="2.6" fill="currentColor" stroke="none" />
   </svg>
 </template>
