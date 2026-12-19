@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 40de727f8989f37b964958bc6ad43e1092de7a6201ff2a155e5c27c27e080a8a
+// Do not edit here: change the API's contract, then sync. sha256: 58cbb7b9e91fb41fe162f7e8693f9e5a1fbafc473ce2fa5e6fab6604a26e68d7
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -2233,7 +2233,11 @@ export const quickActionSaveResponse = z.object({ id });
 export const quickActionDeleteResponse = z.object({ ok: z.literal(true) });
 
 // ------------------------------------------------------------------- mail (read-only sync, migration 0110)
-export const mailFolder = z.enum(['inbox', 'sent']);
+export const mailFolder = z.enum(['inbox', 'sent', 'starred', 'trash']);
+/** POST /admin/email/threads/:id/action: what to do to one conversation, in Gmail and in the hub's copy. */
+export const mailAction = z.enum(['star', 'unstar', 'read', 'unread', 'trash', 'restore']);
+export const mailActionRequest = z.object({ action: mailAction });
+export type MailAction = z.output<typeof mailAction>;
 /** GET /admin/email/threads?folder=&q=&offset=: the owner's copy of the Workspace mailbox, newest conversation first. */
 export const mailThreadsResponse = z.object({
   mailbox: z.string().nullable(),
@@ -2248,6 +2252,7 @@ export const mailThreadsResponse = z.object({
       lastAt: z.string(),
       messageCount: z.number(),
       unread: z.boolean(),
+      starred: z.boolean(),
       lastDirection: z.enum(['in', 'out']).nullable(),
       lastFromName: z.string().nullable(),
       lastFromEmail: z.string().nullable(),
@@ -2259,6 +2264,8 @@ export const mailThreadResponse = z.object({
   id: z.string(),
   subject: z.string(),
   unread: z.boolean(),
+  starred: z.boolean(),
+  trashed: z.boolean(),
   messages: z.array(
     z.object({
       id: z.string(),

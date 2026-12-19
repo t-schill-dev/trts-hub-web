@@ -125,7 +125,9 @@ export const adminApi = {
   // Staff drafts (Won welcome, weekly update): text for the owner to review and send by hand. Nothing is sent from here.
   staffDrafts: () => api('/admin/drafts', {}, c.staffDraftsResponse),
   /** The owner's read-only copy of the Workspace mailbox (inbox or sent), newest conversation first. */
-  mailThreads: (folder: 'inbox' | 'sent', q = '') => api(`/admin/email/threads?folder=${folder}&q=${encodeURIComponent(q)}`, {}, c.mailThreadsResponse),
+  mailThreads: (folder: 'inbox' | 'sent' | 'starred' | 'trash', q = '') => api(`/admin/email/threads?folder=${folder}&q=${encodeURIComponent(q)}`, {}, c.mailThreadsResponse),
+  /** Star, read, unread, Trash or restore one conversation: changed in Gmail first, then in the hub's copy. */
+  mailAction: (id: string, action: c.MailAction) => api(`/admin/email/threads/${encodeURIComponent(id)}/action`, json('POST', requestBody(c.mailActionRequest, { action }))),
   mailThread: (id: string) => api(`/admin/email/threads/${encodeURIComponent(id)}`, {}, c.mailThreadResponse),
   /** "Check now": the same read the schedule runs. */
   mailSync: () => api('/admin/email/sync', { method: 'POST', body: {} }),

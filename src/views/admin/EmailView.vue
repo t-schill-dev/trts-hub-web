@@ -8,7 +8,7 @@ import { useRoute } from 'vue-router';
 import SectionBar from '../../components/SectionBar.vue';
 import DraftsCard from '../../components/DraftsCard.vue';
 import { onMounted, ref } from 'vue';
-import type { MailThreadResponse, MailThreadsResponse, StaffDraft } from '../../contract';
+import type { MailAction, MailThreadResponse, MailThreadsResponse, StaffDraft } from '../../contract';
 import { adminApi, explain } from '../../lib/adminApi';
 import { api, ApiError } from '../../lib/api';
 import { useSession } from '../../stores/session';
@@ -17,6 +17,8 @@ type Tab = { key: string; label: string; empty: string };
 const TABS: Tab[] = [
   { key: 'inbox', label: 'Inbox', empty: 'No mail yet. Incoming mail to your business mailbox will be listed here, each thread linked to its contact.' },
   { key: 'sent', label: 'Sent', empty: 'Nothing sent from the hub yet.' },
+  { key: 'starred', label: 'Starred', empty: 'No starred conversations. Press the star beside a conversation to keep it here.' },
+  { key: 'trash', label: 'Trash', empty: 'Trash is empty. Deleted conversations wait here (Gmail empties its Trash after 30 days).' },
   { key: 'drafts', label: 'Drafts', empty: 'No drafts. A reply is always a draft until you press Send.' },
   { key: 'templates', label: 'Templates', empty: 'No templates yet. First contact, follow-up after a call and proposal sent come first.' },
 ];
@@ -46,7 +48,7 @@ async function loadConnection() {
   }
 }
 // The read-only copy of the mailbox: a list of conversations and the one open on the right. Plain text only; nothing is sent.
-const isMailTab = computed(() => tab.value === 'inbox' || tab.value === 'sent');
+const isMailTab = computed(() => ['inbox', 'sent', 'starred', 'trash'].includes(tab.value));
 const threads = ref<MailThreadsResponse | null>(null);
 const thread = ref<MailThreadResponse | null>(null);
 const mailProblem = ref('');
@@ -55,7 +57,7 @@ async function loadThreads() {
   if (!isMailTab.value || !session.isOwner) return;
   thread.value = null;
   try {
-    threads.value = await adminApi.mailThreads(tab.value as 'inbox' | 'sent');
+    threads.value = await adminApi.mailThreads(tab.value as 'inbox' | 'sent' | 'starred' | 'trash');
     mailProblem.value = '';
   } catch (e) {
     threads.value = null;
@@ -65,8 +67,42 @@ async function loadThreads() {
 async function openThread(id: string) {
   try {
     thread.value = await adminApi.mailThread(id);
+    // Like Gmail, opening a conversation marks it read.
+    if (thread.value.unread && !thread.value.trashed) await act(id, 'read', false);
   } catch (e) {
     mailProblem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That conversation did not open.';
+  }
+}
+function closeThread() {
+  thread.value = null;
+}
+const ACTION_PROBLEM: Record<string, string> = {
+  gmail_read_only: 'Gmail has not allowed changes from the hub yet. The Google access needs the "modify" permission.',
+  gmail_refused: 'Gmail did not accept that change. Please try again in a minute.',
+  not_configured: 'The mailbox is not connected here yet.',
+};
+// One change to one conversation (star, read, unread, Trash, restore). Gmail is changed first; the list updates here only after it agrees.
+async function act(id: string, action: MailAction, show = true) {
+  if (show) mailProblem.value = '';
+  try {
+    await adminApi.mailAction(id, action);
+  } catch (e) {
+    if (show) mailProblem.value = e instanceof ApiError ? (ACTION_PROBLEM[e.code] ?? explain(e.code, e.field)) : 'That change did not save. Please try again.';
+    return;
+  }
+  const row = threads.value?.items.find((t) => t.id === id);
+  if (action === 'star' || action === 'unstar') {
+    if (row) row.starred = action === 'star';
+    if (thread.value?.id === id) thread.value.starred = action === 'star';
+    if (action === 'unstar' && tab.value === 'starred' && threads.value) threads.value.items = threads.value.items.filter((t) => t.id !== id);
+  } else if (action === 'read' || action === 'unread') {
+    if (row) row.unread = action === 'unread';
+    if (thread.value?.id === id) thread.value.unread = action === 'unread';
+    if (action === 'unread') closeThread();
+  } else if (threads.value) {
+    // Trash or restore: the conversation leaves this list.
+    threads.value.items = threads.value.items.filter((t) => t.id !== id);
+    if (thread.value?.id === id) closeThread();
   }
 }
 async function checkNow() {
@@ -82,6 +118,11 @@ async function checkNow() {
   }
 }
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+// The list shows a time today and a short date before that, like Gmail.
+const short = (iso: string) => {
+  const d = new Date(iso);
+  return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+};
 const sender = (t: { lastFromName: string | null; lastFromEmail: string | null }) => t.lastFromName || t.lastFromEmail || 'Unknown sender';
 onMounted(() => {
   loadDrafts();
@@ -124,7 +165,7 @@ const emptyText = computed(() => (TABS.find((t) => t.key === tab.value) ?? TABS[
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <DraftsCard v-if="tab === 'drafts' && drafts.length" :drafts="drafts" :busy="draftBusy" :can-edit="session.isOwner" @resolve="resolveDraft" @opt-out="optOut" />
     <p v-if="mailbox?.connected" class="notice" role="note">
-      <strong>Connected</strong> to {{ mailbox.address || 'your mailbox' }}. This is a read-only copy: nothing is sent, deleted or changed in Gmail.
+      <strong>Connected</strong> to {{ mailbox.address || 'your mailbox' }}. Star, read marks and Delete (to Trash) change Gmail too. Nothing is sent.
       <span v-if="threads?.lastSyncedAt">Last checked {{ when(threads.lastSyncedAt) }}.</span>
       <span v-if="threads && !threads.backfillDone">Still reading the last 30 days.</span>
       <button v-if="session.isOwner" type="button" class="check" :disabled="syncing" @click="checkNow">{{ syncing ? 'Checking' : 'Check now' }}</button>
@@ -135,29 +176,44 @@ const emptyText = computed(() => (TABS.find((t) => t.key === tab.value) ?? TABS[
       <strong>Not connected.</strong> This is the place for your business mailbox. Nothing is read or sent yet.
       <span class="reason">({{ mailbox.reason }})</span>
     </p>
-    <div class="panes">
+    <div class="panes" :class="{ split: !!thread }">
       <section class="pane list" aria-label="Messages">
         <p v-if="isMailTab && !session.isOwner" class="empty">Mail is private to the owner.</p>
-        <ul v-else-if="isMailTab && threads?.items.length" class="threads">
-          <li v-for="t in threads.items" :key="t.id">
-            <button type="button" class="thread" :class="{ unread: t.unread, open: thread?.id === t.id }" @click="openThread(t.id)">
-              <span class="from">{{ sender(t) }}<span v-if="t.messageCount > 1" class="count"> ({{ t.messageCount }})</span></span>
-              <span class="subject">{{ t.subject || '(no subject)' }}</span>
-              <span class="snippet">{{ t.snippet }}</span>
-              <span class="date">{{ when(t.lastAt) }}</span>
-            </button>
-          </li>
-        </ul>
+        <template v-else-if="isMailTab && threads?.items.length">
+          <div class="toolbar">
+            <button v-if="session.isOwner && mailbox?.connected" type="button" class="icon" :disabled="syncing" aria-label="Check for new mail" title="Check for new mail" @click="checkNow">&#x21bb;</button>
+            <span class="count-all">1&ndash;{{ threads.items.length }} of {{ threads.items.length }}</span>
+          </div>
+          <ul class="threads">
+            <li v-for="t in threads.items" :key="t.id" class="row" :class="{ unread: t.unread, open: thread?.id === t.id }">
+              <button type="button" class="star" :class="{ on: t.starred }" :aria-pressed="t.starred" :aria-label="t.starred ? 'Remove star' : 'Add star'" @click="act(t.id, t.starred ? 'unstar' : 'star')">{{ t.starred ? '\u2605' : '\u2606' }}</button>
+              <button type="button" class="thread" @click="openThread(t.id)">
+                <span class="from">{{ sender(t) }}<span v-if="t.messageCount > 1" class="count"> ({{ t.messageCount }})</span></span>
+                <span class="what"><span class="subject">{{ t.subject || '(no subject)' }}</span><span class="snippet"> &ndash; {{ t.snippet }}</span></span>
+                <span class="date">{{ short(t.lastAt) }}</span>
+              </button>
+            </li>
+          </ul>
+        </template>
         <p v-else class="empty">{{ emptyText }}</p>
       </section>
-      <section class="pane reading" aria-label="Reading pane">
+      <section v-if="thread || !isMailTab" class="pane reading" aria-label="Reading pane">
         <article v-if="thread">
+          <div class="toolbar actions" role="toolbar" aria-label="Conversation actions">
+            <button type="button" class="back" @click="closeThread">Back to list</button>
+            <template v-if="session.isOwner">
+              <button type="button" @click="act(thread.id, thread.starred ? 'unstar' : 'star')">{{ thread.starred ? 'Remove star' : 'Star' }}</button>
+              <button type="button" @click="act(thread.id, 'unread')">Mark unread</button>
+              <button v-if="thread.trashed" type="button" @click="act(thread.id, 'restore')">Restore</button>
+              <button v-else type="button" @click="act(thread.id, 'trash')">Delete</button>
+            </template>
+          </div>
           <h2>{{ thread.subject || '(no subject)' }}</h2>
           <section v-for="m in thread.messages" :key="m.id" class="msg">
             <p class="meta">
               <strong>{{ m.fromName || m.fromEmail }}</strong> <span v-if="m.fromName">&lt;{{ m.fromEmail }}&gt;</span>
               <span class="dir">{{ m.direction === 'out' ? 'sent' : 'received' }} {{ when(m.sentAt) }}</span><br />
-              To: {{ m.to.join(', ') }}<span v-if="m.cc.length"> · Cc: {{ m.cc.join(', ') }}</span>
+              To: {{ m.to.join(', ') }}<span v-if="m.cc.length"> &middot; Cc: {{ m.cc.join(', ') }}</span>
             </p>
             <pre class="body">{{ m.body }}</pre>
             <p v-if="m.attachments" class="meta">{{ m.attachments }} attachment{{ m.attachments === 1 ? '' : 's' }}. Open them in Gmail.</p>
@@ -171,18 +227,31 @@ const emptyText = computed(() => (TABS.find((t) => t.key === tab.value) ?? TABS[
 
 <style scoped>
 .notice { margin: 0 0 1rem; padding: .75rem 1rem; background: var(--sea-soft); border-radius: var(--radius-button); }
-.panes { display: grid; grid-template-columns: minmax(16rem, 22rem) 1fr; gap: 1rem; min-height: 18rem; }
-.pane { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 1.25rem; }
-.empty { margin: 0; opacity: .8; }
+.panes { display: grid; grid-template-columns: 1fr; gap: 1rem; min-height: 18rem; }
+.panes.split { grid-template-columns: minmax(16rem, 24rem) 1fr; }
+.pane { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); padding: .5rem; min-width: 0; }
+.reading { padding: 1.25rem; }
+.empty { margin: .75rem; opacity: .8; }
 .check { margin-left: .75rem; }
-.threads { list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; }
-.thread { display: grid; gap: .1rem; width: 100%; text-align: left; padding: .6rem .75rem; border: 1px solid transparent; border-radius: var(--radius-button); background: none; cursor: pointer; font: inherit; color: inherit; }
-.thread:hover, .thread.open { background: var(--sea-soft); }
-.thread.unread .from, .thread.unread .subject { font-weight: 700; }
-.thread .snippet, .thread .date, .thread .count { opacity: .75; font-size: .9em; }
+.toolbar { display: flex; align-items: center; gap: .5rem; padding: .25rem .5rem .5rem; border-bottom: 1px solid var(--line); margin-bottom: .25rem; }
+.toolbar .count-all { margin-left: auto; font-size: .9em; opacity: .75; }
+.toolbar.actions { padding-left: 0; margin-bottom: .75rem; flex-wrap: wrap; }
+.icon { font-size: 1.1rem; line-height: 1; }
+.threads { list-style: none; margin: 0; padding: 0; }
+.row { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+.row:hover, .row.open { background: var(--sea-soft); }
+.star { border: 0; background: none; cursor: pointer; font-size: 1.15rem; padding: .4rem .5rem; color: inherit; opacity: .55; }
+.star.on { color: var(--caution-fg, #8a5a00); opacity: 1; }
+.thread { display: grid; grid-template-columns: 12rem 1fr auto; gap: .75rem; align-items: baseline; flex: 1; min-width: 0; text-align: left; padding: .55rem .5rem; border: 0; background: none; cursor: pointer; font: inherit; color: inherit; }
+.thread .from, .thread .what { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row.unread .from, .row.unread .subject, .row.unread .date { font-weight: 700; }
+.thread .snippet, .thread .count { opacity: .7; }
+.thread .date { font-size: .9em; white-space: nowrap; }
+.split .thread { grid-template-columns: 1fr auto; }
+.split .thread .what { grid-column: 1 / -1; grid-row: 2; }
 .msg { border-top: 1px solid var(--line); padding-top: .75rem; margin-top: .75rem; }
 .meta { margin: 0 0 .5rem; font-size: .9em; }
 .dir { margin-left: .5rem; opacity: .75; }
 .body { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0 0 .5rem; }
-@media (max-width: 48rem) { .panes { grid-template-columns: 1fr; min-height: 0; } }
+@media (max-width: 48rem) { .panes, .panes.split { grid-template-columns: 1fr; min-height: 0; } .panes.split .list { display: none; } .thread { grid-template-columns: 1fr auto; } .thread .what { grid-column: 1 / -1; grid-row: 2; } }
 </style>
