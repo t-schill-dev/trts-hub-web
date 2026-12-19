@@ -5,7 +5,6 @@
 // The sections are the section bar (DESIGN.md, "Section bar"): one box each, with its own address (?tab=).
 import { computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import SectionBar from '../../components/SectionBar.vue';
 import PortalIcon from '../../components/PortalIcon.vue';
 import { useTeamUnread } from '../../stores/teamUnread';
 import DraftsCard from '../../components/DraftsCard.vue';
@@ -32,11 +31,25 @@ const TABS = computed<Tab[]>(() => [
   ...BASE_TABS.slice(0, 4),
   ...labels.value.map((l) => ({ key: `label:${l.id}`, label: l.name, empty: 'Nothing in this folder yet. Open a conversation and use Add to folder.' })),
   ...BASE_TABS.slice(4),
-  ...(session.isOwner ? [{ key: 'rules', label: 'Folders and filters', empty: '' }] : []),
+  ...(session.isOwner ? [{ key: 'rules', label: 'Filters', empty: '' }] : []),
 ]);
 const route = useRoute();
 const tab = computed(() => TABS.value.find((t) => t.key === route.query.tab)?.key ?? 'inbox');
-const items = computed(() => TABS.value.map((t) => ({ key: t.key, label: t.label, to: { name: 'admin-email', query: t.key === 'inbox' ? {} : { tab: t.key } } })));
+const tabTo = (key: string) => ({ name: 'admin-email', query: key === 'inbox' ? {} : { tab: key } });
+// The left menu, like Gmail: the mail lists first, then Labels (folders) with a plus, then Filters.
+const MENU: { key: string; label: string; icon: 'mail' | 'star' | 'send' | 'pencil' | 'trash' | 'list' }[] = [
+  { key: 'inbox', label: 'Inbox', icon: 'mail' },
+  { key: 'starred', label: 'Starred', icon: 'star' },
+  { key: 'sent', label: 'Sent', icon: 'send' },
+  { key: 'drafts', label: 'Drafts', icon: 'pencil' },
+  { key: 'trash', label: 'Trash', icon: 'trash' },
+  { key: 'templates', label: 'Templates', icon: 'list' },
+];
+const addingFolder = ref(false);
+async function submitFolder() {
+  await addFolder();
+  if (!newFolder.value) addingFolder.value = false;
+}
 // Drafts the hub wrote for you (welcome after a Won deal, weekly client update, outreach to cold leads): read, edit and send by hand.
 const drafts = ref<StaffDraft[]>([]);
 const draftBusy = ref('');
@@ -295,7 +308,35 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
     <header class="page-head">
       <h1>Email</h1>
     </header>
-    <SectionBar :items="items" :current="tab" label="Email sections" />
+    <div class="shell">
+    <nav class="mailnav" aria-label="Email sections">
+      <ul>
+        <li v-for="m in MENU" :key="m.key">
+          <router-link :to="tabTo(m.key)" class="item" :class="{ on: tab === m.key }" :aria-current="tab === m.key ? 'page' : undefined">
+            <PortalIcon :name="m.icon" /><span class="lbl">{{ m.label }}</span>
+            <span v-if="m.key === 'inbox' && menuCount.emailTotal" class="num">{{ menuCount.emailTotal }}<span class="sr-only"> unread</span></span>
+          </router-link>
+        </li>
+      </ul>
+      <template v-if="session.isOwner">
+        <div class="group"><span>Labels</span><button type="button" class="mini" aria-label="New folder" title="New folder" @click="addingFolder = !addingFolder"><PortalIcon name="plus" /></button></div>
+        <form v-if="addingFolder" class="newfolder" @submit.prevent="submitFolder">
+          <input v-model="newFolder" maxlength="60" aria-label="New folder name" placeholder="Folder name" />
+        </form>
+        <ul>
+          <li v-for="l in labels" :key="l.id" class="labelrow">
+            <router-link :to="tabTo(`label:${l.id}`)" class="item" :class="{ on: tab === `label:${l.id}` }" :aria-current="tab === `label:${l.id}` ? 'page' : undefined">
+              <PortalIcon name="folder" /><span class="lbl">{{ l.name }}</span>
+            </router-link>
+            <button type="button" class="mini x" :aria-label="`Remove folder ${l.name}`" :title="`Remove folder ${l.name}`" @click="removeFolder(l.id)"><PortalIcon name="close" /></button>
+          </li>
+          <li>
+            <router-link :to="tabTo('rules')" class="item" :class="{ on: tab === 'rules' }" :aria-current="tab === 'rules' ? 'page' : undefined"><PortalIcon name="sliders" /><span class="lbl">Filters</span></router-link>
+          </li>
+        </ul>
+      </template>
+    </nav>
+    <div class="main">
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <DraftsCard v-if="tab === 'drafts' && drafts.length" :drafts="drafts" :busy="draftBusy" :can-edit="session.isOwner" @resolve="resolveDraft" @opt-out="optOut" />
     <p v-if="mailbox?.connected" class="notice" role="note">
@@ -310,17 +351,7 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
       <strong>Not connected.</strong> This is the place for your business mailbox. Nothing is read or sent yet.
       <span class="reason">({{ mailbox.reason }})</span>
     </p>
-    <section v-if="tab === 'rules' && session.isOwner" class="pane rules" aria-label="Folders and filters">
-      <h2>Folders</h2>
-      <p class="hint">Folders are Gmail labels, so they also appear in Gmail. Open a conversation and use Add to folder.</p>
-      <ul v-if="labels.length" class="plain">
-        <li v-for="l in labels" :key="l.id">{{ l.name }} <button type="button" class="link" @click="removeFolder(l.id)">Remove</button></li>
-      </ul>
-      <p v-else class="empty">No folders yet.</p>
-      <form class="inline" @submit.prevent="addFolder">
-        <label>New folder <input v-model="newFolder" maxlength="60" /></label>
-        <button type="submit" :disabled="folderBusy || !newFolder.trim()">Add folder</button>
-      </form>
+    <section v-if="tab === 'rules' && session.isOwner" class="pane rules" aria-label="Filters">
       <h2>Filters</h2>
       <p class="hint">A filter looks at new mail only, as it arrives. It never changes mail already in your mailbox.</p>
       <ul v-if="rules.length" class="plain">
@@ -404,6 +435,8 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
         <p v-else class="empty">Select a thread to read it. The contact, their stage and their notes will sit beside it.</p>
       </section>
     </div>
+    </div>
+    </div>
   </div>
 </template>
 
@@ -465,4 +498,28 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
 .dir { margin-left: .5rem; opacity: .75; }
 .body { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0 0 .5rem; }
 @media (max-width: 48rem) { .panes, .panes.split { grid-template-columns: 1fr; min-height: 0; } .panes.split .list { display: none; } .thread { grid-template-columns: 1fr auto; } .thread .what { grid-column: 1 / -1; grid-row: 2; } }
+
+/* Gmail-style left menu: mail lists, Labels (folders) with a plus, then Filters. */
+.shell { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 1rem; align-items: start; }
+.main { min-width: 0; }
+.mailnav ul { list-style: none; margin: 0 0 .5rem; padding: 0; display: grid; gap: 2px; }
+.mailnav .item { display: flex; align-items: center; gap: .75rem; padding: .45rem .75rem; border-radius: 999px; color: inherit; text-decoration: none; min-height: 0; }
+.mailnav .item :deep(svg) { width: 1.1rem; height: 1.1rem; flex: none; }
+.mailnav .item:hover { background: rgba(0, 0, 0, .06); }
+.mailnav .item.on { background: var(--sea-soft); font-weight: 600; }
+.mailnav .lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mailnav .num { font-size: .85em; font-weight: 600; }
+.mailnav .group { display: flex; align-items: center; justify-content: space-between; padding: .5rem .75rem .25rem; font-size: .95em; }
+.mailnav .mini { min-height: 0; margin: 0; padding: .3rem; border: 0; background: transparent; color: inherit; border-radius: 999px; cursor: pointer; }
+.mailnav .mini:hover:not(:disabled) { background: rgba(0, 0, 0, .08); color: inherit; }
+.mailnav .mini :deep(svg) { width: 1rem; height: 1rem; }
+.mailnav .labelrow { position: relative; }
+.mailnav .labelrow .x { position: absolute; right: .35rem; top: 50%; transform: translateY(-50%); display: none; }
+.mailnav .labelrow:hover .x, .mailnav .labelrow:focus-within .x { display: inline-flex; }
+.mailnav .newfolder { padding: 0 .5rem .5rem; }
+.mailnav .newfolder input { width: 100%; box-sizing: border-box; }
+@media (max-width: 48rem) {
+  .shell { grid-template-columns: 1fr; }
+  .mailnav > ul:first-child { display: flex; flex-wrap: wrap; }
+}
 </style>
