@@ -145,6 +145,8 @@ export const adminApi = {
   mailUnread: () => api('/admin/email/unread', {}, c.mailUnreadResponse),
   /** "Check now": the same read the schedule runs. */
   mailSync: () => api('/admin/email/sync', { method: 'POST', body: {} }),
+  /** Send a message from the mailbox, or reply in a conversation. The owner has always pressed Send. */
+  mailSend: (body: c.MailSendRequest) => api('/admin/email/send', json('POST', requestBody(c.mailSendRequest, body)), c.mailSendResponse),
   resolveDraft: (id: string, status: 'draft' | 'sent' | 'discarded') =>
     api(`/admin/drafts/${id}`, json('POST', requestBody(c.resolveDraftRequest, { status })), c.resolveDraftResponse),
   // Cold outreach: pick leads from not contacted, approve, get drafts. Nothing is sent from here.

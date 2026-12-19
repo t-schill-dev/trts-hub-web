@@ -6,6 +6,7 @@
 import { computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import PortalIcon from '../../components/PortalIcon.vue';
+import MailCompose from '../../components/MailCompose.vue';
 import MailLeads from '../../components/MailLeads.vue';
 import { useTeamUnread } from '../../stores/teamUnread';
 import DraftsCard from '../../components/DraftsCard.vue';
@@ -98,7 +99,24 @@ async function openThread(id: string) {
     mailProblem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That conversation did not open.';
   }
 }
+// Compose and reply (owner only): a draft the owner reads and sends.
+const composing = ref(false);
+const replying = ref(false);
+const replyTo = computed(() => {
+  const ms = thread.value?.messages ?? [];
+  const last = [...ms].reverse().find((m) => m.direction === 'in') ?? ms[ms.length - 1];
+  if (!last) return '';
+  return last.direction === 'in' ? last.fromEmail : (last.to[0] ?? '');
+});
+const replySubject = computed(() => (/^re:/i.test(thread.value?.subject ?? '') ? thread.value!.subject : `Re: ${thread.value?.subject ?? ''}`));
+async function afterSend(id: string) {
+  composing.value = false;
+  replying.value = false;
+  await loadThreads();
+  void id;
+}
 function closeThread() {
+  replying.value = false;
   thread.value = null;
 }
 // Folders (Gmail labels) and filters (hub rules on new mail).
@@ -308,6 +326,7 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
   <div class="record">
     <header class="page-head">
       <h1>Email</h1>
+      <button v-if="session.isOwner && mailbox?.connected" type="button" class="icon compose-btn" aria-label="New message" title="New message" @click="composing = !composing"><PortalIcon name="pencil" /></button>
     </header>
     <div class="shell">
     <nav class="mailnav" aria-label="Email sections">
@@ -345,9 +364,10 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
     </nav>
     <div class="main">
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+    <MailCompose v-if="composing" @sent="afterSend" @close="composing = false" />
     <DraftsCard v-if="tab === 'drafts' && drafts.length" :drafts="drafts" :busy="draftBusy" :can-edit="session.isOwner" @resolve="resolveDraft" @opt-out="optOut" />
     <p v-if="mailbox?.connected" class="notice" role="note">
-      <strong>Connected</strong> to {{ mailbox.address || 'your mailbox' }}. Star, read marks and Delete (to Trash) change Gmail too. Nothing is sent.
+      <strong>Connected</strong> to {{ mailbox.address || 'your mailbox' }}. Star, read marks and Delete (to Trash) change Gmail too. Mail goes out only when you press Send.
       <span v-if="threads?.lastSyncedAt">Last checked {{ when(threads.lastSyncedAt) }}.</span>
       <span v-if="threads && !threads.backfillDone">Still reading the last 30 days.</span>
       <button v-if="session.isOwner" type="button" class="check" :disabled="syncing" :aria-label="syncing ? 'Checking for new mail' : 'Check now'" title="Check now" @click="checkNow"><PortalIcon name="refresh" /></button>
@@ -415,6 +435,7 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
             <template v-if="session.isOwner">
               <button type="button" :aria-label="thread.starred ? 'Remove star' : 'Star'" :title="thread.starred ? 'Remove star' : 'Star'" @click="act(thread.id, thread.starred ? 'unstar' : 'star')"><PortalIcon name="star" :class="{ filled: thread.starred }" /></button>
               <button type="button" aria-label="Mark unread" title="Mark unread" @click="act(thread.id, 'unread')"><PortalIcon name="mailUnread" /></button>
+              <button type="button" aria-label="Reply" title="Reply" @click="replying = !replying"><PortalIcon name="send" /></button>
               <button v-if="thread.trashed" type="button" aria-label="Restore" title="Restore" @click="act(thread.id, 'restore')"><PortalIcon name="undo" /></button>
               <button v-else type="button" aria-label="Delete" title="Delete" @click="act(thread.id, 'trash')"><PortalIcon name="trash" /></button>
             </template>
@@ -439,6 +460,7 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
             <pre class="body">{{ m.body }}</pre>
             <p v-if="m.attachments" class="meta">{{ m.attachments }} attachment{{ m.attachments === 1 ? '' : 's' }}. Open them in Gmail.</p>
           </section>
+          <MailCompose v-if="replying && session.isOwner" :key="thread.id" :to="replyTo" :subject="replySubject" :reply-to-thread-id="thread.id" @sent="afterSend" @close="replying = false" />
         </article>
         <p v-else class="empty">Select a thread to read it. The contact, their stage and their notes will sit beside it.</p>
       </section>
@@ -530,4 +552,7 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
   .shell { grid-template-columns: 1fr; }
   .mailnav > ul:first-child { display: flex; flex-wrap: wrap; }
 }
+.page-head { display: flex; align-items: center; gap: .75rem; }
+.compose-btn { min-height: 0; margin: 0; padding: .5rem; width: 2.5rem; height: 2.5rem; background: transparent; color: inherit; border: 0; }
+.compose-btn:hover:not(:disabled) { background: rgba(0, 0, 0, .07); color: inherit; }
 </style>

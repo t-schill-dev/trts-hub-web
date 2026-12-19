@@ -30,6 +30,7 @@ function boot(answer: () => Promise<Response>) {
     if (u === '/api/admin/email/labels') return json({ items: [{ id: 'Label_7', name: 'Camps' }] });
     if (u === '/api/admin/email/rules') return json({ items: [{ id: 'r1', name: '', field: 'from', value: '@camp.example', labelId: 'Label_7', star: true, markRead: false, skipInbox: false, enabled: true }] });
     if (u === '/api/admin/email/threads/t1/label') return json({ ok: true });
+    if (u === '/api/admin/email/send') return json({ ok: true, id: 'sent1', threadId: 't1' });
     return json({ drafts: [] });
   });
 }
@@ -42,7 +43,7 @@ describe('email connection notice', () => {
     const w = mount(EmailView, { global });
     await flushPromises();
     expect(w.get('.notice').text()).toContain('Connected to box@mail.example');
-    expect(w.get('.notice').text()).toContain('change Gmail too. Nothing is sent');
+    expect(w.get('.notice').text()).toContain('change Gmail too. Mail goes out only when you press Send');
     expect(w.get('.notice').text()).not.toContain('Not connected');
     expect(w.text()).not.toContain('Not connected');
   });
@@ -112,6 +113,38 @@ describe('email connection notice', () => {
     expect(w.find('input[aria-label="New folder name"]').exists()).toBe(false);
     await nav.get('button[aria-label="New folder"]').trigger('click');
     expect(w.find('input[aria-label="New folder name"]').exists()).toBe(true);
+  });
+  const sendBodies = () => (globalThis.fetch as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls.filter((c) => String(c[0]) === '/api/admin/email/send').map((c) => JSON.parse(String(c[1].body)));
+  it('a new message is written from the pencil, and only goes out when Send is pressed', async () => {
+    const w = await mountConnected();
+    expect(w.find('form[aria-label="New message"]').exists()).toBe(false);
+    await w.get('button[aria-label="New message"]').trigger('click');
+    const f = w.get('form[aria-label="New message"]');
+    await f.get('input[aria-label="To"]').setValue('lee@camp.example, kim@camp.example');
+    await f.get('input[aria-label="Subject"]').setValue('Hello');
+    await f.get('textarea').setValue('Hi both');
+    expect(sendBodies()).toEqual([]);
+    await f.trigger('submit');
+    await flushPromises();
+    expect(sendBodies()).toEqual([{ to: ['lee@camp.example', 'kim@camp.example'], cc: [], subject: 'Hello', body: 'Hi both' }]);
+    expect(w.find('form[aria-label="New message"]').exists()).toBe(false);
+  });
+  it('a reply starts as a draft to the sender with Re: and names its conversation; a refusal is explained', async () => {
+    const w = await mountConnected();
+    await w.get('.thread').trigger('click');
+    await flushPromises();
+    await w.get('.actions button[aria-label="Reply"]').trigger('click');
+    const f = w.get('form[aria-label="Reply"]');
+    expect((f.get('input[aria-label="To"]').element as HTMLInputElement).value).toBe('jordan@camp.example');
+    expect(sendBodies()).toEqual([]);
+    await f.get('textarea').setValue('Thanks');
+    (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mockImplementationOnce(() => json({ ok: false, error: 'do_not_contact' }, 409));
+    await f.trigger('submit');
+    await flushPromises();
+    expect(w.get('[role=alert]').text()).toContain('Do not contact');
+    await w.get('form[aria-label="Reply"]').trigger('submit');
+    await flushPromises();
+    expect(sendBodies().at(-1)).toMatchObject({ to: ['jordan@camp.example'], subject: 'Re: Camp course', body: 'Thanks', replyToThreadId: 't1' });
   });
   it('Select all ticks every conversation', async () => {
     const w = await mountConnected();
