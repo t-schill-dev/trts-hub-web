@@ -388,14 +388,24 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
 .toolbar.actions button { display: inline-flex; align-items: center; gap: .35rem; }
 .icon :deep(svg), .star :deep(svg), .hover-actions :deep(svg), .actions :deep(svg) { width: 1.1rem; height: 1.1rem; }
 .star.on :deep(svg), .hover-actions .on :deep(svg), .filled { fill: currentColor; }
+/* The list buttons are plain: the global navy button look must not show on a row. */
+.row .star, .row .thread, .row .hover-actions button {
+  display: inline-flex; min-height: 0; margin: 0; border: 0; background: transparent; color: inherit; font-weight: inherit; border-radius: var(--radius-button); cursor: pointer;
+}
+.row .star:hover:not(:disabled), .row .thread:hover:not(:disabled), .row .hover-actions button:hover:not(:disabled) { background: transparent; color: inherit; }
+.row .star { padding: .4rem .5rem; font-size: 1.15rem; opacity: .55; }
+.row .star.on { color: var(--caution-fg, #8a5a00); opacity: 1; }
+.row .thread { display: grid; grid-template-columns: 12rem 1fr auto; gap: .75rem; align-items: baseline; flex: 1; min-width: 0; text-align: left; padding: .55rem .5rem; justify-content: stretch; }
+.split .row .thread { grid-template-columns: 1fr auto; }
+.hover-actions { display: none; position: absolute; right: .5rem; top: 50%; transform: translateY(-50%); gap: .25rem; align-items: center; }
+.row:hover .hover-actions, .row:focus-within .hover-actions { display: inline-flex; }
+.row:hover .date, .row:focus-within .date { visibility: hidden; }
+.row .hover-actions button { padding: .35rem; opacity: .75; }
+.row .hover-actions button:hover:not(:disabled), .row .hover-actions button:focus-visible { background: rgba(0, 0, 0, .07); opacity: 1; }
+.row .hover-actions .on { color: var(--caution-fg, #8a5a00); opacity: 1; }
 .icon { font-size: 1.1rem; line-height: 1; }
 .threads { list-style: none; margin: 0; padding: 0; }
 .row { position: relative; display: flex; align-items: center; border-bottom: 1px solid var(--line); }
-.hover-actions { display: none; position: absolute; right: .35rem; top: 50%; transform: translateY(-50%); gap: .15rem; padding: .1rem .25rem; background: var(--sea-soft); border-radius: var(--radius-button); }
-.row:hover .hover-actions, .row:focus-within .hover-actions { display: inline-flex; }
-.row:hover .date, .row:focus-within .date { visibility: hidden; }
-.hover-actions button { border: 0; background: none; cursor: pointer; font-size: 1rem; line-height: 1; padding: .3rem .4rem; border-radius: var(--radius-button); color: inherit; }
-.hover-actions button:hover, .hover-actions button:focus-visible { background: var(--white); }
 .plain { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .4rem; }
 .hint { margin: 0 0 .75rem; opacity: .8; }
 .link { border: 0; background: none; color: inherit; text-decoration: underline; cursor: pointer; padding: 0 .25rem; font: inherit; }
@@ -407,15 +417,11 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
 .chip button { border: 0; background: none; cursor: pointer; font: inherit; color: inherit; padding: 0 .15rem; }
 .row.open { background: var(--sea-soft); }
 /* Like Gmail: hover draws a border round the row, it does not tint it. */
-.row:hover { outline: 1px solid var(--muted); outline-offset: -1px; z-index: 1; }
-.star { border: 0; background: none; cursor: pointer; font-size: 1.15rem; padding: .4rem .5rem; color: inherit; opacity: .55; }
-.star.on { color: var(--caution-fg, #8a5a00); opacity: 1; }
-.thread { display: grid; grid-template-columns: 12rem 1fr auto; gap: .75rem; align-items: baseline; flex: 1; min-width: 0; text-align: left; padding: .55rem .5rem; border: 0; background: none; cursor: pointer; font: inherit; color: inherit; }
+.row:hover { outline: 1px solid var(--muted); outline-offset: -1px; box-shadow: 0 1px 3px rgba(0, 0, 0, .18); z-index: 1; }
 .thread .from, .thread .what { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row.unread .from, .row.unread .subject, .row.unread .date { font-weight: 700; }
 .thread .snippet, .thread .count { opacity: .7; }
 .thread .date { font-size: .9em; white-space: nowrap; }
-.split .thread { grid-template-columns: 1fr auto; }
 .split .thread .what { grid-column: 1 / -1; grid-row: 2; }
 .msg { border-top: 1px solid var(--line); padding-top: .75rem; margin-top: .75rem; }
 .meta { margin: 0 0 .5rem; font-size: .9em; }
