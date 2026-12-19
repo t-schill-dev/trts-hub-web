@@ -218,6 +218,16 @@ describe('team messages', () => {
     expect(w.find('textarea').element.value).toBe('Do not lose me');
   });
 
+  it('counts unread email for the owner only, and adds it to the menu total', async () => {
+    const s = useTeamUnread();
+    const real = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation((url, init) => (String(url) === '/api/admin/email/unread' ? json(200, { unread: 4 }) : real(url, init)));
+    await s.load();
+    expect(s.emailTotal).toBe(0);
+    await s.load(true);
+    expect(s.emailTotal).toBe(4);
+    expect(s.total).toBe(7);
+  });
   it('the unread store keeps its last count when a check fails', async () => {
     const s = useTeamUnread();
     await s.load();

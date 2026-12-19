@@ -21,9 +21,14 @@ describe('staff menu', () => {
     expect(STAFF_MORE.map((i) => i.label)).toContain('Settings');
   });
 
-  it('the sidebar groups read Clients, then Pipeline and contacts, then Finance, with Today and Calendar on top', () => {
+  it('the sidebar groups read Pipeline and contacts, then Clients, then Finance, with Productivity (Today, Tasks, Calendar, Ask Claude) on top', () => {
     const groups = STAFF_MAIN.map((i) => i.group).filter((g, n, all) => all.indexOf(g) === n);
-    expect(groups).toEqual(['', 'Clients', 'Pipeline and contacts', 'Finance', 'Team', 'Planned']);
+    expect(groups).toEqual(['Productivity', 'Pipeline and contacts', 'Clients', 'Finance', 'Communication']);
+    expect(STAFF_MAIN.filter((i) => i.group === 'Productivity').map((i) => i.label)).toEqual(['Today', 'Tasks', 'Calendar', 'Ask Claude']);
+    expect(STAFF_MAIN.filter((i) => i.group === 'Communication').map((i) => i.label)).toEqual(['Messages', 'Email']);
+    expect(STAFF_MAIN.some((i) => i.planned)).toBe(false);
+    expect(STAFF_MAIN.some((i) => i.name === 'admin-quick')).toBe(false); // folded into the Tasks page
+    expect(STAFF_MAIN.find((i) => i.name === 'admin-tasks')!.icon).toBe('tasks');
     expect(STAFF_MAIN.filter((i) => i.group === 'Clients').map((i) => i.label)).toEqual(['All clients', 'All projects', 'Inbox']);
   });
 
@@ -46,7 +51,7 @@ describe('settings', () => {
     const shell = (await import('../views/admin/SettingsShell.vue')).default;
     const w = mount(shell, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' }, RouterView: { template: '<div />' } }, provide: { [routeLocationKey as symbol]: { name: 'admin-team' } } } });
     expect(w.get('h1').text()).toBe('Settings');
-    expect(w.findAll('.section-link').map((a) => a.text())).toEqual(['Default onboarding steps', 'Project templates', 'Team and roles', 'Sign-in security', 'Follow-up timing', 'Automations', 'Coming later']);
+    expect(w.findAll('.section-link').map((a) => a.text())).toEqual(['Templates', 'Team and roles', 'Sign-in security', 'Follow-up timing', 'Automations', 'Claude', 'Coming later']);
     const later = (await import('../views/admin/SettingsView.vue')).default;
     const l = mount(later, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
     expect(l.findAll('h2').map((h) => h.text())).toEqual(['Coming later']);
@@ -56,6 +61,6 @@ describe('settings', () => {
       expect(raw).not.toContain('Back to settings');
     }
     const router = (await import('../router.ts?raw')).default as string;
-    expect(router).toContain("path: '/admin/steps', redirect: { name: 'admin-steps' }");
+    expect(router).toContain("path: '/admin/steps', redirect: { name: 'admin-templates', query: { section: 'onboarding' } }");
   });
 });

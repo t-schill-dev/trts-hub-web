@@ -82,7 +82,7 @@ async function checkCode() {
   busy.value = true;
   try {
     await session.verifyCode(email.value.trim(), code.value.trim());
-    await router.push({ name: session.isAdmin ? 'admin' : 'home' });
+    await router.push({ name: session.isAdmin ? 'admin-today' : 'home' });
   } catch (e) {
     // Your entries stay in the form so you can fix them.
     problem.value =
@@ -131,7 +131,7 @@ async function testSignIn() {
   busy.value = true;
   try {
     await session.testSignIn(testEmail.value.trim());
-    await router.push({ name: session.isAdmin ? 'admin' : 'home' });
+    await router.push({ name: session.isAdmin ? 'admin-today' : 'home' });
   } catch (e) {
     testProblem.value =
       e instanceof ApiError && e.code === 'too_many_requests'

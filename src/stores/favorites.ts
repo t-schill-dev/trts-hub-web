@@ -76,6 +76,18 @@ export const useFavorites = defineStore('favorites', {
       this.items = next;
       this.save();
     },
+    /** Drag and drop: put a favorite where another one is, counted in the list the sidebar shows (hidden ones keep their place). */
+    moveTo(id: string, toIndex: number) {
+      const target = this.shown[toIndex];
+      const from = this.items.findIndex((f) => f.id === id);
+      const to = target ? this.items.findIndex((f) => f.id === target.id) : -1;
+      if (from < 0 || to < 0 || from === to) return;
+      const next = [...this.items];
+      const [item] = next.splice(from, 1);
+      next.splice(to, 0, item!);
+      this.items = next;
+      this.save();
+    },
     /** Archived and past clients drop out of the sidebar, and a renamed client shows its new name. The stored row stays,
      *  so restoring the client brings the favorite back (plan: "Archived or past clients drop out automatically"). */
     reconcile(clients: ClientSummary[]) {

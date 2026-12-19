@@ -108,7 +108,7 @@ describe('staff screens use it; the client side does not', () => {
     });
     const w = mount(TodayView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
     await flushPromises();
-    expect(w.text()).toContain('All clear.');
+    expect(w.text()).toContain('No client is waiting on you.');
     expect(w.find('.all-clear').classes()).toContain('m-fade-in');
   });
   it('no client view or client component uses a motion class', () => {

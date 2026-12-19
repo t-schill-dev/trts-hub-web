@@ -68,7 +68,7 @@ describe('each address shows only its own side', () => {
 
   it('hub: the start page still sends staff to their own screen; signed out goes to sign-in', async () => {
     on('staff', admin);
-    expect((await go('/')).name).toBe('admin');
+    expect((await go('/')).name).toBe('admin-today');
     setActivePinia(createPinia());
     on('staff', null);
     expect((await go('/')).name).toBe('sign-in');
@@ -108,5 +108,14 @@ describe('each address shows only its own side', () => {
     const w = mount(SignInView, { global: { plugins: [router] } });
     expect(w.text()).toContain('Clients sign in at');
     expect(w.get('a[href="https://portal.example.test"]').text()).toBe('portal.example.test');
+  });
+});
+
+describe('the browser tab name', () => {
+  it('says Client Portal on the client side and TRTS Hub everywhere else', async () => {
+    const { tabTitleFor } = await import('../lib/addressSide');
+    expect(tabTitleFor('client')).toBe('Client Portal');
+    expect(tabTitleFor('staff')).toBe('TRTS Hub');
+    expect(tabTitleFor('both')).toBe('TRTS Hub');
   });
 });

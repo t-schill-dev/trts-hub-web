@@ -43,12 +43,32 @@ onMounted(async () => {
 });
 
 const steps = computed(() => data.value?.steps ?? []);
-// The course review belongs to the owner: while it is open, it reads as waiting on the owner, not as not started.
 // Uploading documents is the client's job, so that step never reads as waiting on the owner.
-const shownState = (s: ClientStep) =>
-  s.type === 'acknowledge' && s.state === 'not_started' ? 'waiting_on_owner'
-  : s.type === 'upload_request' && s.state === 'waiting_on_owner' ? 'not_started'
-  : s.state;
+const shownState = (s: ClientStep) => (s.type === 'upload_request' && s.state === 'waiting_on_owner' ? 'not_started' : s.state);
+const isReview = (s: ClientStep) => s.type === 'approval' || s.type === 'acknowledge';
+
+// Review and approve: Approve, or Request changes with a note.
+const asking = ref<string | null>(null);
+const note = ref('');
+const deciding = ref(false);
+async function decide(s: ClientStep, decision: 'approve' | 'changes') {
+  if (decision === 'changes' && !note.value.trim()) {
+    problem.value = 'Tell us what to change, so we know what to do.';
+    return;
+  }
+  deciding.value = true;
+  problem.value = '';
+  try {
+    await clientApi.decide(s.id, { decision, comment: decision === 'changes' ? note.value.trim() : undefined });
+    asking.value = null;
+    note.value = '';
+    refresh();
+  } catch {
+    problem.value = 'That did not go through. Please try again in a moment.';
+  } finally {
+    deciding.value = false;
+  }
+}
 const finished = (s: ClientStep) => s.state === 'done' || s.state === 'skipped';
 const doneCount = computed(() => steps.value.filter(finished).length);
 const allDone = computed(() => steps.value.length > 0 && doneCount.value === steps.value.length);
@@ -126,11 +146,29 @@ function refresh() {
             <p v-if="s.state !== 'done'">Upload your documents in <router-link :to="{ name: 'files' }">Files</router-link>.</p>
           </template>
 
-          <template v-if="s.type === 'acknowledge'">
-            <p v-if="s.state !== 'done'">{{ copy.reviewWaiting }}</p>
-            <p v-else>
-              Done<template v-if="s.completedAt"> on {{ formatDateTime(s.completedAt) }}</template>.
-            </p>
+          <p v-if="s.link && (s.type === 'info' || isReview(s))">
+            <a class="main-button" :href="s.link" target="_blank" rel="noopener noreferrer">Open {{ isReview(s) ? 'it to review' : 'the link' }} <PortalIcon name="external" /><span class="sr-only"> {{ copy.newTab }}</span></a>
+          </p>
+
+          <template v-if="isReview(s)">
+            <template v-if="s.state === 'done'">
+              <p>Approved<template v-if="s.completedByName"> by {{ s.completedByName }}</template><template v-if="s.completedAt"> on {{ formatDateTime(s.completedAt) }}</template>.</p>
+            </template>
+            <p v-else-if="s.changesRequested">{{ copy.changesSent(copy.owner) }}</p>
+            <template v-else-if="s.forYou && s.state !== 'locked'">
+              <div v-if="asking !== s.id" class="row-actions">
+                <button type="button" :disabled="deciding" @click="decide(s, 'approve')">Approve</button>
+                <button type="button" class="secondary" :disabled="deciding" @click="asking = s.id; note = ''">Request changes</button>
+              </div>
+              <form v-else novalidate @submit.prevent="decide(s, 'changes')">
+                <label :for="`change-${s.id}`">What should change?</label>
+                <textarea :id="`change-${s.id}`" v-model="note" rows="3" maxlength="2000"></textarea>
+                <div class="row-actions">
+                  <button type="submit" :disabled="deciding">Send my request</button>
+                  <button type="button" class="secondary" :disabled="deciding" @click="asking = null">Cancel</button>
+                </div>
+              </form>
+            </template>
           </template>
 
           <CommentThread

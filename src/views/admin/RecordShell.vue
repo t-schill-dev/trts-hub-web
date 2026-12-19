@@ -96,7 +96,7 @@ const portalLine = computed(() => {
 </template>
 
 <style scoped>
-.record-head { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: flex-start; justify-content: space-between; }
+.record-head { margin-bottom: 1.5rem; display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: flex-start; justify-content: space-between; }
 .record-head h1 { margin-bottom: .25rem; }
 .record-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: .5rem; }
 .record-actions .button-link, .record-actions :deep(button) { margin: 0; }

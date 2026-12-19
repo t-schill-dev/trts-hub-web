@@ -3,47 +3,556 @@
 // Layout only: no mailbox is connected, nothing is read or sent, and no
 // example mail is shown. Later steps fill the list and the reading pane.
 // The sections are the section bar (DESIGN.md, "Section bar"): one box each, with its own address (?tab=).
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import SectionBar from '../../components/SectionBar.vue';
+import PortalIcon from '../../components/PortalIcon.vue';
+import MailCompose from '../../components/MailCompose.vue';
+import MailLeads from '../../components/MailLeads.vue';
+import { useTeamUnread } from '../../stores/teamUnread';
+import DraftsCard from '../../components/DraftsCard.vue';
+import { onMounted, ref } from 'vue';
+import type { MailAction, MailThreadResponse, MailThreadsResponse, StaffDraft } from '../../contract';
+import { adminApi, explain } from '../../lib/adminApi';
+import { api, ApiError } from '../../lib/api';
+import { useSession } from '../../stores/session';
+const session = useSession();
 
+type MailRuleRow = { id: string; name: string; field: 'from' | 'subject'; value: string; labelId: string | null; star: boolean; markRead: boolean; skipInbox: boolean; enabled: boolean };
 type Tab = { key: string; label: string; empty: string };
-const TABS: Tab[] = [
-  { key: 'inbox', label: 'Inbox', empty: 'No mail yet. Incoming mail to hello@ will be listed here, each thread linked to its contact.' },
+const BASE_TABS: Tab[] = [
+  { key: 'inbox', label: 'Inbox', empty: 'No mail yet. Incoming mail to your business mailbox will be listed here, each thread linked to its contact.' },
   { key: 'sent', label: 'Sent', empty: 'Nothing sent from the hub yet.' },
+  { key: 'starred', label: 'Starred', empty: 'No starred conversations. Press the star beside a conversation to keep it here.' },
+  { key: 'trash', label: 'Trash', empty: 'Trash is empty. Deleted conversations wait here (Gmail empties its Trash after 30 days).' },
   { key: 'drafts', label: 'Drafts', empty: 'No drafts. A reply is always a draft until you press Send.' },
   { key: 'templates', label: 'Templates', empty: 'No templates yet. First contact, follow-up after a call and proposal sent come first.' },
 ];
+// Folders are Gmail labels: each one is a tab of its own, and the last tab manages folders and filters.
+const labels = ref<{ id: string; name: string }[]>([]);
+const TABS = computed<Tab[]>(() => [
+  ...BASE_TABS.slice(0, 4),
+  ...labels.value.map((l) => ({ key: `label:${l.id}`, label: l.name, empty: 'Nothing in this folder yet. Open a conversation and use Add to folder.' })),
+  ...BASE_TABS.slice(4),
+  ...(session.isOwner ? [{ key: 'leads', label: 'Leads', empty: '' }, { key: 'rules', label: 'Filters', empty: '' }] : []),
+]);
 const route = useRoute();
-const tab = computed(() => TABS.find((t) => t.key === route.query.tab)?.key ?? 'inbox');
-const items = TABS.map((t) => ({ key: t.key, label: t.label, to: { name: 'admin-email', query: t.key === 'inbox' ? {} : { tab: t.key } } }));
-const emptyText = computed(() => (TABS.find((t) => t.key === tab.value) ?? TABS[0]!).empty);
+const tab = computed(() => TABS.value.find((t) => t.key === route.query.tab)?.key ?? 'inbox');
+const tabTo = (key: string) => ({ name: 'admin-email', query: key === 'inbox' ? {} : { tab: key } });
+// The left menu, like Gmail: the mail lists first, then Labels (folders) with a plus, then Filters.
+const MENU: { key: string; label: string; icon: 'mail' | 'star' | 'send' | 'pencil' | 'trash' | 'list' }[] = [
+  { key: 'inbox', label: 'Inbox', icon: 'mail' },
+  { key: 'starred', label: 'Starred', icon: 'star' },
+  { key: 'sent', label: 'Sent', icon: 'send' },
+  { key: 'drafts', label: 'Drafts', icon: 'pencil' },
+  { key: 'trash', label: 'Trash', icon: 'trash' },
+  { key: 'templates', label: 'Templates', icon: 'list' },
+];
+const addingFolder = ref(false);
+async function submitFolder() {
+  await addFolder();
+  if (!newFolder.value) addingFolder.value = false;
+}
+// Drafts the hub wrote for you (welcome after a Won deal, weekly client update, outreach to cold leads): read, edit and send by hand.
+const drafts = ref<StaffDraft[]>([]);
+const draftBusy = ref('');
+const problem = ref('');
+async function loadDrafts() {
+  try {
+    drafts.value = (await adminApi.staffDrafts()).drafts;
+  } catch {
+    drafts.value = [];
+  }
+}
+// The real link to the mailbox (the API asks Gmail who the mailbox is; it never returns mail).
+const mailbox = ref<{ connected: boolean; address: string; reason: string } | null>(null);
+async function loadConnection() {
+  try {
+    const r = (await api('/admin/email/connection')) as { mailbox?: string | null };
+    mailbox.value = { connected: true, address: r.mailbox ?? '', reason: '' };
+  } catch (e) {
+    mailbox.value = { connected: false, address: '', reason: e instanceof ApiError ? e.code : 'unreachable' };
+  }
+}
+// The read-only copy of the mailbox: a list of conversations and the one open on the right. Plain text only; nothing is sent.
+const isMailTab = computed(() => ['inbox', 'sent', 'starred', 'trash'].includes(tab.value) || tab.value.startsWith('label:'));
+const threads = ref<MailThreadsResponse | null>(null);
+const thread = ref<MailThreadResponse | null>(null);
+const mailProblem = ref('');
+const syncing = ref(false);
+async function loadThreads() {
+  if (!isMailTab.value || !session.isOwner) return;
+  thread.value = null;
+  try {
+    threads.value = await adminApi.mailThreads(tab.value);
+    mailProblem.value = '';
+  } catch (e) {
+    threads.value = null;
+    mailProblem.value = e instanceof ApiError ? explain(e.code, e.field) : 'The mail list did not load. Please try again.';
+  }
+}
+async function openThread(id: string) {
+  try {
+    thread.value = await adminApi.mailThread(id);
+    // Like Gmail, opening a conversation marks it read.
+    if (thread.value.unread && !thread.value.trashed) await act(id, 'read', false);
+  } catch (e) {
+    mailProblem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That conversation did not open.';
+  }
+}
+// Compose and reply (owner only): a draft the owner reads and sends.
+const composing = ref(false);
+const replying = ref(false);
+const replyTo = computed(() => {
+  const ms = thread.value?.messages ?? [];
+  const last = [...ms].reverse().find((m) => m.direction === 'in') ?? ms[ms.length - 1];
+  if (!last) return '';
+  return last.direction === 'in' ? last.fromEmail : (last.to[0] ?? '');
+});
+const replySubject = computed(() => (/^re:/i.test(thread.value?.subject ?? '') ? thread.value!.subject : `Re: ${thread.value?.subject ?? ''}`));
+async function afterSend(id: string) {
+  composing.value = false;
+  replying.value = false;
+  await loadThreads();
+  void id;
+}
+function closeThread() {
+  replying.value = false;
+  thread.value = null;
+}
+// Folders (Gmail labels) and filters (hub rules on new mail).
+const rules = ref<MailRuleRow[]>([]);
+const newFolder = ref('');
+const folderBusy = ref(false);
+async function loadLabels() {
+  if (!session.isOwner) return;
+  try {
+    labels.value = await adminApi.mailLabels();
+  } catch {
+    labels.value = [];
+  }
+}
+async function loadRules() {
+  if (!session.isOwner) return;
+  try {
+    rules.value = await adminApi.mailRules();
+  } catch {
+    rules.value = [];
+  }
+}
+async function addFolder() {
+  const name = newFolder.value.trim();
+  if (!name) return;
+  folderBusy.value = true;
+  mailProblem.value = '';
+  try {
+    await adminApi.mailCreateLabel(name);
+    newFolder.value = '';
+    await loadLabels();
+  } catch (e) {
+    mailProblem.value = e instanceof ApiError ? (ACTION_PROBLEM[e.code] ?? explain(e.code, e.field)) : 'The folder was not made. Please try again.';
+  } finally {
+    folderBusy.value = false;
+  }
+}
+async function removeFolder(id: string) {
+  mailProblem.value = '';
+  try {
+    await adminApi.mailDeleteLabel(id);
+    await Promise.all([loadLabels(), loadRules()]);
+  } catch (e) {
+    mailProblem.value = e instanceof ApiError ? explain(e.code, e.field) : 'The folder was not removed. Please try again.';
+  }
+}
+const blank = () => ({ field: 'from' as 'from' | 'subject', value: '', labelId: '', star: false, markRead: false, skipInbox: false });
+const draft = ref(blank());
+const ruleNeedsAction = computed(() => !draft.value.labelId && !draft.value.star && !draft.value.markRead && !draft.value.skipInbox);
+async function saveRule() {
+  if (!draft.value.value.trim() || ruleNeedsAction.value) return;
+  mailProblem.value = '';
+  try {
+    await adminApi.mailSaveRule({ ...draft.value, labelId: draft.value.labelId || null });
+    draft.value = blank();
+    await loadRules();
+  } catch (e) {
+    mailProblem.value = e instanceof ApiError ? explain(e.code, e.field) : 'The filter was not saved. Please try again.';
+  }
+}
+async function removeRule(id: string) {
+  try {
+    await adminApi.mailDeleteRule(id);
+    await loadRules();
+  } catch (e) {
+    mailProblem.value = e instanceof ApiError ? explain(e.code, e.field) : 'The filter was not removed. Please try again.';
+  }
+}
+const folderName = (id: string | null) => labels.value.find((l) => l.id === id)?.name ?? '';
+const ruleText = (r: MailRuleRow) =>
+  `If the ${r.field === 'from' ? 'sender' : 'subject'} contains "${r.value}": ${[
+    r.labelId ? `put it in ${folderName(r.labelId) || 'a folder'}` : '',
+    r.star ? 'star it' : '',
+    r.markRead ? 'mark it read' : '',
+    r.skipInbox ? 'skip the inbox' : '',
+  ]
+    .filter(Boolean)
+    .join(', ')}.`;
+// Put the open conversation in a folder or take it out.
+async function setFolder(labelId: string, on: boolean) {
+  if (!thread.value || !labelId) return;
+  mailProblem.value = '';
+  try {
+    await adminApi.mailThreadLabel(thread.value.id, labelId, on);
+    thread.value.labels = on ? [...thread.value.labels, labelId] : thread.value.labels.filter((x) => x !== labelId);
+    if (!on && tab.value === `label:${labelId}` && threads.value) {
+      threads.value.items = threads.value.items.filter((t) => t.id !== thread.value?.id);
+      closeThread();
+    }
+  } catch (e) {
+    mailProblem.value = e instanceof ApiError ? (ACTION_PROBLEM[e.code] ?? explain(e.code, e.field)) : 'That change did not save. Please try again.';
+  }
+}
+const addable = computed(() => labels.value.filter((l) => !thread.value?.labels.includes(l.id)));
+const ACTION_PROBLEM: Record<string, string> = {
+  label_exists: 'Gmail already has a folder with that name.',
+  gmail_read_only: 'Gmail has not allowed changes from the hub yet. The Google access needs the "modify" permission.',
+  gmail_refused: 'Gmail did not accept that change. Please try again in a minute.',
+  not_configured: 'The mailbox is not connected here yet.',
+};
+// One change to one conversation (star, read, unread, Trash, restore). Gmail is changed first; the list updates here only after it agrees.
+const menuCount = useTeamUnread();
+async function act(id: string, action: MailAction, show = true) {
+  if (show) mailProblem.value = '';
+  try {
+    await adminApi.mailAction(id, action);
+  } catch (e) {
+    if (show) mailProblem.value = e instanceof ApiError ? (ACTION_PROBLEM[e.code] ?? explain(e.code, e.field)) : 'That change did not save. Please try again.';
+    return;
+  }
+  void menuCount.refreshEmail();
+  const row = threads.value?.items.find((t) => t.id === id);
+  if (action === 'star' || action === 'unstar') {
+    if (row) row.starred = action === 'star';
+    if (thread.value?.id === id) thread.value.starred = action === 'star';
+    if (action === 'unstar' && tab.value === 'starred' && threads.value) threads.value.items = threads.value.items.filter((t) => t.id !== id);
+  } else if (action === 'read' || action === 'unread') {
+    if (row) row.unread = action === 'unread';
+    if (thread.value?.id === id) thread.value.unread = action === 'unread';
+    if (action === 'unread' && thread.value?.id === id) closeThread();
+  } else if (threads.value) {
+    // Trash or restore: the conversation leaves this list.
+    threads.value.items = threads.value.items.filter((t) => t.id !== id);
+    if (thread.value?.id === id) closeThread();
+  }
+}
+// Bulk select: tick conversations on the left, then Delete (or Restore in Trash) all of them. Each one goes to Gmail first.
+const selected = ref<string[]>([]);
+const bulkBusy = ref(false);
+const allTicked = computed(() => !!threads.value?.items.length && selected.value.length === threads.value.items.length);
+const someTicked = computed(() => selected.value.length > 0 && !allTicked.value);
+function toggleAll(on: boolean) {
+  selected.value = on && threads.value ? threads.value.items.map((t) => t.id) : [];
+}
+async function bulkTrash() {
+  const action: MailAction = tab.value === 'trash' ? 'restore' : 'trash';
+  bulkBusy.value = true;
+  mailProblem.value = '';
+  const ids = [...selected.value];
+  let failed = 0;
+  for (const id of ids) {
+    const before = threads.value?.items.length ?? 0;
+    await act(id, action, false);
+    if ((threads.value?.items.length ?? 0) === before) failed += 1;
+  }
+  selected.value = selected.value.filter((id) => threads.value?.items.some((t) => t.id === id));
+  if (failed) mailProblem.value = `${failed} of ${ids.length} conversations could not be changed. They are still ticked; please try again.`;
+  bulkBusy.value = false;
+}
+watch([tab, threads], () => {
+  selected.value = selected.value.filter((id) => threads.value?.items.some((t) => t.id === id));
+});
+async function checkNow() {
+  syncing.value = true;
+  mailProblem.value = '';
+  try {
+    await adminApi.mailSync();
+  } catch (e) {
+    mailProblem.value = e instanceof ApiError && e.code === 'mail_sync_error' ? 'Gmail did not answer. Please try again in a minute.' : 'Checking for new mail failed. The schedule will try again.';
+  } finally {
+    syncing.value = false;
+    await loadThreads();
+  }
+}
+const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+// The list shows a time today and a short date before that, like Gmail.
+const short = (iso: string) => {
+  const d = new Date(iso);
+  return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+};
+const sender = (t: { lastFromName: string | null; lastFromEmail: string | null }) => t.lastFromName || t.lastFromEmail || 'Unknown sender';
+onMounted(() => {
+  loadLabels();
+  loadRules();
+  loadDrafts();
+  loadConnection();
+  loadThreads();
+});
+watch(tab, loadThreads);
+async function resolveDraft(id: string, status: 'sent' | 'discarded') {
+  draftBusy.value = id;
+  try {
+    await adminApi.resolveDraft(id, status);
+    drafts.value = drafts.value.filter((d) => d.id !== id);
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+  } finally {
+    draftBusy.value = '';
+  }
+}
+// Someone asked not to hear from you: they are marked do not contact (kept off every list and rule), then the draft goes.
+async function optOut(d: StaffDraft) {
+  draftBusy.value = d.id;
+  try {
+    await adminApi.setDoNotContact(d.organizationId, true);
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+    draftBusy.value = '';
+    return;
+  }
+  await resolveDraft(d.id, 'discarded');
+}
+const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ?? TABS.value[0]!).empty);
 </script>
 
 <template>
   <div class="record">
     <header class="page-head">
       <h1>Email</h1>
+      <button v-if="session.isOwner && mailbox?.connected" type="button" class="icon compose-btn" aria-label="New message" title="New message" @click="composing = !composing"><PortalIcon name="pencil" /></button>
     </header>
-    <p class="notice" role="note">
-      <strong>Not connected.</strong> This is the place for your hello@ mailbox. Nothing is read or sent yet.
+    <div class="shell">
+    <nav class="mailnav" aria-label="Email sections">
+      <ul>
+        <li v-for="m in MENU" :key="m.key">
+          <router-link :to="tabTo(m.key)" class="item" :class="{ on: tab === m.key }" :aria-current="tab === m.key ? 'page' : undefined">
+            <PortalIcon :name="m.icon" /><span class="lbl">{{ m.label }}</span>
+            <span v-if="m.key === 'inbox' && menuCount.emailTotal" class="num">{{ menuCount.emailTotal }}<span class="sr-only"> unread</span></span>
+          </router-link>
+        </li>
+        <li v-if="session.isOwner">
+          <router-link :to="tabTo('leads')" class="item" :class="{ on: tab === 'leads' }" :aria-current="tab === 'leads' ? 'page' : undefined">
+            <PortalIcon name="flag" /><span class="lbl">Leads</span>
+            <span v-if="menuCount.leadsTotal" class="num">{{ menuCount.leadsTotal }}<span class="sr-only"> waiting</span></span>
+          </router-link>
+        </li>
+      </ul>
+      <template v-if="session.isOwner">
+        <div class="group"><span>Labels</span><button type="button" class="mini" aria-label="New folder" title="New folder" @click="addingFolder = !addingFolder"><PortalIcon name="plus" /></button></div>
+        <form v-if="addingFolder" class="newfolder" @submit.prevent="submitFolder">
+          <input v-model="newFolder" maxlength="60" aria-label="New folder name" placeholder="Folder name" />
+        </form>
+        <ul>
+          <li v-for="l in labels" :key="l.id" class="labelrow">
+            <router-link :to="tabTo(`label:${l.id}`)" class="item" :class="{ on: tab === `label:${l.id}` }" :aria-current="tab === `label:${l.id}` ? 'page' : undefined">
+              <PortalIcon name="folder" /><span class="lbl">{{ l.name }}</span>
+            </router-link>
+            <button type="button" class="mini x" :aria-label="`Remove folder ${l.name}`" :title="`Remove folder ${l.name}`" @click="removeFolder(l.id)"><PortalIcon name="close" /></button>
+          </li>
+          <li>
+            <router-link :to="tabTo('rules')" class="item" :class="{ on: tab === 'rules' }" :aria-current="tab === 'rules' ? 'page' : undefined"><PortalIcon name="sliders" /><span class="lbl">Filters</span></router-link>
+          </li>
+        </ul>
+      </template>
+    </nav>
+    <div class="main">
+    <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+    <MailCompose v-if="composing" @sent="afterSend" @close="composing = false" />
+    <DraftsCard v-if="tab === 'drafts' && drafts.length" :drafts="drafts" :busy="draftBusy" :can-edit="session.isOwner" @resolve="resolveDraft" @opt-out="optOut" />
+    <p v-if="mailbox?.connected" class="notice" role="note">
+      <strong>Connected</strong> to {{ mailbox.address || 'your mailbox' }}. Star, read marks and Delete (to Trash) change Gmail too. Mail goes out only when you press Send.
+      <span v-if="threads?.lastSyncedAt">Last checked {{ when(threads.lastSyncedAt) }}.</span>
+      <span v-if="threads && !threads.backfillDone">Still reading the last 30 days.</span>
+      <button v-if="session.isOwner" type="button" class="check" :disabled="syncing" :aria-label="syncing ? 'Checking for new mail' : 'Check now'" title="Check now" @click="checkNow"><PortalIcon name="refresh" /></button>
     </p>
-    <SectionBar :items="items" :current="tab" label="Email sections" />
-    <div class="panes">
+    <p v-if="mailProblem" class="problem" role="alert">{{ mailProblem }}</p>
+    <p v-if="threads?.lastError" class="problem" role="alert">The last mail check failed ({{ threads.lastError }}). It tries again every few minutes.</p>
+    <p v-if="mailbox && !mailbox.connected" class="notice" role="note">
+      <strong>Not connected.</strong> This is the place for your business mailbox. Nothing is read or sent yet.
+      <span class="reason">({{ mailbox.reason }})</span>
+    </p>
+    <MailLeads v-if="tab === 'leads' && session.isOwner" />
+    <section v-else-if="tab === 'rules' && session.isOwner" class="pane rules" aria-label="Filters">
+      <h2>Filters</h2>
+      <p class="hint">A filter looks at new mail only, as it arrives. It never changes mail already in your mailbox.</p>
+      <ul v-if="rules.length" class="plain">
+        <li v-for="r in rules" :key="r.id">{{ ruleText(r) }} <button type="button" class="link" @click="removeRule(r.id)">Remove</button></li>
+      </ul>
+      <p v-else class="empty">No filters yet.</p>
+      <form class="rule" @submit.prevent="saveRule">
+        <label>If the <select v-model="draft.field"><option value="from">sender</option><option value="subject">subject</option></select> contains</label>
+        <input v-model="draft.value" maxlength="200" aria-label="Text to look for" />
+        <label>Put it in <select v-model="draft.labelId"><option value="">no folder</option><option v-for="l in labels" :key="l.id" :value="l.id">{{ l.name }}</option></select></label>
+        <label><input v-model="draft.star" type="checkbox" /> Star it</label>
+        <label><input v-model="draft.markRead" type="checkbox" /> Mark it read</label>
+        <label><input v-model="draft.skipInbox" type="checkbox" /> Skip the inbox</label>
+        <button type="submit" :disabled="!draft.value.trim() || ruleNeedsAction">Add filter</button>
+      </form>
+    </section>
+    <div v-else class="panes" :class="{ split: !!thread }">
       <section class="pane list" aria-label="Messages">
-        <p class="empty">{{ emptyText }}</p>
+        <p v-if="isMailTab && !session.isOwner" class="empty">Mail is private to the owner.</p>
+        <template v-else-if="isMailTab && threads?.items.length">
+          <div class="toolbar">
+            <button v-if="thread" type="button" class="icon" aria-label="Back to the full list" title="Back to the full list" @click="closeThread"><PortalIcon name="arrowLeft" /></button>
+            <button v-if="session.isOwner && mailbox?.connected" type="button" class="icon" :disabled="syncing" aria-label="Check for new mail" title="Check for new mail" @click="checkNow"><PortalIcon name="refresh" /></button>
+            <input v-if="session.isOwner" type="checkbox" class="pick" :checked="allTicked" :indeterminate="someTicked" aria-label="Select all conversations" title="Select all" @change="toggleAll(($event.target as HTMLInputElement).checked)" />
+            <template v-if="selected.length">
+              <button type="button" class="icon bulk" :disabled="bulkBusy" :aria-label="tab === 'trash' ? 'Restore selected' : 'Delete selected'" :title="tab === 'trash' ? 'Restore selected' : 'Delete selected'" @click="bulkTrash"><PortalIcon :name="tab === 'trash' ? 'undo' : 'trash'" /></button>
+              <span class="picked" role="status">{{ selected.length }} selected</span>
+            </template>
+            <span class="count-all">1&ndash;{{ threads.items.length }} of {{ threads.items.length }}</span>
+          </div>
+          <ul class="threads">
+            <li v-for="t in threads.items" :key="t.id" class="row" :class="{ unread: t.unread, open: thread?.id === t.id }">
+              <label class="pickbox"><input v-model="selected" type="checkbox" class="pick" :value="t.id" :aria-label="`Select ${t.subject || 'conversation'}`" /></label>
+              <button type="button" class="thread" @click="openThread(t.id)">
+                <span class="from">{{ sender(t) }}<span v-if="t.messageCount > 1" class="count"> ({{ t.messageCount }})</span></span>
+                <span class="what"><span class="subject">{{ t.subject || '(no subject)' }}</span><span class="snippet"> &ndash; {{ t.snippet }}</span></span>
+                <span class="date">{{ short(t.lastAt) }}</span>
+              </button>
+              <span v-if="session.isOwner" class="hover-actions">
+                <button type="button" :aria-label="tab === 'trash' ? 'Restore' : 'Delete'" :title="tab === 'trash' ? 'Restore' : 'Delete'" @click="act(t.id, tab === 'trash' ? 'restore' : 'trash')"><PortalIcon :name="tab === 'trash' ? 'undo' : 'trash'" /></button>
+                <button type="button" :aria-label="t.unread ? 'Mark read' : 'Mark unread'" :title="t.unread ? 'Mark read' : 'Mark unread'" @click="act(t.id, t.unread ? 'read' : 'unread')"><PortalIcon :name="t.unread ? 'mailOpen' : 'mailUnread'" /></button>
+                <button type="button" :aria-label="t.starred ? 'Remove star' : 'Add star'" :title="t.starred ? 'Remove star' : 'Add star'" @click="act(t.id, t.starred ? 'unstar' : 'star')" :class="{ on: t.starred }"><PortalIcon name="star" /></button>
+              </span>
+            </li>
+          </ul>
+        </template>
+        <p v-else class="empty">{{ emptyText }}</p>
       </section>
-      <section class="pane reading" aria-label="Reading pane">
-        <p class="empty">Select a thread to read it. The contact, their stage and their notes will sit beside it.</p>
+      <section v-if="thread || !isMailTab" class="pane reading" aria-label="Reading pane">
+        <article v-if="thread">
+          <div class="toolbar actions" role="toolbar" aria-label="Conversation actions">
+            <button type="button" class="back" aria-label="Back to list" title="Back to list" @click="closeThread"><PortalIcon name="arrowLeft" /></button>
+            <template v-if="session.isOwner">
+              <button type="button" :aria-label="thread.starred ? 'Remove star' : 'Star'" :title="thread.starred ? 'Remove star' : 'Star'" @click="act(thread.id, thread.starred ? 'unstar' : 'star')"><PortalIcon name="star" :class="{ filled: thread.starred }" /></button>
+              <button type="button" aria-label="Mark unread" title="Mark unread" @click="act(thread.id, 'unread')"><PortalIcon name="mailUnread" /></button>
+              <button type="button" aria-label="Reply" title="Reply" @click="replying = !replying"><PortalIcon name="send" /></button>
+              <button v-if="thread.trashed" type="button" aria-label="Restore" title="Restore" @click="act(thread.id, 'restore')"><PortalIcon name="undo" /></button>
+              <button v-else type="button" aria-label="Delete" title="Delete" @click="act(thread.id, 'trash')"><PortalIcon name="trash" /></button>
+            </template>
+          </div>
+          <p v-if="session.isOwner && (thread.labels.length || addable.length)" class="folders">
+            <span v-for="id in thread.labels" :key="id" class="chip">{{ folderName(id) }} <button type="button" :aria-label="`Take out of ${folderName(id)}`" @click="setFolder(id, false)">&times;</button></span>
+            <label v-if="addable.length" class="add-folder">
+              <span class="sr-only">Add to folder</span>
+              <select aria-label="Add to folder" @change="(e) => { setFolder((e.target as HTMLSelectElement).value, true); (e.target as HTMLSelectElement).value = ''; }">
+                <option value="">Add to folder&hellip;</option>
+                <option v-for="l in addable" :key="l.id" :value="l.id">{{ l.name }}</option>
+              </select>
+            </label>
+          </p>
+          <h2>{{ thread.subject || '(no subject)' }}</h2>
+          <section v-for="m in thread.messages" :key="m.id" class="msg">
+            <p class="meta">
+              <strong>{{ m.fromName || m.fromEmail }}</strong> <span v-if="m.fromName">&lt;{{ m.fromEmail }}&gt;</span>
+              <span class="dir">{{ m.direction === 'out' ? 'sent' : 'received' }} {{ when(m.sentAt) }}</span><br />
+              To: {{ m.to.join(', ') }}<span v-if="m.cc.length"> &middot; Cc: {{ m.cc.join(', ') }}</span>
+            </p>
+            <pre class="body">{{ m.body }}</pre>
+            <p v-if="m.attachments" class="meta">{{ m.attachments }} attachment{{ m.attachments === 1 ? '' : 's' }}. Open them in Gmail.</p>
+          </section>
+          <MailCompose v-if="replying && session.isOwner" :key="thread.id" :to="replyTo" :subject="replySubject" :reply-to-thread-id="thread.id" @sent="afterSend" @close="replying = false" />
+        </article>
+        <p v-else class="empty">Select a thread to read it. The contact, their stage and their notes will sit beside it.</p>
       </section>
+    </div>
+    </div>
     </div>
   </div>
 </template>
 
 <style scoped>
 .notice { margin: 0 0 1rem; padding: .75rem 1rem; background: var(--sea-soft); border-radius: var(--radius-button); }
-.panes { display: grid; grid-template-columns: minmax(16rem, 22rem) 1fr; gap: 1rem; min-height: 18rem; }
-.pane { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 1.25rem; }
-.empty { margin: 0; opacity: .8; }
-@media (max-width: 48rem) { .panes { grid-template-columns: 1fr; min-height: 0; } }
+.panes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-height: 18rem; }
+.panes.split { grid-template-columns: minmax(16rem, 24rem) minmax(0, 1fr); }
+.pane { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); padding: .5rem; min-width: 0; }
+.reading { padding: 1.25rem; overflow: hidden; }
+.record, .notice { max-width: 100%; }
+.empty { margin: .75rem; opacity: .8; }
+.check { margin: 0 0 0 .75rem; min-height: 0; padding: .4rem; vertical-align: middle; }
+.toolbar { display: flex; align-items: center; gap: .5rem; padding: .25rem .5rem .5rem; border-bottom: 1px solid var(--line); margin-bottom: .25rem; }
+.toolbar .count-all { margin-left: auto; font-size: .9em; opacity: .75; }
+.toolbar.actions { padding-left: 0; margin-bottom: .75rem; flex-wrap: wrap; }
+.toolbar.actions button { min-height: 0; margin: 0; padding: .5rem; width: 2.5rem; height: 2.5rem; }
+.icon :deep(svg), .hover-actions :deep(svg), .actions :deep(svg) { width: 1.1rem; height: 1.1rem; }
+.hover-actions .on :deep(svg), .filled { fill: currentColor; }
+/* The list buttons are plain: the global navy button look must not show on a row. */
+.row .thread, .row .hover-actions button {
+  display: inline-flex; min-height: 0; margin: 0; border: 0; background: transparent; color: inherit; font-weight: inherit; border-radius: var(--radius-button); cursor: pointer;
+}
+.row .thread:hover:not(:disabled), .row .hover-actions button:hover:not(:disabled) { background: transparent; color: inherit; }
+.pick { width: 1.1rem; height: 1.1rem; min-height: 0; margin: 0; padding: 0; cursor: pointer; accent-color: var(--navy, #1f3a5f); }
+.pickbox { display: inline-flex; align-items: center; padding: .4rem .6rem; margin: 0; cursor: pointer; }
+.picked { font-size: .9em; }
+.toolbar .bulk { min-height: 0; margin: 0; padding: .35rem; background: transparent; color: inherit; border: 0; }
+.toolbar .bulk:hover:not(:disabled) { background: rgba(0, 0, 0, .07); color: inherit; }
+.row .thread { display: grid; grid-template-columns: 12rem 1fr auto; gap: .75rem; align-items: baseline; flex: 1; min-width: 0; text-align: left; padding: .55rem .5rem; justify-content: stretch; }
+.split .row .thread { grid-template-columns: 1fr auto; }
+.hover-actions { display: none; position: absolute; right: .5rem; top: 50%; transform: translateY(-50%); gap: .25rem; align-items: center; }
+.row:hover .hover-actions, .row:focus-within .hover-actions { display: inline-flex; }
+.row:hover .date, .row:focus-within .date { visibility: hidden; }
+.row .hover-actions button { padding: .35rem; opacity: .75; }
+.row .hover-actions button:hover:not(:disabled), .row .hover-actions button:focus-visible { background: rgba(0, 0, 0, .07); opacity: 1; }
+.row .hover-actions .on { color: var(--caution-fg, #8a5a00); opacity: 1; }
+.icon { font-size: 1.1rem; line-height: 1; }
+.threads { list-style: none; margin: 0; padding: 0; }
+.row { position: relative; display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+.plain { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .4rem; }
+.hint { margin: 0 0 .75rem; opacity: .8; }
+.link { border: 0; background: none; color: inherit; text-decoration: underline; cursor: pointer; padding: 0 .25rem; font: inherit; }
+.inline { display: flex; gap: .75rem; align-items: end; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.rule { display: flex; gap: .75rem 1rem; align-items: center; flex-wrap: wrap; }
+.rules { padding: 1.25rem; }
+.folders { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin: 0 0 .75rem; }
+.chip { display: inline-flex; align-items: center; gap: .25rem; padding: .1rem .5rem; border: 1px solid var(--line); border-radius: var(--radius-button); background: var(--sea-soft); }
+.chip button { border: 0; background: none; cursor: pointer; font: inherit; color: inherit; padding: 0 .15rem; }
+.row.open { background: var(--sea-soft); }
+/* Like Gmail: hover draws a border round the row, it does not tint it. */
+.row:hover { outline: 1px solid var(--muted); outline-offset: -1px; box-shadow: 0 1px 3px rgba(0, 0, 0, .18); z-index: 1; }
+.thread .from, .thread .what { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row.unread .from, .row.unread .subject, .row.unread .date { font-weight: 700; }
+.thread .snippet, .thread .count { opacity: .7; }
+.thread .date { font-size: .9em; white-space: nowrap; }
+.split .thread .what { grid-column: 1 / -1; grid-row: 2; }
+.msg { border-top: 1px solid var(--line); padding-top: .75rem; margin-top: .75rem; }
+.meta { margin: 0 0 .5rem; font-size: .9em; }
+.dir { margin-left: .5rem; opacity: .75; }
+.body { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0 0 .5rem; }
+@media (max-width: 48rem) { .panes, .panes.split { grid-template-columns: 1fr; min-height: 0; } .panes.split .list { display: none; } .thread { grid-template-columns: 1fr auto; } .thread .what { grid-column: 1 / -1; grid-row: 2; } }
+
+/* Gmail-style left menu: mail lists, Labels (folders) with a plus, then Filters. */
+.shell { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 1rem; align-items: start; }
+.main { min-width: 0; }
+.mailnav ul { list-style: none; margin: 0 0 .5rem; padding: 0; display: grid; gap: 2px; }
+.mailnav .item { display: flex; align-items: center; gap: .75rem; padding: .45rem .75rem; border-radius: 999px; color: inherit; text-decoration: none; min-height: 0; }
+.mailnav .item :deep(svg) { width: 1.1rem; height: 1.1rem; flex: none; }
+.mailnav .item:hover { background: rgba(0, 0, 0, .06); }
+.mailnav .item.on { background: var(--sea-soft); font-weight: 600; }
+.mailnav .lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mailnav .num { font-size: .85em; font-weight: 600; }
+.mailnav .group { display: flex; align-items: center; justify-content: space-between; padding: .5rem .75rem .25rem; font-size: .95em; }
+.mailnav .mini { min-height: 0; margin: 0; padding: .3rem; border: 0; background: transparent; color: inherit; border-radius: 999px; cursor: pointer; }
+.mailnav .mini:hover:not(:disabled) { background: rgba(0, 0, 0, .08); color: inherit; }
+.mailnav .mini :deep(svg) { width: 1rem; height: 1rem; }
+.mailnav .labelrow { position: relative; }
+.mailnav .labelrow .x { position: absolute; right: .35rem; top: 50%; transform: translateY(-50%); display: none; }
+.mailnav .labelrow:hover .x, .mailnav .labelrow:focus-within .x { display: inline-flex; }
+.mailnav .newfolder { padding: 0 .5rem .5rem; }
+.mailnav .newfolder input { width: 100%; box-sizing: border-box; }
+@media (max-width: 48rem) {
+  .shell { grid-template-columns: 1fr; }
+  .mailnav > ul:first-child { display: flex; flex-wrap: wrap; }
+}
+.page-head { display: flex; align-items: center; gap: .75rem; }
+.compose-btn { min-height: 0; margin: 0; padding: .5rem; width: 2.5rem; height: 2.5rem; background: transparent; color: inherit; border: 0; }
+.compose-btn:hover:not(:disabled) { background: rgba(0, 0, 0, .07); color: inherit; }
 </style>

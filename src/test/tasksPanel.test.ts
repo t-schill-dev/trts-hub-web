@@ -37,7 +37,7 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('Your tasks on Today', () => {
-  it('lists open tasks that are not messages, in a table with headers', async () => {
+  it('lists open tasks that are not messages, as a list in the Tasks column', async () => {
     as('owner');
     const w = mount(TodayView, { global: { stubs }, attachTo: document.body });
     await flushPromises();
@@ -45,35 +45,19 @@ describe('Your tasks on Today', () => {
     expect(sec.text()).toContain('Send the revised agreement');
     expect(sec.text()).toContain('Renew the domain');
     expect(sec.text()).toContain('No date');
-    expect(sec.findAll('th[scope="col"]').length).toBeGreaterThanOrEqual(3);
+    expect(sec.findAll('li')).toHaveLength(2);
+    expect(sec.find('table').exists()).toBe(false);
     const r = await axe.run(w.element as HTMLElement, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
     expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`)).toEqual([]);
     w.unmount();
   });
 
-  it('adds a task with a title, a date and a contact, then shows it', async () => {
+  it('has no add-task form: tasks are added on the Tasks page', async () => {
     as('owner');
     const w = mount(TodayView, { global: { stubs }, attachTo: document.body });
     await flushPromises();
-    await w.get('#task-title').setValue('Call the printer');
-    await w.get('#task-due').setValue('2026-12-20');
-    await w.get('#task-org').setValue(O1);
-    await w.get('form.task-add').trigger('submit');
-    await flushPromises();
-    expect(posts[0]).toEqual({ url: '/api/admin/crm/tasks', body: { title: 'Call the printer', dueOn: '2026-12-20', organizationId: O1 } });
-    expect(w.get('section[aria-labelledby="own-tasks-h"]').text()).toContain('Call the printer');
-    expect((w.get('#task-title').element as HTMLInputElement).value).toBe('');
-    w.unmount();
-  });
-
-  it('asks for a title instead of sending an empty task', async () => {
-    as('owner');
-    const w = mount(TodayView, { global: { stubs }, attachTo: document.body });
-    await flushPromises();
-    await w.get('form.task-add').trigger('submit');
-    await flushPromises();
-    expect(posts).toHaveLength(0);
-    expect(w.get('section[aria-labelledby="own-tasks-h"]').text()).toContain('Type what the task is.');
+    expect(w.find('form.task-add').exists()).toBe(false);
+    expect(w.find('#task-title').exists()).toBe(false);
     w.unmount();
   });
 
@@ -84,7 +68,7 @@ describe('Your tasks on Today', () => {
     await w.findAll('section[aria-labelledby="own-tasks-h"] button').find((b) => b.text().startsWith('Done'))!.trigger('click');
     await flushPromises();
     expect(posts[0]!.url).toBe(`/api/admin/crm/tasks/${T1}/done`);
-    expect(w.get('section[aria-labelledby="own-tasks-h"] table').text()).not.toContain('Send the revised agreement');
+    expect(w.get('section[aria-labelledby="own-tasks-h"] ul').text()).not.toContain('Send the revised agreement');
     w.unmount();
   });
 
@@ -95,7 +79,7 @@ describe('Your tasks on Today', () => {
     const sec = w.get('section[aria-labelledby="own-tasks-h"]');
     expect(sec.text()).toContain('Renew the domain');
     expect(sec.find('form').exists()).toBe(false);
-    expect(sec.findAll('button')).toHaveLength(0);
+    expect(sec.findAll('button:not(.th-sort)')).toHaveLength(0);
     w.unmount();
   });
 

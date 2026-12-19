@@ -14,13 +14,17 @@ import DiscussionThread from './DiscussionThread.vue';
 import { adminFiles } from '../lib/filesApi';
 import { roundLabel } from '../copy/client';
 import PortalIcon from './PortalIcon.vue';
+import DragHandle from './DragHandle.vue';
+import { useDragReorder } from '../lib/dragReorder';
 import { formatCalendarDate, formatDate, formatDateTime } from '../lib/format';
 import { ApiError } from '../lib/api';
 import { useSession } from '../stores/session';
+import ConfirmDialog from './ConfirmDialog.vue';
 import type { z } from 'zod';
 import type { adminDeliverablesResponse } from '../contract';
 
 const props = defineProps<{ organizationId: string; projectId: string; focus?: string }>();
+const emit = defineEmits<{ changed: [] }>();
 const session = useSession();
 
 type Listing = z.output<typeof adminDeliverablesResponse>;
@@ -57,6 +61,7 @@ async function run(change: () => Promise<{ deliverables: Item[] }>, okText: stri
   try {
     items.value = (await change()).deliverables;
     notice.value = { ok: true, text: okText };
+    emit('changed');
     return true;
   } catch (e) {
     notice.value = { ok: false, text: explain(e instanceof ApiError ? e.code : 'unknown') };
@@ -115,9 +120,9 @@ async function saveEdit(d: Item) {
   if (await run(() => adminApi.updateDeliverable(d.id, body), 'Saved.')) editing.value = null;
 }
 
-// Each deliverable folds. Finished and not-yet-open ones start folded; the one in progress starts open.
+// Each deliverable folds and starts folded; a notification that points at one opens it.
 const folded = ref<Record<string, boolean>>({});
-const isOpen = (d: Item) => !(folded.value[d.id] ?? (d.state === 'approved' || d.state === 'locked'));
+const isOpen = (d: Item) => !(folded.value[d.id] ?? true);
 const toggle = (d: Item) => (folded.value[d.id] = isOpen(d));
 /** Owner view of a round: counted only, with a quiet note when it is past the usual number. */
 const roundLabelOwner = (r: Round, d: Item) => (r.extra ? `${roundLabel(r)} (usual: ${d.includedRounds})` : roundLabel(r));
@@ -212,15 +217,58 @@ async function sendReply(r: Round) {
 }
 
 // ---- move and remove
-const move = (d: Item, direction: 'up' | 'down') => run(() => adminApi.moveDeliverable(d.id, direction), `"${d.title}" moved ${direction}.`);
+/** The row snaps into place at once; the server's answer (which also settles who is locked) replaces it, and a refusal puts the old order back. */
+async function moveTo(id: string, toIndex: number) {
+  const before = items.value;
+  if (!before) return;
+  const from = before.findIndex((x) => x.id === id);
+  if (from < 0 || toIndex === from) return;
+  const list = [...before];
+  const [item] = list.splice(from, 1);
+  list.splice(toIndex, 0, item!);
+  items.value = list;
+  notice.value = null;
+  try {
+    items.value = (await adminApi.moveDeliverable(id, { toIndex })).deliverables;
+    emit('changed');
+  } catch (e) {
+    items.value = before;
+    notice.value = { ok: false, text: explain(e instanceof ApiError ? e.code : 'unknown') };
+  }
+}
+/** A deliverable that was already approved, or has rounds, asks first: moving it changes what the client sees in order. */
+const warnMove = ref<{ id: string; toIndex: number; title: string } | null>(null);
+function askMove(id: string, toIndex: number) {
+  const d = items.value?.find((x) => x.id === id);
+  if (d && (d.state === 'approved' || d.rounds.length)) warnMove.value = { id, toIndex, title: d.title };
+  else moveTo(id, toIndex);
+}
+async function confirmMove() {
+  const w = warnMove.value;
+  warnMove.value = null;
+  if (w) await moveTo(w.id, w.toIndex);
+}
+const move = (d: Item, direction: 'up' | 'down') => askMove(d.id, items.value!.findIndex((x) => x.id === d.id) + (direction === 'up' ? -1 : 1));
+/** Drag and drop: every deliverable can be picked up and dropped, the design document and approved ones included. */
+const movable = (_d: Item) => true;
+const reorder = useDragReorder({
+  ids: () => (items.value ?? []).map((x) => x.id),
+  canDrop: (i) => !!items.value && movable(items.value[i]!),
+  onMove: askMove,
+});
 const removing = ref<string | null>(null);
 async function remove(d: Item) {
   if (await run(() => adminApi.removeDeliverable(d.id), `"${d.title}" removed.`)) removing.value = null;
 }
-/** A deliverable can move only between others that are not the design document or approved. */
-const canMoveUp = (i: number) => !!items.value && i > 1 && items.value[i]!.kind !== 'design_document' && items.value[i]!.state !== 'approved' && items.value[i - 1]!.kind !== 'design_document' && items.value[i - 1]!.state !== 'approved';
-const canMoveDown = (i: number) => !!items.value && i < items.value.length - 1 && items.value[i]!.kind !== 'design_document' && items.value[i]!.state !== 'approved' && items.value[i + 1]!.state !== 'approved';
-const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'approved';
+const canMoveUp = (i: number) => !!items.value && i > 0;
+const canMoveDown = (i: number) => !!items.value && i < items.value.length - 1;
+const canRemove = (d: Item) => d.state !== 'approved';
+/** The owner can mark one approved by hand once something was posted; the client's own approval does the same by itself. */
+const approving = ref<string | null>(null);
+const canApprove = (d: Item) => session.isOwner && d.state !== 'approved' && d.state !== 'locked' && d.rounds.length > 0;
+async function approve(d: Item) {
+  if (await run(() => adminApi.approveDeliverable(d.id), `"${d.title}" marked approved.`)) approving.value = null;
+}
 </script>
 
 <template>
@@ -231,21 +279,22 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
     <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" :role="notice.ok ? 'status' : 'alert'">{{ notice.text }}</p>
     <p v-if="phase === 'onboarding'" class="hint">The design document appears here when you move the project to the Project phase.</p>
     <p v-else-if="!items.length" class="hint">No deliverables yet.</p>
-    <p v-if="phase !== 'onboarding'" class="hint">The design document comes first. Each module after it opens when the one before is approved. The final delivery can be a file or a link.</p>
+    <p v-if="phase !== 'onboarding'" class="hint">The design document comes first. Each module after it opens when the one before is approved. Each one is posted for review as a file or a link.</p>
     <ol class="deliverable-list" aria-label="Deliverables, in order">
-      <li v-for="(d, i) in items" :id="`deliverable-${d.id}`" :key="d.id" class="deliverable panel">
-        <div class="deliverable-head">
+      <li v-for="(d, i) in items" :id="`deliverable-${d.id}`" :key="d.id" class="deliverable panel" :class="{ 'is-open': isOpen(d), 'is-done': d.state === 'approved', ...reorder.rowClass(i, d.id) }"
+        @dragover="reorder.over($event, i)" @drop.prevent="reorder.drop(i)">
+        <div class="deliverable-head" @click="toggle(d)">
+          <DragHandle v-if="session.isOwner && movable(d)" :label="d.title"  @click.stop @dragstart="reorder.start($event, d.id)" @dragend="reorder.end()" @up="canMoveUp(i) && move(d, 'up')" @down="canMoveDown(i) && move(d, 'down')" />
+          <span class="d-dot" :data-state="d.state" aria-hidden="true"><PortalIcon v-if="d.state === 'approved'" name="check" /></span>
           <h3>
-            <BaseButton type="button" class="fold-btn" :aria-expanded="isOpen(d)" :aria-controls="`dbody-${d.id}`" @click="toggle(d)">
-              <PortalIcon name="chevron" class="fold-chev" :class="{ 'is-open': isOpen(d) }" />
+            <BaseButton type="button" class="fold-btn" :aria-expanded="isOpen(d)" :aria-controls="`dbody-${d.id}`" @click.stop="toggle(d)">
               <span class="deliverable-no">{{ i + 1 }}.</span> {{ d.title }}
             </BaseButton>
           </h3>
           <span class="tag" :class="TAG[d.state]">{{ STATE[d.state] }}</span>
-          <span v-if="session.isOwner && d.state !== 'approved'" class="icon-actions">
-            <BaseButton type="button" variant="secondary" icon-only icon="arrowUp" :disabled="busy || !canMoveUp(i)" @click="move(d, 'up')" title="Move up">Move up: {{ d.title }}</BaseButton>
-            <BaseButton type="button" variant="secondary" icon-only icon="arrowDown" :disabled="busy || !canMoveDown(i)" @click="move(d, 'down')" title="Move down">Move down: {{ d.title }}</BaseButton>
+          <span v-if="session.isOwner && d.state !== 'approved'" class="icon-actions" @click.stop>
           </span>
+          <PortalIcon name="chevron" class="row-chev" :class="{ 'is-open': isOpen(d) }" />
         </div>
         <div v-show="isOpen(d)" :id="`dbody-${d.id}`" class="deliverable-body">
         <p class="hint">
@@ -289,7 +338,7 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
           <BaseInput :id="`t-${d.id}`" v-model="edit.title" maxlength="200" />
           <label :for="`r-${d.id}`">Business days to review</label>
           <BaseInput :id="`r-${d.id}`" v-model.number="edit.reviewDays" type="number" min="1" max="30" />
-          <label v-if="d.kind !== 'design_document'" class="check"><input v-model="edit.isFinal" type="checkbox" /> This is the final delivery (can be a link)</label>
+          <label v-if="d.kind !== 'design_document'" class="check"><input v-model="edit.isFinal" type="checkbox" /> This is the final delivery</label>
           <p v-if="missing" class="problem" role="alert">{{ missing }}</p>
           <div class="row-actions">
             <BaseButton type="submit" :disabled="busy" icon="check">Save</BaseButton>
@@ -297,16 +346,24 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
           </div>
         </form>
         <div v-else-if="session.isOwner && d.state !== 'approved'" class="row-actions">
+          <BaseButton v-if="canApprove(d) && approving !== d.id" type="button" class="compact" :disabled="busy" @click="approving = d.id" icon="check">Mark approved<span class="sr-only">: {{ d.title }}</span></BaseButton>
           <BaseButton type="button" variant="secondary" class="compact" :disabled="busy" @click="startEdit(d)" icon="pencil" icon-only title="Edit">Edit<span class="sr-only">: {{ d.title }}</span></BaseButton>
           <BaseButton v-if="canPost(d) && posting !== d.id" type="button" :disabled="busy" @click="startPost(d)" icon="send">Post round {{ d.rounds.length + 1 }}<span class="sr-only">: {{ d.title }}</span></BaseButton>
           <BaseButton v-if="canRemove(d) && removing !== d.id" type="button" variant="secondary" class="compact" :disabled="busy" @click="removing = d.id" icon="trash" icon-only title="Remove">Remove<span class="sr-only">: {{ d.title }}</span></BaseButton>
         </div>
+        <div v-if="approving === d.id" class="confirm" role="group" :aria-label="`Mark ${d.title} approved`">
+          <p><strong>Mark “{{ d.title }}” approved?</strong> The open round closes and the next deliverable opens. Use this when the client said yes outside the portal. A client who approves in the portal does this by itself.</p>
+          <div class="row-actions">
+            <BaseButton type="button" :disabled="busy" @click="approve(d)" icon="check">Yes, mark approved</BaseButton>
+            <BaseButton type="button" variant="secondary" :disabled="busy" @click="approving = null" icon="close">Cancel</BaseButton>
+          </div>
+        </div>
         <form v-if="posting === d.id" class="confirm" novalidate @submit.prevent="postRound(d)">
           <p><strong>Post round {{ d.rounds.length + 1 }}</strong>: the client has {{ d.reviewDays }} business days to review it<template v-if="d.rounds.length >= d.includedRounds"> (more than the usual {{ d.includedRounds }}, in case you charge for it)</template>.</p>
-          <fieldset v-if="d.isFinal">
+          <fieldset>
             <legend>What are you posting?</legend>
             <label class="check"><input v-model="how" type="radio" value="file" /> A file</label>
-            <label class="check"><input v-model="how" type="radio" value="link" /> A link (final delivery)</label>
+            <label class="check"><input v-model="how" type="radio" value="link" /> A link</label>
           </fieldset>
           <template v-if="how === 'file'">
             <label :for="`f-${d.id}`">File</label>
@@ -337,6 +394,9 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
         </div>
       </li>
     </ol>
+    <ConfirmDialog :open="!!warnMove" :title="`Move “${warnMove?.title}”?`" confirm-label="Yes, move it" :busy="busy" @confirm="confirmMove" @cancel="warnMove = null">
+      <p>This deliverable was already approved or has rounds. Moving it only changes the order the client sees. Its approval and rounds stay as they are.</p>
+    </ConfirmDialog>
     <template v-if="canAdd">
       <BaseButton v-if="!adding" type="button" variant="secondary" @click="adding = true" icon="plus">Add deliverable</BaseButton>
       <form v-else class="confirm" novalidate @submit.prevent="add">
@@ -344,7 +404,7 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
         <BaseInput id="new-deliverable" v-model="form.title" maxlength="200" />
         <label for="new-review">Business days to review</label>
         <BaseInput id="new-review" v-model.number="form.reviewDays" type="number" min="1" max="30" />
-        <label class="check"><input v-model="form.isFinal" type="checkbox" /> This is the final delivery (can be a link)</label>
+        <label class="check"><input v-model="form.isFinal" type="checkbox" /> This is the final delivery</label>
         <p v-if="missing" class="problem" role="alert">{{ missing }}</p>
         <div class="row-actions">
           <BaseButton type="submit" :disabled="busy" icon="plus">Add deliverable</BaseButton>
@@ -354,3 +414,26 @@ const canRemove = (d: Item) => d.kind !== 'design_document' && d.state !== 'appr
     </template>
   </template>
 </template>
+
+<style scoped>
+/* Deliverables as rows, like the steps and the clients list: a white card each, a green check once approved, the whole row opens it. */
+.deliverable-list { gap: .5rem; }
+.deliverable.panel { padding: 0; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--white); }
+.deliverable.is-locked { background: var(--white); }
+.deliverable-head { align-items: center; flex-wrap: nowrap; justify-content: flex-start; gap: .875rem; min-height: 56px; padding: .75rem 1.25rem; cursor: pointer; }
+.deliverable-head h3 { flex: 1; min-width: 0; margin: 0; font-family: var(--font-serif); font-weight: 600; font-size: var(--text-subtitle); }
+.deliverable.is-done h3 { color: var(--muted); }
+.d-dot { flex: none; display: inline-grid; place-content: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; border: 2px solid var(--pebble); background: var(--white); color: var(--white); }
+.d-dot :deep(.icon) { width: 1rem; height: 1rem; stroke-width: 3; }
+.d-dot[data-state='approved'] { background: var(--done-fg); border-color: var(--done-fg); }
+.d-dot[data-state='waiting_owner'], .d-dot[data-state='in_review'] { border-color: var(--navy); box-shadow: 0 0 0 3px var(--sea-soft); }
+.deliverable .tag { border-radius: 999px; padding: 0 .6rem; }
+.row-chev { flex: none; transition: transform var(--motion-fast, .15s) var(--ease-out, ease-out); }
+.row-chev.is-open { transform: rotate(180deg); }
+.deliverable-body { padding: .25rem 1.25rem 1rem calc(1.25rem + 1.75rem + .875rem); border-top: 1px solid var(--row-line); }
+@media (max-width: 47.99rem) {
+  .deliverable-head { flex-wrap: wrap; padding: .75rem 1rem; }
+  .deliverable-body { padding: .25rem 1rem 1rem; }
+}
+@media (prefers-reduced-motion: reduce) { .row-chev { transition: none; } }
+</style>

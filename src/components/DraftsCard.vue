@@ -1,12 +1,21 @@
 <script setup lang="ts">
 // Drafts on Today: text written for you from the portal's own data (no AI), for you to read, edit and send by hand.
 // Nothing here is sent or shown to a client. "Copy text" puts it on the clipboard; "Sent" and "Discard" only tidy the list.
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import SortTh from './SortTh.vue';
+import { compareValues, useColumnSort } from '../lib/useColumnSort';
 import type { StaffDraft } from '../contract';
 import { formatDateShort } from '../lib/format';
 import BaseButton from '../ui/BaseButton.vue';
 
-defineProps<{ drafts: StaffDraft[]; busy: string; canEdit: boolean }>();
+const props = defineProps<{ drafts: StaffDraft[]; busy: string; canEdit: boolean }>();
+const sort = useColumnSort<'title' | 'kind' | 'made'>();
+const sortedDrafts = computed(() => {
+  const k = sort.key.value;
+  if (!k) return props.drafts;
+  const val = (d: StaffDraft) => (k === 'title' ? d.title : k === 'kind' ? KIND[d.kind] : Date.parse(d.createdAt));
+  return props.drafts.map((d, i) => ({ d, i })).sort((a, b) => compareValues(val(a.d), val(b.d), sort.dir.value) || a.i - b.i).map((x) => x.d);
+});
 defineEmits<{ resolve: [id: string, status: 'sent' | 'discarded']; optOut: [d: StaffDraft] }>();
 
 const copied = ref('');
@@ -34,10 +43,10 @@ function gmailLink(d: StaffDraft): string {
     <div class="data-wrap">
       <table class="data-table">
         <thead>
-          <tr><th scope="col">Draft</th><th scope="col">Kind</th><th scope="col">Made</th><th scope="col" class="shrink"><span class="sr-only">Actions</span></th></tr>
+          <tr><SortTh label="Draft" :sorted="sort.ariaSort('title')" @sort="sort.click('title')" /><SortTh label="Kind" :sorted="sort.ariaSort('kind')" @sort="sort.click('kind')" /><SortTh label="Made" :sorted="sort.ariaSort('made')" @sort="sort.click('made', 'desc')" /><th scope="col" class="shrink"><span class="sr-only">Actions</span></th></tr>
         </thead>
         <tbody>
-          <template v-for="d in drafts" :key="d.id">
+          <template v-for="d in sortedDrafts" :key="d.id">
             <tr>
               <th scope="row"><strong>{{ d.title }}</strong></th>
               <td>{{ KIND[d.kind] }}</td>

@@ -217,3 +217,59 @@ describe('Intake answers (staff)', () => {
     expect(none.find('dl').exists()).toBe(false);
   });
 });
+
+describe('Templates page', () => {
+  it('has a Project and an Onboarding section; Onboarding holds the starting list and named templates', async () => {
+    const raw = (await import('../views/admin/TemplatesView.vue?raw')).default as string;
+    expect(raw).toContain("label: 'Project'");
+    expect(raw).toContain("label: 'Onboarding'");
+    expect(raw).toContain('<DefaultStepsView />');
+    expect(raw).toContain('stage="onboarding"');
+  });
+});
+
+describe('Default onboarding steps', () => {
+  it('saves a changed step', async () => {
+    const DefaultStepsView = (await import('../views/admin/DefaultStepsView.vue')).default;
+    const mk = (type: string, title: string, linkSlot: string | null = null, extra: object = {}) => ({ type, forWhom: 'client_team', title, body: 'Some text.', link: null, linkSlot, reminderDaysBefore: 2, startsOff: false, ...extra });
+    const items = [mk('info', 'Welcome to your project space'), mk('info', 'Your proposal'), mk('external_link', 'Sign the Services Agreement', 'agreement'), mk('external_link', 'Pay the deposit invoice (25%)', 'deposit_invoice'),
+      mk('upload_request', 'Upload your documents'), mk('acknowledge', 'Review the course material'), mk('external_link', 'Book your kickoff call', 'kickoff'),
+      mk('external_link', 'Project survey (optional)', null, { link: 'https://tally.so/r/GeelEe', startsOff: true, reminderDaysBefore: null })];
+    const stored = { id: 't', name: 'Default', stage: 'onboarding', items, updatedAt: '2026-11-12T15:00:00Z' };
+    mockApi({ 'GET /api/admin/templates/default': () => json(200, stored), 'PUT /api/admin/templates/default': () => json(200, { ok: true }) });
+    const w = mount(DefaultStepsView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
+    await flushPromises();
+    await w.get('button[aria-controls="default-step-body-1"]').trigger('click');
+    await w.get('#default-step-title-1').setValue('Your proposal, edited');
+    await w.get('form').trigger('submit');
+    await flushPromises();
+    const put = calls.find((c) => c.method === 'PUT');
+    expect(put?.body.items[1].title).toBe('Your proposal, edited');
+    expect(w.text()).toContain('Saved');
+    expect((w.get('#default-step-body-1').element as HTMLElement).style.display).toBe('none'); // the steps close again after a save
+  });
+});
+
+describe('Step kinds', () => {
+  it('names four kinds by what the client does, and a client action by sign, pay, book or other', async () => {
+    const { KINDS, kindOf, actionOf, patchForKind, previewLine } = await import('../lib/stepKinds');
+    expect(KINDS.map((k) => k.label)).toEqual(['Information', 'Review and approve', 'Send documents', 'Client action']);
+    expect(kindOf({ type: 'acknowledge' })).toBe('approval'); // the old kind is the same as approve
+    expect(patchForKind('client_action', { type: 'info' })).toEqual({ type: 'external_link', linkSlot: null });
+    expect(patchForKind('upload_request', { type: 'external_link', linkSlot: 'agreement' })).toMatchObject({ type: 'upload_request', linkSlot: null, link: null });
+    expect(actionOf({ type: 'external_link', linkSlot: 'deposit_invoice' })).toBe('pay');
+    expect(previewLine({ type: 'external_link', linkSlot: 'agreement', title: 'Sign the agreement' })).toContain('Waiting for your signature');
+    expect(previewLine({ type: 'approval', title: 'x' })).toContain('Approve or Request changes');
+  });
+
+  it('the picker changes the kind and shows what happens', async () => {
+    const StepKindPicker = (await import('../components/StepKindPicker.vue')).default;
+    const w = mount(StepKindPicker, { props: { step: { type: 'info', title: 'Welcome', linkSlot: null }, idPrefix: 'k' } });
+    expect(w.text()).toContain('What happens:');
+    await w.get('#k-kind').setValue('client_action');
+    expect(w.emitted('patch')![0]).toEqual([{ type: 'external_link', linkSlot: null }]);
+    await w.setProps({ step: { type: 'external_link', title: 'Pay', linkSlot: null } });
+    await w.get('#k-action').setValue('pay');
+    expect(w.emitted('patch')!.at(-1)).toEqual([{ linkSlot: 'deposit_invoice' }]);
+  });
+});

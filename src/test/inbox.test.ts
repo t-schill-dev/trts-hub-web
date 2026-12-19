@@ -62,6 +62,11 @@ function makeRouter() {
       { path: '/admin/projects', name: 'admin-projects', component: { template: '<p>p</p>' } },
       { path: '/admin/clients', name: 'admin', component: { template: '<p>c</p>' } },
       { path: '/admin/today', name: 'admin-today', component: { template: '<p>today</p>' } },
+      { path: '/admin/calendar', name: 'admin-calendar', component: { template: '<p>calendar</p>' } },
+      { path: '/admin/pipeline', name: 'admin-pipeline', component: { template: '<p>pipeline</p>' } },
+      { path: '/admin/tasks', name: 'admin-tasks', component: { template: '<p>tasks</p>' } },
+      { path: '/admin/accounting/invoices', name: 'admin-accounting-invoices', component: { template: '<p>invoices</p>' } },
+      { path: '/admin/email', name: 'admin-email', component: { template: '<p>email</p>' } },
       { path: '/admin/contacts/:id', name: 'admin-contact', component: { template: '<p>contact</p>' } },
     ],
   });
@@ -117,7 +122,7 @@ describe('Inbox list', () => {
     expect(rows[1]!.text()).toContain('Sign it');
     expect(rows[2]!.text()).toContain('Task');
     expect(rows[2]!.text()).toContain('Due');
-    expect(w.findAll('thead th').map((h) => h.text())).toEqual(['Read', 'Type', 'Client', 'About', 'Text', 'When', 'Done', 'Edit']);
+    expect(w.findAll('thead th').map((h) => h.text().replace(/[↕↑↓]/g, '').trim())).toEqual(['Read', 'Type', 'Client', 'About', 'Text', 'When', 'Done', 'Edit']);
     await noAxeViolations(w.element);
   });
 
@@ -211,7 +216,7 @@ describe('reading and replying on the same page', () => {
       return json(201, { comments: [] });
     };
     await w.get('textarea').setValue('Yes, Tuesday works.');
-    await w.get('.composer').trigger('submit');
+    await w.get('.reply-box').trigger('submit');
     await flushPromises();
     expect(w.findAll('.inbox-thread .text').map((t) => t.text()).at(-1)).toBe('Yes, Tuesday works.');
     await noAxeViolations(w.element);
@@ -219,11 +224,11 @@ describe('reading and replying on the same page', () => {
 
   it('says what is missing instead of sending an empty reply, and keeps the text when sending fails', async () => {
     const { w } = await open(`?thread=${P1}`);
-    await w.get('.composer').trigger('submit');
+    await w.get('.reply-box').trigger('submit');
     expect(w.text()).toContain('Write your reply first.');
     handlers[`POST /api/admin/projects/${P1}/comments`] = () => json(500, { error: 'server_error' });
     await w.get('textarea').setValue('Hello');
-    await w.get('.composer').trigger('submit');
+    await w.get('.reply-box').trigger('submit');
     await flushPromises();
     expect(w.text()).toContain('That reply did not send');
     expect((w.get('textarea').element as HTMLTextAreaElement).value).toBe('Hello');
@@ -273,7 +278,7 @@ describe('reading and replying on the same page', () => {
     document.body.innerHTML = '';
     as('assistant');
     const r = await open(`?thread=${P1}`);
-    expect(r.w.find('.composer').exists()).toBe(false);
+    expect(r.w.find('.reply-box').exists()).toBe(false);
     expect(r.w.findAll('button').some((b) => b.text().startsWith('Create task') || b.text() === 'Add private note')).toBe(false);
     expect(r.w.text()).toContain('You can read this conversation.');
   });
@@ -301,7 +306,7 @@ describe('Today and the menu', () => {
     const router = makeRouter();
     const w = mount(TodayView, { global: { plugins: [router] } });
     await flushPromises();
-    const sec = w.get('section[aria-labelledby="tasks-h"]');
+    const sec = w.get('[aria-labelledby="tasks-h"]');
     expect(sec.text()).toContain('Reply to Harbor Health: Can we move the call?');
     expect(sec.text()).not.toContain('Unrelated task');
     expect(sec.get('a').attributes('href')).toBe(`/admin/inbox?thread=${P1}`);

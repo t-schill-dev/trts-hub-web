@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PortalIcon from '../../components/PortalIcon.vue';
 import BaseInput from '../../ui/BaseInput.vue';
+import FilterMenu from '../../components/FilterMenu.vue';
 import BaseSelect from '../../ui/BaseSelect.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 import { useFormCheck } from '../../lib/formCheck';
@@ -13,6 +14,8 @@ import { site } from '../../config/site';
 import { useSession } from '../../stores/session';
 import { formatMoney, formatDate, formatDateTime, formatCalendarShort } from '../../lib/format';
 import MoveStage from '../../components/MoveStage.vue';
+import OutreachButton from '../../components/OutreachButton.vue';
+import ClaudeReports from '../../components/ClaudeReports.vue';
 import ProposalSend from '../../components/ProposalSend.vue';
 import '../../preview/preview.css';
 
@@ -259,6 +262,7 @@ async function loadQuiet() {
 }
 onMounted(loadQuiet);
 const quietPicked = computed(() => quiet.value.filter((q) => !quietOff.value.has(q.dealId)));
+const outreachDrafted = ref(false);
 function toggleQuiet(id: string, on: boolean) {
   const next = new Set(quietOff.value);
   if (on) next.delete(id); else next.add(id);
@@ -289,6 +293,11 @@ async function moveQuiet() {
     </div>
   </div>
   <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+  <template v-if="session.isOwner">
+    <OutreachButton :is-owner="session.isOwner" @drafted="outreachDrafted = true" />
+    <p v-if="outreachDrafted" class="ok" role="status">Drafts are ready. <router-link :to="{ name: 'admin-email', query: { tab: 'drafts' } }">Review them in Email, Drafts</router-link>.</p>
+    <ClaudeReports part="reports" @applied="load" />
+  </template>
   <section v-if="session.isOwner && quiet.length" class="quiet-prompt" aria-labelledby="quiet-title">
     <h2 id="quiet-title">{{ quiet.length }} {{ quiet.length === 1 ? 'lead has' : 'leads have' }} been quiet for 21 days</h2>
     <p>Nothing has happened on them in three weeks. Moving them to Nurture makes room on the board. Nothing moves until you say so.</p>
@@ -309,15 +318,15 @@ async function moveQuiet() {
 
   <p v-if="loading" role="status">Loading the pipeline…</p>
   <template v-else>
-    <div v-if="sources.length" class="filter-bar single">
-      <div>
-        <label for="src">Source</label>
+    <FilterMenu v-if="sources.length" :active="source ? 1 : 0">
+      <div class="fm-group">
+        <label class="fm-label" for="src">Source</label>
         <BaseSelect id="src" v-model="source">
           <option value="">All sources</option>
           <option v-for="s in sources" :key="s">{{ s }}</option>
         </BaseSelect>
       </div>
-    </div>
+    </FilterMenu>
     <p v-if="!cards.length" class="note">No leads yet. {{ session.isOwner ? 'Open Contacts, tick the people you want, and choose Add to pipeline.' : 'Leads the owner adds show here.' }}</p>
     <p v-if="nurtureHidden || showAllNurture" class="note">
       <BaseButton type="button" variant="secondary" :aria-pressed="showAllNurture" @click="showAllNurture = !showAllNurture">

@@ -9,6 +9,8 @@ import { ApiError } from '../../lib/api';
 import { PHASES } from '../../copy/client';
 import { formatCalendarShort, formatDateShort } from '../../lib/format';
 import FilterBar from '../../components/FilterBar.vue';
+import SortTh from '../../components/SortTh.vue';
+import { compareValues, useColumnSort } from '../../lib/useColumnSort';
 import { matchesSearch, useListFilters } from '../../lib/useListFilters';
 import type { ProjectOverviewRow } from '../../contract';
 
@@ -24,9 +26,10 @@ const STATUS = [
   { value: 'you', label: 'Waiting on you' },
   { value: 'client', label: 'Waiting on the client' },
 ];
-const EXTRAS = [{ key: 'sort', label: 'Sort by', options: [{ value: 'activity', label: 'Last activity' }, { value: 'waiting', label: 'Waiting on you first' }] }];
+type SortKey = 'client' | 'phase' | 'next' | 'waiting' | 'activity';
+const sort = useColumnSort<SortKey>();
 
-const filters = useListFilters({ status: 'all', sort: 'activity', active: '1' });
+const filters = useListFilters({ status: 'all', active: '1' });
 const activeOnly = computed(() => filters.values.active !== '0');
 const rows = ref<ProjectOverviewRow[] | null>(null);
 const problem = ref('');
@@ -49,8 +52,11 @@ const shown = computed(() => {
     matchesSearch(filters.needle.value, r.clientName, r.projectName, r.nextStep) &&
     (filters.values.status === 'all' || (filters.values.status === 'you' ? r.waitingOn === 'owner' : r.waitingOn === 'client')));
   const when = (r: ProjectOverviewRow) => (r.lastActivityAt ? Date.parse(r.lastActivityAt) : 0);
-  return list.map((r, i) => ({ r, i })).sort((a, b) =>
-    (filters.values.sort === 'waiting' ? rank(a.r) - rank(b.r) : 0) || when(b.r) - when(a.r) || a.i - b.i).map((x) => x.r);
+  const k = sort.key.value;
+  const val = (r: ProjectOverviewRow): string | number | null =>
+    k === 'client' ? r.clientName : k === 'phase' ? phaseLabel(r.phase) : k === 'next' ? r.nextStep : k === 'waiting' ? rank(r) : r.lastActivityAt ? Date.parse(r.lastActivityAt) : null;
+  // No column chosen: waiting on you first is not assumed; newest activity first, as before.
+  return list.map((r, i) => ({ r, i })).sort((a, b) => (k ? compareValues(val(a.r), val(b.r), sort.dir.value) : when(b.r) - when(a.r)) || a.i - b.i).map((x) => x.r);
 });
 const phaseLabel = (p: string) => PHASES.find((x) => x.key === p)?.label ?? p;
 const doneText = (m: ProjectOverviewRow['milestones'][number]) =>
@@ -69,15 +75,15 @@ const doneText = (m: ProjectOverviewRow['milestones'][number]) =>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <p v-else-if="!rows" role="status">Loading…</p>
     <template v-else>
-      <FilterBar :filters="filters" label="projects" placeholder="Client, project or step" :status="{ label: 'Show', options: STATUS }" :extras="EXTRAS" :count="shown.length">
-        <div class="fb-field">
-          <span class="fb-label" aria-hidden="true">Finished projects</span>
+      <FilterBar :filters="filters" label="projects" placeholder="Client, project or step" :status="{ label: 'Show', options: STATUS }" :count="shown.length">
+        <template #more><div class="fm-group">
+          <span class="fm-label" aria-hidden="true">Finished projects</span>
           <label class="switch-row" for="projects-active-only">
             <input id="projects-active-only" type="checkbox" role="switch" :checked="activeOnly" @change="setActive" />
             <span>Active only</span>
             <span class="switch-state" :class="{ 'is-on': activeOnly }">{{ activeOnly ? 'On' : 'Off: showing all projects' }}</span>
           </label>
-        </div>
+        </div></template>
       </FilterBar>
       <p v-if="!rows.length" class="note">{{ activeOnly ? 'No active client projects right now. Turn off Active only to see finished ones.' : 'No client projects yet. Invite a won lead to the portal from the Pipeline to start one.' }}</p>
       <p v-else-if="!shown.length" class="note">No project matches these filters.</p>
@@ -86,7 +92,11 @@ const doneText = (m: ProjectOverviewRow['milestones'][number]) =>
           <caption class="sr-only">Client projects, with who has the next move and five milestones</caption>
           <thead>
             <tr>
-              <th scope="col">Client</th><th scope="col">Phase</th><th scope="col">Next step</th><th scope="col">Waiting on</th><th scope="col">Last activity</th>
+              <SortTh label="Client" :sorted="sort.ariaSort('client')" @sort="sort.click('client')" />
+              <SortTh label="Phase" :sorted="sort.ariaSort('phase')" @sort="sort.click('phase')" />
+              <SortTh label="Next step" :sorted="sort.ariaSort('next')" @sort="sort.click('next')" />
+              <SortTh label="Waiting on" :sorted="sort.ariaSort('waiting')" @sort="sort.click('waiting')" />
+              <SortTh label="Last activity" :sorted="sort.ariaSort('activity')" @sort="sort.click('activity', 'desc')" />
               <th v-for="m in MILESTONES" :key="m.key" scope="col" class="ms-head">{{ m.label }}</th>
             </tr>
           </thead>

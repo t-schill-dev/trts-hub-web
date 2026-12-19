@@ -124,6 +124,29 @@ export const adminApi = {
   setDailyBrief: (emailOn: boolean) => api('/admin/daily-brief', json('POST', requestBody(c.setDailyBriefRequest, { emailOn })), c.dailyBriefResponse),
   // Staff drafts (Won welcome, weekly update): text for the owner to review and send by hand. Nothing is sent from here.
   staffDrafts: () => api('/admin/drafts', {}, c.staffDraftsResponse),
+  /** The owner's read-only copy of the Workspace mailbox (inbox or sent), newest conversation first. */
+  mailThreads: (folder: string, q = '') => api(`/admin/email/threads?folder=${folder}&q=${encodeURIComponent(q)}`, {}, c.mailThreadsResponse),
+  /** Star, read, unread, Trash or restore one conversation: changed in Gmail first, then in the hub's copy. */
+  mailAction: (id: string, action: c.MailAction) => api(`/admin/email/threads/${encodeURIComponent(id)}/action`, json('POST', requestBody(c.mailActionRequest, { action }))),
+  /** Folders are Gmail labels; filters are hub rules run on new mail. */
+  mailLabels: () => api('/admin/email/labels', {}, c.mailLabelsResponse).then((r) => r.items),
+  mailCreateLabel: (name: string) => api('/admin/email/labels', json('POST', requestBody(c.mailCreateLabelRequest, { name }))),
+  mailDeleteLabel: (id: string) => api(`/admin/email/labels/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  mailThreadLabel: (id: string, labelId: string, on: boolean) =>
+    api(`/admin/email/threads/${encodeURIComponent(id)}/label`, json('POST', requestBody(c.mailThreadLabelRequest, { labelId, on }))),
+  mailRules: () => api('/admin/email/rules', {}, c.mailRulesResponse).then((r) => r.items),
+  mailSaveRule: (rule: c.MailRuleRequest) => api('/admin/email/rules', json('POST', requestBody(c.mailRuleRequest, rule))),
+  mailDeleteRule: (id: string) => api(`/admin/email/rules/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  mailThread: (id: string) => api(`/admin/email/threads/${encodeURIComponent(id)}`, {}, c.mailThreadResponse),
+  /** Lead check: senders of new mail who are not contacts yet ('pending' waits for you, 'decided' is the rest). */
+  mailLeads: (state: 'pending' | 'decided') => api(`/admin/email/leads?state=${state}`, {}, c.mailLeadsResponse),
+  mailLeadDecide: (body: c.MailLeadDecideRequest) => api('/admin/email/leads/decide', json('POST', requestBody(c.mailLeadDecideRequest, body)), c.mailLeadDecideResponse),
+  /** Unread inbox conversations, for the number beside Email in the menu (owner only). */
+  mailUnread: () => api('/admin/email/unread', {}, c.mailUnreadResponse),
+  /** "Check now": the same read the schedule runs. */
+  mailSync: () => api('/admin/email/sync', { method: 'POST', body: {} }),
+  /** Send a message from the mailbox, or reply in a conversation. The owner has always pressed Send. */
+  mailSend: (body: c.MailSendRequest) => api('/admin/email/send', json('POST', requestBody(c.mailSendRequest, body)), c.mailSendResponse),
   resolveDraft: (id: string, status: 'draft' | 'sent' | 'discarded') =>
     api(`/admin/drafts/${id}`, json('POST', requestBody(c.resolveDraftRequest, { status })), c.resolveDraftResponse),
   // AI start page: preview first (sends nothing), then send only after the owner approves the exact text.
@@ -186,8 +209,9 @@ export const adminApi = {
     api(`/admin/rounds/${roundId}/comments`, json('POST', requestBody(c.addRoundCommentRequest, { body })), c.deliverablesResponse),
   postRound: (deliverableId: string, body: z.input<typeof c.postRoundRequest>) =>
     api(`/admin/deliverables/${deliverableId}/rounds`, json('POST', requestBody(c.postRoundRequest, body)), c.deliverablesResponse),
-  moveDeliverable: (id: string, direction: 'up' | 'down') =>
-    api(`/admin/deliverables/${id}/move`, json('POST', requestBody(c.moveDeliverableRequest, { direction })), c.deliverablesResponse),
+  moveDeliverable: (id: string, to: { direction: 'up' | 'down' } | { toIndex: number }) =>
+    api(`/admin/deliverables/${id}/move`, json('POST', requestBody(c.moveDeliverableRequest, to)), c.deliverablesResponse),
+  approveDeliverable: (id: string) => api(`/admin/deliverables/${id}/approve`, json('POST', {}), c.deliverablesResponse),
   removeDeliverable: (id: string) => api(`/admin/deliverables/${id}`, json('DELETE', {}), c.deliverablesResponse),
   archiveClient: (id: string, archived: boolean) =>
     api(`/admin/clients/${id}/archive`, json('POST', requestBody(c.archiveClientRequest, { archived })), c.okResponse),
@@ -212,7 +236,7 @@ export const adminApi = {
   saveDefaultSteps: (items: StepItem[]) =>
     api('/admin/templates/default', json('PUT', requestBody(c.saveDefaultStepsRequest, { items })), c.okResponse),
   // Project templates (one step list per service), stage windows, intake answers
-  templates: () => api('/admin/templates', {}, c.templatesResponse).then((r) => r.templates),
+  templates: (stage: 'project' | 'onboarding' = 'project') => api(`/admin/templates${stage === 'onboarding' ? '?stage=onboarding' : ''}`, {}, c.templatesResponse).then((r) => r.templates),
   template: (id: string) => api(`/admin/templates/${id}`, {}, c.templateResponse),
   createTemplate: (body: z.input<typeof c.saveTemplateRequest>) =>
     api('/admin/templates', json('POST', requestBody(c.saveTemplateRequest, body)), c.saveTemplateResponse),
@@ -221,6 +245,8 @@ export const adminApi = {
   deleteTemplate: (id: string) => api(`/admin/templates/${id}`, json('DELETE', {}), c.okResponse),
   applyTemplate: (projectId: string, templateId: string, kickoffDate?: string) =>
     api(`/admin/projects/${projectId}/apply-template`, json('POST', requestBody(c.applyTemplateRequest, { templateId, kickoffDate })), c.applyTemplateResponse),
+  addStep: (projectId: string, body: { title: string; type: StepType; forWhom: ForWhom; body?: string; link?: string | null; linkSlot?: LinkSlot | null; dueOn?: string | null }) =>
+    api(`/admin/projects/${projectId}/steps`, json('POST', requestBody(c.addStepRequest, body)), c.addStepResponse),
   stageWindows: (projectId: string) => api(`/admin/projects/${projectId}/stage-windows`, {}, c.stageWindowsResponse).then((r) => r.windows),
   setStageWindow: (projectId: string, phase: (typeof c.STAGE_KEYS)[number], text: string) =>
     api(`/admin/projects/${projectId}/stage-windows/${phase}`, json('PUT', requestBody(c.setStageWindowRequest, { text })), c.stageWindowsResponse).then((r) => r.windows),
@@ -228,6 +254,12 @@ export const adminApi = {
   // Phase 3: step controls
   updateStep: (stepId: string, body: z.input<typeof c.updateStepRequest>) =>
     api(`/admin/steps/${stepId}`, json('PATCH', requestBody(c.updateStepRequest, body)), c.okResponse),
+  /** One place up or down (keyboard), or to a place in the list counted from 0 (drag and drop). */
+  resubmitStep: (stepId: string) => api(`/admin/steps/${stepId}/resubmit`, json('POST', {}), c.okResponse),
+  moveStep: (stepId: string, to: { direction: 'up' | 'down' } | { toIndex: number }) =>
+    api(`/admin/steps/${stepId}/move`, json('POST', requestBody(c.moveStepRequest, to)), c.okResponse),
+  removeStep: (stepId: string, force = false) =>
+    api(`/admin/steps/${stepId}/remove`, json('POST', requestBody(c.removeStepRequest, { force })), c.okResponse),
   signingCounter: (organizationId?: string) =>
     api(organizationId ? `/admin/clients/${organizationId}/signing-counter` : '/admin/signing-counter', {}, c.signingCounterResponse),
   saveUploadItems: (stepId: string, items: { id?: string; label: string }[]) =>
@@ -280,6 +312,10 @@ export const adminApi = {
   crmRevenue: () => api('/admin/crm/revenue', {}, c.crmRevenueResponse),
   crmSetFollowUp: (dealId: string, followUpOn: string | null, nextStep: string) =>
     api(`/admin/crm/deals/${dealId}/follow-up`, json('POST', requestBody(c.setFollowUpRequest, { followUpOn, nextStep })), c.okResponse),
+  quickActions: () => api('/admin/quick-actions', {}, c.quickActionsResponse),
+  quickActionSave: (body: z.input<typeof c.quickActionSaveRequest>) =>
+    api('/admin/quick-actions', json('POST', requestBody(c.quickActionSaveRequest, body)), c.quickActionSaveResponse),
+  quickActionDelete: (id: string) => api(`/admin/quick-actions/${id}`, json('DELETE', {}), c.quickActionDeleteResponse),
   crmAddNote: (organizationId: string, body: string) =>
     api(`/admin/crm/contacts/${organizationId}/notes`, json('POST', requestBody(c.addCrmNoteRequest, { body })), c.okResponse),
   clientPreview: (organizationId: string, personId?: string) =>
@@ -289,9 +325,12 @@ export const adminApi = {
     api('/admin/staff', json('POST', requestBody(c.addAssistantRequest, { email, totpCode })), c.addAssistantResponse),
   staffRemove: (id: string, totpCode: string) =>
     api(`/admin/staff/${id}/remove`, json('POST', requestBody(c.removeStaffRequest, { totpCode })), c.removePersonResponse),
+  crmTasks: () => api('/admin/crm/tasks', {}, c.crmTasksOverviewResponse),
   crmToday: () => api('/admin/crm/today', {}, c.crmTodayResponse),
   crmAddTask: (body: z.input<typeof c.addTaskRequest>) =>
     api('/admin/crm/tasks', json('POST', requestBody(c.addTaskRequest, body)), c.addTaskResponse),
+  crmUpdateTask: (id: string, body: z.input<typeof c.updateTaskRequest>) =>
+    api(`/admin/crm/tasks/${id}`, json('PATCH', body), c.okResponse),
   crmSetTaskDone: (id: string, done: boolean) =>
     api(`/admin/crm/tasks/${id}/done`, json('POST', requestBody(c.setTaskDoneRequest, { done })), c.okResponse),
   /** The Inbox: one row per client conversation. status = all | unread | waiting, q = search text. */
@@ -388,7 +427,7 @@ export function explain(code: string, field?: string): string {
     case 'file_in_use':
       return 'A round uses this file, so it cannot be removed.';
     case 'link_not_allowed':
-      return 'Only the final delivery can be a link. Use a file here.';
+      return 'This could not be posted as a link. Use a file instead.';
     case 'final_exists':
       return 'This project already has a final delivery. Change that one first.';
     case 'already_approved':
@@ -399,6 +438,8 @@ export function explain(code: string, field?: string): string {
       return 'A channel with that name already exists. Choose a different name.';
     case 'already_staff':
       return 'That person is already on your team.';
+    case 'quick_action_limit':
+      return 'You can keep up to 30 saved quick actions. Remove one first.';
     case 'people_limit':
       return "This would go over the client's people limit. Raise the limit first, or remove someone.";
     case 'limit_below_active':
@@ -427,6 +468,10 @@ export function explain(code: string, field?: string): string {
       return 'Choose which signing tool this agreement link is from (PandaDoc or Documenso).';
     case 'info_step':
       return 'Information steps are always shown as done; there is nothing to change.';
+    case 'step_has_history':
+      return 'Something already happened on this step, so it was not removed. Confirm the warning to remove it anyway.';
+    case 'invalid_title':
+      return 'Type a title for the step.';
     case 'steps_open':
       return 'Some steps are still open. Mark each one done or skip it first.';
     case 'wrong_phase':
@@ -488,10 +533,10 @@ function fieldLabel(field: string): string {
 
 export const STEP_TYPE_LABEL: Record<StepType, string> = {
   info: 'Information',
-  external_link: 'Link (happens outside the portal)',
-  upload_request: 'Upload request',
-  acknowledge: '"I\'ve reviewed this"',
-  approval: 'Approval',
+  external_link: 'Client action',
+  upload_request: 'Send documents',
+  acknowledge: 'Review and approve',
+  approval: 'Review and approve',
 };
 
 export const FOR_WHOM_LABEL: Record<ForWhom, string> = {
@@ -541,9 +586,16 @@ export const ACTIVITY_LABEL: Record<string, string> = {
   step_done: 'Step done',
   step_skipped: 'Step skipped',
   step_reopened: 'Step reopened',
+  step_added: 'Step added',
+  step_edited: 'Step edited',
+  step_moved: 'Step moved',
+  step_removed: 'Step removed',
   step_link_changed: 'Step link changed',
   step_link_opened: 'Client opened the link',
   step_acknowledged: 'Client confirmed the review',
+  step_approved: 'Client approved',
+  step_changes_requested: 'Client asked for changes',
+  step_resubmitted: 'Sent for review again',
   upload_items_saved: 'Document list saved',
   item_received: 'Document received',
   item_still_needed: 'Document back to still needed',
@@ -577,9 +629,9 @@ export const ADMIN_STATE_LABEL: Record<StepState, string> = {
 /** The word and tint for a step's badge: "Your turn" and "Waiting on the client" each have their own tint. */
 export function stepBadge(s: Step): { word: string; tone: 'waiting' | 'working' | 'plain' } {
   if (s.type === 'info') return { word: 'Shown to the client', tone: 'plain' };
-  // An acknowledge step the client has not seen is the owner's to move; an upload request the owner has not
-  // reviewed is the client's. The other types follow the state as it is.
-  if (s.type === 'acknowledge' && s.state === 'not_started') return { word: 'Your turn', tone: 'waiting' };
+  // A review the client asked changes on is the owner's turn; a review not yet decided is the client's.
+  if (s.changesRequested && s.state === 'waiting_on_owner') return { word: 'Changes requested', tone: 'waiting' };
+  if ((s.type === 'approval' || s.type === 'acknowledge') && s.state === 'not_started') return { word: 'Waiting for approval', tone: 'working' };
   if (s.type === 'upload_request' && s.state === 'waiting_on_owner') return { word: 'Waiting on the client', tone: 'working' };
   if (s.state === 'waiting_on_owner') return { word: 'Your turn', tone: 'waiting' };
   if (s.state === 'not_started') return { word: 'Waiting on the client', tone: 'working' };

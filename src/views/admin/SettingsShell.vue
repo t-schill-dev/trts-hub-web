@@ -8,17 +8,17 @@ import BaseBreadcrumb from '../../ui/BaseBreadcrumb.vue';
 
 const route = useRoute();
 const ITEMS = [
-  { key: 'admin-steps', label: 'Default onboarding steps' },
-  { key: 'admin-templates', label: 'Project templates' },
+  { key: 'admin-templates', label: 'Templates' },
   { key: 'admin-team', label: 'Team and roles' },
   { key: 'admin-security', label: 'Sign-in security' },
   { key: 'admin-follow-up-timing', label: 'Follow-up timing' },
   { key: 'admin-automations', label: 'Automations' },
+  { key: 'admin-claude', label: 'Claude' },
   { key: 'admin-settings-later', label: 'Coming later' },
 ];
 const items = ITEMS.map((i) => ({ key: i.key, label: i.label, to: { name: i.key } }));
 const current = computed(() => String(route.name));
-const crumbs = computed(() => [{ label: 'Settings', to: { name: 'admin-steps' } }, { label: ITEMS.find((i) => i.key === current.value)?.label ?? 'Settings' }]);
+const crumbs = computed(() => [{ label: 'Settings', to: { name: 'admin-templates' } }, { label: ITEMS.find((i) => i.key === current.value)?.label ?? 'Settings' }]);
 </script>
 
 <template>
