@@ -27,13 +27,13 @@ const favorites = useFavorites();
 /** The favorites can be dragged into a new order. */
 const favReorder = useDragReorder({ ids: () => favorites.shown.map((f) => f.id), onMove: (id, to) => favorites.moveTo(id, to) });
 onMounted(() => {
-  team.load();
+  team.load(session.isOwner);
   // My favorite clients: loaded for this account, then checked against the client list so archived ones drop out.
   favorites.start(session.me?.email ?? 'staff');
   adminApi.listClients().then((r) => favorites.reconcile(r)).catch(() => undefined);
 });
-usePolling(() => team.load(), 30_000);
-const badge = (i: StaffItem) => (i.name === 'admin-messages' ? team.teamTotal : i.name === 'admin-inbox' ? team.notificationsTotal : 0);
+usePolling(() => team.load(session.isOwner), 30_000);
+const badge = (i: StaffItem) => (i.name === 'admin-messages' ? team.teamTotal : i.name === 'admin-inbox' ? team.notificationsTotal : i.name === 'admin-email' ? team.emailTotal : 0);
 
 /** On a favorite client's page the favorite row is the current item, so Clients is not also filled. */
 const onFavorite = computed(() => route.name === 'admin-client' && favorites.shown.some((f) => f.id === String(route.params.id)));
@@ -146,7 +146,7 @@ async function signOut() {
             :aria-current="isMore ? 'page' : undefined">
             <PortalIcon name="more" />
             <span>More</span>
-            <span v-if="team.teamTotal + team.notificationsTotal" class="nav-badge">{{ team.teamTotal + team.notificationsTotal }}<span class="sr-only"> unread</span></span>
+            <span v-if="team.total" class="nav-badge">{{ team.total }}<span class="sr-only"> unread</span></span>
           </router-link>
         </li>
       </ul>
