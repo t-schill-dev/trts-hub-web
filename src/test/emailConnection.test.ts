@@ -40,6 +40,7 @@ describe('email connection notice', () => {
     expect(w.get('.notice').text()).toContain('Connected to box@mail.example');
     expect(w.get('.notice').text()).toContain('nothing is sent, deleted or changed in Gmail');
     expect(w.get('.notice').text()).not.toContain('Not connected');
+    expect(w.text()).not.toContain('Not connected');
   });
   it('says Not connected, with the reason, when the API refuses', async () => {
     boot(() => json({ connected: false, error: 'gmail_refused' }, 502));
