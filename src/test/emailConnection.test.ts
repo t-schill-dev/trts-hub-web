@@ -104,6 +104,15 @@ describe('email connection notice', () => {
     expect(actions()).toEqual(['trash']);
     expect(w.find('.row').exists()).toBe(false);
   });
+  it('has a Gmail-style left menu with Labels and a plus that opens the new folder box', async () => {
+    const w = await mountConnected();
+    const nav = w.get('nav[aria-label="Email sections"]');
+    expect(nav.text()).toContain('Inbox');
+    expect(nav.text()).toContain('Labels');
+    expect(w.find('input[aria-label="New folder name"]').exists()).toBe(false);
+    await nav.get('button[aria-label="New folder"]').trigger('click');
+    expect(w.find('input[aria-label="New folder name"]').exists()).toBe(true);
+  });
   it('Select all ticks every conversation', async () => {
     const w = await mountConnected();
     await w.get('.toolbar input.pick').setValue(true);
@@ -151,7 +160,7 @@ describe('email connection notice', () => {
   it('shows each folder as a tab, and a conversation can be added to a folder and taken out', async () => {
     const w = await mountConnected();
     expect(w.text()).toContain('Camps');
-    expect(w.text()).toContain('Folders and filters');
+    expect(w.text()).toContain('Filters');
     await w.get('.thread').trigger('click');
     await flushPromises();
     const select = w.get('select[aria-label="Add to folder"]');
@@ -165,7 +174,7 @@ describe('email connection notice', () => {
     expect(JSON.parse(String(calls.length ? (globalThis.fetch as any).mock.calls.filter((c: any) => String(c[0]).endsWith('/label'))[1][1].body : '{}'))).toEqual({ labelId: 'Label_7', on: false });
   });
 
-  it('lists folders and filters on the Folders and filters tab and adds a filter', async () => {
+  it('lists folders and filters on the Filters tab and adds a filter', async () => {
     boot(() => json({ connected: true, mailbox: 'box@mail.example', messagesTotal: 3 }));
     const w = mount(EmailView, { global: { ...global, provide: { [routeLocationKey as symbol]: { name: 'admin-email', query: { tab: 'rules' } } } } });
     await flushPromises();
