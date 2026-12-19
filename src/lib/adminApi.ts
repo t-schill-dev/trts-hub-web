@@ -124,6 +124,11 @@ export const adminApi = {
   setDailyBrief: (emailOn: boolean) => api('/admin/daily-brief', json('POST', requestBody(c.setDailyBriefRequest, { emailOn })), c.dailyBriefResponse),
   // Staff drafts (Won welcome, weekly update): text for the owner to review and send by hand. Nothing is sent from here.
   staffDrafts: () => api('/admin/drafts', {}, c.staffDraftsResponse),
+  /** The owner's read-only copy of the Workspace mailbox (inbox or sent), newest conversation first. */
+  mailThreads: (folder: 'inbox' | 'sent', q = '') => api(`/admin/email/threads?folder=${folder}&q=${encodeURIComponent(q)}`, {}, c.mailThreadsResponse),
+  mailThread: (id: string) => api(`/admin/email/threads/${encodeURIComponent(id)}`, {}, c.mailThreadResponse),
+  /** "Check now": the same read the schedule runs. */
+  mailSync: () => api('/admin/email/sync', { method: 'POST', body: {} }),
   resolveDraft: (id: string, status: 'draft' | 'sent' | 'discarded') =>
     api(`/admin/drafts/${id}`, json('POST', requestBody(c.resolveDraftRequest, { status })), c.resolveDraftResponse),
   // Cold outreach: pick leads from not contacted, approve, get drafts. Nothing is sent from here.

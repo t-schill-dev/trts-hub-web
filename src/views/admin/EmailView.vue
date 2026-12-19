@@ -3,12 +3,12 @@
 // Layout only: no mailbox is connected, nothing is read or sent, and no
 // example mail is shown. Later steps fill the list and the reading pane.
 // The sections are the section bar (DESIGN.md, "Section bar"): one box each, with its own address (?tab=).
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import SectionBar from '../../components/SectionBar.vue';
 import DraftsCard from '../../components/DraftsCard.vue';
 import { onMounted, ref } from 'vue';
-import type { StaffDraft } from '../../contract';
+import type { MailThreadResponse, MailThreadsResponse, StaffDraft } from '../../contract';
 import { adminApi, explain } from '../../lib/adminApi';
 import { api, ApiError } from '../../lib/api';
 import { useSession } from '../../stores/session';
@@ -45,10 +45,50 @@ async function loadConnection() {
     mailbox.value = { connected: false, address: '', reason: e instanceof ApiError ? e.code : 'unreachable' };
   }
 }
+// The read-only copy of the mailbox: a list of conversations and the one open on the right. Plain text only; nothing is sent.
+const isMailTab = computed(() => tab.value === 'inbox' || tab.value === 'sent');
+const threads = ref<MailThreadsResponse | null>(null);
+const thread = ref<MailThreadResponse | null>(null);
+const mailProblem = ref('');
+const syncing = ref(false);
+async function loadThreads() {
+  if (!isMailTab.value || !session.isOwner) return;
+  thread.value = null;
+  try {
+    threads.value = await adminApi.mailThreads(tab.value as 'inbox' | 'sent');
+    mailProblem.value = '';
+  } catch (e) {
+    threads.value = null;
+    mailProblem.value = e instanceof ApiError ? explain(e.code, e.field) : 'The mail list did not load. Please try again.';
+  }
+}
+async function openThread(id: string) {
+  try {
+    thread.value = await adminApi.mailThread(id);
+  } catch (e) {
+    mailProblem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That conversation did not open.';
+  }
+}
+async function checkNow() {
+  syncing.value = true;
+  mailProblem.value = '';
+  try {
+    await adminApi.mailSync();
+  } catch (e) {
+    mailProblem.value = e instanceof ApiError && e.code === 'mail_sync_error' ? 'Gmail did not answer. Please try again in a minute.' : 'Checking for new mail failed. The schedule will try again.';
+  } finally {
+    syncing.value = false;
+    await loadThreads();
+  }
+}
+const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const sender = (t: { lastFromName: string | null; lastFromEmail: string | null }) => t.lastFromName || t.lastFromEmail || 'Unknown sender';
 onMounted(() => {
   loadDrafts();
   loadConnection();
+  loadThreads();
 });
+watch(tab, loadThreads);
 async function resolveDraft(id: string, status: 'sent' | 'discarded') {
   draftBusy.value = id;
   try {
@@ -84,18 +124,46 @@ const emptyText = computed(() => (TABS.find((t) => t.key === tab.value) ?? TABS[
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <DraftsCard v-if="tab === 'drafts' && drafts.length" :drafts="drafts" :busy="draftBusy" :can-edit="session.isOwner" @resolve="resolveDraft" @opt-out="optOut" />
     <p v-if="mailbox?.connected" class="notice" role="note">
-      <strong>Connected</strong> to {{ mailbox.address || 'your mailbox' }}. Reading mail in the hub comes next; nothing is read or sent yet.
+      <strong>Connected</strong> to {{ mailbox.address || 'your mailbox' }}. This is a read-only copy: nothing is sent, deleted or changed in Gmail.
+      <span v-if="threads?.lastSyncedAt">Last checked {{ when(threads.lastSyncedAt) }}.</span>
+      <span v-if="threads && !threads.backfillDone">Still reading the last 30 days.</span>
+      <button v-if="session.isOwner" type="button" class="check" :disabled="syncing" @click="checkNow">{{ syncing ? 'Checking' : 'Check now' }}</button>
     </p>
+    <p v-if="mailProblem" class="problem" role="alert">{{ mailProblem }}</p>
+    <p v-if="threads?.lastError" class="problem" role="alert">The last mail check failed ({{ threads.lastError }}). It tries again every few minutes.</p>
     <p v-else-if="mailbox" class="notice" role="note">
       <strong>Not connected.</strong> This is the place for your business mailbox. Nothing is read or sent yet.
       <span class="reason">({{ mailbox.reason }})</span>
     </p>
     <div class="panes">
       <section class="pane list" aria-label="Messages">
-        <p class="empty">{{ emptyText }}</p>
+        <p v-if="isMailTab && !session.isOwner" class="empty">Mail is private to the owner.</p>
+        <ul v-else-if="isMailTab && threads?.items.length" class="threads">
+          <li v-for="t in threads.items" :key="t.id">
+            <button type="button" class="thread" :class="{ unread: t.unread, open: thread?.id === t.id }" @click="openThread(t.id)">
+              <span class="from">{{ sender(t) }}<span v-if="t.messageCount > 1" class="count"> ({{ t.messageCount }})</span></span>
+              <span class="subject">{{ t.subject || '(no subject)' }}</span>
+              <span class="snippet">{{ t.snippet }}</span>
+              <span class="date">{{ when(t.lastAt) }}</span>
+            </button>
+          </li>
+        </ul>
+        <p v-else class="empty">{{ emptyText }}</p>
       </section>
       <section class="pane reading" aria-label="Reading pane">
-        <p class="empty">Select a thread to read it. The contact, their stage and their notes will sit beside it.</p>
+        <article v-if="thread">
+          <h2>{{ thread.subject || '(no subject)' }}</h2>
+          <section v-for="m in thread.messages" :key="m.id" class="msg">
+            <p class="meta">
+              <strong>{{ m.fromName || m.fromEmail }}</strong> <span v-if="m.fromName">&lt;{{ m.fromEmail }}&gt;</span>
+              <span class="dir">{{ m.direction === 'out' ? 'sent' : 'received' }} {{ when(m.sentAt) }}</span><br />
+              To: {{ m.to.join(', ') }}<span v-if="m.cc.length"> · Cc: {{ m.cc.join(', ') }}</span>
+            </p>
+            <pre class="body">{{ m.body }}</pre>
+            <p v-if="m.attachments" class="meta">{{ m.attachments }} attachment{{ m.attachments === 1 ? '' : 's' }}. Open them in Gmail.</p>
+          </section>
+        </article>
+        <p v-else class="empty">Select a thread to read it. The contact, their stage and their notes will sit beside it.</p>
       </section>
     </div>
   </div>
@@ -106,5 +174,15 @@ const emptyText = computed(() => (TABS.find((t) => t.key === tab.value) ?? TABS[
 .panes { display: grid; grid-template-columns: minmax(16rem, 22rem) 1fr; gap: 1rem; min-height: 18rem; }
 .pane { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 1.25rem; }
 .empty { margin: 0; opacity: .8; }
+.check { margin-left: .75rem; }
+.threads { list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; }
+.thread { display: grid; gap: .1rem; width: 100%; text-align: left; padding: .6rem .75rem; border: 1px solid transparent; border-radius: var(--radius-button); background: none; cursor: pointer; font: inherit; color: inherit; }
+.thread:hover, .thread.open { background: var(--sea-soft); }
+.thread.unread .from, .thread.unread .subject { font-weight: 700; }
+.thread .snippet, .thread .date, .thread .count { opacity: .75; font-size: .9em; }
+.msg { border-top: 1px solid var(--line); padding-top: .75rem; margin-top: .75rem; }
+.meta { margin: 0 0 .5rem; font-size: .9em; }
+.dir { margin-left: .5rem; opacity: .75; }
+.body { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0 0 .5rem; }
 @media (max-width: 48rem) { .panes { grid-template-columns: 1fr; min-height: 0; } }
 </style>
