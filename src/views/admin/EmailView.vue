@@ -6,6 +6,7 @@
 import { computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import PortalIcon from '../../components/PortalIcon.vue';
+import MailLeads from '../../components/MailLeads.vue';
 import { useTeamUnread } from '../../stores/teamUnread';
 import DraftsCard from '../../components/DraftsCard.vue';
 import { onMounted, ref } from 'vue';
@@ -31,7 +32,7 @@ const TABS = computed<Tab[]>(() => [
   ...BASE_TABS.slice(0, 4),
   ...labels.value.map((l) => ({ key: `label:${l.id}`, label: l.name, empty: 'Nothing in this folder yet. Open a conversation and use Add to folder.' })),
   ...BASE_TABS.slice(4),
-  ...(session.isOwner ? [{ key: 'rules', label: 'Filters', empty: '' }] : []),
+  ...(session.isOwner ? [{ key: 'leads', label: 'Leads', empty: '' }, { key: 'rules', label: 'Filters', empty: '' }] : []),
 ]);
 const route = useRoute();
 const tab = computed(() => TABS.value.find((t) => t.key === route.query.tab)?.key ?? 'inbox');
@@ -317,6 +318,12 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
             <span v-if="m.key === 'inbox' && menuCount.emailTotal" class="num">{{ menuCount.emailTotal }}<span class="sr-only"> unread</span></span>
           </router-link>
         </li>
+        <li v-if="session.isOwner">
+          <router-link :to="tabTo('leads')" class="item" :class="{ on: tab === 'leads' }" :aria-current="tab === 'leads' ? 'page' : undefined">
+            <PortalIcon name="flag" /><span class="lbl">Leads</span>
+            <span v-if="menuCount.leadsTotal" class="num">{{ menuCount.leadsTotal }}<span class="sr-only"> waiting</span></span>
+          </router-link>
+        </li>
       </ul>
       <template v-if="session.isOwner">
         <div class="group"><span>Labels</span><button type="button" class="mini" aria-label="New folder" title="New folder" @click="addingFolder = !addingFolder"><PortalIcon name="plus" /></button></div>
@@ -351,7 +358,8 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
       <strong>Not connected.</strong> This is the place for your business mailbox. Nothing is read or sent yet.
       <span class="reason">({{ mailbox.reason }})</span>
     </p>
-    <section v-if="tab === 'rules' && session.isOwner" class="pane rules" aria-label="Filters">
+    <MailLeads v-if="tab === 'leads' && session.isOwner" />
+    <section v-else-if="tab === 'rules' && session.isOwner" class="pane rules" aria-label="Filters">
       <h2>Filters</h2>
       <p class="hint">A filter looks at new mail only, as it arrives. It never changes mail already in your mailbox.</p>
       <ul v-if="rules.length" class="plain">
