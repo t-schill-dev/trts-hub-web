@@ -10,7 +10,7 @@ import DraftsCard from '../../components/DraftsCard.vue';
 import { onMounted, ref } from 'vue';
 import type { StaffDraft } from '../../contract';
 import { adminApi, explain } from '../../lib/adminApi';
-import { ApiError } from '../../lib/api';
+import { api, ApiError } from '../../lib/api';
 import { useSession } from '../../stores/session';
 
 type Tab = { key: string; label: string; empty: string };
@@ -35,7 +35,20 @@ async function loadDrafts() {
     drafts.value = [];
   }
 }
-onMounted(loadDrafts);
+// The real link to the mailbox (the API asks Gmail who the mailbox is; it never returns mail).
+const mailbox = ref<{ connected: boolean; address: string; reason: string } | null>(null);
+async function loadConnection() {
+  try {
+    const r = (await api('/admin/email/connection')) as { mailbox?: string | null };
+    mailbox.value = { connected: true, address: r.mailbox ?? '', reason: '' };
+  } catch (e) {
+    mailbox.value = { connected: false, address: '', reason: e instanceof ApiError ? e.code : 'unreachable' };
+  }
+}
+onMounted(() => {
+  loadDrafts();
+  loadConnection();
+});
 async function resolveDraft(id: string, status: 'sent' | 'discarded') {
   draftBusy.value = id;
   try {
@@ -70,8 +83,12 @@ const emptyText = computed(() => (TABS.find((t) => t.key === tab.value) ?? TABS[
     <SectionBar :items="items" :current="tab" label="Email sections" />
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <DraftsCard v-if="tab === 'drafts' && drafts.length" :drafts="drafts" :busy="draftBusy" :can-edit="session.isOwner" @resolve="resolveDraft" @opt-out="optOut" />
-    <p class="notice" role="note">
+    <p v-if="mailbox?.connected" class="notice" role="note">
+      <strong>Connected</strong> to {{ mailbox.address || 'your mailbox' }}. Reading mail in the hub comes next; nothing is read or sent yet.
+    </p>
+    <p v-else-if="mailbox" class="notice" role="note">
       <strong>Not connected.</strong> This is the place for your business mailbox. Nothing is read or sent yet.
+      <span class="reason">({{ mailbox.reason }})</span>
     </p>
     <div class="panes">
       <section class="pane list" aria-label="Messages">
