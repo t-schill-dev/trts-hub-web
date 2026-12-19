@@ -14,7 +14,7 @@ const threads = {
   items: [{ id: 't1', subject: 'Camp course', snippet: 'Can we talk', lastAt: '2026-12-18T12:00:00Z', messageCount: 2, unread: true, starred: false, lastDirection: 'in', lastFromName: 'Jordan P', lastFromEmail: 'jordan@camp.example' }],
 };
 const thread = {
-  id: 't1', subject: 'Camp course', unread: true, starred: false, trashed: false,
+  id: 't1', subject: 'Camp course', unread: true, starred: false, trashed: false, labels: [] as string[],
   messages: [{ id: 'm1', direction: 'in', fromName: 'Jordan P', fromEmail: 'jordan@camp.example', to: ['box@mail.example'], cc: [], subject: 'Camp course', body: 'Hello <b>there</b>\nSecond line', sentAt: '2026-12-18T12:00:00Z', attachments: 1 }],
 };
 
@@ -27,6 +27,9 @@ function boot(answer: () => Promise<Response>) {
     if (u.startsWith('/api/admin/email/threads?')) return json(threads);
     if (u === '/api/admin/email/threads/t1') return json(thread);
     if (u === '/api/admin/email/threads/t1/action') return json({ ok: true });
+    if (u === '/api/admin/email/labels') return json({ items: [{ id: 'Label_7', name: 'Camps' }] });
+    if (u === '/api/admin/email/rules') return json({ items: [{ id: 'r1', name: '', field: 'from', value: '@camp.example', labelId: 'Label_7', star: true, markRead: false, skipInbox: false, enabled: true }] });
+    if (u === '/api/admin/email/threads/t1/label') return json({ ok: true });
     return json({ drafts: [] });
   });
 }
@@ -128,5 +131,37 @@ describe('email connection notice', () => {
     await flushPromises();
     expect(actions()).toEqual(['read', 'read', 'trash']); // the second read is opening the conversation (the fixture still says unread)
     expect(w.find('.row').exists()).toBe(false);
+  });
+
+  it('shows each folder as a tab, and a conversation can be added to a folder and taken out', async () => {
+    const w = await mountConnected();
+    expect(w.text()).toContain('Camps');
+    expect(w.text()).toContain('Folders and filters');
+    await w.get('.thread').trigger('click');
+    await flushPromises();
+    const select = w.get('select[aria-label="Add to folder"]');
+    await select.setValue('Label_7');
+    await flushPromises();
+    const calls = (globalThis.fetch as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls.filter((c) => String(c[0]).endsWith('/label'));
+    expect(JSON.parse(String(calls[0]![1].body))).toEqual({ labelId: 'Label_7', on: true });
+    expect(w.get('.chip').text()).toContain('Camps');
+    await w.get('.chip button').trigger('click');
+    await flushPromises();
+    expect(JSON.parse(String(calls.length ? (globalThis.fetch as any).mock.calls.filter((c: any) => String(c[0]).endsWith('/label'))[1][1].body : '{}'))).toEqual({ labelId: 'Label_7', on: false });
+  });
+
+  it('lists folders and filters on the Folders and filters tab and adds a filter', async () => {
+    boot(() => json({ connected: true, mailbox: 'box@mail.example', messagesTotal: 3 }));
+    const w = mount(EmailView, { global: { ...global, provide: { [routeLocationKey as symbol]: { name: 'admin-email', query: { tab: 'rules' } } } } });
+    await flushPromises();
+    expect(w.text()).toContain('If the sender contains "@camp.example": put it in Camps, star it.');
+    const submit = w.get('form.rule button[type=submit]');
+    expect(submit.attributes('disabled')).toBeDefined();
+    await w.get('form.rule input[aria-label="Text to look for"]').setValue('invoice');
+    await w.get('form.rule input[type=checkbox]').setValue(true);
+    await submit.trigger('submit');
+    await flushPromises();
+    const saved = (globalThis.fetch as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls.find((c) => String(c[0]) === '/api/admin/email/rules' && c[1]?.method === 'POST');
+    expect(JSON.parse(String(saved![1].body))).toMatchObject({ field: 'from', value: 'invoice', star: true, labelId: null });
   });
 });
