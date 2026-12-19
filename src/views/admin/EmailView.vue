@@ -131,7 +131,7 @@ const emptyText = computed(() => (TABS.find((t) => t.key === tab.value) ?? TABS[
     </p>
     <p v-if="mailProblem" class="problem" role="alert">{{ mailProblem }}</p>
     <p v-if="threads?.lastError" class="problem" role="alert">The last mail check failed ({{ threads.lastError }}). It tries again every few minutes.</p>
-    <p v-else-if="mailbox" class="notice" role="note">
+    <p v-if="mailbox && !mailbox.connected" class="notice" role="note">
       <strong>Not connected.</strong> This is the place for your business mailbox. Nothing is read or sent yet.
       <span class="reason">({{ mailbox.reason }})</span>
     </p>
