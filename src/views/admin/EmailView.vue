@@ -255,7 +255,9 @@ const emptyText = computed(() => (TABS.find((t) => t.key === tab.value) ?? TABS[
 .row:hover .date, .row:focus-within .date { visibility: hidden; }
 .hover-actions button { border: 0; background: none; cursor: pointer; font-size: 1rem; line-height: 1; padding: .3rem .4rem; border-radius: var(--radius-button); color: inherit; }
 .hover-actions button:hover, .hover-actions button:focus-visible { background: var(--white); }
-.row:hover, .row.open { background: var(--sea-soft); }
+.row.open { background: var(--sea-soft); }
+/* Like Gmail: hover draws a border round the row, it does not tint it. */
+.row:hover { outline: 1px solid var(--muted); outline-offset: -1px; z-index: 1; }
 .star { border: 0; background: none; cursor: pointer; font-size: 1.15rem; padding: .4rem .5rem; color: inherit; opacity: .55; }
 .star.on { color: var(--caution-fg, #8a5a00); opacity: 1; }
 .thread { display: grid; grid-template-columns: 12rem 1fr auto; gap: .75rem; align-items: baseline; flex: 1; min-width: 0; text-align: left; padding: .55rem .5rem; border: 0; background: none; cursor: pointer; font: inherit; color: inherit; }
