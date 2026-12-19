@@ -6,6 +6,7 @@
 import { computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import SectionBar from '../../components/SectionBar.vue';
+import PortalIcon from '../../components/PortalIcon.vue';
 import DraftsCard from '../../components/DraftsCard.vue';
 import { onMounted, ref } from 'vue';
 import type { MailAction, MailThreadResponse, MailThreadsResponse, StaffDraft } from '../../contract';
@@ -98,7 +99,7 @@ async function act(id: string, action: MailAction, show = true) {
   } else if (action === 'read' || action === 'unread') {
     if (row) row.unread = action === 'unread';
     if (thread.value?.id === id) thread.value.unread = action === 'unread';
-    if (action === 'unread') closeThread();
+    if (action === 'unread' && thread.value?.id === id) closeThread();
   } else if (threads.value) {
     // Trash or restore: the conversation leaves this list.
     threads.value.items = threads.value.items.filter((t) => t.id !== id);
@@ -181,17 +182,23 @@ const emptyText = computed(() => (TABS.find((t) => t.key === tab.value) ?? TABS[
         <p v-if="isMailTab && !session.isOwner" class="empty">Mail is private to the owner.</p>
         <template v-else-if="isMailTab && threads?.items.length">
           <div class="toolbar">
-            <button v-if="session.isOwner && mailbox?.connected" type="button" class="icon" :disabled="syncing" aria-label="Check for new mail" title="Check for new mail" @click="checkNow">&#x21bb;</button>
+            <button v-if="thread" type="button" class="icon" aria-label="Back to the full list" title="Back to the full list" @click="closeThread"><PortalIcon name="arrowLeft" /></button>
+            <button v-if="session.isOwner && mailbox?.connected" type="button" class="icon" :disabled="syncing" aria-label="Check for new mail" title="Check for new mail" @click="checkNow"><PortalIcon name="refresh" /></button>
             <span class="count-all">1&ndash;{{ threads.items.length }} of {{ threads.items.length }}</span>
           </div>
           <ul class="threads">
             <li v-for="t in threads.items" :key="t.id" class="row" :class="{ unread: t.unread, open: thread?.id === t.id }">
-              <button type="button" class="star" :class="{ on: t.starred }" :aria-pressed="t.starred" :aria-label="t.starred ? 'Remove star' : 'Add star'" @click="act(t.id, t.starred ? 'unstar' : 'star')">{{ t.starred ? '\u2605' : '\u2606' }}</button>
+              <button type="button" class="star" :class="{ on: t.starred }" :aria-pressed="t.starred" :aria-label="t.starred ? 'Remove star' : 'Add star'" @click="act(t.id, t.starred ? 'unstar' : 'star')"><PortalIcon name="star" /></button>
               <button type="button" class="thread" @click="openThread(t.id)">
                 <span class="from">{{ sender(t) }}<span v-if="t.messageCount > 1" class="count"> ({{ t.messageCount }})</span></span>
                 <span class="what"><span class="subject">{{ t.subject || '(no subject)' }}</span><span class="snippet"> &ndash; {{ t.snippet }}</span></span>
                 <span class="date">{{ short(t.lastAt) }}</span>
               </button>
+              <span v-if="session.isOwner" class="hover-actions">
+                <button type="button" :aria-label="tab === 'trash' ? 'Restore' : 'Delete'" :title="tab === 'trash' ? 'Restore' : 'Delete'" @click="act(t.id, tab === 'trash' ? 'restore' : 'trash')"><PortalIcon :name="tab === 'trash' ? 'undo' : 'trash'" /></button>
+                <button type="button" :aria-label="t.unread ? 'Mark read' : 'Mark unread'" :title="t.unread ? 'Mark read' : 'Mark unread'" @click="act(t.id, t.unread ? 'read' : 'unread')"><PortalIcon :name="t.unread ? 'mailOpen' : 'mail'" /></button>
+                <button type="button" :aria-label="t.starred ? 'Remove star' : 'Add star'" :title="t.starred ? 'Remove star' : 'Add star'" @click="act(t.id, t.starred ? 'unstar' : 'star')" :class="{ on: t.starred }"><PortalIcon name="star" /></button>
+              </span>
             </li>
           </ul>
         </template>
@@ -200,12 +207,12 @@ const emptyText = computed(() => (TABS.find((t) => t.key === tab.value) ?? TABS[
       <section v-if="thread || !isMailTab" class="pane reading" aria-label="Reading pane">
         <article v-if="thread">
           <div class="toolbar actions" role="toolbar" aria-label="Conversation actions">
-            <button type="button" class="back" @click="closeThread">Back to list</button>
+            <button type="button" class="back" @click="closeThread"><PortalIcon name="arrowLeft" /> Back to list</button>
             <template v-if="session.isOwner">
-              <button type="button" @click="act(thread.id, thread.starred ? 'unstar' : 'star')">{{ thread.starred ? 'Remove star' : 'Star' }}</button>
-              <button type="button" @click="act(thread.id, 'unread')">Mark unread</button>
-              <button v-if="thread.trashed" type="button" @click="act(thread.id, 'restore')">Restore</button>
-              <button v-else type="button" @click="act(thread.id, 'trash')">Delete</button>
+              <button type="button" @click="act(thread.id, thread.starred ? 'unstar' : 'star')"><PortalIcon name="star" :class="{ filled: thread.starred }" /> {{ thread.starred ? 'Remove star' : 'Star' }}</button>
+              <button type="button" @click="act(thread.id, 'unread')"><PortalIcon name="mail" /> Mark unread</button>
+              <button v-if="thread.trashed" type="button" @click="act(thread.id, 'restore')"><PortalIcon name="undo" /> Restore</button>
+              <button v-else type="button" @click="act(thread.id, 'trash')"><PortalIcon name="trash" /> Delete</button>
             </template>
           </div>
           <h2>{{ thread.subject || '(no subject)' }}</h2>
@@ -227,19 +234,30 @@ const emptyText = computed(() => (TABS.find((t) => t.key === tab.value) ?? TABS[
 
 <style scoped>
 .notice { margin: 0 0 1rem; padding: .75rem 1rem; background: var(--sea-soft); border-radius: var(--radius-button); }
-.panes { display: grid; grid-template-columns: 1fr; gap: 1rem; min-height: 18rem; }
-.panes.split { grid-template-columns: minmax(16rem, 24rem) 1fr; }
+.panes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-height: 18rem; }
+.panes.split { grid-template-columns: minmax(16rem, 24rem) minmax(0, 1fr); }
 .pane { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); padding: .5rem; min-width: 0; }
-.reading { padding: 1.25rem; }
+.reading { padding: 1.25rem; overflow: hidden; }
+.record, .notice { max-width: 100%; }
 .empty { margin: .75rem; opacity: .8; }
 .check { margin-left: .75rem; }
 .toolbar { display: flex; align-items: center; gap: .5rem; padding: .25rem .5rem .5rem; border-bottom: 1px solid var(--line); margin-bottom: .25rem; }
 .toolbar .count-all { margin-left: auto; font-size: .9em; opacity: .75; }
 .toolbar.actions { padding-left: 0; margin-bottom: .75rem; flex-wrap: wrap; }
+.toolbar.actions button { display: inline-flex; align-items: center; gap: .35rem; }
+.icon :deep(svg), .star :deep(svg), .hover-actions :deep(svg), .actions :deep(svg) { width: 1.1rem; height: 1.1rem; }
+.star.on :deep(svg), .hover-actions .on :deep(svg), .filled { fill: currentColor; }
 .icon { font-size: 1.1rem; line-height: 1; }
 .threads { list-style: none; margin: 0; padding: 0; }
-.row { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
-.row:hover, .row.open { background: var(--sea-soft); }
+.row { position: relative; display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+.hover-actions { display: none; position: absolute; right: .35rem; top: 50%; transform: translateY(-50%); gap: .15rem; padding: .1rem .25rem; background: var(--sea-soft); border-radius: var(--radius-button); }
+.row:hover .hover-actions, .row:focus-within .hover-actions { display: inline-flex; }
+.row:hover .date, .row:focus-within .date { visibility: hidden; }
+.hover-actions button { border: 0; background: none; cursor: pointer; font-size: 1rem; line-height: 1; padding: .3rem .4rem; border-radius: var(--radius-button); color: inherit; }
+.hover-actions button:hover, .hover-actions button:focus-visible { background: var(--white); }
+.row.open { background: var(--sea-soft); }
+/* Like Gmail: hover draws a border round the row, it does not tint it. */
+.row:hover { outline: 1px solid var(--muted); outline-offset: -1px; z-index: 1; }
 .star { border: 0; background: none; cursor: pointer; font-size: 1.15rem; padding: .4rem .5rem; color: inherit; opacity: .55; }
 .star.on { color: var(--caution-fg, #8a5a00); opacity: 1; }
 .thread { display: grid; grid-template-columns: 12rem 1fr auto; gap: .75rem; align-items: baseline; flex: 1; min-width: 0; text-align: left; padding: .55rem .5rem; border: 0; background: none; cursor: pointer; font: inherit; color: inherit; }

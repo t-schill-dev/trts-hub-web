@@ -111,4 +111,22 @@ describe('email connection notice', () => {
     expect(w.get('[role=alert]').text()).toContain('modify');
     expect(w.get('.star').classes()).not.toContain('on');
   });
+
+  it('has Delete, Mark unread and star buttons on each row, and a way back to the full list', async () => {
+    const w = await mountConnected();
+    const hover = () => w.findAll('.hover-actions button');
+    expect(hover().map((b) => b.attributes('aria-label'))).toEqual(['Delete', 'Mark read', 'Add star']);
+    await hover()[1]!.trigger('click');
+    await flushPromises();
+    expect(actions()).toEqual(['read']);
+    expect(hover()[1]!.attributes('aria-label')).toBe('Mark unread');
+    await w.get('.thread').trigger('click');
+    await flushPromises();
+    await w.get('.toolbar button[aria-label="Back to the full list"]').trigger('click');
+    expect(w.find('.reading').exists()).toBe(false);
+    await hover()[0]!.trigger('click');
+    await flushPromises();
+    expect(actions()).toEqual(['read', 'read', 'trash']); // the second read is opening the conversation (the fixture still says unread)
+    expect(w.find('.row').exists()).toBe(false);
+  });
 });
