@@ -13,9 +13,11 @@ import type { MailAction, MailThreadResponse, MailThreadsResponse, StaffDraft } 
 import { adminApi, explain } from '../../lib/adminApi';
 import { api, ApiError } from '../../lib/api';
 import { useSession } from '../../stores/session';
+const session = useSession();
 
+type MailRuleRow = { id: string; name: string; field: 'from' | 'subject'; value: string; labelId: string | null; star: boolean; markRead: boolean; skipInbox: boolean; enabled: boolean };
 type Tab = { key: string; label: string; empty: string };
-const TABS: Tab[] = [
+const BASE_TABS: Tab[] = [
   { key: 'inbox', label: 'Inbox', empty: 'No mail yet. Incoming mail to your business mailbox will be listed here, each thread linked to its contact.' },
   { key: 'sent', label: 'Sent', empty: 'Nothing sent from the hub yet.' },
   { key: 'starred', label: 'Starred', empty: 'No starred conversations. Press the star beside a conversation to keep it here.' },
@@ -23,10 +25,17 @@ const TABS: Tab[] = [
   { key: 'drafts', label: 'Drafts', empty: 'No drafts. A reply is always a draft until you press Send.' },
   { key: 'templates', label: 'Templates', empty: 'No templates yet. First contact, follow-up after a call and proposal sent come first.' },
 ];
+// Folders are Gmail labels: each one is a tab of its own, and the last tab manages folders and filters.
+const labels = ref<{ id: string; name: string }[]>([]);
+const TABS = computed<Tab[]>(() => [
+  ...BASE_TABS.slice(0, 4),
+  ...labels.value.map((l) => ({ key: `label:${l.id}`, label: l.name, empty: 'Nothing in this folder yet. Open a conversation and use Add to folder.' })),
+  ...BASE_TABS.slice(4),
+  ...(session.isOwner ? [{ key: 'rules', label: 'Folders and filters', empty: '' }] : []),
+]);
 const route = useRoute();
-const tab = computed(() => TABS.find((t) => t.key === route.query.tab)?.key ?? 'inbox');
-const items = TABS.map((t) => ({ key: t.key, label: t.label, to: { name: 'admin-email', query: t.key === 'inbox' ? {} : { tab: t.key } } }));
-const session = useSession();
+const tab = computed(() => TABS.value.find((t) => t.key === route.query.tab)?.key ?? 'inbox');
+const items = computed(() => TABS.value.map((t) => ({ key: t.key, label: t.label, to: { name: 'admin-email', query: t.key === 'inbox' ? {} : { tab: t.key } } })));
 // Drafts the hub wrote for you (welcome after a Won deal, weekly client update, outreach to cold leads): read, edit and send by hand.
 const drafts = ref<StaffDraft[]>([]);
 const draftBusy = ref('');
@@ -49,7 +58,7 @@ async function loadConnection() {
   }
 }
 // The read-only copy of the mailbox: a list of conversations and the one open on the right. Plain text only; nothing is sent.
-const isMailTab = computed(() => ['inbox', 'sent', 'starred', 'trash'].includes(tab.value));
+const isMailTab = computed(() => ['inbox', 'sent', 'starred', 'trash'].includes(tab.value) || tab.value.startsWith('label:'));
 const threads = ref<MailThreadsResponse | null>(null);
 const thread = ref<MailThreadResponse | null>(null);
 const mailProblem = ref('');
@@ -58,7 +67,7 @@ async function loadThreads() {
   if (!isMailTab.value || !session.isOwner) return;
   thread.value = null;
   try {
-    threads.value = await adminApi.mailThreads(tab.value as 'inbox' | 'sent' | 'starred' | 'trash');
+    threads.value = await adminApi.mailThreads(tab.value);
     mailProblem.value = '';
   } catch (e) {
     threads.value = null;
@@ -77,7 +86,100 @@ async function openThread(id: string) {
 function closeThread() {
   thread.value = null;
 }
+// Folders (Gmail labels) and filters (hub rules on new mail).
+const rules = ref<MailRuleRow[]>([]);
+const newFolder = ref('');
+const folderBusy = ref(false);
+async function loadLabels() {
+  if (!session.isOwner) return;
+  try {
+    labels.value = await adminApi.mailLabels();
+  } catch {
+    labels.value = [];
+  }
+}
+async function loadRules() {
+  if (!session.isOwner) return;
+  try {
+    rules.value = await adminApi.mailRules();
+  } catch {
+    rules.value = [];
+  }
+}
+async function addFolder() {
+  const name = newFolder.value.trim();
+  if (!name) return;
+  folderBusy.value = true;
+  mailProblem.value = '';
+  try {
+    await adminApi.mailCreateLabel(name);
+    newFolder.value = '';
+    await loadLabels();
+  } catch (e) {
+    mailProblem.value = e instanceof ApiError ? (ACTION_PROBLEM[e.code] ?? explain(e.code, e.field)) : 'The folder was not made. Please try again.';
+  } finally {
+    folderBusy.value = false;
+  }
+}
+async function removeFolder(id: string) {
+  mailProblem.value = '';
+  try {
+    await adminApi.mailDeleteLabel(id);
+    await Promise.all([loadLabels(), loadRules()]);
+  } catch (e) {
+    mailProblem.value = e instanceof ApiError ? explain(e.code, e.field) : 'The folder was not removed. Please try again.';
+  }
+}
+const blank = () => ({ field: 'from' as 'from' | 'subject', value: '', labelId: '', star: false, markRead: false, skipInbox: false });
+const draft = ref(blank());
+const ruleNeedsAction = computed(() => !draft.value.labelId && !draft.value.star && !draft.value.markRead && !draft.value.skipInbox);
+async function saveRule() {
+  if (!draft.value.value.trim() || ruleNeedsAction.value) return;
+  mailProblem.value = '';
+  try {
+    await adminApi.mailSaveRule({ ...draft.value, labelId: draft.value.labelId || null });
+    draft.value = blank();
+    await loadRules();
+  } catch (e) {
+    mailProblem.value = e instanceof ApiError ? explain(e.code, e.field) : 'The filter was not saved. Please try again.';
+  }
+}
+async function removeRule(id: string) {
+  try {
+    await adminApi.mailDeleteRule(id);
+    await loadRules();
+  } catch (e) {
+    mailProblem.value = e instanceof ApiError ? explain(e.code, e.field) : 'The filter was not removed. Please try again.';
+  }
+}
+const folderName = (id: string | null) => labels.value.find((l) => l.id === id)?.name ?? '';
+const ruleText = (r: MailRuleRow) =>
+  `If the ${r.field === 'from' ? 'sender' : 'subject'} contains "${r.value}": ${[
+    r.labelId ? `put it in ${folderName(r.labelId) || 'a folder'}` : '',
+    r.star ? 'star it' : '',
+    r.markRead ? 'mark it read' : '',
+    r.skipInbox ? 'skip the inbox' : '',
+  ]
+    .filter(Boolean)
+    .join(', ')}.`;
+// Put the open conversation in a folder or take it out.
+async function setFolder(labelId: string, on: boolean) {
+  if (!thread.value || !labelId) return;
+  mailProblem.value = '';
+  try {
+    await adminApi.mailThreadLabel(thread.value.id, labelId, on);
+    thread.value.labels = on ? [...thread.value.labels, labelId] : thread.value.labels.filter((x) => x !== labelId);
+    if (!on && tab.value === `label:${labelId}` && threads.value) {
+      threads.value.items = threads.value.items.filter((t) => t.id !== thread.value?.id);
+      closeThread();
+    }
+  } catch (e) {
+    mailProblem.value = e instanceof ApiError ? (ACTION_PROBLEM[e.code] ?? explain(e.code, e.field)) : 'That change did not save. Please try again.';
+  }
+}
+const addable = computed(() => labels.value.filter((l) => !thread.value?.labels.includes(l.id)));
 const ACTION_PROBLEM: Record<string, string> = {
+  label_exists: 'Gmail already has a folder with that name.',
   gmail_read_only: 'Gmail has not allowed changes from the hub yet. The Google access needs the "modify" permission.',
   gmail_refused: 'Gmail did not accept that change. Please try again in a minute.',
   not_configured: 'The mailbox is not connected here yet.',
@@ -126,6 +228,8 @@ const short = (iso: string) => {
 };
 const sender = (t: { lastFromName: string | null; lastFromEmail: string | null }) => t.lastFromName || t.lastFromEmail || 'Unknown sender';
 onMounted(() => {
+  loadLabels();
+  loadRules();
   loadDrafts();
   loadConnection();
   loadThreads();
@@ -154,7 +258,7 @@ async function optOut(d: StaffDraft) {
   }
   await resolveDraft(d.id, 'discarded');
 }
-const emptyText = computed(() => (TABS.find((t) => t.key === tab.value) ?? TABS[0]!).empty);
+const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ?? TABS.value[0]!).empty);
 </script>
 
 <template>
@@ -177,7 +281,34 @@ const emptyText = computed(() => (TABS.find((t) => t.key === tab.value) ?? TABS[
       <strong>Not connected.</strong> This is the place for your business mailbox. Nothing is read or sent yet.
       <span class="reason">({{ mailbox.reason }})</span>
     </p>
-    <div class="panes" :class="{ split: !!thread }">
+    <section v-if="tab === 'rules' && session.isOwner" class="pane rules" aria-label="Folders and filters">
+      <h2>Folders</h2>
+      <p class="hint">Folders are Gmail labels, so they also appear in Gmail. Open a conversation and use Add to folder.</p>
+      <ul v-if="labels.length" class="plain">
+        <li v-for="l in labels" :key="l.id">{{ l.name }} <button type="button" class="link" @click="removeFolder(l.id)">Remove</button></li>
+      </ul>
+      <p v-else class="empty">No folders yet.</p>
+      <form class="inline" @submit.prevent="addFolder">
+        <label>New folder <input v-model="newFolder" maxlength="60" /></label>
+        <button type="submit" :disabled="folderBusy || !newFolder.trim()">Add folder</button>
+      </form>
+      <h2>Filters</h2>
+      <p class="hint">A filter looks at new mail only, as it arrives. It never changes mail already in your mailbox.</p>
+      <ul v-if="rules.length" class="plain">
+        <li v-for="r in rules" :key="r.id">{{ ruleText(r) }} <button type="button" class="link" @click="removeRule(r.id)">Remove</button></li>
+      </ul>
+      <p v-else class="empty">No filters yet.</p>
+      <form class="rule" @submit.prevent="saveRule">
+        <label>If the <select v-model="draft.field"><option value="from">sender</option><option value="subject">subject</option></select> contains</label>
+        <input v-model="draft.value" maxlength="200" aria-label="Text to look for" />
+        <label>Put it in <select v-model="draft.labelId"><option value="">no folder</option><option v-for="l in labels" :key="l.id" :value="l.id">{{ l.name }}</option></select></label>
+        <label><input v-model="draft.star" type="checkbox" /> Star it</label>
+        <label><input v-model="draft.markRead" type="checkbox" /> Mark it read</label>
+        <label><input v-model="draft.skipInbox" type="checkbox" /> Skip the inbox</label>
+        <button type="submit" :disabled="!draft.value.trim() || ruleNeedsAction">Add filter</button>
+      </form>
+    </section>
+    <div v-else class="panes" :class="{ split: !!thread }">
       <section class="pane list" aria-label="Messages">
         <p v-if="isMailTab && !session.isOwner" class="empty">Mail is private to the owner.</p>
         <template v-else-if="isMailTab && threads?.items.length">
@@ -215,6 +346,16 @@ const emptyText = computed(() => (TABS.find((t) => t.key === tab.value) ?? TABS[
               <button v-else type="button" @click="act(thread.id, 'trash')"><PortalIcon name="trash" /> Delete</button>
             </template>
           </div>
+          <p v-if="session.isOwner && (thread.labels.length || addable.length)" class="folders">
+            <span v-for="id in thread.labels" :key="id" class="chip">{{ folderName(id) }} <button type="button" :aria-label="`Take out of ${folderName(id)}`" @click="setFolder(id, false)">&times;</button></span>
+            <label v-if="addable.length" class="add-folder">
+              <span class="sr-only">Add to folder</span>
+              <select aria-label="Add to folder" @change="(e) => { setFolder((e.target as HTMLSelectElement).value, true); (e.target as HTMLSelectElement).value = ''; }">
+                <option value="">Add to folder&hellip;</option>
+                <option v-for="l in addable" :key="l.id" :value="l.id">{{ l.name }}</option>
+              </select>
+            </label>
+          </p>
           <h2>{{ thread.subject || '(no subject)' }}</h2>
           <section v-for="m in thread.messages" :key="m.id" class="msg">
             <p class="meta">
@@ -255,6 +396,15 @@ const emptyText = computed(() => (TABS.find((t) => t.key === tab.value) ?? TABS[
 .row:hover .date, .row:focus-within .date { visibility: hidden; }
 .hover-actions button { border: 0; background: none; cursor: pointer; font-size: 1rem; line-height: 1; padding: .3rem .4rem; border-radius: var(--radius-button); color: inherit; }
 .hover-actions button:hover, .hover-actions button:focus-visible { background: var(--white); }
+.plain { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .4rem; }
+.hint { margin: 0 0 .75rem; opacity: .8; }
+.link { border: 0; background: none; color: inherit; text-decoration: underline; cursor: pointer; padding: 0 .25rem; font: inherit; }
+.inline { display: flex; gap: .75rem; align-items: end; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.rule { display: flex; gap: .75rem 1rem; align-items: center; flex-wrap: wrap; }
+.rules { padding: 1.25rem; }
+.folders { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin: 0 0 .75rem; }
+.chip { display: inline-flex; align-items: center; gap: .25rem; padding: .1rem .5rem; border: 1px solid var(--line); border-radius: var(--radius-button); background: var(--sea-soft); }
+.chip button { border: 0; background: none; cursor: pointer; font: inherit; color: inherit; padding: 0 .15rem; }
 .row.open { background: var(--sea-soft); }
 /* Like Gmail: hover draws a border round the row, it does not tint it. */
 .row:hover { outline: 1px solid var(--muted); outline-offset: -1px; z-index: 1; }

@@ -125,9 +125,18 @@ export const adminApi = {
   // Staff drafts (Won welcome, weekly update): text for the owner to review and send by hand. Nothing is sent from here.
   staffDrafts: () => api('/admin/drafts', {}, c.staffDraftsResponse),
   /** The owner's read-only copy of the Workspace mailbox (inbox or sent), newest conversation first. */
-  mailThreads: (folder: 'inbox' | 'sent' | 'starred' | 'trash', q = '') => api(`/admin/email/threads?folder=${folder}&q=${encodeURIComponent(q)}`, {}, c.mailThreadsResponse),
+  mailThreads: (folder: string, q = '') => api(`/admin/email/threads?folder=${folder}&q=${encodeURIComponent(q)}`, {}, c.mailThreadsResponse),
   /** Star, read, unread, Trash or restore one conversation: changed in Gmail first, then in the hub's copy. */
   mailAction: (id: string, action: c.MailAction) => api(`/admin/email/threads/${encodeURIComponent(id)}/action`, json('POST', requestBody(c.mailActionRequest, { action }))),
+  /** Folders are Gmail labels; filters are hub rules run on new mail. */
+  mailLabels: () => api('/admin/email/labels', {}, c.mailLabelsResponse).then((r) => r.items),
+  mailCreateLabel: (name: string) => api('/admin/email/labels', json('POST', requestBody(c.mailCreateLabelRequest, { name }))),
+  mailDeleteLabel: (id: string) => api(`/admin/email/labels/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  mailThreadLabel: (id: string, labelId: string, on: boolean) =>
+    api(`/admin/email/threads/${encodeURIComponent(id)}/label`, json('POST', requestBody(c.mailThreadLabelRequest, { labelId, on }))),
+  mailRules: () => api('/admin/email/rules', {}, c.mailRulesResponse).then((r) => r.items),
+  mailSaveRule: (rule: c.MailRuleRequest) => api('/admin/email/rules', json('POST', requestBody(c.mailRuleRequest, rule))),
+  mailDeleteRule: (id: string) => api(`/admin/email/rules/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   mailThread: (id: string) => api(`/admin/email/threads/${encodeURIComponent(id)}`, {}, c.mailThreadResponse),
   /** "Check now": the same read the schedule runs. */
   mailSync: () => api('/admin/email/sync', { method: 'POST', body: {} }),
