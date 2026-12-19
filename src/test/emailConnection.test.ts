@@ -11,10 +11,10 @@ const global = { stubs: { RouterLink: { template: '<a><slot /></a>' } }, provide
 
 const threads = {
   mailbox: 'box@mail.example', lastSyncedAt: '2026-12-19T01:00:00Z', lastError: null, backfillDone: true,
-  items: [{ id: 't1', subject: 'Camp course', snippet: 'Can we talk', lastAt: '2026-12-18T12:00:00Z', messageCount: 2, unread: true, lastDirection: 'in', lastFromName: 'Jordan P', lastFromEmail: 'jordan@camp.example' }],
+  items: [{ id: 't1', subject: 'Camp course', snippet: 'Can we talk', lastAt: '2026-12-18T12:00:00Z', messageCount: 2, unread: true, starred: false, lastDirection: 'in', lastFromName: 'Jordan P', lastFromEmail: 'jordan@camp.example' }],
 };
 const thread = {
-  id: 't1', subject: 'Camp course', unread: true,
+  id: 't1', subject: 'Camp course', unread: true, starred: false, trashed: false,
   messages: [{ id: 'm1', direction: 'in', fromName: 'Jordan P', fromEmail: 'jordan@camp.example', to: ['box@mail.example'], cc: [], subject: 'Camp course', body: 'Hello <b>there</b>\nSecond line', sentAt: '2026-12-18T12:00:00Z', attachments: 1 }],
 };
 
@@ -26,6 +26,7 @@ function boot(answer: () => Promise<Response>) {
     if (u === '/api/admin/email/connection') return answer();
     if (u.startsWith('/api/admin/email/threads?')) return json(threads);
     if (u === '/api/admin/email/threads/t1') return json(thread);
+    if (u === '/api/admin/email/threads/t1/action') return json({ ok: true });
     return json({ drafts: [] });
   });
 }
@@ -38,7 +39,7 @@ describe('email connection notice', () => {
     const w = mount(EmailView, { global });
     await flushPromises();
     expect(w.get('.notice').text()).toContain('Connected to box@mail.example');
-    expect(w.get('.notice').text()).toContain('nothing is sent, deleted or changed in Gmail');
+    expect(w.get('.notice').text()).toContain('change Gmail too. Nothing is sent');
     expect(w.get('.notice').text()).not.toContain('Not connected');
     expect(w.text()).not.toContain('Not connected');
   });
@@ -60,5 +61,54 @@ describe('email connection notice', () => {
     expect(w.get('.body').text()).toContain('Hello <b>there</b>');
     expect(w.find('.body b').exists()).toBe(false);
     expect(w.text()).toContain('1 attachment. Open them in Gmail.');
+  });
+
+  const actions = () => (globalThis.fetch as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls.filter((c) => String(c[0]).endsWith('/action')).map((c) => JSON.parse(String(c[1].body)).action);
+  const mountConnected = async () => {
+    boot(() => json({ connected: true, mailbox: 'box@mail.example', messagesTotal: 3 }));
+    const w = mount(EmailView, { global });
+    await flushPromises();
+    return w;
+  };
+  it('stars from the list row and shows the star on', async () => {
+    const w = await mountConnected();
+    await w.get('.star').trigger('click');
+    await flushPromises();
+    expect(actions()).toEqual(['star']);
+    expect(w.get('.star').classes()).toContain('on');
+  });
+  it('opening an unread conversation marks it read, and Mark unread brings the list back', async () => {
+    const w = await mountConnected();
+    expect(w.get('.row').classes()).toContain('unread');
+    await w.get('.thread').trigger('click');
+    await flushPromises();
+    expect(actions()).toEqual(['read']);
+    expect(w.get('.row').classes()).not.toContain('unread');
+    expect(w.get('.panes').classes()).toContain('split');
+    await w.findAll('.actions button').find((b) => b.text() === 'Mark unread')!.trigger('click');
+    await flushPromises();
+    expect(actions()).toEqual(['read', 'unread']);
+    expect(w.find('.reading').exists()).toBe(false);
+    expect(w.get('.row').classes()).toContain('unread');
+  });
+  it('Delete moves it to Trash and takes it off the list', async () => {
+    const w = await mountConnected();
+    await w.get('.thread').trigger('click');
+    await flushPromises();
+    await w.findAll('.actions button').find((b) => b.text() === 'Delete')!.trigger('click');
+    await flushPromises();
+    expect(actions()).toEqual(['read', 'trash']);
+    expect(w.find('.row').exists()).toBe(false);
+  });
+  it('says so when Gmail has not allowed changes yet, and keeps the list as it was', async () => {
+    const w = await mountConnected();
+    (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (String(url).endsWith('/action')) return json({ error: 'gmail_read_only' }, 502);
+      return json(threads);
+    });
+    await w.get('.star').trigger('click');
+    await flushPromises();
+    expect(w.get('[role=alert]').text()).toContain('modify');
+    expect(w.get('.star').classes()).not.toContain('on');
   });
 });
