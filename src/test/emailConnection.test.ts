@@ -88,7 +88,7 @@ describe('email connection notice', () => {
     expect(actions()).toEqual(['read']);
     expect(w.get('.row').classes()).not.toContain('unread');
     expect(w.get('.panes').classes()).toContain('split');
-    await w.findAll('.actions button').find((b) => b.text() === 'Mark unread')!.trigger('click');
+    await w.get('.actions button[aria-label="Mark unread"]').trigger('click');
     await flushPromises();
     expect(actions()).toEqual(['read', 'unread']);
     expect(w.find('.reading').exists()).toBe(false);
@@ -98,7 +98,7 @@ describe('email connection notice', () => {
     const w = await mountConnected();
     await w.get('.thread').trigger('click');
     await flushPromises();
-    await w.findAll('.actions button').find((b) => b.text() === 'Delete')!.trigger('click');
+    await w.get('.actions button[aria-label="Delete"]').trigger('click');
     await flushPromises();
     expect(actions()).toEqual(['read', 'trash']);
     expect(w.find('.row').exists()).toBe(false);
