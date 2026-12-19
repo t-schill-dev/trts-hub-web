@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: e374962d1a26db2a531431bae72a6c0bd5d6c85cd68326248af5935db9990b03
+// Do not edit here: change the API's contract, then sync. sha256: cc2066e8117ac761fb53adbd9925495309440d7a28c76b98c824cb1c09299d58
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -2273,6 +2273,18 @@ export const mailRulesResponse = z.object({
 });
 export type MailRuleRequest = z.input<typeof mailRuleRequest>;
 export type MailAction = z.output<typeof mailAction>;
+/** POST /admin/email/send: one message from the mailbox. A reply names the conversation it answers. */
+const mailAddress = z.string().trim().toLowerCase().max(320).regex(/^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/);
+export const mailSendRequest = z.object({
+  to: z.array(mailAddress).min(1).max(10),
+  cc: z.array(mailAddress).max(10).default([]),
+  subject: z.string().trim().min(1).max(300).refine((v) => !/[\r\n]/.test(v), 'one line'),
+  body: z.string().min(1).max(20_000),
+  replyToThreadId: z.string().max(64).optional(),
+});
+export type MailSendRequest = z.input<typeof mailSendRequest>;
+export const mailSendResponse = z.object({ ok: z.literal(true), id: z.string(), threadId: z.string() });
+export type MailSendResponse = z.output<typeof mailSendResponse>;
 /** GET /admin/email/threads?folder=&q=&offset=: the owner's copy of the Workspace mailbox, newest conversation first. */
 export const mailThreadsResponse = z.object({
   mailbox: z.string().nullable(),
