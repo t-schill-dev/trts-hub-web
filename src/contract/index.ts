@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 82e03bda61f8d178b9cbe70c3ab52ab3e09085a4b4461febb1fea155f770608f
+// Do not edit here: change the API's contract, then sync. sha256: 40de727f8989f37b964958bc6ad43e1092de7a6201ff2a155e5c27c27e080a8a
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -2231,3 +2231,48 @@ export const quickActionSaveRequest = z
   .refine((v) => v.kind === 'followup' || v.body.length > 0, { message: 'Add the words to use.' });
 export const quickActionSaveResponse = z.object({ id });
 export const quickActionDeleteResponse = z.object({ ok: z.literal(true) });
+
+// ------------------------------------------------------------------- mail (read-only sync, migration 0110)
+export const mailFolder = z.enum(['inbox', 'sent']);
+/** GET /admin/email/threads?folder=&q=&offset=: the owner's copy of the Workspace mailbox, newest conversation first. */
+export const mailThreadsResponse = z.object({
+  mailbox: z.string().nullable(),
+  lastSyncedAt: z.string().nullable(),
+  lastError: z.string().nullable(),
+  backfillDone: z.boolean(),
+  items: z.array(
+    z.object({
+      id: z.string(),
+      subject: z.string(),
+      snippet: z.string(),
+      lastAt: z.string(),
+      messageCount: z.number(),
+      unread: z.boolean(),
+      lastDirection: z.enum(['in', 'out']).nullable(),
+      lastFromName: z.string().nullable(),
+      lastFromEmail: z.string().nullable(),
+    }),
+  ),
+});
+/** GET /admin/email/threads/:id: one conversation, oldest message first. Plain text only. */
+export const mailThreadResponse = z.object({
+  id: z.string(),
+  subject: z.string(),
+  unread: z.boolean(),
+  messages: z.array(
+    z.object({
+      id: z.string(),
+      direction: z.enum(['in', 'out']),
+      fromName: z.string(),
+      fromEmail: z.string(),
+      to: z.array(z.string()),
+      cc: z.array(z.string()),
+      subject: z.string(),
+      body: z.string(),
+      sentAt: z.string(),
+      attachments: z.number(),
+    }),
+  ),
+});
+export type MailThreadsResponse = z.output<typeof mailThreadsResponse>;
+export type MailThreadResponse = z.output<typeof mailThreadResponse>;
