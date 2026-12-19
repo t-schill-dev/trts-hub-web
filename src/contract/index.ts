@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 9ea781d95b8363d7e56c43f6f1fef6d5dceba3455ac4bb67529a17ecc840f37e
+// Do not edit here: change the API's contract, then sync. sha256: e374962d1a26db2a531431bae72a6c0bd5d6c85cd68326248af5935db9990b03
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -2318,5 +2318,8 @@ export const mailThreadResponse = z.object({
     }),
   ),
 });
+// How many conversations in the inbox are unread (for the number beside Email in the menu).
+export const mailUnreadResponse = z.object({ unread: z.number() });
+export type MailUnreadResponse = z.output<typeof mailUnreadResponse>;
 export type MailThreadsResponse = z.output<typeof mailThreadsResponse>;
 export type MailThreadResponse = z.output<typeof mailThreadResponse>;

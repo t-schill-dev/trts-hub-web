@@ -7,6 +7,7 @@ import { computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import SectionBar from '../../components/SectionBar.vue';
 import PortalIcon from '../../components/PortalIcon.vue';
+import { useTeamUnread } from '../../stores/teamUnread';
 import DraftsCard from '../../components/DraftsCard.vue';
 import { onMounted, ref } from 'vue';
 import type { MailAction, MailThreadResponse, MailThreadsResponse, StaffDraft } from '../../contract';
@@ -185,6 +186,7 @@ const ACTION_PROBLEM: Record<string, string> = {
   not_configured: 'The mailbox is not connected here yet.',
 };
 // One change to one conversation (star, read, unread, Trash, restore). Gmail is changed first; the list updates here only after it agrees.
+const menuCount = useTeamUnread();
 async function act(id: string, action: MailAction, show = true) {
   if (show) mailProblem.value = '';
   try {
@@ -193,6 +195,7 @@ async function act(id: string, action: MailAction, show = true) {
     if (show) mailProblem.value = e instanceof ApiError ? (ACTION_PROBLEM[e.code] ?? explain(e.code, e.field)) : 'That change did not save. Please try again.';
     return;
   }
+  void menuCount.refreshEmail();
   const row = threads.value?.items.find((t) => t.id === id);
   if (action === 'star' || action === 'unstar') {
     if (row) row.starred = action === 'star';

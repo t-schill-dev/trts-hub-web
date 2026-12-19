@@ -5,19 +5,22 @@ import type { TeamSummaryResponse } from '../contract';
 
 /** Unread team messages (Messages) and unread client notifications (the bell), for the menu badges. Staff only. */
 export const useTeamUnread = defineStore('teamUnread', {
-  state: () => ({ summary: null as TeamSummaryResponse | null, notifications: 0, heard: false, byClient: {} as Record<string, number> }),
+  state: () => ({ summary: null as TeamSummaryResponse | null, notifications: 0, email: 0, heard: false, byClient: {} as Record<string, number> }),
   getters: {
     teamTotal: (s) => s.summary?.totalUnread ?? 0,
     /** The Notifications badge: what clients wrote that you have not read. */
     notificationsTotal: (s) => s.notifications,
+    /** The Email badge: unread conversations in the inbox (owner only). */
+    emailTotal: (s) => s.email,
     total(): number {
-      return this.teamTotal + this.notifications;
+      return this.teamTotal + this.notifications + this.email;
     },
   },
   actions: {
-    async load() {
+    async load(owner = false) {
       // Each part keeps its last answer if it fails; the next check tries again.
       await Promise.all([
+        owner ? adminApi.mailUnread().then((r) => (this.email = r.unread)).catch(() => undefined) : Promise.resolve(),
         adminApi.teamSummary().then((r) => (this.summary = r)).catch(() => undefined),
         adminApi.clientItems().then((r) => {
           this.take(r.unread);
@@ -28,6 +31,10 @@ export const useTeamUnread = defineStore('teamUnread', {
         }).catch(() => undefined),
       ]);
     },
+    /** Re-count the unread inbox mail (after a change in the Email page). */
+    async refreshEmail() {
+      await adminApi.mailUnread().then((r) => (this.email = r.unread)).catch(() => undefined);
+    },
     /** Set the unread count; a chime when it goes up after the first load. */
     take(n: number) {
       if (this.heard && n > this.notifications && soundOn()) playChime();
@@ -37,6 +44,7 @@ export const useTeamUnread = defineStore('teamUnread', {
     clear() {
       this.summary = null;
       this.notifications = 0;
+      this.email = 0;
       this.heard = false;
       this.byClient = {};
     },

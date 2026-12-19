@@ -138,6 +138,8 @@ export const adminApi = {
   mailSaveRule: (rule: c.MailRuleRequest) => api('/admin/email/rules', json('POST', requestBody(c.mailRuleRequest, rule))),
   mailDeleteRule: (id: string) => api(`/admin/email/rules/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   mailThread: (id: string) => api(`/admin/email/threads/${encodeURIComponent(id)}`, {}, c.mailThreadResponse),
+  /** Unread inbox conversations, for the number beside Email in the menu (owner only). */
+  mailUnread: () => api('/admin/email/unread', {}, c.mailUnreadResponse),
   /** "Check now": the same read the schedule runs. */
   mailSync: () => api('/admin/email/sync', { method: 'POST', body: {} }),
   resolveDraft: (id: string, status: 'draft' | 'sent' | 'discarded') =>
