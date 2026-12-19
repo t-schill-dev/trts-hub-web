@@ -15,7 +15,7 @@ import { useSession } from '../../stores/session';
 
 type Tab = { key: string; label: string; empty: string };
 const TABS: Tab[] = [
-  { key: 'inbox', label: 'Inbox', empty: 'No mail yet. Incoming mail to hello@ will be listed here, each thread linked to its contact.' },
+  { key: 'inbox', label: 'Inbox', empty: 'No mail yet. Incoming mail to your business mailbox will be listed here, each thread linked to its contact.' },
   { key: 'sent', label: 'Sent', empty: 'Nothing sent from the hub yet.' },
   { key: 'drafts', label: 'Drafts', empty: 'No drafts. A reply is always a draft until you press Send.' },
   { key: 'templates', label: 'Templates', empty: 'No templates yet. First contact, follow-up after a call and proposal sent come first.' },
@@ -71,7 +71,7 @@ const emptyText = computed(() => (TABS.find((t) => t.key === tab.value) ?? TABS[
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <DraftsCard v-if="tab === 'drafts' && drafts.length" :drafts="drafts" :busy="draftBusy" :can-edit="session.isOwner" @resolve="resolveDraft" @opt-out="optOut" />
     <p class="notice" role="note">
-      <strong>Not connected.</strong> This is the place for your hello@ mailbox. Nothing is read or sent yet.
+      <strong>Not connected.</strong> This is the place for your business mailbox. Nothing is read or sent yet.
     </p>
     <div class="panes">
       <section class="pane list" aria-label="Messages">

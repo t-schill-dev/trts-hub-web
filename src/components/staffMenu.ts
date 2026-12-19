@@ -1,5 +1,5 @@
 // The staff menu (owner and assistant). Items are grouped into labelled sections
-// on the desktop sidebar (Productivity, Pipeline and contacts, Clients, Finance, Team, Planned), in this order. Unbuilt
+// on the desktop sidebar (Productivity, Pipeline and contacts, Clients, Finance, Communication, Planned), in this order. Unbuilt
 // items sit together under Planned so the working ones read first. Every planned item is always shown;
 // items not built yet open a "Not built yet" page. Within a group, items keep their order.
 // Phone bottom bar: Today, Pipeline, Contacts, Messages and More (everything else).
@@ -30,8 +30,8 @@ export const STAFF_MAIN: StaffItem[] = [
   { name: 'admin-accounting-invoices', label: 'Invoices', icon: 'receipt', current: ['admin-accounting', 'admin-accounting-invoices'], group: 'Finance' },
   { name: 'admin-accounting-books', label: 'Books', icon: 'folder', current: ['admin-accounting-books'], group: 'Finance' },
   { name: 'admin-reports', label: 'Reports', icon: 'chart', current: ['admin-reports'], group: 'Finance' },
-  { name: 'admin-messages', label: 'Messages', icon: 'message', current: ['admin-messages'], group: 'Team' },
-  { name: 'admin-email', label: 'Email', icon: 'mail', current: ['admin-email'], group: 'Planned', planned: true },
+  { name: 'admin-messages', label: 'Messages', icon: 'message', current: ['admin-messages'], group: 'Communication' },
+  { name: 'admin-email', label: 'Email', icon: 'mail', current: ['admin-email'], group: 'Communication' },
 ];
 
 export const STAFF_BOTTOM: StaffItem[] = [
@@ -50,7 +50,7 @@ const MORE_GROUPS: { heading: string; names: string[] }[] = [
   { heading: 'Pipeline and contacts', names: ['admin-funnel', 'admin-marketing'] },
   { heading: 'Clients', names: ['admin', 'admin-projects', 'admin-inbox'] },
   { heading: 'Finance', names: ['admin-accounting-invoices', 'admin-accounting-books', 'admin-reports'] },
-  { heading: 'Messages', names: ['admin-email'] },
+  { heading: 'Communication', names: ['admin-email'] },
   { heading: 'Account', names: STAFF_BOTTOM.map((i) => i.name) },
 ];
 export const STAFF_MORE_GROUPS = MORE_GROUPS.map((g) => ({

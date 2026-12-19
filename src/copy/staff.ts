@@ -8,8 +8,8 @@ export type StaffSoon = { title: string; text: string; parts: string[]; tabs?: s
 export const STAFF_COMING_SOON: Record<string, StaffSoon> = {
   email: {
     title: 'Email',
-    text: 'Your hello@ mailbox, inside the hub. Email is planned for later.',
-    parts: ['Read and send from hello@, with each thread kept on the client record'],
+    text: 'Your business mailbox, inside the hub.',
+    parts: ['Read and send from your business mailbox, with each thread kept on the client record'],
     tabs: ['Inbox', 'Sent', 'Templates'],
   },
   'preview-client': {
