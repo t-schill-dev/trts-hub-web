@@ -138,6 +138,9 @@ export const adminApi = {
   mailSaveRule: (rule: c.MailRuleRequest) => api('/admin/email/rules', json('POST', requestBody(c.mailRuleRequest, rule))),
   mailDeleteRule: (id: string) => api(`/admin/email/rules/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   mailThread: (id: string) => api(`/admin/email/threads/${encodeURIComponent(id)}`, {}, c.mailThreadResponse),
+  /** Lead check: senders of new mail who are not contacts yet ('pending' waits for you, 'decided' is the rest). */
+  mailLeads: (state: 'pending' | 'decided') => api(`/admin/email/leads?state=${state}`, {}, c.mailLeadsResponse),
+  mailLeadDecide: (body: c.MailLeadDecideRequest) => api('/admin/email/leads/decide', json('POST', requestBody(c.mailLeadDecideRequest, body)), c.mailLeadDecideResponse),
   /** Unread inbox conversations, for the number beside Email in the menu (owner only). */
   mailUnread: () => api('/admin/email/unread', {}, c.mailUnreadResponse),
   /** "Check now": the same read the schedule runs. */
