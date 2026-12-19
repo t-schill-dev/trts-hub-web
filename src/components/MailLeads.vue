@@ -22,6 +22,8 @@ const person = ref('');
 const added = ref<{ email: string; organizationId: string } | null>(null);
 
 const STATUS: Record<Item['status'], string> = { pending: 'Waiting', lead: 'Added as a lead', not_lead: 'Not a lead', blocked: 'Blocked' };
+/** A plain-words strength next to the name, so the owner does not read a score. */
+const strength = (score: number) => (score >= 5 ? 'Strong match' : 'Possible');
 const empty = computed(() => (view.value === 'pending' ? 'No one is waiting. New senders who might be leads will show up here.' : 'Nothing decided yet.'));
 
 async function load() {
@@ -86,6 +88,7 @@ async function decide(i: Item, action: 'add' | 'not_lead' | 'block' | 'reopen') 
         <div class="who">
           <strong>{{ i.name || i.email }}</strong>
           <span v-if="i.name" class="addr">{{ i.email }}</span>
+          <span v-if="view === 'pending'" class="strength" :class="{ strong: i.score >= 5 }">{{ strength(i.score) }}</span>
           <span v-if="view === 'decided'" class="state">{{ STATUS[i.status] }}<template v-if="i.auto"> (automatic)</template></span>
         </div>
         <p class="what"><span class="subject">{{ i.subject || '(no subject)' }}</span><span v-if="i.snippet" class="snippet"> &ndash; {{ i.snippet }}</span></p>
@@ -126,6 +129,8 @@ async function decide(i: Item, action: 'add' | 'not_lead' | 'block' | 'reopen') 
 .card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem 1rem; align-items: start; padding: .75rem; border: 1px solid var(--line); border-radius: var(--radius-card); }
 .card .who { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: baseline; }
 .addr, .state { opacity: .75; font-size: .9em; }
+.strength { font-size: .85em; padding: .05rem .5rem; border-radius: 999px; border: 1px solid var(--line); }
+.strength.strong { background: var(--sea-soft); border-color: transparent; font-weight: 600; }
 .what { grid-column: 1; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .snippet { opacity: .7; }
 .why { grid-column: 1; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .35rem; }
