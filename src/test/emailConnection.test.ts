@@ -75,10 +75,10 @@ describe('email connection notice', () => {
   };
   it('stars from the list row and shows the star on', async () => {
     const w = await mountConnected();
-    await w.get('.star').trigger('click');
+    await w.get('.hover-actions button[aria-label="Add star"]').trigger('click');
     await flushPromises();
     expect(actions()).toEqual(['star']);
-    expect(w.get('.star').classes()).toContain('on');
+    expect(w.get('.hover-actions button[aria-label="Remove star"]').classes()).toContain('on');
   });
   it('opening an unread conversation marks it read, and Mark unread brings the list back', async () => {
     const w = await mountConnected();
@@ -93,6 +93,21 @@ describe('email connection notice', () => {
     expect(actions()).toEqual(['read', 'unread']);
     expect(w.find('.reading').exists()).toBe(false);
     expect(w.get('.row').classes()).toContain('unread');
+  });
+  it('ticks a conversation with the checkbox and deletes the ticked ones together', async () => {
+    const w = await mountConnected();
+    expect(w.find('.row .star').exists()).toBe(false);
+    await w.get('.row input.pick').setValue(true);
+    expect(w.text()).toContain('1 selected');
+    await w.get('.toolbar button[aria-label="Delete selected"]').trigger('click');
+    await flushPromises();
+    expect(actions()).toEqual(['trash']);
+    expect(w.find('.row').exists()).toBe(false);
+  });
+  it('Select all ticks every conversation', async () => {
+    const w = await mountConnected();
+    await w.get('.toolbar input.pick').setValue(true);
+    expect((w.get('.row input.pick').element as HTMLInputElement).checked).toBe(true);
   });
   it('Delete moves it to Trash and takes it off the list', async () => {
     const w = await mountConnected();
@@ -109,10 +124,10 @@ describe('email connection notice', () => {
       if (String(url).endsWith('/action')) return json({ error: 'gmail_read_only' }, 502);
       return json(threads);
     });
-    await w.get('.star').trigger('click');
+    await w.get('.hover-actions button[aria-label="Add star"]').trigger('click');
     await flushPromises();
     expect(w.get('[role=alert]').text()).toContain('modify');
-    expect(w.get('.star').classes()).not.toContain('on');
+    expect(w.get('.hover-actions button[aria-label="Add star"]').classes()).not.toContain('on');
   });
 
   it('has Delete, Mark unread and star buttons on each row, and a way back to the full list', async () => {

@@ -208,6 +208,32 @@ async function act(id: string, action: MailAction, show = true) {
     if (thread.value?.id === id) closeThread();
   }
 }
+// Bulk select: tick conversations on the left, then Delete (or Restore in Trash) all of them. Each one goes to Gmail first.
+const selected = ref<string[]>([]);
+const bulkBusy = ref(false);
+const allTicked = computed(() => !!threads.value?.items.length && selected.value.length === threads.value.items.length);
+const someTicked = computed(() => selected.value.length > 0 && !allTicked.value);
+function toggleAll(on: boolean) {
+  selected.value = on && threads.value ? threads.value.items.map((t) => t.id) : [];
+}
+async function bulkTrash() {
+  const action: MailAction = tab.value === 'trash' ? 'restore' : 'trash';
+  bulkBusy.value = true;
+  mailProblem.value = '';
+  const ids = [...selected.value];
+  let failed = 0;
+  for (const id of ids) {
+    const before = threads.value?.items.length ?? 0;
+    await act(id, action, false);
+    if ((threads.value?.items.length ?? 0) === before) failed += 1;
+  }
+  selected.value = selected.value.filter((id) => threads.value?.items.some((t) => t.id === id));
+  if (failed) mailProblem.value = `${failed} of ${ids.length} conversations could not be changed. They are still ticked; please try again.`;
+  bulkBusy.value = false;
+}
+watch([tab, threads], () => {
+  selected.value = selected.value.filter((id) => threads.value?.items.some((t) => t.id === id));
+});
 async function checkNow() {
   syncing.value = true;
   mailProblem.value = '';
@@ -315,11 +341,16 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
           <div class="toolbar">
             <button v-if="thread" type="button" class="icon" aria-label="Back to the full list" title="Back to the full list" @click="closeThread"><PortalIcon name="arrowLeft" /></button>
             <button v-if="session.isOwner && mailbox?.connected" type="button" class="icon" :disabled="syncing" aria-label="Check for new mail" title="Check for new mail" @click="checkNow"><PortalIcon name="refresh" /></button>
+            <input v-if="session.isOwner" type="checkbox" class="pick" :checked="allTicked" :indeterminate="someTicked" aria-label="Select all conversations" title="Select all" @change="toggleAll(($event.target as HTMLInputElement).checked)" />
+            <template v-if="selected.length">
+              <button type="button" class="icon bulk" :disabled="bulkBusy" :aria-label="tab === 'trash' ? 'Restore selected' : 'Delete selected'" :title="tab === 'trash' ? 'Restore selected' : 'Delete selected'" @click="bulkTrash"><PortalIcon :name="tab === 'trash' ? 'undo' : 'trash'" /></button>
+              <span class="picked" role="status">{{ selected.length }} selected</span>
+            </template>
             <span class="count-all">1&ndash;{{ threads.items.length }} of {{ threads.items.length }}</span>
           </div>
           <ul class="threads">
             <li v-for="t in threads.items" :key="t.id" class="row" :class="{ unread: t.unread, open: thread?.id === t.id }">
-              <button type="button" class="star" :class="{ on: t.starred }" :aria-pressed="t.starred" :aria-label="t.starred ? 'Remove star' : 'Add star'" @click="act(t.id, t.starred ? 'unstar' : 'star')"><PortalIcon name="star" /></button>
+              <label class="pickbox"><input v-model="selected" type="checkbox" class="pick" :value="t.id" :aria-label="`Select ${t.subject || 'conversation'}`" /></label>
               <button type="button" class="thread" @click="openThread(t.id)">
                 <span class="from">{{ sender(t) }}<span v-if="t.messageCount > 1" class="count"> ({{ t.messageCount }})</span></span>
                 <span class="what"><span class="subject">{{ t.subject || '(no subject)' }}</span><span class="snippet"> &ndash; {{ t.snippet }}</span></span>
@@ -386,15 +417,18 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
 .toolbar .count-all { margin-left: auto; font-size: .9em; opacity: .75; }
 .toolbar.actions { padding-left: 0; margin-bottom: .75rem; flex-wrap: wrap; }
 .toolbar.actions button { min-height: 0; margin: 0; padding: .5rem; width: 2.5rem; height: 2.5rem; }
-.icon :deep(svg), .star :deep(svg), .hover-actions :deep(svg), .actions :deep(svg) { width: 1.1rem; height: 1.1rem; }
-.star.on :deep(svg), .hover-actions .on :deep(svg), .filled { fill: currentColor; }
+.icon :deep(svg), .hover-actions :deep(svg), .actions :deep(svg) { width: 1.1rem; height: 1.1rem; }
+.hover-actions .on :deep(svg), .filled { fill: currentColor; }
 /* The list buttons are plain: the global navy button look must not show on a row. */
-.row .star, .row .thread, .row .hover-actions button {
+.row .thread, .row .hover-actions button {
   display: inline-flex; min-height: 0; margin: 0; border: 0; background: transparent; color: inherit; font-weight: inherit; border-radius: var(--radius-button); cursor: pointer;
 }
-.row .star:hover:not(:disabled), .row .thread:hover:not(:disabled), .row .hover-actions button:hover:not(:disabled) { background: transparent; color: inherit; }
-.row .star { padding: .4rem .5rem; font-size: 1.15rem; opacity: .55; }
-.row .star.on { color: var(--caution-fg, #8a5a00); opacity: 1; }
+.row .thread:hover:not(:disabled), .row .hover-actions button:hover:not(:disabled) { background: transparent; color: inherit; }
+.pick { width: 1.1rem; height: 1.1rem; min-height: 0; margin: 0; padding: 0; cursor: pointer; accent-color: var(--navy, #1f3a5f); }
+.pickbox { display: inline-flex; align-items: center; padding: .4rem .6rem; margin: 0; cursor: pointer; }
+.picked { font-size: .9em; }
+.toolbar .bulk { min-height: 0; margin: 0; padding: .35rem; background: transparent; color: inherit; border: 0; }
+.toolbar .bulk:hover:not(:disabled) { background: rgba(0, 0, 0, .07); color: inherit; }
 .row .thread { display: grid; grid-template-columns: 12rem 1fr auto; gap: .75rem; align-items: baseline; flex: 1; min-width: 0; text-align: left; padding: .55rem .5rem; justify-content: stretch; }
 .split .row .thread { grid-template-columns: 1fr auto; }
 .hover-actions { display: none; position: absolute; right: .5rem; top: 50%; transform: translateY(-50%); gap: .25rem; align-items: center; }
