@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: e374962d1a26db2a531431bae72a6c0bd5d6c85cd68326248af5935db9990b03
+// Do not edit here: change the API's contract, then sync. sha256: 61158f399e6ae7e8ee333493a107d6cf4dd2d93454ef4b4c144f9f601d1b2fbf
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -2318,8 +2318,38 @@ export const mailThreadResponse = z.object({
     }),
   ),
 });
+/** Lead check: senders of new mail who are not contacts yet, scored by plain rules; the owner decides. */
+export const mailLeadsResponse = z.object({
+  pending: z.number(),
+  items: z.array(
+    z.object({
+      email: z.string(),
+      name: z.string(),
+      status: z.enum(['pending', 'lead', 'not_lead', 'blocked']),
+      auto: z.boolean(),
+      score: z.number(),
+      reasons: z.array(z.string()),
+      threadId: z.string().nullable(),
+      subject: z.string(),
+      snippet: z.string(),
+      firstSeenAt: z.string(),
+      decidedAt: z.string().nullable(),
+      organizationId: z.string().nullable(),
+    }),
+  ),
+});
+export const mailLeadDecideRequest = z.object({
+  email: z.string().trim().toLowerCase().email().max(320),
+  action: z.enum(['add', 'not_lead', 'block', 'reopen']),
+  organizationName: z.string().trim().max(200).optional(),
+  contactName: z.string().trim().max(200).optional(),
+  need: z.string().trim().max(2000).optional(),
+});
+export const mailLeadDecideResponse = z.object({ status: z.enum(['pending', 'lead', 'not_lead', 'blocked']), organizationId: z.string().optional() });
+export type MailLeadsResponse = z.output<typeof mailLeadsResponse>;
+export type MailLeadDecideRequest = z.input<typeof mailLeadDecideRequest>;
 // How many conversations in the inbox are unread (for the number beside Email in the menu).
-export const mailUnreadResponse = z.object({ unread: z.number() });
+export const mailUnreadResponse = z.object({ unread: z.number(), leads: z.number().default(0) });
 export type MailUnreadResponse = z.output<typeof mailUnreadResponse>;
 export type MailThreadsResponse = z.output<typeof mailThreadsResponse>;
 export type MailThreadResponse = z.output<typeof mailThreadResponse>;
