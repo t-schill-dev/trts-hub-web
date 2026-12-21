@@ -150,6 +150,7 @@ export const adminApi = {
   /** The HTML of each message in a conversation, read live from Gmail (never stored). Sanitize before showing. */
   mailThreadHtml: (id: string) => api(`/admin/email/threads/${encodeURIComponent(id)}/html`, {}, c.mailThreadHtmlResponse),
   /** Templates kept in the hub (Gmail has no templates API). */
+  mailSignatures: () => api('/admin/email/signatures', {}, c.mailSignaturesResponse).then((r) => r.signatures),
   mailTemplates: () => api('/admin/email/templates', {}, c.mailTemplatesResponse).then((r) => r.templates),
   mailSaveTemplate: (body: c.SaveMailTemplateRequest, id?: string) =>
     api(id ? `/admin/email/templates/${id}` : '/admin/email/templates', json(id ? 'PUT' : 'POST', requestBody(c.saveMailTemplateRequest, body)), c.saveMailTemplateResponse),

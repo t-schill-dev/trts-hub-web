@@ -31,6 +31,7 @@ beforeEach(() => {
     if (u.startsWith('/api/admin/email/threads?')) return json(threads);
     if (u === '/api/admin/email/threads/t1') return json(thread);
     if (u === '/api/admin/email/threads/t1/html') return json({ messages: [{ id: 'm1', html: '<p>Hi <b>there</b></p><script>alert(1)</script><img src="https://t.test/p.gif">' }] });
+    if (u === '/api/admin/email/signatures') return json({ signatures: [{ key: 'general', name: 'General', html: '<div><b>Saige Schill</b></div>', plain: 'Saige Schill' }, { key: 'friendly', name: 'Friendly', html: '<div>Saige</div>', plain: 'Saige' }] });
     if (u === '/api/admin/email/templates') return json({ templates: [template] });
     if (u === '/api/admin/drafts') return json({ drafts: [draft] });
     if (u === '/api/admin/drafts/d1/refine') return json({ body: 'Hello Jordan, welcome.' });
@@ -70,6 +71,26 @@ describe('Mail menu', () => {
     expect(w.get('nav.mailnav').classes()).toContain('rail');
     await w.get('button.nav-toggle').trigger('click');
     expect(w.get('nav.mailnav').classes()).not.toContain('rail');
+    w.unmount();
+  });
+});
+
+describe('Signature', () => {
+  it('shows the signature under the message and sends the chosen one', async () => {
+    const w = mount(EmailView, { global: at(), attachTo: document.body });
+    await flushPromises();
+    await w.get('button[title="New message"]').trigger('click');
+    await flushPromises();
+    expect(w.get('.sigprev').text()).toContain('Saige Schill');
+    await w.get('select[aria-label="Signature"]').setValue('friendly');
+    expect(w.get('.sigprev').text()).toBe('Saige');
+    await w.get('input[aria-label="To"]').setValue('jordan@camp.example');
+    await w.get('input[aria-label="Subject"]').setValue('Hi');
+    await w.get('textarea[aria-label="Message"]').setValue('Hello');
+    await w.get('form.compose').trigger('submit');
+    await flushPromises();
+    const sent = calls.find((x) => x.path === '/api/admin/email/send');
+    expect((sent!.body as { signature: string }).signature).toBe('friendly');
     w.unmount();
   });
 });

@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 3a345bc96169de8ff7c2c06ae3180bf4c7184ded72e52ef0279952830f1ce370
+// Do not edit here: change the API's contract, then sync. sha256: 2ddc8a31e5eefd3c9cd965aa3376ef4d60d19253e08bb33d8f7cd188d9b4c71c
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -2281,6 +2281,8 @@ export const mailSendRequest = z.object({
   subject: z.string().trim().min(1).max(300).refine((v) => !/[\r\n]/.test(v), 'one line'),
   body: z.string().min(1).max(20_000),
   replyToThreadId: z.string().max(64).optional(),
+  /** Which signature to add under the message (migration 0117): a key from GET /email/signatures. Empty = none. */
+  signature: z.string().max(30).optional(),
 });
 export type MailSendRequest = z.input<typeof mailSendRequest>;
 export const mailSendResponse = z.object({ ok: z.literal(true), id: z.string(), threadId: z.string() });
@@ -2378,6 +2380,9 @@ export const saveMailTemplateRequest = z.object({
 });
 export type SaveMailTemplateRequest = z.input<typeof saveMailTemplateRequest>;
 export const saveMailTemplateResponse = z.object({ id });
+export const mailSignature = z.object({ key: z.string(), name: z.string(), html: z.string(), plain: z.string() });
+export type MailSignature = z.output<typeof mailSignature>;
+export const mailSignaturesResponse = z.object({ signatures: z.array(mailSignature) });
 // ---- Draft edits and AI help on a draft (migration 0116). Nothing here sends an email. ----
 export const updateDraftRequest = z.object({ subject: z.string().max(200).default(''), body: z.string().trim().min(1).max(8000) });
 export type UpdateDraftRequest = z.input<typeof updateDraftRequest>;
