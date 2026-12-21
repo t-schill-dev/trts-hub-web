@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 2ddc8a31e5eefd3c9cd965aa3376ef4d60d19253e08bb33d8f7cd188d9b4c71c
+// Do not edit here: change the API's contract, then sync. sha256: 26115cc7a5e26c7346d9d898cb9e45ed60dc5e5fa38a63597642812f7a4921ec
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -2399,7 +2399,7 @@ export const refineDraftResponse = z.object({ body: z.string() });
 export type MailThreadsResponse = z.output<typeof mailThreadsResponse>;
 export type MailThreadResponse = z.output<typeof mailThreadResponse>;
 // ---- AI start page (migration 0115): the owner asks Claude, after approving exactly what is sent. ----
-export const AI_MODELS = ['claude-sonnet-5-5', 'claude-opus-5-5'] as const;
+export const AI_MODELS = ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5'] as const;
 export const aiDraft = z.object({
   id,
   label: z.string(),

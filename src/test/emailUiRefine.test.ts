@@ -36,7 +36,7 @@ beforeEach(() => {
     if (u === '/api/admin/drafts') return json({ drafts: [draft] });
     if (u === '/api/admin/drafts/d1/refine') return json({ body: 'Hello Jordan, welcome.' });
     if (u === '/api/admin/drafts/d1' && method === 'PUT') return json({ ok: true });
-    if (u === '/api/admin/ai') return aiConfigured ? json({ configured: true, models: [], defaultModel: 'claude-sonnet-5-5', maxTokens: 1500, monthCalls: 0, monthCostUsd: 0, drafts: [] }) : json({ configured: false, models: [], defaultModel: 'claude-sonnet-5-5', maxTokens: 1500, monthCalls: 0, monthCostUsd: 0, drafts: [] });
+    if (u === '/api/admin/ai') return aiConfigured ? json({ configured: true, models: [], defaultModel: 'claude-haiku-5-5', maxTokens: 1500, monthCalls: 0, monthCostUsd: 0, drafts: [] }) : json({ configured: false, models: [], defaultModel: 'claude-haiku-5-5', maxTokens: 1500, monthCalls: 0, monthCostUsd: 0, drafts: [] });
     if (u === '/api/admin/email/labels') return json({ items: [] });
     if (u === '/api/admin/email/rules') return json({ items: [] });
     return json({ items: [], drafts: [] });

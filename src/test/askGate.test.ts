@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AskGateView from '../views/admin/AskGateView.vue';
 
 const json = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } }));
-const start = (configured: boolean) => ({ configured, models: [{ id: 'claude-sonnet-5-5', name: 'Sonnet 5.5', note: 'x' }], defaultModel: 'claude-sonnet-5-5', maxTokens: 1500, monthCalls: 0, monthCostUsd: 0, drafts: [] });
+const start = (configured: boolean) => ({ configured, models: [{ id: 'claude-sonnet-5-5', name: 'Sonnet 5.5', note: 'x' }], defaultModel: 'claude-haiku-5-5', maxTokens: 1500, monthCalls: 0, monthCostUsd: 0, drafts: [] });
 beforeEach(() => setActivePinia(createPinia()));
 afterEach(() => vi.restoreAllMocks());
 
