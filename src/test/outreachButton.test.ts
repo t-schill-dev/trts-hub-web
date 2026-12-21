@@ -56,9 +56,10 @@ describe('Reach out button', () => {
 });
 
 describe('outreach drafts on Today', () => {
-  it('open as an addressed Gmail compose window and offer Do not contact', () => {
+  it('open as an addressed Gmail compose window and offer Do not contact', async () => {
     const draft = { id: 'd1', kind: 'outreach', organizationId: 'o1', organizationName: 'Camp 1', projectId: null, title: 'First note to Camp 1', subject: 'Hello', body: 'Hi Pat', details: { to: 'p1@x.example', fit: 'Tagged Youth camp', research: [] }, status: 'draft', createdAt: '2026-12-15T15:00:00Z' };
-    const w = mount(DraftsCard, { props: { drafts: [draft as any], busy: '', canEdit: true } });
+    const w = mount(DraftsCard, { props: { drafts: [draft as any], busy: '', canEdit: true }, global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
+    await w.get('button.mp-pick').trigger('click');
     const href = w.find('a.button-link').attributes('href')!;
     expect(href).toContain('mail.google.com/mail/?view=cm');
     expect(href).toContain('to=p1%40x.example');

@@ -4,10 +4,13 @@
 // example mail is shown. Later steps fill the list and the reading pane.
 // The sections are the section bar (DESIGN.md, "Section bar"): one box each, with its own address (?tab=).
 import { computed, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import PortalIcon from '../../components/PortalIcon.vue';
 import MailCompose from '../../components/MailCompose.vue';
 import MailLeads from '../../components/MailLeads.vue';
+import MailTemplates from '../../components/MailTemplates.vue';
+import MailHtml from '../../components/MailHtml.vue';
+import BaseButton from '../../ui/BaseButton.vue';
 import { useTeamUnread } from '../../stores/teamUnread';
 import DraftsCard from '../../components/DraftsCard.vue';
 import { onMounted, ref } from 'vue';
@@ -36,6 +39,7 @@ const TABS = computed<Tab[]>(() => [
   ...(session.isOwner ? [{ key: 'leads', label: 'Leads', empty: '' }, { key: 'rules', label: 'Filters', empty: '' }] : []),
 ]);
 const route = useRoute();
+const router = useRouter();
 const tab = computed(() => TABS.value.find((t) => t.key === route.query.tab)?.key ?? 'inbox');
 const tabTo = (key: string) => ({ name: 'admin-email', query: key === 'inbox' ? {} : { tab: key } });
 // The left menu, like Gmail: the mail lists first, then Labels (folders) with a plus, then Filters.
@@ -90,9 +94,25 @@ async function loadThreads() {
     mailProblem.value = e instanceof ApiError ? explain(e.code, e.field) : 'The mail list did not load. Please try again.';
   }
 }
+// The HTML of the open conversation, read live from Gmail (never stored). If it cannot be read, the plain text stays.
+const htmlById = ref<Record<string, string>>({});
+async function loadHtml(id: string) {
+  htmlById.value = {};
+  try {
+    const r = await adminApi.mailThreadHtml(id);
+    if (thread.value?.id !== id) return;
+    htmlById.value = Object.fromEntries(r.messages.filter((m) => m.html).map((m) => [m.id, m.html as string]));
+  } catch {
+    htmlById.value = {};
+  }
+}
+// The left menu folds away while a conversation is open, to give the reading pane room; a button brings it back.
+const navHidden = ref(false);
 async function openThread(id: string) {
   try {
     thread.value = await adminApi.mailThread(id);
+    navHidden.value = true;
+    void loadHtml(id);
     // Like Gmail, opening a conversation marks it read.
     if (thread.value.unread && !thread.value.trashed) await act(id, 'read', false);
   } catch (e) {
@@ -101,6 +121,15 @@ async function openThread(id: string) {
 }
 // Compose and reply (owner only): a draft the owner reads and sends.
 const composing = ref(false);
+const seed = ref<{ subject: string; body: string }>({ subject: '', body: '' });
+function startCompose(subject = '', body = '') {
+  seed.value = { subject, body };
+  composing.value = true;
+}
+function useTemplate(subject: string, body: string) {
+  startCompose(subject, body);
+  void router?.push(tabTo('inbox'));
+}
 const replying = ref(false);
 const replyTo = computed(() => {
   const ms = thread.value?.messages ?? [];
@@ -118,6 +147,7 @@ async function afterSend(id: string) {
 function closeThread() {
   replying.value = false;
   thread.value = null;
+  navHidden.value = false;
 }
 // Folders (Gmail labels) and filters (hub rules on new mail).
 const rules = ref<MailRuleRow[]>([]);
@@ -296,6 +326,9 @@ onMounted(() => {
   loadThreads();
 });
 watch(tab, loadThreads);
+function draftEdited(id: string, subject: string, body: string) {
+  drafts.value = drafts.value.map((d) => (d.id === id ? { ...d, subject, body } : d));
+}
 async function resolveDraft(id: string, status: 'sent' | 'discarded') {
   draftBusy.value = id;
   try {
@@ -325,11 +358,13 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
 <template>
   <div class="record">
     <header class="page-head">
+      <BaseButton type="button" variant="secondary" icon-only icon="menu" class="nav-toggle" :title="navHidden ? 'Keep the mail menu open' : 'Shrink the mail menu'" :aria-expanded="!navHidden" @click="navHidden = !navHidden">{{ navHidden ? 'Keep the mail menu open' : 'Shrink the mail menu' }}</BaseButton>
       <h1>Email</h1>
-      <button v-if="session.isOwner && mailbox?.connected" type="button" class="icon compose-btn" aria-label="New message" title="New message" @click="composing = !composing"><PortalIcon name="pencil" /></button>
+      <BaseButton v-if="session.isOwner && mailbox?.connected" type="button" icon-only icon="pencil" class="compose-btn" title="New message" @click="composing ? (composing = false) : startCompose()">New message</BaseButton>
     </header>
-    <div class="shell">
-    <nav class="mailnav" aria-label="Email sections">
+    <div class="shell" :class="{ folded: navHidden }">
+    <nav class="mailnav" :class="{ rail: navHidden }" aria-label="Email sections">
+      <div class="navin">
       <ul>
         <li v-for="m in MENU" :key="m.key">
           <router-link :to="tabTo(m.key)" class="item" :class="{ on: tab === m.key }" :aria-current="tab === m.key ? 'page' : undefined">
@@ -361,16 +396,17 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
           </li>
         </ul>
       </template>
+      </div>
     </nav>
     <div class="main">
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
-    <MailCompose v-if="composing" @sent="afterSend" @close="composing = false" />
-    <DraftsCard v-if="tab === 'drafts' && drafts.length" :drafts="drafts" :busy="draftBusy" :can-edit="session.isOwner" @resolve="resolveDraft" @opt-out="optOut" />
+    <MailCompose v-if="composing" :key="`${seed.subject}|${seed.body.length}`" :subject="seed.subject" :body="seed.body" @sent="afterSend" @close="composing = false" />
+    <DraftsCard v-if="tab === 'drafts' && drafts.length" :drafts="drafts" :busy="draftBusy" :can-edit="session.isOwner" @resolve="resolveDraft" @opt-out="optOut" @edited="draftEdited" />
     <p v-if="mailbox?.connected" class="notice" role="note">
       <strong>Connected</strong> to {{ mailbox.address || 'your mailbox' }}. Star, read marks and Delete (to Trash) change Gmail too. Mail goes out only when you press Send.
       <span v-if="threads?.lastSyncedAt">Last checked {{ when(threads.lastSyncedAt) }}.</span>
       <span v-if="threads && !threads.backfillDone">Still reading the last 30 days.</span>
-      <button v-if="session.isOwner" type="button" class="check" :disabled="syncing" :aria-label="syncing ? 'Checking for new mail' : 'Check now'" title="Check now" @click="checkNow"><PortalIcon name="refresh" /></button>
+      <BaseButton v-if="session.isOwner" type="button" variant="secondary" icon-only icon="refresh" class="check" :disabled="syncing" title="Check now" @click="checkNow">{{ syncing ? 'Checking for new mail' : 'Check now' }}</BaseButton>
     </p>
     <p v-if="mailProblem" class="problem" role="alert">{{ mailProblem }}</p>
     <p v-if="threads?.lastError" class="problem" role="alert">The last mail check failed ({{ threads.lastError }}). It tries again every few minutes.</p>
@@ -379,6 +415,7 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
       <span class="reason">({{ mailbox.reason }})</span>
     </p>
     <MailLeads v-if="tab === 'leads' && session.isOwner" />
+    <MailTemplates v-else-if="tab === 'templates' && session.isOwner" :can-use="!!mailbox?.connected" @use="useTemplate" />
     <section v-else-if="tab === 'rules' && session.isOwner" class="pane rules" aria-label="Filters">
       <h2>Filters</h2>
       <p class="hint">A filter looks at new mail only, as it arrives. It never changes mail already in your mailbox.</p>
@@ -401,11 +438,11 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
         <p v-if="isMailTab && !session.isOwner" class="empty">Mail is private to the owner.</p>
         <template v-else-if="isMailTab && threads?.items.length">
           <div class="toolbar">
-            <button v-if="thread" type="button" class="icon" aria-label="Back to the full list" title="Back to the full list" @click="closeThread"><PortalIcon name="arrowLeft" /></button>
-            <button v-if="session.isOwner && mailbox?.connected" type="button" class="icon" :disabled="syncing" aria-label="Check for new mail" title="Check for new mail" @click="checkNow"><PortalIcon name="refresh" /></button>
-            <input v-if="session.isOwner" type="checkbox" class="pick" :checked="allTicked" :indeterminate="someTicked" aria-label="Select all conversations" title="Select all" @change="toggleAll(($event.target as HTMLInputElement).checked)" />
+            <label v-if="session.isOwner" class="pickbox"><input type="checkbox" class="pick" :checked="allTicked" :indeterminate="someTicked" aria-label="Select all conversations" title="Select all" @change="toggleAll(($event.target as HTMLInputElement).checked)" /></label>
+            <BaseButton v-if="thread" type="button" variant="secondary" icon-only icon="arrowLeft" title="Back to the full list" @click="closeThread">Back to the full list</BaseButton>
+            <BaseButton v-if="session.isOwner && mailbox?.connected" type="button" variant="secondary" icon-only icon="refresh" :disabled="syncing" title="Check for new mail" @click="checkNow">Check for new mail</BaseButton>
             <template v-if="selected.length">
-              <button type="button" class="icon bulk" :disabled="bulkBusy" :aria-label="tab === 'trash' ? 'Restore selected' : 'Delete selected'" :title="tab === 'trash' ? 'Restore selected' : 'Delete selected'" @click="bulkTrash"><PortalIcon :name="tab === 'trash' ? 'undo' : 'trash'" /></button>
+              <BaseButton type="button" variant="secondary" icon-only :icon="tab === 'trash' ? 'undo' : 'trash'" :disabled="bulkBusy" :title="tab === 'trash' ? 'Restore selected' : 'Delete selected'" @click="bulkTrash">{{ tab === 'trash' ? 'Restore selected' : 'Delete selected' }}</BaseButton>
               <span class="picked" role="status">{{ selected.length }} selected</span>
             </template>
             <span class="count-all">1&ndash;{{ threads.items.length }} of {{ threads.items.length }}</span>
@@ -431,13 +468,13 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
       <section v-if="thread || !isMailTab" class="pane reading" aria-label="Reading pane">
         <article v-if="thread">
           <div class="toolbar actions" role="toolbar" aria-label="Conversation actions">
-            <button type="button" class="back" aria-label="Back to list" title="Back to list" @click="closeThread"><PortalIcon name="arrowLeft" /></button>
+            <BaseButton type="button" variant="secondary" icon-only icon="arrowLeft" class="back" title="Back to list" @click="closeThread">Back to list</BaseButton>
             <template v-if="session.isOwner">
-              <button type="button" :aria-label="thread.starred ? 'Remove star' : 'Star'" :title="thread.starred ? 'Remove star' : 'Star'" @click="act(thread.id, thread.starred ? 'unstar' : 'star')"><PortalIcon name="star" :class="{ filled: thread.starred }" /></button>
-              <button type="button" aria-label="Mark unread" title="Mark unread" @click="act(thread.id, 'unread')"><PortalIcon name="mailUnread" /></button>
-              <button type="button" aria-label="Reply" title="Reply" @click="replying = !replying"><PortalIcon name="send" /></button>
-              <button v-if="thread.trashed" type="button" aria-label="Restore" title="Restore" @click="act(thread.id, 'restore')"><PortalIcon name="undo" /></button>
-              <button v-else type="button" aria-label="Delete" title="Delete" @click="act(thread.id, 'trash')"><PortalIcon name="trash" /></button>
+              <BaseButton type="button" variant="secondary" icon-only icon="star" :class="{ filled: thread.starred }" :title="thread.starred ? 'Remove star' : 'Star'" @click="act(thread.id, thread.starred ? 'unstar' : 'star')">{{ thread.starred ? 'Remove star' : 'Star' }}</BaseButton>
+              <BaseButton type="button" variant="secondary" icon-only icon="mailUnread" title="Mark unread" @click="act(thread.id, 'unread')">Mark unread</BaseButton>
+              <BaseButton type="button" variant="secondary" icon-only icon="send" title="Reply" @click="replying = !replying">Reply</BaseButton>
+              <BaseButton v-if="thread.trashed" type="button" variant="secondary" icon-only icon="undo" title="Restore" @click="act(thread.id, 'restore')">Restore</BaseButton>
+              <BaseButton v-else type="button" variant="secondary" icon-only icon="trash" title="Delete" @click="act(thread.id, 'trash')">Delete</BaseButton>
             </template>
           </div>
           <p v-if="session.isOwner && (thread.labels.length || addable.length)" class="folders">
@@ -457,7 +494,8 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
               <span class="dir">{{ m.direction === 'out' ? 'sent' : 'received' }} {{ when(m.sentAt) }}</span><br />
               To: {{ m.to.join(', ') }}<span v-if="m.cc.length"> &middot; Cc: {{ m.cc.join(', ') }}</span>
             </p>
-            <pre class="body">{{ m.body }}</pre>
+            <MailHtml v-if="htmlById[m.id]" :html="htmlById[m.id]!" />
+            <pre v-else class="body">{{ m.body }}</pre>
             <p v-if="m.attachments" class="meta">{{ m.attachments }} attachment{{ m.attachments === 1 ? '' : 's' }}. Open them in Gmail.</p>
           </section>
           <MailCompose v-if="replying && session.isOwner" :key="thread.id" :to="replyTo" :subject="replySubject" :reply-to-thread-id="thread.id" @sent="afterSend" @close="replying = false" />
@@ -478,11 +516,13 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
 .reading { padding: 1.25rem; overflow: hidden; }
 .record, .notice { max-width: 100%; }
 .empty { margin: .75rem; opacity: .8; }
-.check { margin: 0 0 0 .75rem; min-height: 0; padding: .4rem; vertical-align: middle; }
-.toolbar { display: flex; align-items: center; gap: .5rem; padding: .25rem .5rem .5rem; border-bottom: 1px solid var(--line); margin-bottom: .25rem; }
+.check { margin: 0 0 0 .75rem; vertical-align: middle; }
+.toolbar { display: flex; align-items: center; gap: .5rem; padding: .25rem .5rem .5rem 0; border-bottom: 1px solid var(--line); margin-bottom: .25rem; }
 .toolbar .count-all { margin-left: auto; font-size: .9em; opacity: .75; }
 .toolbar.actions { padding-left: 0; margin-bottom: .75rem; flex-wrap: wrap; }
-.toolbar.actions button { min-height: 0; margin: 0; padding: .5rem; width: 2.5rem; height: 2.5rem; }
+.toolbar.actions button { margin: 0; }
+.toolbar.actions .back { display: none; }
+.filled :deep(svg) { fill: currentColor; }
 .icon :deep(svg), .hover-actions :deep(svg), .actions :deep(svg) { width: 1.1rem; height: 1.1rem; }
 .hover-actions .on :deep(svg), .filled { fill: currentColor; }
 /* The list buttons are plain: the global navy button look must not show on a row. */
@@ -493,8 +533,7 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
 .pick { width: 1.1rem; height: 1.1rem; min-height: 0; margin: 0; padding: 0; cursor: pointer; accent-color: var(--navy, #1f3a5f); }
 .pickbox { display: inline-flex; align-items: center; padding: .4rem .6rem; margin: 0; cursor: pointer; }
 .picked { font-size: .9em; }
-.toolbar .bulk { min-height: 0; margin: 0; padding: .35rem; background: transparent; color: inherit; border: 0; }
-.toolbar .bulk:hover:not(:disabled) { background: rgba(0, 0, 0, .07); color: inherit; }
+.toolbar button { margin: 0; }
 .row .thread { display: grid; grid-template-columns: 12rem 1fr auto; gap: .75rem; align-items: baseline; flex: 1; min-width: 0; text-align: left; padding: .55rem .5rem; justify-content: stretch; }
 .split .row .thread { grid-template-columns: 1fr auto; }
 .hover-actions { display: none; position: absolute; right: .5rem; top: 50%; transform: translateY(-50%); gap: .25rem; align-items: center; }
@@ -527,11 +566,23 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
 .meta { margin: 0 0 .5rem; font-size: .9em; }
 .dir { margin-left: .5rem; opacity: .75; }
 .body { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0 0 .5rem; }
-@media (max-width: 48rem) { .panes, .panes.split { grid-template-columns: 1fr; min-height: 0; } .panes.split .list { display: none; } .thread { grid-template-columns: 1fr auto; } .thread .what { grid-column: 1 / -1; grid-row: 2; } }
+@media (max-width: 48rem) { .toolbar.actions .back { display: inline-flex; } .panes, .panes.split { grid-template-columns: 1fr; min-height: 0; } .panes.split .list { display: none; } .thread { grid-template-columns: 1fr auto; } .thread .what { grid-column: 1 / -1; grid-row: 2; } }
 
 /* Gmail-style left menu: mail lists, Labels (folders) with a plus, then Filters. */
 .shell { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 1rem; align-items: start; }
+.shell.folded { grid-template-columns: 3.25rem minmax(0, 1fr); gap: .75rem; }
+/* Like Gmail: while a conversation is open the menu shrinks to one column of icons and opens over the page on hover or focus. */
+.mailnav.rail { position: relative; z-index: 5; }
+.mailnav.rail .navin { position: absolute; top: 0; left: 0; width: 3.25rem; overflow: hidden; border-radius: 1.6rem; transition: width .15s ease; }
+.mailnav.rail:hover .navin, .mailnav.rail:focus-within .navin { width: 13rem; background: var(--paper, #fff); box-shadow: 0 4px 16px rgba(0, 0, 0, .18); padding-bottom: .5rem; }
+.mailnav.rail .item { position: relative; white-space: nowrap; box-sizing: border-box; width: 13rem; }
+.mailnav.rail:not(:hover):not(:focus-within) .item { width: 3.25rem; }
+.mailnav.rail:not(:hover):not(:focus-within) .group, .mailnav.rail:not(:hover):not(:focus-within) .newfolder { display: none; }
+.mailnav.rail:not(:hover):not(:focus-within) .lbl { opacity: 0; }
+.mailnav.rail:not(:hover):not(:focus-within) .num { position: absolute; top: .1rem; left: 1.5rem; min-width: .9rem; padding: 0 .2rem; border-radius: 999px; background: var(--navy, #1f3a5f); color: #fff; font-size: .65em; text-align: center; line-height: 1.3; }
+.mailnav.rail:not(:hover):not(:focus-within) .labelrow .x { display: none; }
 .main { min-width: 0; }
+.nav-toggle { margin: 0; }
 .mailnav ul { list-style: none; margin: 0 0 .5rem; padding: 0; display: grid; gap: 2px; }
 .mailnav .item { display: flex; align-items: center; gap: .75rem; padding: .45rem .75rem; border-radius: 999px; color: inherit; text-decoration: none; min-height: 0; }
 .mailnav .item :deep(svg) { width: 1.1rem; height: 1.1rem; flex: none; }
@@ -549,10 +600,11 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
 .mailnav .newfolder { padding: 0 .5rem .5rem; }
 .mailnav .newfolder input { width: 100%; box-sizing: border-box; }
 @media (max-width: 48rem) {
-  .shell { grid-template-columns: 1fr; }
+  .shell, .shell.folded { grid-template-columns: 1fr; }
+  .mailnav.rail { display: none; }
   .mailnav > ul:first-child { display: flex; flex-wrap: wrap; }
 }
 .page-head { display: flex; align-items: center; gap: .75rem; }
-.compose-btn { min-height: 0; margin: 0; padding: .5rem; width: 2.5rem; height: 2.5rem; background: transparent; color: inherit; border: 0; }
-.compose-btn:hover:not(:disabled) { background: rgba(0, 0, 0, .07); color: inherit; }
+.page-head { justify-content: flex-start; }
+.compose-btn { margin: 0; }
 </style>

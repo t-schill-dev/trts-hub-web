@@ -24,6 +24,8 @@ const props = defineProps<{
   bare?: boolean;
   /** Opening the conversation marks every unread message in it read (default). The Inbox turns this off: it marks single items. */
   autoRead?: boolean;
+  /** Chat layout (like Slack): the header and the writing box stay in place and only the messages scroll. */
+  fixed?: boolean;
 }>();
 const emit = defineEmits<{ changed: [] }>();
 
@@ -157,7 +159,7 @@ async function markUnread() {
 <template>
   <p v-if="failed" class="problem" role="alert">This conversation could not load just now. Please try again in a moment.</p>
   <p v-else-if="!thread" role="status">Loading…</p>
-  <section v-else ref="root" class="inbox-thread" :aria-labelledby="`it-${uid}`">
+  <section v-else ref="root" class="inbox-thread" :class="{ fixed }" :aria-labelledby="`it-${uid}`">
     <header v-if="!bare" class="thread-head">
       <div>
         <h2 :id="`it-${uid}`">{{ thread.organizationName }}</h2>
@@ -172,6 +174,7 @@ async function markUnread() {
     </header>
     <h2 v-else :id="`it-${uid}`" class="sr-only">Conversation</h2>
 
+    <div class="scroller">
     <p v-if="!items.length" class="hint">No messages yet.</p>
     <ol class="entries" aria-live="off">
       <template v-for="i in items" :key="i.id">
@@ -204,6 +207,7 @@ async function markUnread() {
       </template>
     </ol>
     <span ref="listEnd" aria-hidden="true"></span>
+    </div>
 
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
 
@@ -258,4 +262,11 @@ async function markUnread() {
 .reply-box label { margin: 0 0 4px 8px; }
 .note-form { background: var(--waiting-bg); }
 .task-link { font-weight: 700; }
+/* Chat layout: the pane has a set height; the header and the writing box stay put, the messages scroll between them. */
+.inbox-thread.fixed { display: flex; flex-direction: column; height: min(72vh, 46rem); min-height: 24rem; }
+.inbox-thread.fixed .thread-head { flex: none; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.inbox-thread.fixed .scroller { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 4px; overscroll-behavior: contain; }
+.inbox-thread.fixed .reply-box { flex: none; margin-top: 8px; }
+.inbox-thread.fixed .reply-box :deep(textarea) { min-height: 56px; max-height: 9rem; }
+.inbox-thread.fixed > .problem, .inbox-thread.fixed > .hint { flex: none; }
 </style>
