@@ -8,6 +8,7 @@ import { ApiError } from '../../lib/api';
 import { useSession } from '../../stores/session';
 import type { z } from 'zod';
 import type * as c from '../../contract';
+import { AI_MAX_CHARS } from '../../contract';
 import '../../preview/preview.css';
 
 // Start page for Claude. Three steps and nothing automatic: you ask, you read exactly what would be sent (names, emails and
@@ -96,13 +97,14 @@ const modelName = (id: string) => start.value?.models.find((m) => m.id === id)?.
       <section v-if="!preview" class="card" aria-labelledby="ask-h">
         <h2 id="ask-h">1. What do you want to do?</h2>
         <label for="ask-q">Your question</label>
-        <BaseTextarea id="ask-q" v-model="question" rows="4" maxlength="4000" placeholder="For example: Summarize where we are with this lead and suggest a next step." />
+        <BaseTextarea id="ask-q" v-model="question" rows="4" :maxlength="AI_MAX_CHARS" placeholder="For example: Summarize where we are with this lead and suggest a next step." />
         <label for="ask-who">Contact or client (optional)</label>
         <BaseSelect id="ask-who" v-model="orgId">
           <option value="">No contact</option>
           <option v-for="p in people" :key="p.id" :value="p.id">{{ p.name }}</option>
         </BaseSelect>
         <p class="hint">With a contact, the record (people, deals and recent activity) is added to your question. Private notes are never included.</p>
+        <p class="hint">{{ question.length }} of {{ AI_MAX_CHARS }} characters. Question and contact record together can be at most {{ AI_MAX_CHARS }}; the record is cut short to fit.</p>
         <BaseButton :disabled="!question.trim() || busy === 'preview'" @click="showPreview">{{ busy === 'preview' ? 'Preparing…' : 'Show what will be sent' }}</BaseButton>
       </section>
 
@@ -115,7 +117,8 @@ const modelName = (id: string) => start.value?.models.find((m) => m.id === id)?.
           Placeholders like [Name 1] are put back in the answer you read here. Claude never sees the real ones.
         </p>
         <label for="ask-out">Text that will be sent. You can edit it.</label>
-        <BaseTextarea id="ask-out" v-model="outgoing" rows="12" />
+        <BaseTextarea id="ask-out" v-model="outgoing" rows="12" :maxlength="AI_MAX_CHARS" />
+        <p class="hint">{{ outgoing.length }} of {{ AI_MAX_CHARS }} characters.<template v-if="preview.contextTrimmed"> The contact record was cut short to stay inside the limit.</template></p>
         <p v-if="leftovers.length" class="problem" role="alert">This text still has an email or phone number in it. If you meant to send it, go ahead. If not, take it out.</p>
         <details>
           <summary>Instructions sent along with it</summary>
