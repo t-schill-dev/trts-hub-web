@@ -61,18 +61,15 @@ describe('HTML mail', () => {
 });
 
 describe('Mail menu', () => {
-  it('folds away while a conversation is open and comes back with the menu button', async () => {
+  it('shrinks to a column of icons while a conversation is open, and the button keeps it open', async () => {
     const w = mount(EmailView, { global: at(), attachTo: document.body });
     await flushPromises();
-    const nav = () => w.get('nav.mailnav');
-    expect(nav().isVisible()).toBe(true);
+    expect(w.get('nav.mailnav').classes()).not.toContain('rail');
     await w.get('.thread').trigger('click');
     await flushPromises();
-    expect(nav().isVisible()).toBe(false);
+    expect(w.get('nav.mailnav').classes()).toContain('rail');
     await w.get('button.nav-toggle').trigger('click');
-    expect(nav().isVisible()).toBe(true);
-    await w.get('button.nav-toggle').trigger('click');
-    expect(nav().isVisible()).toBe(false);
+    expect(w.get('nav.mailnav').classes()).not.toContain('rail');
     w.unmount();
   });
 });

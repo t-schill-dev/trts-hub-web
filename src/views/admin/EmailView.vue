@@ -358,12 +358,13 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
 <template>
   <div class="record">
     <header class="page-head">
-      <BaseButton type="button" variant="secondary" icon-only icon="menu" class="nav-toggle" :title="navHidden ? 'Show the mail menu' : 'Hide the mail menu'" :aria-expanded="!navHidden" @click="navHidden = !navHidden">{{ navHidden ? 'Show the mail menu' : 'Hide the mail menu' }}</BaseButton>
+      <BaseButton type="button" variant="secondary" icon-only icon="menu" class="nav-toggle" :title="navHidden ? 'Keep the mail menu open' : 'Shrink the mail menu'" :aria-expanded="!navHidden" @click="navHidden = !navHidden">{{ navHidden ? 'Keep the mail menu open' : 'Shrink the mail menu' }}</BaseButton>
       <h1>Email</h1>
       <BaseButton v-if="session.isOwner && mailbox?.connected" type="button" icon-only icon="pencil" class="compose-btn" title="New message" @click="composing ? (composing = false) : startCompose()">New message</BaseButton>
     </header>
     <div class="shell" :class="{ folded: navHidden }">
-    <nav v-show="!navHidden" class="mailnav" aria-label="Email sections">
+    <nav class="mailnav" :class="{ rail: navHidden }" aria-label="Email sections">
+      <div class="navin">
       <ul>
         <li v-for="m in MENU" :key="m.key">
           <router-link :to="tabTo(m.key)" class="item" :class="{ on: tab === m.key }" :aria-current="tab === m.key ? 'page' : undefined">
@@ -395,6 +396,7 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
           </li>
         </ul>
       </template>
+      </div>
     </nav>
     <div class="main">
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
@@ -568,7 +570,17 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
 
 /* Gmail-style left menu: mail lists, Labels (folders) with a plus, then Filters. */
 .shell { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 1rem; align-items: start; }
-.shell.folded { grid-template-columns: minmax(0, 1fr); }
+.shell.folded { grid-template-columns: 3.25rem minmax(0, 1fr); gap: .75rem; }
+/* Like Gmail: while a conversation is open the menu shrinks to one column of icons and opens over the page on hover or focus. */
+.mailnav.rail { position: relative; z-index: 5; }
+.mailnav.rail .navin { position: absolute; top: 0; left: 0; width: 3.25rem; overflow: hidden; border-radius: 1.6rem; transition: width .15s ease; }
+.mailnav.rail:hover .navin, .mailnav.rail:focus-within .navin { width: 13rem; background: var(--paper, #fff); box-shadow: 0 4px 16px rgba(0, 0, 0, .18); padding-bottom: .5rem; }
+.mailnav.rail .item { position: relative; white-space: nowrap; box-sizing: border-box; width: 13rem; }
+.mailnav.rail:not(:hover):not(:focus-within) .item { width: 3.25rem; }
+.mailnav.rail:not(:hover):not(:focus-within) .group, .mailnav.rail:not(:hover):not(:focus-within) .newfolder { display: none; }
+.mailnav.rail:not(:hover):not(:focus-within) .lbl { opacity: 0; }
+.mailnav.rail:not(:hover):not(:focus-within) .num { position: absolute; top: .1rem; left: 1.5rem; min-width: .9rem; padding: 0 .2rem; border-radius: 999px; background: var(--navy, #1f3a5f); color: #fff; font-size: .65em; text-align: center; line-height: 1.3; }
+.mailnav.rail:not(:hover):not(:focus-within) .labelrow .x { display: none; }
 .main { min-width: 0; }
 .nav-toggle { margin: 0; }
 .mailnav ul { list-style: none; margin: 0 0 .5rem; padding: 0; display: grid; gap: 2px; }
@@ -588,7 +600,8 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
 .mailnav .newfolder { padding: 0 .5rem .5rem; }
 .mailnav .newfolder input { width: 100%; box-sizing: border-box; }
 @media (max-width: 48rem) {
-  .shell { grid-template-columns: 1fr; }
+  .shell, .shell.folded { grid-template-columns: 1fr; }
+  .mailnav.rail { display: none; }
   .mailnav > ul:first-child { display: flex; flex-wrap: wrap; }
 }
 .page-head { display: flex; align-items: center; gap: .75rem; }
