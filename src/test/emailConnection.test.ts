@@ -89,7 +89,7 @@ describe('email connection notice', () => {
     expect(actions()).toEqual(['read']);
     expect(w.get('.row').classes()).not.toContain('unread');
     expect(w.get('.panes').classes()).toContain('split');
-    await w.get('.actions button[aria-label="Mark unread"]').trigger('click');
+    await w.get('.actions button[title="Mark unread"]').trigger('click');
     await flushPromises();
     expect(actions()).toEqual(['read', 'unread']);
     expect(w.find('.reading').exists()).toBe(false);
@@ -100,7 +100,7 @@ describe('email connection notice', () => {
     expect(w.find('.row .star').exists()).toBe(false);
     await w.get('.row input.pick').setValue(true);
     expect(w.text()).toContain('1 selected');
-    await w.get('.toolbar button[aria-label="Delete selected"]').trigger('click');
+    await w.get('.toolbar button[title="Delete selected"]').trigger('click');
     await flushPromises();
     expect(actions()).toEqual(['trash']);
     expect(w.find('.row').exists()).toBe(false);
@@ -118,7 +118,7 @@ describe('email connection notice', () => {
   it('a new message is written from the pencil, and only goes out when Send is pressed', async () => {
     const w = await mountConnected();
     expect(w.find('form[aria-label="New message"]').exists()).toBe(false);
-    await w.get('button[aria-label="New message"]').trigger('click');
+    await w.get('button[title="New message"]').trigger('click');
     const f = w.get('form[aria-label="New message"]');
     await f.get('input[aria-label="To"]').setValue('lee@camp.example, kim@camp.example');
     await f.get('input[aria-label="Subject"]').setValue('Hello');
@@ -133,7 +133,7 @@ describe('email connection notice', () => {
     const w = await mountConnected();
     await w.get('.thread').trigger('click');
     await flushPromises();
-    await w.get('.actions button[aria-label="Reply"]').trigger('click');
+    await w.get('.actions button[title="Reply"]').trigger('click');
     const f = w.get('form[aria-label="Reply"]');
     expect((f.get('input[aria-label="To"]').element as HTMLInputElement).value).toBe('jordan@camp.example');
     expect(sendBodies()).toEqual([]);
@@ -155,7 +155,7 @@ describe('email connection notice', () => {
     const w = await mountConnected();
     await w.get('.thread').trigger('click');
     await flushPromises();
-    await w.get('.actions button[aria-label="Delete"]').trigger('click');
+    await w.get('.actions button[title="Delete"]').trigger('click');
     await flushPromises();
     expect(actions()).toEqual(['read', 'trash']);
     expect(w.find('.row').exists()).toBe(false);
@@ -182,7 +182,7 @@ describe('email connection notice', () => {
     expect(hover()[1]!.attributes('aria-label')).toBe('Mark unread');
     await w.get('.thread').trigger('click');
     await flushPromises();
-    await w.get('.toolbar button[aria-label="Back to the full list"]').trigger('click');
+    await w.get('.toolbar button[title="Back to the full list"]').trigger('click');
     expect(w.find('.reading').exists()).toBe(false);
     await hover()[0]!.trigger('click');
     await flushPromises();

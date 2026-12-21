@@ -46,8 +46,10 @@ describe('drafts in Email', () => {
     expect(card.get('h2').text()).toBe('Drafts to review');
     expect(card.text()).toContain('Nothing is sent');
     expect(card.text()).toContain('Welcome draft for Camp Example');
-    expect(card.text()).toContain('Subject: This week on Harbor course');
-    expect(card.text()).toContain('Hello Jordan,');
+    expect(card.text()).toContain('This week on Harbor course');
+    await card.findAll('button.mp-pick')[0]!.trigger('click');
+    expect((card.get('#draft-text').element as HTMLTextAreaElement).value).toContain('Hello Jordan,');
+    expect((card.get('#draft-subject').element as HTMLInputElement).value).toBe('Welcome, and what happens next');
     expect(card.text()).not.toMatch(/overdue|missing/i);
     const r = await axe.run(card.element as HTMLElement, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
     expect(r.violations.map((v) => v.id)).toEqual([]);
@@ -58,11 +60,13 @@ describe('drafts in Email', () => {
     useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole: 'owner' };
     const w = mount(EmailView, { global: onDrafts, attachTo: document.body });
     await flushPromises();
+    await w.get('.drafts-card').findAll('button.mp-pick')[0]!.trigger('click');
     const sent = w.get('.drafts-card').findAll('button').find((b) => b.text().startsWith('Sent'))!;
     await sent.trigger('click');
     await flushPromises();
     expect(resolved).toEqual([{ path: '/api/admin/drafts/d1', body: { status: 'sent' } }]);
     expect(w.get('.drafts-card').text()).not.toContain('Welcome draft for Camp Example');
+    await w.get('.drafts-card').findAll('button.mp-pick')[0]!.trigger('click');
     const discard = w.get('.drafts-card').findAll('button').find((b) => b.text().startsWith('Discard'))!;
     await discard.trigger('click');
     await flushPromises();
@@ -75,6 +79,7 @@ describe('drafts in Email', () => {
     useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole: 'assistant' };
     const w = mount(EmailView, { global: onDrafts, attachTo: document.body });
     await flushPromises();
+    await w.get('.drafts-card').findAll('button.mp-pick')[0]!.trigger('click');
     const names = w.get('.drafts-card').findAll('button').map((b) => b.text());
     expect(names.some((n) => n.startsWith('Copy text'))).toBe(true);
     expect(names.some((n) => n.startsWith('Sent') || n.startsWith('Discard'))).toBe(false);

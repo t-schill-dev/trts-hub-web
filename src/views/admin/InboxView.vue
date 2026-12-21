@@ -66,7 +66,7 @@ async function load() {
     list.value = await adminApi.inboxItems(tab.value, filter.value, q.value);
     problem.value = '';
   } catch {
-    if (!list.value) problem.value = 'We could not load the inbox. Please reload the page.';
+    if (!list.value) problem.value = 'We could not load the client inbox. Please reload the page.';
   }
 }
 onMounted(load);
@@ -133,8 +133,8 @@ const dueText = (d: string) => formatCalendarShort(d);
   <div class="record">
     <header class="page-head">
       <div>
-        <h1>Inbox</h1>
-        <p class="lead-line">What clients wrote, one row for each comment, message and task, newest first. Each row has its own read and done mark. Team messages are in Messages.</p>
+        <h1>Client inbox</h1>
+        <p class="lead-line">What clients wrote in the portal, one row for each comment, message and task, newest first. Each row has its own read and done mark. Open one to chat with the client. Emails are in Email, and team messages are in Messages.</p>
       </div>
     </header>
 
@@ -206,7 +206,7 @@ const dueText = (d: string) => formatCalendarShort(d);
 
     <section v-else class="panel inbox-reading" aria-label="Conversation">
       <p class="back"><a href="#" @click.prevent="go({ thread: '' }); changed()">&larr; Back to the list</a></p>
-      <InboxThread :key="open" :project-id="open" :can-write="session.isOwner" :auto-read="false" @changed="changed" />
+      <InboxThread :key="open" :project-id="open" :can-write="session.isOwner" :auto-read="false" fixed @changed="changed" />
     </section>
   </div>
 </template>

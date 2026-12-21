@@ -107,7 +107,7 @@ afterEach(() => {
 describe('Inbox list', () => {
   it('is a compact table of single items with view tabs, filters, counts and per-row marks', async () => {
     const { w } = await open();
-    expect(w.get('h1').text()).toBe('Inbox');
+    expect(w.get('h1').text()).toBe('Client inbox');
     expect(w.findAll('.view-tabs .filter-tab').map((t) => t.text().replace(/\s+/g, ' '))).toEqual(['All 3', 'Comments 1', 'Messages 1', 'Tasks 1']);
     expect(w.findAll('.filter-chip').map((t) => t.text().replace(/\s+/g, ' '))).toEqual(['Open', 'Unread 2', 'Waiting on you 1', 'Done 0']);
     expect(w.find('table.data-table').exists()).toBe(true);
@@ -312,8 +312,8 @@ describe('Today and the menu', () => {
     expect(sec.get('a').attributes('href')).toBe(`/admin/inbox?thread=${P1}`);
   });
 
-  it('calls the menu item Inbox and keeps the old Notifications address working', async () => {
-    expect(STAFF_MAIN.find((i) => i.name === 'admin-inbox')!.label).toBe('Inbox');
+  it('calls the menu item Client inbox and keeps the old Notifications address working', async () => {
+    expect(STAFF_MAIN.find((i) => i.name === 'admin-inbox')!.label).toBe('Client inbox');
     expect(STAFF_MAIN.some((i) => i.label === 'Notifications')).toBe(false);
     const old = appRouter.getRoutes().find((r) => r.name === 'admin-notifications')!;
     expect(old.path).toBe('/admin/notifications');

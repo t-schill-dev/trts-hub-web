@@ -57,6 +57,13 @@ export const PATHS = {
   /** An envelope; the dot at the top left is drawn in the template. */
   mailUnread: ['M4 9h16v11H4z', 'm4 10 8 5.5 8-5.5'],
   mailOpen: ['M3 9l9-6 9 6v11H3z', 'm3 9 9 6 9-6'],
+  sparkles: ['M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z', 'M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z'],
+  smile: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M8.5 14a4 4 0 0 0 7 0', 'M9 9.5h.01', 'M15 9.5h.01'],
+  briefcase: ['M4 8h16v11H4z', 'M9 8V5h6v3', 'M4 13h16'],
+  shorten: ['M4 12h6', 'M20 12h-6', 'm7 9 3 3-3 3', 'm17 9-3 3 3 3'],
+  lines: ['M4 6h10', 'M4 12h16', 'M4 18h7'],
+  save: ['M5 4h11l3 3v13H5z', 'M8 4v5h7V4', 'M8 20v-6h8v6'],
+  copy: ['M9 9h11v11H9z', 'M5 15V4h11'],
   click: ['M10 10l9.5 3.6-4.2 1.6-1.6 4.2z', 'M7 3.5v3', 'M3.5 7h3', 'M4.4 4.4l2.1 2.1', 'M10.5 4.8l-1 1.7', 'M4.8 10.5l1.7-1'],
 } as const;
 </script>

@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: a0c186bf918deef79ce6e508c1462376161ec15d69facbdcc07763d5beca9c82
+// Do not edit here: change the API's contract, then sync. sha256: 3a345bc96169de8ff7c2c06ae3180bf4c7184ded72e52ef0279952830f1ce370
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -2363,6 +2363,34 @@ export type MailLeadDecideRequest = z.input<typeof mailLeadDecideRequest>;
 // How many conversations in the inbox are unread (for the number beside Email in the menu).
 export const mailUnreadResponse = z.object({ unread: z.number(), leads: z.number().default(0) });
 export type MailUnreadResponse = z.output<typeof mailUnreadResponse>;
+/** GET /admin/email/threads/:id/html: the HTML of each message, read live from Gmail (never stored). null = plain text only. */
+export const mailThreadHtmlResponse = z.object({ messages: z.array(z.object({ id: z.string(), html: z.string().nullable() })) });
+export type MailThreadHtmlResponse = z.output<typeof mailThreadHtmlResponse>;
+// ---- Mail templates (migration 0116): reusable emails for the Templates tab. Owner only. ----
+export const mailTemplate = z.object({ id, name: z.string(), category: z.string(), subject: z.string(), body: z.string() });
+export type MailTemplate = z.output<typeof mailTemplate>;
+export const mailTemplatesResponse = z.object({ templates: z.array(mailTemplate) });
+export const saveMailTemplateRequest = z.object({
+  name: z.string().trim().min(1).max(120),
+  category: z.string().trim().max(60).default('Other'),
+  subject: z.string().trim().max(300).default(''),
+  body: z.string().min(1).max(8000),
+});
+export type SaveMailTemplateRequest = z.input<typeof saveMailTemplateRequest>;
+export const saveMailTemplateResponse = z.object({ id });
+// ---- Draft edits and AI help on a draft (migration 0116). Nothing here sends an email. ----
+export const updateDraftRequest = z.object({ subject: z.string().max(200).default(''), body: z.string().trim().min(1).max(8000) });
+export type UpdateDraftRequest = z.input<typeof updateDraftRequest>;
+export const DRAFT_REFINE_ACTIONS = ['shorten', 'warmer', 'formal', 'simpler', 'clearer', 'custom'] as const;
+export const refineDraftRequest = z.object({
+  action: z.enum(DRAFT_REFINE_ACTIONS),
+  /** Only for "custom": what the owner wants changed. */
+  instruction: z.string().trim().max(500).optional(),
+  /** The text as it is now in the editor (it may hold edits that are not saved yet). */
+  body: z.string().trim().min(1).max(8000),
+});
+export type RefineDraftRequest = z.input<typeof refineDraftRequest>;
+export const refineDraftResponse = z.object({ body: z.string() });
 export type MailThreadsResponse = z.output<typeof mailThreadsResponse>;
 export type MailThreadResponse = z.output<typeof mailThreadResponse>;
 // ---- AI start page (migration 0115): the owner asks Claude, after approving exactly what is sent. ----

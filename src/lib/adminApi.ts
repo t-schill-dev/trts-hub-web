@@ -147,6 +147,17 @@ export const adminApi = {
   mailSync: () => api('/admin/email/sync', { method: 'POST', body: {} }),
   /** Send a message from the mailbox, or reply in a conversation. The owner has always pressed Send. */
   mailSend: (body: c.MailSendRequest) => api('/admin/email/send', json('POST', requestBody(c.mailSendRequest, body)), c.mailSendResponse),
+  /** The HTML of each message in a conversation, read live from Gmail (never stored). Sanitize before showing. */
+  mailThreadHtml: (id: string) => api(`/admin/email/threads/${encodeURIComponent(id)}/html`, {}, c.mailThreadHtmlResponse),
+  /** Templates kept in the hub (Gmail has no templates API). */
+  mailTemplates: () => api('/admin/email/templates', {}, c.mailTemplatesResponse).then((r) => r.templates),
+  mailSaveTemplate: (body: c.SaveMailTemplateRequest, id?: string) =>
+    api(id ? `/admin/email/templates/${id}` : '/admin/email/templates', json(id ? 'PUT' : 'POST', requestBody(c.saveMailTemplateRequest, body)), c.saveMailTemplateResponse),
+  mailDeleteTemplate: (id: string) => api(`/admin/email/templates/${id}`, json('DELETE', {})),
+  /** Save the owner's edits to a draft. Nothing is sent. */
+  updateDraft: (id: string, body: c.UpdateDraftRequest) => api(`/admin/drafts/${id}`, json('PUT', requestBody(c.updateDraftRequest, body))),
+  /** A reworded version of the text (a suggestion only; nothing is saved or sent). */
+  refineDraft: (id: string, body: c.RefineDraftRequest) => api(`/admin/drafts/${id}/refine`, json('POST', requestBody(c.refineDraftRequest, body)), c.refineDraftResponse),
   resolveDraft: (id: string, status: 'draft' | 'sent' | 'discarded') =>
     api(`/admin/drafts/${id}`, json('POST', requestBody(c.resolveDraftRequest, { status })), c.resolveDraftResponse),
   // AI start page: preview first (sends nothing), then send only after the owner approves the exact text.

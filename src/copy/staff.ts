@@ -12,6 +12,16 @@ export const STAFF_COMING_SOON: Record<string, StaffSoon> = {
     parts: ['Read and send from your business mailbox, with each thread kept on the client record'],
     tabs: ['Inbox', 'Sent', 'Templates'],
   },
+  ask: {
+    title: 'Ask Claude',
+    text: 'Ask Claude a question about a contact or your day, after you approve exactly what is sent.',
+    parts: ['Pick a contact, see a preview of the text that leaves the hub, then approve it', 'Answers are saved as drafts for you to read'],
+  },
+  marketing: {
+    title: 'Marketing',
+    text: 'Your social accounts and marketing reports in one place.',
+    parts: ['Social accounts and handles', 'Reports on what is working'],
+  },
   'preview-client': {
     title: 'Preview client view',
     text: 'See the portal exactly as one client sees it, without signing in as them.',
