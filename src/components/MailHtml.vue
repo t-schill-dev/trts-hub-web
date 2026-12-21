@@ -2,7 +2,7 @@
 // One email shown as the sender formatted it (links, pictures, basic layout), made safe first (lib/mailHtml.ts) and
 // shown in a sandboxed frame: no scripts, no forms, links open in a new tab. Pictures from other sites stay hidden
 // until the owner presses the picture button, because loading them tells the sender the mail was opened.
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import BaseButton from '../ui/BaseButton.vue';
 import { mailFrameDocument, sanitizeMailHtml } from '../lib/mailHtml';
 
@@ -18,6 +18,15 @@ function fit() {
   if (d?.body) height.value = Math.max(60, Math.min(d.documentElement.scrollHeight, 20000));
 }
 watch(srcdoc, () => void nextTick(fit));
+// The pane can get wider or narrower (the mail menu folds away), which reflows the text: fit again.
+let watcher: ResizeObserver | null = null;
+onMounted(() => {
+  if (frame.value && typeof ResizeObserver !== 'undefined') {
+    watcher = new ResizeObserver(() => fit());
+    watcher.observe(frame.value);
+  }
+});
+onBeforeUnmount(() => watcher?.disconnect());
 </script>
 
 <template>

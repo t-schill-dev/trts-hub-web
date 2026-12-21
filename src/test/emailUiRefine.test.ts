@@ -60,6 +60,23 @@ describe('HTML mail', () => {
   });
 });
 
+describe('Mail menu', () => {
+  it('folds away while a conversation is open and comes back with the menu button', async () => {
+    const w = mount(EmailView, { global: at(), attachTo: document.body });
+    await flushPromises();
+    const nav = () => w.get('nav.mailnav');
+    expect(nav().isVisible()).toBe(true);
+    await w.get('.thread').trigger('click');
+    await flushPromises();
+    expect(nav().isVisible()).toBe(false);
+    await w.get('button.nav-toggle').trigger('click');
+    expect(nav().isVisible()).toBe(true);
+    await w.get('button.nav-toggle').trigger('click');
+    expect(nav().isVisible()).toBe(false);
+    w.unmount();
+  });
+});
+
 describe('Templates', () => {
   it('lists the templates, and Use opens a new message filled in, warning about [BRACKETS]', async () => {
     const w = mount(EmailView, { global: at('templates'), attachTo: document.body });
