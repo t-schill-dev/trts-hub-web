@@ -44,11 +44,9 @@ const onPortal = computed(() => route.name === 'admin-client');
 // Every organization has a client page, leads included, so it is not a
 // signal. A portal exists once the record has one or the lead was invited.
 const hasPortal = computed(() => !!portal.value || (!!org.value && org.value.lifecycle !== 'lead') || onPortal.value);
-/** Clients come from Clients; leads and past contacts come from Contacts. */
+/** Every organization, leads and clients alike, comes from the one Organizations list. */
 const crumbs = computed(() => [
-  hasPortal.value || org.value?.lifecycle === 'client'
-    ? { label: 'Clients', to: { name: 'admin' } }
-    : { label: 'Contacts', to: { name: 'admin-contacts' } },
+  { label: 'Organizations', to: { name: 'admin-contacts' } },
   { label: org.value?.name ?? 'Record' },
 ]);
 const portalLine = computed(() => {

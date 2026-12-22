@@ -56,7 +56,7 @@ describe('one record, two tabs', () => {
     expect(w.text()).toContain('Staff training course, 2 of 7 steps done');
     // The portal tab carries its own Preview link beside Rename; the shell shows it on the Sales tab.
     expect(w.text()).not.toContain('Preview as client');
-    expect(w.text()).toContain('Clients');
+    expect(w.text()).toContain('Organizations');
     const tabs = w.findAll('.section-link');
     expect(tabs.map((t) => t.text())).toEqual(['Sales', 'Client portal']);
     expect(tabs[1]!.attributes('aria-current')).toBe('page');
@@ -73,7 +73,7 @@ describe('one record, two tabs', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(200, record('lead')));
     const w = await open(`/admin/records/${ORG}`);
     expect(w.find('.record-tabs').exists()).toBe(false);
-    expect(w.text()).toContain('Contacts');
+    expect(w.text()).toContain('Organizations');
     expect(w.text()).not.toContain('Preview as client');
     expect(w.get('.tab-body').text()).toBe('sales tab');
   });
@@ -82,7 +82,7 @@ describe('one record, two tabs', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(200, { ...record('lead'), deals: [{ ...record('lead').deals[0], stage: 'won' }] }));
     const w = await open(`/admin/records/${ORG}`);
     expect(w.find('.record-tabs').exists()).toBe(false);
-    expect(w.text()).toContain('Contacts');
+    expect(w.text()).toContain('Organizations');
   });
 
   it('old contact and client addresses land on the right tab', async () => {

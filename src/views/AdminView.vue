@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import BaseInput from '../ui/BaseInput.vue';
 import BaseButton from '../ui/BaseButton.vue';
-import { nextTick, onMounted, ref } from 'vue';
+import { nextTick, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { api, ApiError, requestBody } from '../lib/api';
 import {
@@ -11,13 +11,13 @@ import {
   verifyAuthenticatorRequest,
 } from '../contract';
 import { useSession } from '../stores/session';
-import ClientList from '../components/ClientList.vue';
-
 const session = useSession();
 const router = useRouter();
 
 type Stage = 'loading' | 'start' | 'scan' | 'code' | 'recover' | 'recovered' | 'done';
 const stage = ref<Stage>(session.me?.needsSecondStep ? 'loading' : 'done');
+// Signed in: the staff home is the one Organizations list, so there is no second list here.
+watch(stage, (s) => { if (s === 'done') router.replace({ name: 'admin-contacts' }); }, { immediate: true });
 const qrCode = ref('');
 const secret = ref('');
 const factorId = ref('');
@@ -104,7 +104,7 @@ async function useRecovery() {
 
 <template>
   <div v-if="stage === 'done'" class="record">
-    <ClientList />
+    <p role="status">Opening Organizations…</p>
   </div>
   <section v-else class="card narrow">
     <h1>Admin</h1>

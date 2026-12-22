@@ -16,8 +16,7 @@ describe('staff menu', () => {
   beforeEach(() => setActivePinia(createPinia()));
 
   it('the phone bar holds Today, Pipeline, Contacts and Messages, with the rest under More', () => {
-    expect(STAFF_TABS.map((i) => i.label)).toEqual(['Today', 'Pipeline', 'Contacts', 'Team messages']);
-    expect(STAFF_MORE.map((i) => i.label)).toContain('Clients');
+    expect(STAFF_TABS.map((i) => i.label)).toEqual(['Today', 'Pipeline', 'Organizations', 'Team messages']);
     expect(STAFF_MORE.map((i) => i.label)).toContain('Settings');
   });
 
@@ -29,7 +28,7 @@ describe('staff menu', () => {
     expect(STAFF_MAIN.some((i) => i.planned)).toBe(false);
     expect(STAFF_MAIN.some((i) => i.name === 'admin-quick')).toBe(false); // folded into the Tasks page
     expect(STAFF_MAIN.find((i) => i.name === 'admin-tasks')!.icon).toBe('tasks');
-    expect(STAFF_MAIN.filter((i) => i.group === 'Clients').map((i) => i.label)).toEqual(['Clients', 'Projects', 'Client inbox']);
+    expect(STAFF_MAIN.filter((i) => i.group === 'Clients').map((i) => i.label)).toEqual(['Projects', 'Client inbox']);
   });
 
   it('every menu item has a route', () => {

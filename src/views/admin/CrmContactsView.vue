@@ -223,8 +223,8 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
 <template>
   <div class="page-head">
     <div>
-      <h1>Contacts</h1>
-      <p class="lead-line">Everyone in one list: leads, opportunities, clients and past clients.</p>
+      <h1>Organizations</h1>
+      <p class="lead-line">Every organization in one list. Filter by stage: leads, opportunities, clients and past clients.</p>
     </div>
     <div v-if="session.isOwner" class="head-actions">
       <BaseButton type="button" @click="adding = !adding" :icon="adding ? 'close' : 'plus'">{{ adding ? 'Close' : 'Add contact' }}</BaseButton>
