@@ -68,9 +68,7 @@ describe('Today with client steps', () => {
     await flushPromises();
     // One row per client, showing only its next step, so three steps for one client are one client.
     expect(w.text()).toContain('1 client waiting on you');
-    // The Do next list also holds the overdue follow-up from the same data; only one row is the client's.
-    const rows = w.get('section[aria-labelledby="next-h"]').findAll('.do-next-list > li');
-    expect(rows.filter((li) => li.find('.kind').text() === 'Your move')).toHaveLength(1);
+    expect(w.get('section[aria-labelledby="clients-h"]').findAll('.ranked > li')).toHaveLength(1);
     expect(w.text()).toContain('Add the signing link');
     expect(w.text()).not.toContain('Pay the deposit invoice');
     expect(w.text()).not.toContain('Upload your documents');
@@ -121,11 +119,47 @@ describe('Today ranking', () => {
     });
     const w = mount(TodayView, { global: { stubs } });
     await flushPromises();
-    const next = w.get('section[aria-labelledby="next-h"]');
-    // One list: overdue first, then due today, then the client step and the new lead nobody has contacted.
-    expect(next.findAll('.do-next-list > li strong').map((x) => x.text())).toEqual(['Long overdue', 'Due today', 'Add the signing link', 'Harbor Health']);
-    expect(next.text()).toContain('Casey M. · Contact form');
-    expect(next.text()).not.toContain('Old lead');
+    const clients = w.get('section[aria-labelledby="clients-h"]');
+    const contacts = w.get('section[aria-labelledby="contacts-h"]');
+    expect(clients.findAll('.ranked > li strong').map((x) => x.text())).toEqual(['Add the signing link']);
+    // Contacts: overdue first, then due today, then new leads nobody has contacted.
+    expect(contacts.findAll('.ranked > li strong').map((x) => x.text())).toEqual(['Long overdue', 'Due today', 'Harbor Health']);
+    expect(contacts.text()).toContain('Casey M. · Contact form');
+    expect(contacts.text()).not.toContain('Old lead');
     expect(w.text()).toContain('Good');
+  });
+});
+
+describe('Today Do next', () => {
+  it('ranks clients and pipeline items in one list, marks the top item, and tags its urgency', async () => {
+    as('owner');
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+    vi.mocked(fetch).mockImplementation((url) => {
+      if (String(url) === '/api/admin/crm/contacts') {
+        return json(200, { contacts: [
+          { organizationId: ORG, name: 'Harbor Health', lifecycle: 'lead', tags: [], source: 'Contact form', origin: 'inbound', contactName: 'Casey M.',
+            stage: 'to_contact', followUpOn: null, lastActivityAt: null, portalStage: null, active: true, emails: [], people: [], possibleDuplicateOf: null },
+        ] });
+      }
+      if (String(url) !== '/api/admin/crm/today') return json(404, { error: 'not_found' });
+      return json(200, {
+        calls: [],
+        tasks: [],
+        clientSteps: [{ stepId: 's1', title: 'Add the signing link', dueAt: null, organizationId: ORG, organizationName: 'Harbor Health' }],
+        followUps: [
+          { dealId: 'd2', organizationId: ORG, organizationName: 'Camp', stage: 'contacted', followUpOn: today, nextStep: 'Due today' },
+          { dealId: 'd1', organizationId: ORG, organizationName: 'Camp', stage: 'contacted', followUpOn: '2020-01-01', nextStep: 'Long overdue' },
+        ],
+      });
+    });
+    const w = mount(TodayView, { global: { stubs } });
+    await flushPromises();
+    const items = w.findAll('section[aria-labelledby="next-h"] .do-next-list > li');
+    expect(items.map((li) => li.find('.row-title strong').text())).toEqual(['Long overdue', 'Due today', 'Add the signing link', 'Harbor Health']);
+    expect(items[0]!.classes()).toContain('is-top');
+    expect(items[0]!.classes()).toContain('tone-overdue');
+    expect(items[1]!.classes()).not.toContain('is-top');
+    // The full lists stay below, unchanged.
+    expect(w.find('section[aria-labelledby="clients-h"]').exists()).toBe(true);
   });
 });

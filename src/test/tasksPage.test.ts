@@ -107,10 +107,10 @@ describe('Today shows only the most urgent tasks', () => {
     list = Array.from({ length: 7 }, (_, i) => task(i + 1, { dueOn: day(i - 3) }));
     const w = mount(TodayView, { global: { stubs }, attachTo: document.body });
     await flushPromises();
-    const col = w.get('section[aria-labelledby="own-tasks-h"]');
+    const col = w.get('section[aria-labelledby="tasks-group-h"]');
     expect(col.findAll('li').map((li) => li.text()).filter((t) => t.includes('Task '))).toHaveLength(4);
-    expect(w.get('.today-own').text()).toContain('See all 7 tasks');
-    expect(w.text()).toContain('Do next');
+    expect(col.text()).toContain('See all 7 tasks');
+    expect(w.text()).toContain('These tasks need your attention');
     expect(w.find('form.task-add').exists()).toBe(false); // tasks are added on the Tasks page, not on Today
     expect(w.find('section[aria-labelledby="health-h"]').exists()).toBe(true);
     w.unmount();
