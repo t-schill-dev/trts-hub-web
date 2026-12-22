@@ -25,7 +25,7 @@ describe('staff menu', () => {
     const groups = STAFF_MAIN.map((i) => i.group).filter((g, n, all) => all.indexOf(g) === n);
     expect(groups).toEqual(['Productivity', 'Growth', 'Clients', 'Communication', 'Finance']);
     expect(STAFF_MAIN.filter((i) => i.group === 'Productivity').map((i) => i.label)).toEqual(['Today', 'Tasks', 'Calendar', 'Ask Claude']);
-    expect(STAFF_MAIN.filter((i) => i.group === 'Communication').map((i) => i.label)).toEqual(['Messages', 'Client inbox', 'Email']);
+    expect(STAFF_MAIN.filter((i) => i.group === 'Communication').map((i) => i.label)).toEqual(['Messages', 'Email']);
     expect(STAFF_MAIN.filter((i) => i.group === 'Growth').map((i) => i.label)).toEqual(['Marketing', 'Funnel', 'Pipeline']);
     expect(STAFF_MAIN.some((i) => i.planned)).toBe(false);
     expect(STAFF_MAIN.some((i) => i.name === 'admin-quick')).toBe(false); // folded into the Tasks page
