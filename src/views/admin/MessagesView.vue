@@ -363,7 +363,8 @@ const archive = () => run(async () => {
 }
 .channel-list, .channel-main { border: 0; border-radius: 0; margin: 0; box-shadow: none; }
 .channel-list { background: var(--navy-deep); color: var(--white); padding: 16px 12px; }
-.channel-list h2 { margin: 0 8px 8px; font-family: var(--font-body); font-size: var(--text-micro); letter-spacing: 0.06em; color: var(--on-navy-muted); }
+.channel-list h2 { margin: 22px 8px 10px; font-family: var(--font-body); font-size: var(--text-subtitle); line-height: 1.3; font-weight: 700; letter-spacing: 0; color: var(--white); padding-bottom: 6px; border-bottom: 1px solid var(--navy-line); }
+.channel-list h2:first-child, .channel-list .all-unread-nav + h2 { margin-top: 18px; }
 .channel-nav { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 2px; }
 .channel-btn {
   width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left;
@@ -398,7 +399,8 @@ const archive = () => run(async () => {
 .channel-main :deep(.chat) { flex: 1; min-height: 0; max-height: none; overscroll-behavior: contain; }
 .channel-main :deep(.compose) { flex: none; }
 .channel-head { flex: none; }
-.clients-head { margin-top: 16px; }
+.clients-head { margin-top: 28px; }
+.channel-list .channel-nav + .secondary, .channel-list .channel-nav + template + .secondary { margin-top: 4px; }
 .all-unread-nav { margin-bottom: 8px; }
 .filter-tabs { border: 0; padding: 0; }
 .project-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
@@ -415,9 +417,10 @@ const archive = () => run(async () => {
 .unread-main { display: grid; gap: 2px; min-width: 0; }
 .unread-top { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
 .unread-text { overflow-wrap: anywhere; }
-.client-name { margin: 8px 8px 2px; color: var(--white); font-weight: 700; overflow-wrap: anywhere; }
+.client-name { margin: 14px 8px 4px; color: var(--white); font-size: var(--text-body); font-weight: 700; overflow-wrap: anywhere; }
 .client-group .channel-nav { margin: 0; }
-.client-group { margin-bottom: 6px; }
+.client-group { margin-bottom: 4px; }
+.channel-list .channel-btn { font-size: var(--text-ui); }
 .project-head .crumb { margin: 0; color: var(--muted); }
 .proj-tabs { flex: none; display: flex; gap: 4px; padding: 6px 12px 0; border-bottom: 1px solid var(--line); }
 .proj-tab { border-radius: 8px 8px 0 0; margin: 0; }
