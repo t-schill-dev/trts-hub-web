@@ -101,18 +101,20 @@ describe('pipeline stage choice', () => {
     expect(w.find('section.board-col.m-column:not(.desk-off) article.deal').exists()).toBe(true);
   });
 
-  it('phone: every stage is a folding row with its count; the first stage with cards starts open, a tap opens another', async () => {
+  it('phone: one Stage dropdown with the count per stage shows one stage at a time, starting on the first with cards', async () => {
     const w = mount(CrmPipelineView, { global: { stubs } });
     await flushPromises();
-    const heads = w.findAll('.phone-head');
-    expect(heads.length).toBeGreaterThanOrEqual(8);
-    expect(heads[0]!.attributes('aria-expanded')).toBe('true');
-    expect(heads[0]!.text()).toContain('1');
-    expect(heads[1]!.attributes('aria-expanded')).toBe('false');
-    await heads[1]!.trigger('click');
-    expect(heads[1]!.attributes('aria-expanded')).toBe('true');
-    expect(heads[0]!.attributes('aria-expanded')).toBe('true');
-    await heads[0]!.trigger('click');
-    expect(heads[0]!.attributes('aria-expanded')).toBe('false');
+    const sel = w.get('#stage-pick-phone');
+    const opts = sel.findAll('option').map((o) => o.text());
+    expect(opts).toContain('New (1)');
+    expect(opts).toContain('Contacted (0)');
+    expect(opts).toContain('Won (0)');
+    expect((sel.element as HTMLSelectElement).value).toBe('to_contact');
+    expect(w.findAll('.phone-head')).toHaveLength(0);
+    expect(w.find('section.board-col.m-column:not(.phone-off) article.deal').exists()).toBe(true);
+    await sel.setValue('contacted');
+    const shown = w.findAll('section.board-col.m-column:not(.phone-off)');
+    expect(shown).toHaveLength(1);
+    expect(shown[0]!.find('article.deal').exists()).toBe(false);
   });
 });
