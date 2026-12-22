@@ -28,7 +28,7 @@ beforeEach(() => {
     if (p === '/api/admin/daily-brief') return brief();
     if (p === '/api/admin/today') return json({ tasks: [], followUps: [], calls: [], clientSteps: [] });
     if (p === '/api/admin/todays-few') return json({ limit: 5, addedToday: 0, items: [] });
-    if (p.startsWith('/api/admin/crm/contacts')) return json({ contacts: [] });
+    if (p.startsWith('/api/admin/organizations')) return json({ contacts: [] });
     return json({ events: [], items: [], overdue: [] });
   });
 });

@@ -101,7 +101,7 @@ describe('Today ranking', () => {
     as('owner');
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
     vi.mocked(fetch).mockImplementation((url) => {
-      if (String(url) === '/api/admin/crm/contacts') {
+      if (String(url) === '/api/admin/organizations') {
         return json(200, { contacts: [
           { organizationId: ORG, name: 'Harbor Health', lifecycle: 'lead', tags: [], source: 'Contact form', origin: 'inbound', contactName: 'Casey M.',
             stage: 'to_contact', followUpOn: null, lastActivityAt: null, portalStage: null, active: true, emails: [], people: [], possibleDuplicateOf: null },
@@ -136,7 +136,7 @@ describe('Today Do next', () => {
     as('owner');
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
     vi.mocked(fetch).mockImplementation((url) => {
-      if (String(url) === '/api/admin/crm/contacts') {
+      if (String(url) === '/api/admin/organizations') {
         return json(200, { contacts: [
           { organizationId: ORG, name: 'Harbor Health', lifecycle: 'lead', tags: [], source: 'Contact form', origin: 'inbound', contactName: 'Casey M.',
             stage: 'to_contact', followUpOn: null, lastActivityAt: null, portalStage: null, active: true, emails: [], people: [], possibleDuplicateOf: null },

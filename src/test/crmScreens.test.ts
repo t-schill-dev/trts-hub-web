@@ -28,7 +28,7 @@ beforeEach(() => {
   vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
     const path = String(url);
     if (path === '/api/admin/pipeline/board') return json(200, { cards: [card] });
-    if (path.startsWith('/api/admin/crm/contacts/')) return json(200, record);
+    if (path.startsWith('/api/admin/organizations/')) return json(200, record);
     return json(404, { error: 'not_found' });
   });
 });
@@ -163,7 +163,7 @@ describe('CRM screens by role', () => {
       const path = String(url);
       if (path === '/api/admin/pipeline/board') return json(200, { cards: [{ ...card, stage: 'won', lifecycle: 'client', portalStage }] });
       if (path.startsWith(`/api/admin/organizations/${ORG}/preview`)) return json(200, preview);
-      if (path.startsWith('/api/admin/crm/contacts/')) return json(200, {
+      if (path.startsWith('/api/admin/organizations/')) return json(200, {
         ...record,
         organization: { ...record.organization, lifecycle: 'client' },
         deals: [{ ...record.deals[0], stage: 'won' }],

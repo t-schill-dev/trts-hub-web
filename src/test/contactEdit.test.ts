@@ -25,7 +25,7 @@ beforeEach(() => {
   vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
     const path = String(url);
     if (init?.method === 'POST') { posts.push({ path, body: JSON.parse(String(init.body)) }); return json(200, { ok: true }); }
-    if (path === `/api/admin/crm/contacts/${ORG}`) return json(200, record);
+    if (path === `/api/admin/organizations/${ORG}`) return json(200, record);
     return json(404, { error: 'not_found' });
   });
 });

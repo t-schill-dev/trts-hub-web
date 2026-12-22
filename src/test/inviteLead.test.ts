@@ -29,7 +29,7 @@ beforeEach(() => {
   vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
     const path = String(url);
     calls.push({ url: path, init });
-    if (path === `/api/admin/crm/contacts/${ORG}`) return json(200, record('lead'));
+    if (path === `/api/admin/organizations/${ORG}`) return json(200, record('lead'));
     if (path === '/api/admin/templates/default') return json(200, steps);
     if (path === '/api/admin/signing-counter') return json(404, { error: 'not_found' });
     if (path === `/api/admin/organizations/${ORG}/invite`) return json(201, { organizationId: ORG, projectId: 'p', status: 'draft' });

@@ -23,7 +23,7 @@ beforeEach(() => {
       calls.push(`${path} ${init.body}`);
       return deleteStatus === 200 ? json(200, { ok: true }) : json(409, { error: 'name_mismatch' });
     }
-    if (path === '/api/admin/crm/contacts') return json(200, { contacts: [] });
+    if (path === '/api/admin/organizations') return json(200, { contacts: [] });
     return json(404, { error: 'not_found' });
   });
 });

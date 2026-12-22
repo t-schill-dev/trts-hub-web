@@ -34,7 +34,7 @@ beforeEach(() => {
     const path = String(url);
     const body = init?.body ? JSON.parse(String(init.body)) : null;
     if (init?.method === 'POST') calls.push({ path, body });
-    if (path === '/api/admin/crm/contacts') return json(200, { contacts });
+    if (path === '/api/admin/organizations') return json(200, { contacts });
     if (path === '/api/admin/pipeline/board') return json(200, { cards: board });
     if (path === '/api/admin/today') return json(200, { tasks: [], followUps: [], calls: [], clientSteps: [] });
     if (path === '/api/admin/quiet-leads') return json(200, { leads: quietList });

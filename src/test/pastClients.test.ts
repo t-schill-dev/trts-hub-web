@@ -17,7 +17,7 @@ beforeEach(() => {
   posted = [];
   vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
     const path = String(url);
-    if (path === '/api/admin/crm/contacts') return json(200, { contacts: [row({}), row({ organizationId: '22222222-2222-4222-8222-222222222222', name: 'Pine Camp', emails: ['sam@pine.example'], people: [], possibleDuplicateOf: null, contactName: 'Sam' })] });
+    if (path === '/api/admin/organizations') return json(200, { contacts: [row({}), row({ organizationId: '22222222-2222-4222-8222-222222222222', name: 'Pine Camp', emails: ['sam@pine.example'], people: [], possibleDuplicateOf: null, contactName: 'Sam' })] });
     if (path.endsWith('/archive') && init?.method === 'POST') {
       posted.push(`${path} ${init.body}`);
       return json(200, { ok: true });

@@ -35,7 +35,7 @@ beforeEach(() => {
       return json(200, { ok: true });
     }
     if (p === '/api/admin/pipeline/board') return json(200, { cards: cardsOverride ?? cards });
-    if (p.startsWith('/api/admin/crm/contacts/') && recordOverride) return json(200, recordOverride);
+    if (p.startsWith('/api/admin/organizations/') && recordOverride) return json(200, recordOverride);
     if (p === '/api/admin/today') return json(200, { tasks: [], calls: [], clientSteps: [], events: [], followUps: [] });
     if (p === '/api/admin/automations') return json(200, { paused: false, lostKeepDays: 5, rules: [], templates: [], log: [] });
     return json(404, { error: 'not_found' });

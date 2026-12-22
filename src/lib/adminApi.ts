@@ -30,19 +30,19 @@ export type {
 const json = (method: string, body: unknown) => ({ method, body });
 
 export const adminApi = {
-  listClients: () => api('/admin/clients', {}, c.listClientsResponse).then((r) => r.clients),
+  listClients: () => api('/admin/projects', {}, c.listClientsResponse).then((r) => r.clients),
   /** Every client project in one read, with milestones. Active only unless told otherwise. */
   projectsOverview: (activeOnly = true) => api(`/admin/projects/overview?activeOnly=${activeOnly ? 1 : 0}`, {}, c.projectsOverviewResponse).then((r) => r.projects),
-  getClient: (id: string) => api(`/admin/clients/${id}`, {}, c.clientPageResponse),
+  getClient: (id: string) => api(`/admin/organizations/${id}/project`, {}, c.clientPageResponse),
   createClient: (body: NewClient) =>
-    api('/admin/clients', json('POST', requestBody(c.createClientRequest, body)), c.createClientResponse),
+    api('/admin/projects', json('POST', requestBody(c.createClientRequest, body)), c.createClientResponse),
   rename: (id: string, name: string) =>
     api(`/admin/clients/${id}`, json('PATCH', requestBody(c.renameClientRequest, { name })), c.okResponse),
   sendInvitations: (id: string) =>
     api(`/admin/organizations/${id}/invitations`, json('POST', {}), c.invitationsResponse),
   addPerson: (id: string, displayName: string, email: string, sendInvitation: boolean) =>
     api(
-      `/admin/clients/${id}/people`,
+      `/admin/organizations/${id}/project/people`,
       json('POST', requestBody(c.addPersonRequest, { displayName, email, sendInvitation })),
       c.addPersonResponse,
     ),
@@ -67,7 +67,7 @@ export const adminApi = {
   startProject: (id: string, body: z.input<typeof c.startProjectRequest>) =>
     api(`/admin/organizations/${id}/start-project`, json('POST', requestBody(c.startProjectRequest, body)), c.startProjectResponse),
   crmAddPerson: (organizationId: string, body: z.input<typeof c.crmContactPersonRequest>) =>
-    api(`/admin/crm/contacts/${organizationId}/people`, json('POST', requestBody(c.crmContactPersonRequest, body)), c.okResponse),
+    api(`/admin/organizations/${organizationId}/people`, json('POST', requestBody(c.crmContactPersonRequest, body)), c.okResponse),
   crmUpdatePerson: (organizationId: string, personId: string, body: z.input<typeof c.crmContactPersonRequest>) =>
     api(`/admin/organizations/${organizationId}/people/${personId}`, json('POST', requestBody(c.crmContactPersonRequest, body)), c.okResponse),
   /** Edit a portal person from the Client portal tab: portal name plus their sales contact details. */
@@ -240,7 +240,7 @@ export const adminApi = {
       c.okResponse,
     ),
   addNote: (id: string, body: string) =>
-    api(`/admin/clients/${id}/notes`, json('POST', requestBody(c.noteRequest, { body })), c.addNoteResponse),
+    api(`/admin/organizations/${id}/project/notes`, json('POST', requestBody(c.noteRequest, { body })), c.addNoteResponse),
   updateNote: (noteId: string, body: string) =>
     api(`/admin/notes/${noteId}`, json('PATCH', requestBody(c.noteRequest, { body })), c.okResponse),
   deleteNote: (noteId: string) => api(`/admin/notes/${noteId}`, json('DELETE', {}), c.okResponse),
@@ -286,10 +286,10 @@ export const adminApi = {
     api(`/admin/upload-items/${itemId}/received`, json('POST', requestBody(c.itemReceivedRequest, { received })), c.okResponse),
   // CRM Phase 1: leads, contacts and the pipeline
   crmBoard: () => api('/admin/pipeline/board', {}, c.crmBoardResponse).then((r) => r.cards),
-  crmContacts: () => api('/admin/crm/contacts', {}, c.crmContactsResponse).then((r) => r.contacts),
-  crmRecord: (organizationId: string) => api(`/admin/crm/contacts/${organizationId}`, {}, c.crmRecordResponse),
+  crmContacts: () => api('/admin/organizations', {}, c.crmContactsResponse).then((r) => r.contacts),
+  crmRecord: (organizationId: string) => api(`/admin/organizations/${organizationId}`, {}, c.crmRecordResponse),
   crmAddLead: (body: z.input<typeof c.createLeadRequest>) =>
-    api('/admin/crm/leads', json('POST', requestBody(c.createLeadRequest, body)), c.createLeadResponse),
+    api('/admin/organizations', json('POST', requestBody(c.createLeadRequest, body)), c.createLeadResponse),
   // Contacts import: check (dry run), import, past imports, undo
   crmImport: (body: z.input<typeof c.importContactsRequest>) =>
     api('/admin/organizations/imports', json('POST', requestBody(c.importContactsRequest, body)), c.importContactsResponse),
@@ -329,7 +329,7 @@ export const adminApi = {
     api('/admin/quick-actions', json('POST', requestBody(c.quickActionSaveRequest, body)), c.quickActionSaveResponse),
   quickActionDelete: (id: string) => api(`/admin/quick-actions/${id}`, json('DELETE', {}), c.quickActionDeleteResponse),
   crmAddNote: (organizationId: string, body: string) =>
-    api(`/admin/crm/contacts/${organizationId}/notes`, json('POST', requestBody(c.addCrmNoteRequest, { body })), c.okResponse),
+    api(`/admin/organizations/${organizationId}/notes`, json('POST', requestBody(c.addCrmNoteRequest, { body })), c.okResponse),
   clientPreview: (organizationId: string, personId?: string) =>
     api(`/admin/organizations/${organizationId}/preview${personId ? `?personId=${encodeURIComponent(personId)}` : ''}`, {}, c.clientPreviewResponse),
   staffList: () => api('/admin/staff', {}, c.staffListResponse),

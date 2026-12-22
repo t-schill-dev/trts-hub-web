@@ -103,7 +103,7 @@ describe('staff screens use it; the client side does not', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
       const p = String(url);
       if (p === '/api/admin/today') return json({ tasks: [], followUps: [], calls: [], clientSteps: [] });
-      if (p.startsWith('/api/admin/crm/contacts')) return json({ contacts: [] });
+      if (p.startsWith('/api/admin/organizations')) return json({ contacts: [] });
       return json({ events: [], items: [], overdue: [] });
     });
     const w = mount(TodayView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });

@@ -37,7 +37,7 @@ beforeEach(() => {
   vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
     urls.push(String(url));
     if (String(url).startsWith(`/api/admin/organizations/${ORG}/preview`)) return json(200, preview);
-    if (String(url) === '/api/admin/clients') return json(200, { clients: [] });
+    if (String(url) === '/api/admin/projects') return json(200, { clients: [] });
     return json(404, { error: 'not_found' });
   });
 });

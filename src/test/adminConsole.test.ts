@@ -79,7 +79,7 @@ describe('Add client wizard', () => {
   it('walks through each section and sends the invitations', async () => {
     mockApi({
       'GET /api/admin/templates/default': () => json(200, template),
-      'POST /api/admin/clients': () =>
+      'POST /api/admin/projects': () =>
         json(201, {
           organizationId: 'org-1',
           projectId: 'proj-1',
@@ -162,7 +162,7 @@ describe('Add client wizard', () => {
   it('says plainly when the draft was saved but email is not set up', async () => {
     mockApi({
       'GET /api/admin/templates/default': () => json(200, template),
-      'POST /api/admin/clients': () =>
+      'POST /api/admin/projects': () =>
         json(201, { organizationId: 'org-1', projectId: 'proj-1', status: 'draft', invitationError: 'email_not_configured' }),
     });
     const w = mountWith(AddClientView);
@@ -184,7 +184,7 @@ describe('Add client wizard', () => {
   it('shows the API refusal for an email already in use', async () => {
     mockApi({
       'GET /api/admin/templates/default': () => json(200, template),
-      'POST /api/admin/clients': () => json(409, { error: 'email_in_use' }),
+      'POST /api/admin/projects': () => json(409, { error: 'email_in_use' }),
     });
     const w = mountWith(AddClientView);
     await flushPromises();
@@ -268,7 +268,7 @@ const page: ClientPage = {
 
 describe('client page', () => {
   it('shows people with sign-in counts, the approver, notes and activity', async () => {
-    mockApi({ 'GET /api/admin/clients/org-1': () => json(200, page) });
+    mockApi({ 'GET /api/admin/organizations/org-1/project': () => json(200, page) });
     const w = await mountClientTab('overview');
     await flushPromises();
     // The name is in the shared record header (RecordShell); this tab links back to Sales.
@@ -288,7 +288,7 @@ describe('client page', () => {
 
   it('the overview opens with the next step and what it waits on, and the Sales pointer is a small hint below', async () => {
     const open = { ...page.projects[0]!.steps[0]!, id: 's2', title: 'Sign the agreement', type: 'external_link' as const, forWhom: 'client_team' as const, status: 'open' as const, state: 'not_started' as const };
-    mockApi({ 'GET /api/admin/clients/org-1': () => json(200, { ...page, projects: [{ ...page.projects[0]!, steps: [...page.projects[0]!.steps, open] }] }) });
+    mockApi({ 'GET /api/admin/organizations/org-1/project': () => json(200, { ...page, projects: [{ ...page.projects[0]!, steps: [...page.projects[0]!.steps, open] }] }) });
     const w = await mountClientTab('overview');
     await flushPromises();
     const card = w.get('.next-step');
@@ -296,7 +296,7 @@ describe('client page', () => {
     expect(card.text()).toContain('Sign the agreement');
     expect(card.text()).toContain('Waiting on the client');
     expect(w.get('.tab-pointer').classes()).toContain('hint');
-    mockApi({ 'GET /api/admin/clients/org-1': () => json(200, page) });
+    mockApi({ 'GET /api/admin/organizations/org-1/project': () => json(200, page) });
     const quiet = await mountClientTab('overview');
     await flushPromises();
     expect(quiet.get('.next-step').text()).toContain('Nothing is waiting');
@@ -304,7 +304,7 @@ describe('client page', () => {
 
   it('the assistant sees the portal tab read-only, with no change controls', async () => {
     useSession().me = { role: 'admin', email: 'a@trts.example', needsSecondStep: false, staffRole: 'assistant' };
-    mockApi({ 'GET /api/admin/clients/org-1': () => json(200, page) });
+    mockApi({ 'GET /api/admin/organizations/org-1/project': () => json(200, page) });
     const w = await mountClientTab('overview');
     await flushPromises();
     expect(w.text()).toContain('Read-only access');
@@ -325,8 +325,8 @@ describe('client page', () => {
       deals: [], timeline: [], portal: null, portalActivity: [],
     };
     mockApi({
-      'GET /api/admin/clients/org-1': () => json(200, page),
-      'GET /api/admin/crm/contacts/org-1': () => json(200, crm),
+      'GET /api/admin/organizations/org-1/project': () => json(200, page),
+      'GET /api/admin/organizations/org-1': () => json(200, crm),
       'POST /api/admin/organizations/org-1/portal-people/p2': () => json(200, { ok: true }),
     });
     const w = await mountClientTab('people');
@@ -348,7 +348,7 @@ describe('client page', () => {
 
   it('asks for the authenticator code before removing a person, and explains a wrong code', async () => {
     mockApi({
-      'GET /api/admin/clients/org-1': () => json(200, page),
+      'GET /api/admin/organizations/org-1/project': () => json(200, page),
       'POST /api/admin/people/p2/remove': (body) =>
         body.totpCode === '123456' ? json(200, { ok: true, signedOut: true }) : json(401, { error: 'authenticator_code_wrong' }),
     });
@@ -373,7 +373,7 @@ describe('client page', () => {
 
   it('sends the invitations still waiting', async () => {
     mockApi({
-      'GET /api/admin/clients/org-1': () => json(200, page),
+      'GET /api/admin/organizations/org-1/project': () => json(200, page),
       'POST /api/admin/organizations/org-1/invitations': () => json(200, { invitations: [{ personId: 'p2', result: 'sent' }] }),
     });
     const w = await mountClientTab('overview');
@@ -386,7 +386,7 @@ describe('client page', () => {
 
 describe('client page tabs', () => {
   it('each tab shows only its own sections; an unknown tab or an old #steps link lands on the right one', async () => {
-    mockApi({ 'GET /api/admin/clients/org-1': () => json(200, page) });
+    mockApi({ 'GET /api/admin/organizations/org-1/project': () => json(200, page) });
     const people = await mountClientTab('people');
     await flushPromises();
     expect(people.text()).toContain('Named approver');
@@ -413,7 +413,7 @@ describe('client page tabs', () => {
   });
 
   it('no open project means no project tabs', async () => {
-    mockApi({ 'GET /api/admin/clients/org-1': () => json(200, { ...page, projects: [] }) });
+    mockApi({ 'GET /api/admin/organizations/org-1/project': () => json(200, { ...page, projects: [] }) });
     const w = await mountClientTab('overview');
     await flushPromises();
     expect(w.findAll('.section-link').map((a) => a.text())).toEqual(['Overview', 'People', 'Files and invoices']);
@@ -422,7 +422,7 @@ describe('client page tabs', () => {
 
 describe('client page overview', () => {
   it('carries the stages and their steps, clickable, with Settings at the bottom', async () => {
-    mockApi({ 'GET /api/admin/clients/org-1': () => json(200, page) });
+    mockApi({ 'GET /api/admin/organizations/org-1/project': () => json(200, page) });
     const w = await mountClientTab('overview');
     await flushPromises();
     const heads = w.findAll('.timeline-h button');
@@ -470,7 +470,7 @@ describe('client status', () => {
 describe('client list', () => {
   it('lists clients with their status and counts', async () => {
     mockApi({
-      'GET /api/admin/clients': () =>
+      'GET /api/admin/projects': () =>
         json(200, {
           clients: [
             { id: 'o1', name: 'Harbor Health', status: 'draft', peopleLimit: 3, peopleActive: 2, notInvited: 2, projectId: 'p', projectName: 'Course', phase: 'onboarding', lastClientSignIn: null, codesThisMonth: 0, signInsThisMonth: 0, openSteps: 7, overdueSteps: 0, waitingOn: 'client', lastActivityAt: null, createdAt: '2026-11-12T15:00:00Z', archivedAt: null },
@@ -489,7 +489,7 @@ describe('client list', () => {
   it('keeps archived clients off the list and points to Contacts, Past clients', async () => {
     const archivedClient = { id: 'o2', name: 'Old Co', status: 'active', peopleLimit: 3, peopleActive: 1, notInvited: 0, projectId: null, projectName: null, phase: null, lastClientSignIn: null, codesThisMonth: 0, signInsThisMonth: 0, openSteps: 0, overdueSteps: 0, waitingOn: null, lastActivityAt: null, createdAt: '2026-10-01T00:00:00Z', archivedAt: '2026-11-10T00:00:00Z' };
     const active = { id: 'o1', name: 'Harbor Health', status: 'active', peopleLimit: 3, peopleActive: 2, notInvited: 0, projectId: null, projectName: null, phase: null, lastClientSignIn: null, codesThisMonth: 0, signInsThisMonth: 0, openSteps: 0, overdueSteps: 0, waitingOn: null, lastActivityAt: null, createdAt: '2026-11-12T15:00:00Z', archivedAt: null };
-    mockApi({ 'GET /api/admin/clients': () => json(200, { clients: [active, archivedClient] }) });
+    mockApi({ 'GET /api/admin/projects': () => json(200, { clients: [active, archivedClient] }) });
     const w = mountWith(ClientList);
     await flushPromises();
     expect(w.text()).toContain('Harbor Health');
