@@ -17,6 +17,7 @@ import MoveStage from '../../components/MoveStage.vue';
 import OutreachButton from '../../components/OutreachButton.vue';
 import ClaudeReports from '../../components/ClaudeReports.vue';
 import ProposalSend from '../../components/ProposalSend.vue';
+import ProposalValue from '../../components/ProposalValue.vue';
 import '../../preview/preview.css';
 
 /** Validate on submit: buttons stay enabled and say what is missing. */
@@ -51,6 +52,30 @@ function openCard(card: CrmBoardCard, e: Event) {
   const t = e.target as HTMLElement | null;
   if (t?.closest('a, button, select, input, textarea, summary, details, label, form')) return;
   detail.value = card;
+  syncDetailForm();
+}
+// Owner: the details panel is also the editor (works on a phone, where cards cannot be dragged): stage, value,
+// follow-up date and next step. Everything else about the lead is edited on its contact page.
+const detailFollowOn = ref('');
+const detailNextStep = ref('');
+const detailBusy = ref(false);
+function syncDetailForm() {
+  detailFollowOn.value = detail.value?.followUpOn ?? '';
+  detailNextStep.value = detail.value?.nextStep ?? '';
+}
+async function saveDetailFollowUp() {
+  const card = detail.value;
+  if (!card) return;
+  detailBusy.value = true;
+  problem.value = '';
+  try {
+    await adminApi.crmSetFollowUp(card.dealId, detailFollowOn.value || null, detailNextStep.value);
+    await load();
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not save the follow-up. Please try again.';
+  } finally {
+    detailBusy.value = false;
+  }
 }
 const detailCall = computed(() => (detail.value ? nextCall.value[detail.value.organizationId] ?? null : null));
 // Drop straight onto a column. The column under the pointer is highlighted while a card is held.
@@ -122,6 +147,8 @@ async function load() {
   try {
     // Once a Won lead is added as a client it leaves the pipeline and lives in Clients.
     cards.value = (await adminApi.crmBoard()).filter((c) => c.lifecycle === 'lead');
+    if (detail.value) detail.value = cards.value.find((c) => c.dealId === detail.value!.dealId) ?? null;
+    syncDetailForm();
     problem.value = '';
     try {
       const today = await adminApi.crmToday();
@@ -453,18 +480,29 @@ async function moveQuiet() {
       <h2 id="detail-title"><router-link :to="{ name: 'organization', params: { id: detail.organizationId } }" title="Open this contact in Contacts">{{ detail.organizationName }}</router-link></h2>
       <p class="hint">Click the name to open the full contact in Contacts.</p>
       <dl class="detail-list">
-        <div><dt>Stage</dt><dd>{{ STAGE_LABEL[detail.stage] }}</dd></div>
+        <div v-if="!session.isOwner"><dt>Stage</dt><dd>{{ STAGE_LABEL[detail.stage] }}</dd></div>
         <div v-if="detail.contactName"><dt>Contact</dt><dd>{{ detail.contactName }}</dd></div>
         <div v-if="detail.contactEmail"><dt>Email</dt><dd>{{ detail.contactEmail }}</dd></div>
         <div v-if="detail.source"><dt>Source</dt><dd>{{ detail.source }}</dd></div>
-        <div v-if="detail.valueEstimate !== null"><dt>Estimated value</dt><dd>{{ formatMoney(detail.valueEstimate) }}</dd></div>
-        <div v-if="detail.followUpOn"><dt>Follow up</dt><dd>{{ formatCalendarShort(detail.followUpOn) }} ({{ followUp(detail.followUpOn).text }})</dd></div>
+        <div v-if="!session.isOwner && detail.valueEstimate !== null"><dt>Estimated value</dt><dd>{{ formatMoney(detail.valueEstimate) }}</dd></div>
+        <div v-if="!session.isOwner && detail.followUpOn"><dt>Follow up</dt><dd>{{ formatCalendarShort(detail.followUpOn) }} ({{ followUp(detail.followUpOn).text }})</dd></div>
         <div v-if="detailCall"><dt>Call booked</dt><dd>{{ formatDateTime(detailCall) }}</dd></div>
-        <div v-if="detail.nextStep"><dt>Next step</dt><dd>{{ detail.nextStep }}</dd></div>
+        <div v-if="!session.isOwner && detail.nextStep"><dt>Next step</dt><dd>{{ detail.nextStep }}</dd></div>
         <div v-if="detail.stage === 'proposal_sent'"><dt>Proposal</dt><dd>{{ detail.proposalSentAt ? `Sent ${formatDate(detail.proposalSentAt)}` : 'Not sent yet' }}</dd></div>
         <div v-if="detail.stage === 'lost'"><dt>Lost because</dt><dd>{{ detail.lostReason ?? 'No reason noted' }}</dd></div>
         <div v-if="detail.isRfp"><dt>Label</dt><dd>RFP</dd></div>
       </dl>
+      <div v-if="session.isOwner" class="detail-edit" role="group" aria-label="Edit this card">
+        <MoveStage :id="`detail-${detail.dealId}`" :stage="detail.stage" :name="detail.organizationName" :is-rfp="detail.isRfp" show-label @move="(st, r) => move(detail!, st, r)" />
+        <ProposalValue v-if="detail.stage !== 'lost'" :deal-id="detail.dealId" :value="detail.valueEstimate" :url="null" @changed="load" />
+        <form class="detail-follow" @submit.prevent="saveDetailFollowUp">
+          <label for="detail-follow-on">Follow up on</label>
+          <BaseInput id="detail-follow-on" v-model="detailFollowOn" type="date" />
+          <label for="detail-next-step">Next step</label>
+          <BaseInput id="detail-next-step" v-model="detailNextStep" maxlength="300" />
+          <BaseButton type="submit" variant="secondary" :disabled="detailBusy" icon="check">Save follow-up</BaseButton>
+        </form>
+      </div>
       <div class="row-actions">
         <router-link class="button-link" :to="{ name: 'organization', params: { id: detail.organizationId } }"><PortalIcon name="user" />Open contact</router-link>
         <BaseButton type="button" variant="secondary" @click="detail = null" icon="close" icon-only title="Close">Close</BaseButton>
@@ -492,8 +530,8 @@ async function moveQuiet() {
         <BaseButton type="button" variant="secondary" @click="nurtureCard = null" icon="close" icon-only title="Close">Close</BaseButton>
       </div>
     </div>
-    <p class="hint board-hint">Drag a card to move it, click a card for details, or use its Move to menu, which works on every device.</p>
-    <p class="hint phone-hint">Pick a stage to see its cards. Use a card's Move to menu to change its stage.</p>
+    <p class="hint board-hint">Drag a card to move it, or click a card to edit its stage, value, follow-up and next step. The Move to menu works on every device.</p>
+    <p class="hint phone-hint">Pick a stage to see its cards. Tap a card to change its stage and details.</p>
   </template>
 </template>
 
@@ -510,6 +548,8 @@ async function moveQuiet() {
 .detail-list dt { font-size: var(--text-caption); color: var(--muted); font-weight: 700; }
 .detail-list dd { margin: 0; overflow-wrap: anywhere; }
 .card-detail h2 a { text-decoration: underline; }
+.detail-edit { display: grid; gap: 1rem; margin: 0 0 1rem; padding-top: .75rem; border-top: 1px solid var(--sand-edge); }
+.detail-follow { display: grid; gap: .5rem; }
 .side-list { position: fixed; inset: 0 0 0 auto; width: min(26rem, 100%); background: #fff; border-left: 1px solid var(--sand-edge); padding: 1rem; overflow: auto; z-index: 20; }
 .side-list ul { list-style: none; margin: 0 0 1rem; padding: 0; }
 .side-list li { display: flex; flex-direction: column; gap: 2px; padding: 0.5rem 0; border-bottom: 1px solid var(--sand-edge); }
