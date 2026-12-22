@@ -238,7 +238,15 @@ describe('payment suggestions', () => {
     expect(w.text()).toContain('Paid');
   });
 
-  it('the assistant sees a found payment but has no buttons to confirm it', async () => {
+  it('the assistant can confirm a found payment but cannot say Not a match', async () => {
+    mockApi({ 'GET /api/admin/invoices': () => json(200, { invoices: [inv()] }), 'GET /api/admin/payment-suggestions': () => json(200, { suggestions: [suggestion] }) });
+    const w = mount(InvoicesPanel, { props: { canWrite: false, canConfirm: true } });
+    await flushPromises();
+    expect(w.text()).toContain('Confirm paid');
+    expect(w.text()).not.toContain('Not a match');
+  });
+
+  it('a reader with no accounting role sees a found payment but has no buttons', async () => {
     mockApi({ 'GET /api/admin/invoices': () => json(200, { invoices: [inv()] }), 'GET /api/admin/payment-suggestions': () => json(200, { suggestions: [suggestion] }) });
     const w = mount(InvoicesPanel, { props: { canWrite: false } });
     await flushPromises();
