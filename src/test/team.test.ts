@@ -110,14 +110,14 @@ describe('channels', () => {
     w.unmount();
   });
 
-  it('the assistant cannot create, rename or archive channels', async () => {
+  it('the assistant cannot create, rename or archive channels, but can mute one', async () => {
     asRole('assistant');
     const w = mount(MessagesView, { global: { stubs } });
     await flushPromises();
     expect(w.text()).not.toContain('New channel');
-    expect(w.find('.channel-more').exists()).toBe(false);
     await w.findAll('.channel-item')[1]!.trigger('contextmenu');
-    expect(w.find('.channel-menu').exists()).toBe(false);
+    // The assistant's menu only has Mute: no Rename or Remove.
+    expect(w.findAll('.channel-menu button').map((b) => b.text())).toEqual(['Mute']);
   });
 
   it('the owner makes a channel, renames one, and archives one after confirming; General cannot be archived', async () => {

@@ -37,3 +37,24 @@ describe('notification bell', () => {
     w.unmount();
   });
 });
+
+describe('muted counts', () => {
+  it('leaves muted channels and projects out of the badge and the bell list', async () => {
+    const team = useTeamUnread();
+    team.summary = { teamUnread: 5, mentionsUnread: 0, totalUnread: 5, channels: [{ id: 'c1', name: 'General', isGeneral: true, unread: 3, mentions: 0 }, { id: 'c2', name: 'Ops', isGeneral: false, unread: 2, mentions: 0 }], records: [], staff: [] } as never;
+    team.notifications = 4;
+    team.mutedChannels = ['c1'];
+    team.mutedProjectUnread = 3;
+    expect(team.teamTotal).toBe(2);
+    expect(team.notificationsTotal).toBe(1);
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/admin/messages', name: 'admin-messages', component: { template: '<p>m</p>' } }] });
+    team.mutedProjects = ['p1'];
+    const w = mount(NotificationBell, { global: { plugins: [router] }, attachTo: document.body });
+    await flushPromises();
+    await w.get('.bell-btn').trigger('click');
+    expect(w.text()).not.toContain('Can we move the call?');
+    expect(w.text()).toContain('Ops');
+    expect(w.text()).not.toContain('General');
+    w.unmount();
+  });
+});
