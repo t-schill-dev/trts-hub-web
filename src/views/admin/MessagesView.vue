@@ -31,6 +31,10 @@ const router = useRouter() as ReturnType<typeof useRouter> | undefined;
 // Client projects sit under the team channels: one heading per client, one row per project, each with its own
 // unread count. A project opens its Messages tab (the client conversation) or its Comments tab (read only).
 type ProjectRow = { projectId: string; projectName: string; unread: number };
+// Phones show one pane at a time: the list of channels and clients, or the conversation you opened (with a Back button).
+// Desktop shows both side by side, so this only changes the layout under 48rem.
+const showList = ref(!(route?.query.project || route?.query.view || route?.query.channel));
+const backToList = () => { showList.value = true; };
 const clientGroups = ref<{ organizationId: string; name: string; projects: ProjectRow[] }[]>([]);
 const selProject = ref<string | null>(typeof route?.query.project === 'string' ? route.query.project : null);
 const projectTab = ref<'messages' | 'comments'>(route?.query.tab === 'comments' ? 'comments' : 'messages');
@@ -78,6 +82,7 @@ async function loadUnread() {
 const teamUnreadChannels = computed(() => channels.value.filter((c) => c.unread > 0 && !unread.mutedChannels.includes(c.id)));
 function showUnread(v: ViewKey) {
   view.value = v;
+  showList.value = false;
   selProject.value = null;
   mode.value = 'none';
   router?.replace({ query: { view: v } });
@@ -101,6 +106,7 @@ usePolling(() => (view.value ? loadUnread() : undefined));
 
 function openProject(id: string) {
   view.value = null;
+  showList.value = false;
   selProject.value = id;
   projectTab.value = 'messages';
   mode.value = 'none';
@@ -125,6 +131,7 @@ onMounted(() => unread.load());
 
 function open(id: string) {
   view.value = null;
+  showList.value = false;
   selProject.value = null;
   chosen.value = id;
   mode.value = 'none';
@@ -194,7 +201,7 @@ const archive = () => run(async () => {
       </div>
     </header>
 
-    <div class="channels-layout">
+    <div class="channels-layout" :class="showList ? 'list-mode' : 'thread-mode'">
       <nav class="panel channel-list" aria-label="Channels">
         <ul class="channel-nav all-unread-nav">
           <li>
@@ -253,6 +260,7 @@ const archive = () => run(async () => {
 
       <section v-if="view" class="panel channel-main" aria-labelledby="allun">
         <div class="channel-head">
+          <BaseButton type="button" variant="link" class="phone-back" @click="backToList">Back to messages</BaseButton>
           <h2 id="allun">{{ view === 'done' ? 'Done' : 'All unread' }}</h2>
           <div class="proj-tabs filter-tabs" role="group" aria-label="Show">
             <BaseButton type="button" variant="secondary" class="proj-tab" :aria-pressed="view === 'unread'" @click="showUnread('unread')">Unread {{ unreadCounts.unread }}</BaseButton>
@@ -294,6 +302,7 @@ const archive = () => run(async () => {
 
       <section v-else-if="selectedProject" class="panel channel-main" aria-labelledby="proj">
         <div class="channel-head project-head">
+          <BaseButton type="button" variant="link" class="phone-back" @click="backToList">Back to messages</BaseButton>
           <div>
             <p class="hint crumb">{{ selectedProject.org }}</p>
             <h2 id="proj">{{ selectedProject.projectName }}</h2>
@@ -313,6 +322,7 @@ const archive = () => run(async () => {
 
       <section v-else class="panel channel-main" aria-labelledby="chat">
         <div class="channel-head">
+          <BaseButton type="button" variant="link" class="phone-back" @click="backToList">Back to messages</BaseButton>
           <h2 id="chat"># {{ current?.name ?? 'General' }}</h2>
         </div>
         <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
@@ -436,8 +446,11 @@ const archive = () => run(async () => {
 .channel-main > .problem, .channel-main > .channel-form { margin: 8px 16px; }
 .channel-form { display: grid; gap: 8px; margin: 8px 0 12px; }
 .form-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-@media (max-width: 720px) {
-  .channels-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-  .channel-nav { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.phone-back { display: none; margin: 0; }
+@media (max-width: 47.99rem) {
+  .channels-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: calc(100dvh - 15rem); min-height: 24rem; }
+  .channel-nav { grid-template-columns: minmax(0, 1fr); }
+  .list-mode .channel-main, .thread-mode .channel-list { display: none; }
+  .phone-back { display: inline-flex; flex-basis: 100%; justify-content: flex-start; }
 }
 </style>
