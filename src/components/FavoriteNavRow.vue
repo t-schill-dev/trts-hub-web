@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One favorite client in the staff sidebar (plan option A), a bullet in a plain list under All clients: the name (cut short
+// One favorite client in the staff sidebar (plan option A), a bullet in a plain list under Clients: the name (cut short
 // with the full name on hover), the unread count and a "..." button. Right-click or a long press opens the same menu.
 // The row can be dragged onto another favorite to change the order (the list sets that up); Alt with the up or down arrow does it from the keyboard.
 // The unread number is messages plus comments for this client (D5); pressing it opens that client's Messages tab.

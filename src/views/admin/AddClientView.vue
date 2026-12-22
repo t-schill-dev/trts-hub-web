@@ -244,7 +244,7 @@ async function submit(send: boolean) {
 <template>
   <div class="wizard">
     <BaseBreadcrumb v-if="leadId" :items="[{ label: 'Contacts', to: { name: 'admin-contacts' } }, { label: form.name || 'Contact', to: { name: 'admin-contact', params: { id: leadId } } }, { label: 'Invite to portal' }]" />
-    <BaseBreadcrumb v-else :items="[{ label: 'All clients', to: { name: 'admin' } }, { label: 'Add client' }]" />
+    <BaseBreadcrumb v-else :items="[{ label: 'Clients', to: { name: 'admin' } }, { label: 'Add client' }]" />
 
     <template v-if="result">
       <h1 ref="heading" tabindex="-1">{{ form.name }} is set up</h1>
