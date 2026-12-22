@@ -437,7 +437,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
                 <p v-if="project.phase === 'closed'">The project is closed. The client keeps portal access. Their files for this project are removed 6 months after closing.</p>
                 <template v-else>
                   <p class="hint">The client keeps portal access. Their files for this project are removed 6 months after the day you close it.</p>
-                  <BaseButton v-if="!archived && session.isOwner && closing !== 'project'" type="button" variant="caution" @click="closing = 'project'" icon="close">Close project</BaseButton>
+                  <BaseButton v-if="!archived && session.isOwner && closing !== 'project'" type="button" variant="caution" @click="closing = 'project'" icon="close" icon-only title="Close project">Close project</BaseButton>
                   <div v-if="closing === 'project' && session.isOwner" class="confirm" role="group" aria-label="Close this project">
                     <p>Close “{{ project.name }}”? The client keeps portal access. Their files for this project are removed 6 months after today.</p>
                     <div class="row-actions">
@@ -485,7 +485,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
           {{ notInvited.length }} {{ notInvited.length === 1 ? 'person has' : 'people have' }} not been invited yet,
           so they cannot sign in.
         </p>
-        <BaseButton type="button" :disabled="busy" @click="sendInvitations" icon="send">Send invitations</BaseButton>
+        <BaseButton type="button" :disabled="busy" @click="sendInvitations" icon="send" icon-only title="Send invitations">Send invitations</BaseButton>
       </div>
       <details v-if="project" class="card fold" id="fold-details" :open="fold.details" @toggle="onFold('details', $event)">
       <summary id="details-heading"><h2>Project details</h2></summary>

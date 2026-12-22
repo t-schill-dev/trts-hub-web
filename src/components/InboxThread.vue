@@ -196,7 +196,7 @@ async function markUnread() {
           </form>
           <p v-else class="text">{{ i.body }}</p>
           <p v-if="i.kind === 'note' && canWrite && editingNote !== i.id" class="entry-actions">
-            <BaseButton type="button" variant="secondary" icon="pencil" :disabled="busy" @click="startNote(i)">Edit<span class="sr-only"> private note</span></BaseButton>
+            <BaseButton type="button" variant="secondary" :disabled="busy" @click="startNote(i)" icon="pencil" icon-only title="Edit private note">Edit<span class="sr-only"> private note</span></BaseButton>
             <BaseButton type="button" variant="danger" icon="trash" :disabled="busy" @click="deleteNote(i)">Delete<span class="sr-only"> private note</span></BaseButton>
           </p>
           <p v-if="i.kind === 'client' && canWrite" class="entry-actions">
@@ -215,7 +215,7 @@ async function markUnread() {
       <label :for="`reply-${uid}`" class="sr-only">Reply to the client</label>
       <BaseTextarea :id="`reply-${uid}`" v-model="draft" rows="3" maxlength="4000" placeholder="Write a reply…" :disabled="busy"></BaseTextarea>
       <div class="row-actions">
-        <BaseButton type="submit" icon="send" :disabled="busy">Send reply</BaseButton>
+        <BaseButton type="submit" :disabled="busy" icon="send" icon-only title="Send reply">Send reply</BaseButton>
         <BaseButton v-if="!noting" type="button" variant="secondary" icon="pencil" :disabled="busy" @click="noting = true">Add private note</BaseButton>
       </div>
     </form>

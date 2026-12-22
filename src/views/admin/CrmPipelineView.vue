@@ -447,7 +447,7 @@ async function moveQuiet() {
           <MoveStage v-if="session.isOwner" :id="`side-${d.dealId}`" :stage="d.stage" :name="d.organizationName" :is-rfp="d.isRfp" @move="(s, r) => move(d, s, r)" />
         </li>
       </ul>
-      <BaseButton type="button" variant="secondary" @click="sideList = null" icon="close">Close</BaseButton>
+      <BaseButton type="button" variant="secondary" @click="sideList = null" icon="close" icon-only title="Close">Close</BaseButton>
     </section>
     <aside v-if="detail" class="side-list card-detail" role="dialog" aria-modal="false" aria-labelledby="detail-title" @keydown.esc="detail = null">
       <h2 id="detail-title"><router-link :to="{ name: 'admin-contact', params: { id: detail.organizationId } }" title="Open this contact in Contacts">{{ detail.organizationName }}</router-link></h2>
@@ -467,7 +467,7 @@ async function moveQuiet() {
       </dl>
       <div class="row-actions">
         <router-link class="button-link" :to="{ name: 'admin-contact', params: { id: detail.organizationId } }"><PortalIcon name="user" />Open contact</router-link>
-        <BaseButton type="button" variant="secondary" @click="detail = null" icon="close">Close</BaseButton>
+        <BaseButton type="button" variant="secondary" @click="detail = null" icon="close" icon-only title="Close">Close</BaseButton>
       </div>
     </aside>
     <div v-if="nurtureCard" class="nurture-pop" role="dialog" aria-modal="false" aria-labelledby="nurture-title" @keydown.esc="nurtureCard = null">
@@ -489,7 +489,7 @@ async function moveQuiet() {
         <BaseButton v-if="nurtureCard.stage !== 'lost' && nurtureCard.stage !== 'nurture'" type="button" variant="secondary" @click="undoNurture" icon="undo">
           Undo, move back to {{ STAGE_LABEL[nurtureCard.stage] }}
         </BaseButton>
-        <BaseButton type="button" variant="secondary" @click="nurtureCard = null" icon="close">Close</BaseButton>
+        <BaseButton type="button" variant="secondary" @click="nurtureCard = null" icon="close" icon-only title="Close">Close</BaseButton>
       </div>
     </div>
     <p class="hint board-hint">Drag a card to move it, click a card for details, or use its Move to menu, which works on every device.</p>

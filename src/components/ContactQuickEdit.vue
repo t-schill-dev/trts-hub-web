@@ -92,7 +92,7 @@ const groupOf = (s: CrmStage) => BOARD_GROUPS.find((g) => g.stages.includes(s));
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <p class="row-actions qe-close">
       <router-link :to="{ name: 'admin-contact', params: { id: organizationId } }">Open the full record</router-link>
-      <BaseButton type="button" variant="link" @click="emit('close')">Close<span class="sr-only"> editing {{ name }}</span></BaseButton>
+      <BaseButton type="button" variant="link" @click="emit('close')" icon="close" icon-only :title="`Close editing ${name}`">Close<span class="sr-only"> editing {{ name }}</span></BaseButton>
     </p>
   </div>
 </template>

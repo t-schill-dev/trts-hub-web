@@ -371,7 +371,7 @@ const suggestionText = computed(() => {
 
         <div v-if="s.changesRequested && s.status === 'open' && session.isOwner" class="confirm">
           <p><strong>The client asked for changes.</strong> Their note is in <router-link :to="{ name: 'admin-client', params: { id: organizationId }, query: { tab: 'messages' } }">Messages</router-link>. Update what they review, then send it again.</p>
-          <BaseButton type="button" :disabled="busy" icon="send" @click="run(() => adminApi.resubmitStep(s.id), 'Sent for review again.')">Send for review again<span class="sr-only">: {{ s.title }}</span></BaseButton>
+          <BaseButton type="button" :disabled="busy" @click="run(() => adminApi.resubmitStep(s.id), 'Sent for review again.')" icon="send" icon-only :title="`Send for review again: ${s.title}`">Send for review again<span class="sr-only">: {{ s.title }}</span></BaseButton>
         </div>
 
         <template v-if="s.type === 'external_link' || s.type === 'info' || s.type === 'approval'">
@@ -461,7 +461,7 @@ const suggestionText = computed(() => {
               <span class="badge">Sent to the client as an action</span>
               <BaseButton type="button" variant="link" :disabled="busy" @click="cancelAction(s)">Cancel action<span class="sr-only">: {{ s.title }}</span></BaseButton>
             </template>
-            <BaseButton v-else-if="!needsInvoiceChoice(s)" type="button" variant="secondary" :disabled="busy || (s.type === 'external_link' && !s.link && !sent[s.id]?.fileName)" @click="sendToClient(s)" icon="send">
+            <BaseButton v-else-if="!needsInvoiceChoice(s)" type="button" variant="secondary" :disabled="busy || (s.type === 'external_link' && !s.link && !sent[s.id]?.fileName)" @click="sendToClient(s)" icon="send" icon-only :title="`Send to client as action: ${s.title}`">
               Send to client as action<span class="sr-only">: {{ s.title }}</span>
             </BaseButton>
           </template>

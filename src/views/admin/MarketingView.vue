@@ -102,7 +102,7 @@ async function remove(a: MarketingAccount) {
             <div v-if="forSlot(s.platform)!.note"><dt>Note</dt><dd>{{ forSlot(s.platform)!.note }}</dd></div>
           </dl>
           <div v-if="session.isOwner" class="row-actions">
-            <BaseButton type="button" variant="secondary" @click="edit(s.platform, forSlot(s.platform))" icon="pencil">Edit<span class="sr-only"> {{ s.title }}</span></BaseButton>
+            <BaseButton type="button" variant="secondary" @click="edit(s.platform, forSlot(s.platform))" icon="pencil" icon-only :title="`Edit ${s.title}`">Edit<span class="sr-only"> {{ s.title }}</span></BaseButton>
             <BaseButton type="button" variant="secondary" :disabled="busy" @click="remove(forSlot(s.platform)!)" icon="trash">Remove<span class="sr-only"> {{ s.title }}</span></BaseButton>
           </div>
         </template>
@@ -136,7 +136,7 @@ async function remove(a: MarketingAccount) {
             <div v-if="a.note"><dt>Note</dt><dd>{{ a.note }}</dd></div>
           </dl>
           <div v-if="session.isOwner" class="row-actions">
-            <BaseButton type="button" variant="secondary" @click="edit(`other:${a.id}`, a)" icon="pencil">Edit<span class="sr-only"> {{ a.name }}</span></BaseButton>
+            <BaseButton type="button" variant="secondary" @click="edit(`other:${a.id}`, a)" icon="pencil" icon-only :title="`Edit ${a.name}`">Edit<span class="sr-only"> {{ a.name }}</span></BaseButton>
             <BaseButton type="button" variant="secondary" :disabled="busy" @click="remove(a)" icon="trash">Remove<span class="sr-only"> {{ a.name }}</span></BaseButton>
           </div>
         </template>

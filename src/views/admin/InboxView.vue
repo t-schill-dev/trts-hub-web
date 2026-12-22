@@ -183,7 +183,7 @@ const dueText = (d: string) => formatCalendarShort(d);
                     <label :for="`done-${i.id}`" class="sr-only">Done: {{ i.organizationName }}, {{ i.body.slice(0, 40) }}</label>
                   </td>
                   <td v-if="canWrite" class="shrink" @click.stop>
-                    <BaseButton v-if="i.kind === 'task'" type="button" variant="secondary" icon="pencil" :aria-expanded="editing === i.id" @click="editing === i.id ? (editing = '') : startEdit(i)">Edit<span class="sr-only"> task for {{ i.organizationName }}</span></BaseButton>
+                    <BaseButton v-if="i.kind === 'task'" type="button" variant="secondary" :aria-expanded="editing === i.id" @click="editing === i.id ? (editing = '') : startEdit(i)" icon="pencil" icon-only :title="`Edit task for ${i.organizationName}`">Edit<span class="sr-only"> task for {{ i.organizationName }}</span></BaseButton>
                   </td>
                 </tr>
                 <tr v-if="editing === i.id" class="edit-row">
