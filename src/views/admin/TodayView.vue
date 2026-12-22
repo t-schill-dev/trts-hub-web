@@ -146,6 +146,23 @@ async function loadFew() {
 }
 onMounted(loadFew);
 
+// Waiting on you: the newest unread client messages and comments, each opening its project in Messages.
+type NewItem = Awaited<ReturnType<typeof adminApi.inboxItems>>['items'][number];
+const newItems = ref<NewItem[]>([]);
+const newCount = ref(0);
+onMounted(async () => {
+  try {
+    const r = await adminApi.inboxItems('all', 'unread');
+    newItems.value = r.items.filter((i) => i.kind !== 'task').slice(0, 5);
+    newCount.value = r.filters.unread;
+  } catch {
+    newItems.value = [];
+    newCount.value = 0;
+  }
+});
+const newLink = (i: NewItem) => ({ name: 'admin-messages', query: { project: i.projectId, ...(i.kind === 'comment' ? { tab: 'comments' } : {}) } });
+const newSnippet = (t: string) => (t.length > 90 ? `${t.slice(0, 90)}…` : t);
+
 // Drafts live in Email, Drafts. Today only says how many wait.
 const drafts = ref<StaffDraft[]>([]);
 onMounted(async () => {
@@ -317,6 +334,19 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
           <span class="tag tag-today">{{ e.allDay ? 'All day' : callTime(e.startsAt) }}</span>
         </li>
       </ul>
+    </section>
+
+    <section v-if="newItems.length" class="panel" aria-labelledby="new-h">
+      <h2 id="new-h">New from clients <span class="group-count">{{ newCount }}</span></h2>
+      <ul class="row-list">
+        <li v-for="i in newItems" :key="i.id">
+          <span class="row-main">
+            <router-link class="row-title" :to="newLink(i)"><PortalIcon name="message" /><strong>{{ i.organizationName }}</strong></router-link>
+            <span class="row-sub">{{ i.projectName }} · {{ i.kind === 'comment' ? 'Comment' : 'Message' }}: {{ newSnippet(i.body) }}</span>
+          </span>
+        </li>
+      </ul>
+      <p class="see-all"><router-link :to="{ name: 'admin-messages', query: { view: 'unread' } }">Open all unread</router-link></p>
     </section>
 
     <BusinessHealth :projects="healthProjects" :contacts="healthContacts" :invoices="healthInvoices" :today="todayKey()" :day-of="dayOf" />
