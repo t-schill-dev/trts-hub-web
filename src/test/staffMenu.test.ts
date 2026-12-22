@@ -63,3 +63,47 @@ describe('settings', () => {
     expect(router).toContain("path: '/admin/steps', redirect: { name: 'admin-templates', query: { section: 'onboarding' } }");
   });
 });
+
+describe('items the assistant cannot use are greyed out, not hidden', () => {
+  const asRole = (staffRole: 'owner' | 'assistant') => {
+    useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole };
+  };
+  const mountMore = async () => {
+    const more = (await import('../views/admin/StaffMoreView.vue')).default;
+    return mount(more, { global: { stubs: { RouterLink: { props: ['to'], template: '<a class="rl"><slot /></a>' } } } });
+  };
+
+  it('marks exactly the screens the service refuses to the assistant', () => {
+    expect(STAFF_MAIN.filter((i) => i.ownerOnly).map((i) => i.label)).toEqual(['Ask Claude', 'Email', 'Reports']);
+  });
+
+  it('on the phone More page the assistant sees them greyed with the reason, and no link', async () => {
+    setActivePinia(createPinia());
+    asRole('assistant');
+    const w = await mountMore();
+    const off = w.findAll('.more-disabled');
+    expect(off.map((e) => e.text())).toEqual(['Ask Claude Owner only', 'Email Owner only', 'Reports Owner only']);
+    off.forEach((e) => expect(e.attributes('aria-disabled')).toBe('true'));
+    expect(w.findAll('a.rl').some((a) => ['Ask Claude', 'Email', 'Reports'].includes(a.text()))).toBe(false);
+    expect(w.findAll('a.rl').some((a) => a.text() === 'Invoices')).toBe(true);
+  });
+
+  it('the owner gets plain links for the same items', async () => {
+    setActivePinia(createPinia());
+    asRole('owner');
+    const w = await mountMore();
+    expect(w.findAll('.more-disabled')).toHaveLength(0);
+    expect(w.findAll('a.rl').map((a) => a.text())).toEqual(expect.arrayContaining(['Ask Claude', 'Email', 'Reports']));
+  });
+});
+
+describe('assistant sees owner-only buttons greyed out on the client page', () => {
+  it('the source greys them out with a reason instead of removing them', async () => {
+    const client = (await import('../views/admin/ClientView.vue?raw')).default as string;
+    const contact = (await import('../views/admin/CrmContactView.vue?raw')).default as string;
+    expect(client).toMatch(/disabled>Rename client \(owner only\)/);
+    expect(client).toMatch(/disabled title="Only the owner can close a project"/);
+    expect(client).toMatch(/disabled>Archive client<\/BaseButton>/);
+    expect(contact).toMatch(/disabled title="Only the owner can add a person"/);
+  });
+});

@@ -388,6 +388,9 @@ watch(editing, (v) => { if (v) fold.notes = true; });
         <BaseTooltip v-if="!renaming && session.isOwner" text="Rename client">
           <BaseButton type="button" variant="secondary" icon="pencil" icon-only @click="(renaming = true), (newName = page.organization.name)">Rename client</BaseButton>
         </BaseTooltip>
+        <BaseTooltip v-else-if="!renaming" text="Only the owner can rename a client">
+          <BaseButton type="button" variant="secondary" icon="pencil" icon-only disabled>Rename client (owner only)</BaseButton>
+        </BaseTooltip>
       </div>
       <form v-if="renaming" class="confirm" novalidate @submit.prevent="check.need('rename', !!newName.trim(), 'Type the client name.', 'rename') && rename()">
         <label for="rename">Client name</label>
@@ -438,6 +441,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
                 <template v-else>
                   <p class="hint">The client keeps portal access. Their files for this project are removed 6 months after the day you close it.</p>
                   <BaseButton v-if="!archived && session.isOwner && closing !== 'project'" type="button" variant="caution" @click="closing = 'project'" icon="close" icon-only title="Close project">Close project</BaseButton>
+                  <BaseButton v-else-if="!archived && !session.isOwner" type="button" variant="caution" icon="close" icon-only disabled title="Only the owner can close a project">Close project (owner only)</BaseButton>
                   <div v-if="closing === 'project' && session.isOwner" class="confirm" role="group" aria-label="Close this project">
                     <p>Close “{{ project.name }}”? The client keeps portal access. Their files for this project are removed 6 months after today.</p>
                     <div class="row-actions">
@@ -461,6 +465,8 @@ watch(editing, (v) => { if (v) fold.notes = true; });
                   <p class="hint">Archiving makes them a past client and ends portal access right away. Nothing is deleted.</p>
                   <p v-if="project.phase !== 'closed'" class="hint">Their project is still open. Close it first if the work is finished.</p>
                   <BaseButton v-if="session.isOwner && closing !== 'archive'" type="button" variant="caution" @click="closing = 'archive'" icon="archive">Archive client</BaseButton>
+                  <BaseButton v-else-if="!session.isOwner" type="button" variant="caution" icon="archive" disabled>Archive client</BaseButton>
+                  <p v-if="!session.isOwner" class="hint">Only the owner can archive a client.</p>
                   <div v-if="closing === 'archive' && session.isOwner" class="confirm" role="group" aria-label="Archive this client">
                     <p>Archive {{ page.organization.name }}? They become a past client and <strong>lose portal access right away</strong>, including anyone signed in now. Nothing is deleted. You can restore them from Contacts, Past clients; access does not come back with it, so you would invite them again.</p>
                     <div class="row-actions">
