@@ -86,7 +86,7 @@ async function signOut() {
                   <span v-if="badge(i)" class="nav-badge">{{ badge(i) }}<span class="sr-only"> unread</span></span>
                   <span v-else-if="i.planned" class="nav-note">Soon<span class="sr-only">, not built yet</span></span>
                 </router-link>
-                <!-- The owner's own list, directly under All clients (decision D7): at most 5, in the order they chose. -->
+                <!-- The owner's own list, directly under Clients (decision D7): at most 5, in the order they chose. -->
                 <ul v-if="i.name === 'admin' && favorites.shown.length" class="fav-list" aria-label="Favorite clients">
                   <FavoriteNavRow v-for="(f, n) in favorites.shown" :key="f.id" :id="f.id" :name="f.name" :unread="team.byClient[f.id] ?? 0"
                     :class="favReorder.rowClass(n, f.id)" @dragstart="favReorder.start($event, f.id)" @dragend="favReorder.end()"

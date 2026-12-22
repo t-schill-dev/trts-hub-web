@@ -87,7 +87,7 @@ async function submit() {
 
 <template>
   <div class="record">
-    <BaseBreadcrumb :items="[{ label: 'All clients', to: { name: 'admin' } }, { label: page?.organization.name ?? 'Client', to: { name: 'admin-client', params: { id: props.id } } }, { label: 'Start project' }]" />
+    <BaseBreadcrumb :items="[{ label: 'Clients', to: { name: 'admin' } }, { label: page?.organization.name ?? 'Client', to: { name: 'admin-client', params: { id: props.id } } }, { label: 'Start project' }]" />
     <h1>Start project<template v-if="page"> for {{ page.organization.name }}</template></h1>
     <p v-if="!page && !problem" role="status">Loading…</p>
     <form v-if="page" class="card" novalidate @submit.prevent="submit">

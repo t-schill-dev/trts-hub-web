@@ -41,7 +41,7 @@ describe('admin second step', () => {
     await w.get('form').trigger('submit');
     await flushPromises();
     expect(calls).toContain('POST /api/admin/mfa/verify');
-    expect(w.text()).toContain('All clients');
+    expect(w.text()).toContain('Clients');
   });
 
   it('only asks for the code when an authenticator is already set up', async () => {
@@ -69,7 +69,7 @@ describe('admin second step', () => {
     const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(200, { clients: [] }));
     const w = mountAdmin(false);
     await flushPromises();
-    expect(w.text()).toContain('All clients');
+    expect(w.text()).toContain('Clients');
     expect(w.text()).toContain('No clients yet');
     expect(spy.mock.calls.map((c) => String(c[0])).sort()).toEqual(['/api/admin/clients', '/api/admin/crm/board', '/api/admin/overdue']);
   });
