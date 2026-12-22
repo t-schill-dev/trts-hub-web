@@ -245,6 +245,7 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
           <router-link :to="{ name: 'organization-project', params: { id: record.organization.id } }">Project tab</router-link>.
         </p>
         <BaseButton v-if="session.isOwner && !personForm.open" type="button" variant="secondary" @click="editPerson()" icon="plus">Add person</BaseButton>
+        <BaseButton v-else-if="!session.isOwner" type="button" variant="secondary" icon="plus" disabled title="Only the owner can add a person">Add person (owner only)</BaseButton>
         <form v-if="personForm.open" id="person-form" class="confirm" novalidate @submit.prevent="check.need('person', !!personForm.name.trim(), 'Type their name first.', 'pf-name') && check.need('person', !!personForm.email.trim(), 'Type their email. It links them to the client portal.', 'pf-email') && savePerson()">
           <h3>{{ personForm.id ? 'Edit person' : 'Add a person' }}</h3>
           <div class="two-col">
