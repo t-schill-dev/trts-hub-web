@@ -222,7 +222,7 @@ const archive = () => run(async () => {
           </li>
         </ul>
         <template v-if="session.isOwner">
-          <BaseButton v-if="mode !== 'new'" type="button" variant="secondary" @click="start('new')" icon="plus">New channel</BaseButton>
+          <BaseButton v-if="mode !== 'new'" type="button" variant="secondary" class="new-channel" @click="start('new')" icon="plus">New channel</BaseButton>
           <form v-else class="channel-form" novalidate @submit.prevent="check.need('new-channel', !!nameDraft.trim(), 'Type a name for the channel.', 'new-channel') && create()">
             <label for="new-channel">Channel name</label>
             <BaseInput id="new-channel" v-model="nameDraft" maxlength="40" :disabled="busy" autocomplete="off" />
@@ -363,7 +363,7 @@ const archive = () => run(async () => {
 }
 .channel-list, .channel-main { border: 0; border-radius: 0; margin: 0; box-shadow: none; }
 .channel-list { background: var(--navy-deep); color: var(--white); padding: 16px 12px; }
-.channel-list h2 { margin: 22px 8px 10px; font-family: var(--font-body); font-size: var(--text-subtitle); line-height: 1.3; font-weight: 700; letter-spacing: 0; color: var(--white); padding-bottom: 6px; border-bottom: 1px solid var(--navy-line); }
+.channel-list h2 { margin: 22px 8px 10px; font-family: var(--font-body); font-size: var(--text-title); line-height: 1.25; font-weight: 700; letter-spacing: 0; color: var(--white); padding-bottom: 6px; border-bottom: 1px solid var(--navy-line); }
 .channel-list h2:first-child, .channel-list .all-unread-nav + h2 { margin-top: 18px; }
 .channel-nav { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 2px; }
 .channel-btn {
@@ -399,7 +399,9 @@ const archive = () => run(async () => {
 .channel-main :deep(.chat) { flex: 1; min-height: 0; max-height: none; overscroll-behavior: contain; }
 .channel-main :deep(.compose) { flex: none; }
 .channel-head { flex: none; }
-.clients-head { margin-top: 28px; }
+.clients-head { margin-top: 12px; }
+.channel-list .new-channel { margin: 6px 0 32px; }
+.channel-list .channel-form { margin-bottom: 32px; }
 .channel-list .channel-nav + .secondary, .channel-list .channel-nav + template + .secondary { margin-top: 4px; }
 .all-unread-nav { margin-bottom: 8px; }
 .filter-tabs { border: 0; padding: 0; }
