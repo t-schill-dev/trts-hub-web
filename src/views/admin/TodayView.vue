@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import PortalIcon from '../../components/PortalIcon.vue';
 import JobFlagsCard from '../../components/JobFlagsCard.vue';
 import TasksPanel from '../../components/TasksPanel.vue';
 import BusinessHealth from '../../components/BusinessHealth.vue';
@@ -225,14 +224,10 @@ const todaysCalls = computed(() => calls.value.filter((k) => dayOf(k.startsAt) =
 const laterCalls = computed(() => calls.value.filter((k) => dayOf(k.startsAt) > todayKey()));
 const tone = (on: string | null) => { const t = followUp(on).tone; return t === 'none' ? 'soon' : t; };
 
-/** Today shows only the most urgent few of each kind; the full lists are one link away. */
+/** Today shows the most urgent few; the full lists are one link away. Your own tasks keep their own short list. */
+const DO_NEXT_MAX = 8;
 const CAP = 4;
-const clientsShown = computed(() => clientRows.value.slice(0, CAP));
-const pipelineShown = computed(() => contactRows.value.slice(0, CAP));
-const messageTasksShown = computed(() => sortByUrgency(tasks.value, todayKey()).slice(0, CAP));
 const ownTasksShown = computed(() => sortByUrgency(ownTasks.value, todayKey()).slice(0, CAP));
-const tasksTotal = computed(() => tasks.value.length + ownTasks.value.length);
-const tasksShownCount = computed(() => messageTasksShown.value.length + ownTasksShown.value.length);
 
 const hello = computed(() => greeting(new Date(), session.isOwner ? site.ownerFirstName : session.me?.displayName));
 const dateLine = new Intl.DateTimeFormat('en-US', { timeZone: site.timeZone, weekday: 'long', month: 'long', day: 'numeric' }).format(new Date());
@@ -290,6 +285,19 @@ const contactRows = computed<Row[]>(() => {
   }
   return rows.sort(byUrgency);
 });
+/** Messages to answer: one row per linked task, leading back to its conversation. */
+const messageRows = computed<Row[]>(() =>
+  tasks.value.map((t) => ({
+    key: `m-${t.id}`, kind: 'Message', title: t.title, sub: t.organizationName ?? 'Client message',
+    when: t.dueOn ? followUp(t.dueOn).text : 'No due date', tone: t.dueOn ? tone(t.dueOn) : 'waiting',
+    rank: t.dueOn ? bucket(t.dueOn) : 3, sort: t.dueOn ?? '',
+    to: { name: 'admin-inbox', query: { thread: taskLinks.value[t.id] } }, orgId: t.organizationId ?? '',
+  })),
+);
+/** The one list of what the owner has to act on: overdue first, then due today, then the rest. */
+const doNext = computed<Row[]>(() => [...clientRows.value, ...contactRows.value, ...messageRows.value].sort(byUrgency));
+const doNextShown = computed(() => doNext.value.slice(0, DO_NEXT_MAX));
+
 /** What is scheduled after today (the Calendar's Upcoming list shows it), for the small link at the bottom. */
 const upcomingCount = computed(() => later.value.length + laterCalls.value.length + clientSteps.value.filter((k) => k.dueAt && dayOf(k.dueAt) > todayKey()).length);
 </script>
@@ -306,6 +314,31 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
   <template v-if="!loading">
     <JobFlagsCard v-if="jobFlags.length" :flags="jobFlags" :busy="jobBusy" @ack="ackJob" />
 
+    <section class="do-next panel" aria-labelledby="next-h">
+      <h2 id="next-h">Do next</h2>
+      <p v-if="!doNext.length" class="note all-clear m-fade-in">Nothing needs you right now.</p>
+      <ol v-else class="do-next-list">
+        <li v-for="r in doNextShown" :key="r.key">
+          <span class="row-main">
+            <span class="kind-line"><span class="kind">{{ r.kind }}</span><span class="tag" :class="`tag-${r.tone}`">{{ r.when }}</span></span>
+            <router-link class="row-title" :to="r.to"><strong>{{ r.title }}</strong></router-link>
+            <span v-if="r.sub" class="row-sub">{{ r.sub }}</span>
+          </span>
+        </li>
+      </ol>
+      <p v-if="doNext.length > doNextShown.length" class="see-all">
+        Showing {{ doNextShown.length }} of {{ doNext.length }}. The rest are in
+        <router-link :to="{ name: 'admin-projects', query: { status: 'you', sort: 'waiting' } }">Projects</router-link>,
+        <router-link :to="{ name: 'admin-pipeline' }">Pipeline</router-link> and
+        <router-link :to="{ name: 'admin-inbox' }">Client inbox</router-link>.
+      </p>
+    </section>
+
+    <div class="today-own">
+      <TasksPanel compact :tasks="ownTasksShown" :contacts="taskContacts" :can-edit="session.isOwner" @changed="reloadTasks" />
+      <p v-if="ownTasks.length > ownTasksShown.length" class="see-all"><router-link :to="{ name: 'admin-tasks' }">See all {{ ownTasks.length }} tasks</router-link></p>
+    </div>
+
     <section v-if="agenda.length" class="panel" aria-labelledby="ag">
       <h2 id="ag">On my calendar today</h2>
       <ul class="row-list">
@@ -317,63 +350,6 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
           <span class="tag tag-today">{{ e.allDay ? 'All day' : callTime(e.startsAt) }}</span>
         </li>
       </ul>
-    </section>
-
-    <BusinessHealth :projects="healthProjects" :contacts="healthContacts" :invoices="healthInvoices" :today="todayKey()" :day-of="dayOf" />
-
-    <section class="attention" aria-labelledby="attn-h">
-    <h2 id="attn-h">These tasks need your attention</h2>
-    <div class="today-cols">
-    <section class="today-col" aria-labelledby="clients-h">
-      <h3 id="clients-h" class="group-h">Clients <span class="group-count">{{ clientRows.length }}</span></h3>
-      <p v-if="!clientRows.length" class="note all-clear m-fade-in">No client is waiting on you.</p>
-      <ol v-else class="row-list ranked">
-        <li v-for="r in clientsShown" :key="r.key">
-          <span class="row-main">
-            <span class="kind-line"><span class="kind">{{ r.kind }}</span><span class="tag" :class="`tag-${r.tone}`">{{ r.when }}</span></span>
-            <router-link class="row-title" :to="r.to"><strong>{{ r.title }}</strong></router-link>
-            <span v-if="r.sub" class="row-sub">{{ r.sub }}</span>
-          </span>
-        </li>
-      </ol>
-      <p v-if="clientRows.length > clientsShown.length" class="see-all"><router-link :to="{ name: 'admin-projects', query: { status: 'you', sort: 'waiting' } }">See all {{ clientRows.length }} clients waiting on you</router-link></p>
-    </section>
-
-    <section class="today-col" aria-labelledby="contacts-h">
-      <h3 id="contacts-h" class="group-h">Pipeline <span class="group-count">{{ contactRows.length }}</span></h3>
-      <p v-if="!contactRows.length" class="note all-clear m-fade-in">No follow-ups, calls or new leads are due in the pipeline.</p>
-      <ol v-else class="row-list ranked">
-        <li v-for="r in pipelineShown" :key="r.key">
-          <span class="row-main">
-            <span class="kind-line"><span class="kind">{{ r.kind }}</span><span class="tag" :class="`tag-${r.tone}`">{{ r.when }}</span></span>
-            <router-link class="row-title" :to="r.to"><strong>{{ r.title }}</strong></router-link>
-            <span v-if="r.sub" class="row-sub">{{ r.sub }}</span>
-          </span>
-        </li>
-      </ol>
-      <p v-if="contactRows.length > pipelineShown.length" class="see-all"><router-link :to="{ name: 'admin-pipeline' }">Open the pipeline ({{ contactRows.length }} items)</router-link></p>
-    </section>
-
-    <section class="today-col" aria-labelledby="tasks-group-h">
-      <h3 id="tasks-group-h" class="group-h"><router-link class="group-link" :to="{ name: 'admin-tasks' }">Tasks</router-link> <span class="group-count">{{ tasksTotal }}</span></h3>
-      <div v-if="tasks.length" class="msg-tasks" aria-labelledby="tasks-h" role="group">
-        <h4 id="tasks-h">Messages to answer</h4>
-        <ul class="row-list">
-          <li v-for="t in messageTasksShown" :key="t.id">
-            <span class="row-main">
-              <router-link class="row-title" :to="{ name: 'admin-inbox', query: { thread: taskLinks[t.id] } }"><PortalIcon name="mail" /><strong>{{ t.title }}</strong></router-link>
-              <span class="row-sub">
-                <template v-if="t.dueOn">Due {{ formatCalendarDate(t.dueOn) }}</template><template v-else>No due date</template>
-                <template v-if="t.organizationName"> · {{ t.organizationName }}</template>
-              </span>
-            </span>
-          </li>
-        </ul>
-      </div>
-      <p v-if="tasksTotal > tasksShownCount" class="see-all"><router-link :to="{ name: 'admin-tasks' }">See all {{ tasksTotal }} tasks</router-link></p>
-      <TasksPanel compact :tasks="ownTasksShown" :contacts="taskContacts" :can-edit="session.isOwner" @changed="reloadTasks" />
-    </section>
-    </div>
     </section>
 
       <section v-if="few.length || fewNote" class="panel few" aria-labelledby="few-h" role="group">
@@ -399,6 +375,11 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
         </div>
       </section>
 
+    <details class="health-fold">
+      <summary>Show business health</summary>
+      <BusinessHealth :projects="healthProjects" :contacts="healthContacts" :invoices="healthInvoices" :today="todayKey()" :day-of="dayOf" />
+    </details>
+
     <p v-if="drafts.length" class="note upcoming-link">
       <router-link :to="{ name: 'admin-email', query: { tab: 'drafts' } }">{{ drafts.length }} {{ drafts.length === 1 ? 'draft' : 'drafts' }} to review</router-link> in Email.
     </p>
@@ -409,26 +390,24 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
 </template>
 
 <style scoped>
-.today-cols { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); align-items: start; margin-bottom: 24px; }
-.today-col { margin: 0; min-width: 0; }
-.msg-tasks { margin-bottom: 1rem; }
-.attention { margin-bottom: 24px; }
-.attention .today-cols { margin-bottom: 0; }
-.see-all { margin: .75rem 0 0; }
-.msg-tasks h4 { margin: 0 0 .5rem; font-size: var(--text-ui); color: var(--muted); }
-.group-link { color: inherit; text-decoration: none; }
-.group-link:hover { text-decoration: underline; }
-.group-h { display: flex; align-items: center; gap: .5rem; }
-.group-count { font-size: var(--text-caption); font-weight: 700; color: var(--muted); background: var(--ground); border: 1px solid var(--line); border-radius: 999px; padding: 0 .6rem; }
-.few { margin-top: 1rem; }
-.upcoming-link { margin: 0 0 24px; }
-.today-col .row-list, .today-col :deep(.tasks-compact .row-list) { display: grid; gap: .625rem; margin: 0; padding: 0; list-style: none; }
-.today-col :deep(.task-add) { margin-top: .625rem; }
-/* Each item is its own rounded tile, so it reads apart from the next one. */
-.today-col .row-list > li, .today-col :deep(.tasks-compact .row-list > li), .today-col :deep(.task-add) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-panel); padding: .75rem 1rem; }
-.today-col .row-main { flex: 1 1 10rem; min-width: 0; }
-.kind { font-size: var(--text-caption); font-weight: 700; color: var(--muted); text-transform: none; }
+/* One ranked list: rows are divided lines inside the panel, not cards inside a card. */
+.do-next { margin-bottom: 24px; }
+.do-next-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.do-next-list > li { display: flex; align-items: center; padding: .75rem 0; border-top: 1px solid var(--row-line); }
+.do-next-list > li:first-child { border-top: 0; padding-top: .25rem; }
+.do-next-list .row-main { flex: 1 1 auto; min-width: 0; display: grid; gap: .25rem; }
+.kind { font-size: var(--text-caption); font-weight: 700; color: var(--muted); }
 .kind-line { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; }
 .row-title { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; }
+.see-all { margin: .75rem 0 0; }
+.today-own { margin-bottom: 24px; }
+.today-own :deep(.tasks-compact .row-list) { display: grid; gap: .625rem; margin: 0; padding: 0; list-style: none; }
+.today-own :deep(.task-add) { margin-top: .625rem; }
+.today-own :deep(.tasks-compact .row-list > li), .today-own :deep(.task-add) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-panel); padding: .75rem 1rem; }
+.today-own :deep(.tasks-compact .row-main) { flex: 1 1 10rem; min-width: 0; }
+.health-fold { margin-bottom: 24px; }
+.health-fold > summary { display: flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--navy); cursor: pointer; }
+.few { margin-top: 1rem; }
+.upcoming-link { margin: 0 0 24px; }
 .row-end { display: inline-flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: center; justify-content: flex-end; }
 </style>

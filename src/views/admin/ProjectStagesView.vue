@@ -67,7 +67,7 @@ const doneText = (m: ProjectOverviewRow['milestones'][number]) =>
   <div class="record">
     <header class="page-head">
       <div>
-        <h1>All projects</h1>
+        <h1>Projects</h1>
         <p class="lead-line">One row per client project: where it is, who has the next move, and the five milestones. Open a client to change steps; this page and their portal follow.</p>
       </div>
     </header>

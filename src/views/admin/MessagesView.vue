@@ -89,7 +89,7 @@ const archive = () => run(async () => {
   <div class="record">
     <header class="page-head">
       <div>
-        <h1>Messages</h1>
+        <h1>Team messages</h1>
         <p class="lead-line">Team messages are only for you and your assistant. Clients never see them.</p>
       </div>
     </header>
@@ -176,7 +176,7 @@ const archive = () => run(async () => {
 }
 .channel-list, .channel-main { border: 0; border-radius: 0; margin: 0; box-shadow: none; }
 .channel-list { background: var(--navy-deep); color: var(--white); padding: 16px 12px; }
-.channel-list h2 { margin: 0 8px 8px; font-family: var(--font-body); font-size: var(--text-micro); letter-spacing: 0.06em; text-transform: uppercase; color: var(--on-navy-muted); }
+.channel-list h2 { margin: 0 8px 8px; font-family: var(--font-body); font-size: var(--text-micro); letter-spacing: 0.06em; color: var(--on-navy-muted); }
 .channel-nav { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 2px; }
 .channel-btn {
   width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left;

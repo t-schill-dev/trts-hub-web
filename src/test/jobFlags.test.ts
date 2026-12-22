@@ -85,7 +85,7 @@ describe('scheduled job flags on Today', () => {
     w = mount(TodayView, { global: { stubs }, attachTo: document.body });
     await flushPromises();
     expect(w.find('.job-flags').exists()).toBe(false);
-    expect(w.text()).toContain('Clients');
+    expect(w.text()).toContain('Do next');
     w.unmount();
   });
 });

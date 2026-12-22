@@ -52,7 +52,7 @@ void props;
 
 <style scoped>
 .row-menu { position: relative; display: inline-block; }
-.row-menu-list { position: absolute; right: 0; top: calc(100% + .25rem); z-index: 5; list-style: none; margin: 0; padding: .35rem; min-width: 9rem; background: var(--white, #fff); border: 1px solid var(--row-line); border-radius: 8px; box-shadow: 0 6px 18px color-mix(in srgb, var(--navy) 20%, transparent); }
+.row-menu-list { position: absolute; right: 0; top: calc(100% + .25rem); z-index: 5; list-style: none; margin: 0; padding: .35rem; min-width: 9rem; background: var(--white); border: 1px solid var(--row-line); border-radius: 8px; }
 .row-menu-list .menu-item { display: flex; width: 100%; min-height: 44px; justify-content: flex-start; background: transparent; border-color: transparent; text-align: left; }
 .row-menu-list .menu-item:hover:not(:disabled), .row-menu-list .menu-item:focus-visible { background: var(--sand-bg); }
 </style>

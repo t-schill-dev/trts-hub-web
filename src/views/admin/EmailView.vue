@@ -530,7 +530,7 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
   display: inline-flex; min-height: 0; margin: 0; border: 0; background: transparent; color: inherit; font-weight: inherit; border-radius: var(--radius-button); cursor: pointer;
 }
 .row .thread:hover:not(:disabled), .row .hover-actions button:hover:not(:disabled) { background: transparent; color: inherit; }
-.pick { width: 1.1rem; height: 1.1rem; min-height: 0; margin: 0; padding: 0; cursor: pointer; accent-color: var(--navy, #1f3a5f); }
+.pick { width: 1.1rem; height: 1.1rem; min-height: 0; margin: 0; padding: 0; cursor: pointer; accent-color: var(--navy); }
 .pickbox { display: inline-flex; align-items: center; padding: .4rem .6rem; margin: 0; cursor: pointer; }
 .picked { font-size: .9em; }
 .toolbar button { margin: 0; }
@@ -541,7 +541,7 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
 .row:hover .date, .row:focus-within .date { visibility: hidden; }
 .row .hover-actions button { padding: .35rem; opacity: .75; }
 .row .hover-actions button:hover:not(:disabled), .row .hover-actions button:focus-visible { background: rgba(0, 0, 0, .07); opacity: 1; }
-.row .hover-actions .on { color: var(--caution-fg, #8a5a00); opacity: 1; }
+.row .hover-actions .on { color: var(--caution-fg); opacity: 1; }
 .icon { font-size: 1.1rem; line-height: 1; }
 .threads { list-style: none; margin: 0; padding: 0; }
 .row { position: relative; display: flex; align-items: center; border-bottom: 1px solid var(--line); }
@@ -574,12 +574,12 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
 /* Like Gmail: while a conversation is open the menu shrinks to one column of icons and opens over the page on hover or focus. */
 .mailnav.rail { position: relative; z-index: 5; }
 .mailnav.rail .navin { position: absolute; top: 0; left: 0; width: 3.25rem; overflow: hidden; border-radius: 1.6rem; transition: width .15s ease; }
-.mailnav.rail:hover .navin, .mailnav.rail:focus-within .navin { width: 13rem; background: var(--paper, #fff); box-shadow: 0 4px 16px rgba(0, 0, 0, .18); padding-bottom: .5rem; }
+.mailnav.rail:hover .navin, .mailnav.rail:focus-within .navin { width: 13rem; background: var(--white); box-shadow: 0 4px 16px rgba(0, 0, 0, .18); padding-bottom: .5rem; }
 .mailnav.rail .item { position: relative; white-space: nowrap; box-sizing: border-box; width: 13rem; }
 .mailnav.rail:not(:hover):not(:focus-within) .item { width: 3.25rem; }
 .mailnav.rail:not(:hover):not(:focus-within) .group, .mailnav.rail:not(:hover):not(:focus-within) .newfolder { display: none; }
 .mailnav.rail:not(:hover):not(:focus-within) .lbl { opacity: 0; }
-.mailnav.rail:not(:hover):not(:focus-within) .num { position: absolute; top: .1rem; left: 1.5rem; min-width: .9rem; padding: 0 .2rem; border-radius: 999px; background: var(--navy, #1f3a5f); color: #fff; font-size: .65em; text-align: center; line-height: 1.3; }
+.mailnav.rail:not(:hover):not(:focus-within) .num { position: absolute; top: .1rem; left: 1.5rem; min-width: .9rem; padding: 0 .2rem; border-radius: 999px; background: var(--navy); color: #fff; font-size: .65em; text-align: center; line-height: 1.3; }
 .mailnav.rail:not(:hover):not(:focus-within) .labelrow .x { display: none; }
 .main { min-width: 0; }
 .nav-toggle { margin: 0; }

@@ -89,7 +89,7 @@ const phaseWord = (i: number) =>
 
 <template>
   <div class="record">
-    <BaseBreadcrumb v-if="clientId" :items="[{ label: 'All clients', to: { name: 'admin' } }, { label: clients.find((c) => c.id === clientId)?.name ?? 'Client', to: { name: 'admin-client', params: { id: clientId } } }, { label: 'Preview as client' }]" />
+    <BaseBreadcrumb v-if="clientId" :items="[{ label: 'Clients', to: { name: 'admin' } }, { label: clients.find((c) => c.id === clientId)?.name ?? 'Client', to: { name: 'admin-client', params: { id: clientId } } }, { label: 'Preview as client' }]" />
     <div class="page-head">
       <div>
         <h1>Preview client view</h1>

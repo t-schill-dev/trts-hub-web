@@ -68,7 +68,9 @@ describe('Today with client steps', () => {
     await flushPromises();
     // One row per client, showing only its next step, so three steps for one client are one client.
     expect(w.text()).toContain('1 client waiting on you');
-    expect(w.get('section[aria-labelledby="clients-h"]').findAll('.ranked > li')).toHaveLength(1);
+    // The Do next list also holds the overdue follow-up from the same data; only one row is the client's.
+    const rows = w.get('section[aria-labelledby="next-h"]').findAll('.do-next-list > li');
+    expect(rows.filter((li) => li.find('.kind').text() === 'Your move')).toHaveLength(1);
     expect(w.text()).toContain('Add the signing link');
     expect(w.text()).not.toContain('Pay the deposit invoice');
     expect(w.text()).not.toContain('Upload your documents');
@@ -119,13 +121,11 @@ describe('Today ranking', () => {
     });
     const w = mount(TodayView, { global: { stubs } });
     await flushPromises();
-    const clients = w.get('section[aria-labelledby="clients-h"]');
-    const contacts = w.get('section[aria-labelledby="contacts-h"]');
-    expect(clients.findAll('.ranked > li strong').map((x) => x.text())).toEqual(['Add the signing link']);
-    // Contacts: overdue first, then due today, then new leads nobody has contacted.
-    expect(contacts.findAll('.ranked > li strong').map((x) => x.text())).toEqual(['Long overdue', 'Due today', 'Harbor Health']);
-    expect(contacts.text()).toContain('Casey M. · Contact form');
-    expect(contacts.text()).not.toContain('Old lead');
+    const next = w.get('section[aria-labelledby="next-h"]');
+    // One list: overdue first, then due today, then the client step and the new lead nobody has contacted.
+    expect(next.findAll('.do-next-list > li strong').map((x) => x.text())).toEqual(['Long overdue', 'Due today', 'Add the signing link', 'Harbor Health']);
+    expect(next.text()).toContain('Casey M. · Contact form');
+    expect(next.text()).not.toContain('Old lead');
     expect(w.text()).toContain('Good');
   });
 });

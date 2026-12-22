@@ -43,7 +43,7 @@ const bottom: Item[] = [
 ];
 const tabs: Item[] = [
   { name: 'home', label: 'Home', icon: 'home' },
-  { name: 'project', label: 'Project', icon: 'layers' },
+  { name: 'getting-started', label: 'Steps', icon: 'flag' },
   { name: 'messages', label: 'Messages', icon: 'message' },
   { name: 'files', label: 'Files', icon: 'folder' },
   { name: 'more', label: 'More', icon: 'more' },

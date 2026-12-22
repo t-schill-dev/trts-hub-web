@@ -106,7 +106,8 @@ onMounted(async () => {
 
 <template>
   <div class="page-head">
-    <h1 id="clients-heading">All clients</h1>
+    <h1 id="clients-heading">Clients</h1>
+    <p class="lead-line">Clients you have won and are working with. Leads and past clients are in Contacts.</p>
   </div>
   <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
   <!-- Phones have no sidebar, so favorites sit here as a row of chips that scrolls sideways. -->

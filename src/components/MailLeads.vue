@@ -138,7 +138,7 @@ async function decide(i: Item, action: 'add' | 'not_lead' | 'block' | 'reopen') 
 .acts { grid-column: 2; grid-row: 1 / span 3; display: inline-flex; gap: .25rem; align-items: center; }
 .card .act { min-height: 0; margin: 0; padding: .45rem; width: 2.5rem; height: 2.5rem; border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 .card .act:hover:not(:disabled) { background: rgba(0, 0, 0, .08); color: inherit; }
-.card .act.yes { color: var(--navy, #1f3a5f); }
+.card .act.yes { color: var(--navy); }
 .act :deep(svg) { width: 1.2rem; height: 1.2rem; }
 .add { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: end; }
 .add label { display: grid; gap: .2rem; font-size: .9em; }

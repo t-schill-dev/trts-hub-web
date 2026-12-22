@@ -35,11 +35,11 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('the daily brief is merged into Today', () => {
-  it('has no separate brief card; Clients, Contacts and Tasks hold what the brief used to list', async () => {
+  it('has no separate brief card; the Do next list holds what the brief used to list', async () => {
     const w = mount(TodayView, { global: { stubs }, attachTo: document.body });
     await flushPromises();
     expect(w.find('.daily-brief').exists()).toBe(false);
-    expect(w.findAll('h3.group-h').map((h) => h.text().replace(/\s*\d+$/, ''))).toEqual(['Clients', 'Pipeline', 'Tasks']);
+    expect(w.get('section[aria-labelledby="next-h"]').text()).toContain('Do next');
     w.unmount();
   });
 
@@ -48,7 +48,7 @@ describe('the daily brief is merged into Today', () => {
     const w = mount(TodayView, { global: { stubs }, attachTo: document.body });
     await flushPromises();
     expect(vi.mocked(fetch).mock.calls.map((c) => String(c[0]))).not.toContain('/api/admin/daily-brief');
-    expect(w.text()).toContain('Clients');
+    expect(w.text()).toContain('Do next');
     w.unmount();
   });
 });

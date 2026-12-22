@@ -56,7 +56,7 @@
 .project-name { color: var(--on-navy-muted); font-size: var(--text-caption); }
 
 .group-label {
-  font-size: var(--text-micro); letter-spacing: .08em; text-transform: uppercase;
+  font-size: var(--text-micro); letter-spacing: .08em;
   color: var(--on-navy-muted); padding: 16px 12px 6px; margin: 0;
 }
 .nav-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -193,7 +193,7 @@
 .facts-list dd { margin: 0 0 .75rem; }
 .more-list { list-style: none; padding: 0; margin: 0; }
 .more-group { margin: 0 0 1rem; }
-.more-heading { margin: 1rem 0 0; font-family: var(--font-body); font-size: var(--text-micro); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.more-heading { margin: 1rem 0 0; font-family: var(--font-body); font-size: var(--text-micro); letter-spacing: .06em; color: var(--muted); }
 /* Phone "More": menu rows, not underlined web links. A drawn chevron marks each row. */
 .more-list a { display: flex; gap: .75rem; align-items: center; min-height: 52px; padding: .5rem 0; border-bottom: 1px solid var(--row-line); text-decoration: none; font-weight: 700; }
 .more-list a::after, .more-list button.link::after {

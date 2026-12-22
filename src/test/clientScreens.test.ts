@@ -422,9 +422,9 @@ describe('portal frame', () => {
     expect(sidebar.text()).toContain('Staff course');
     expect(sidebar.text()).toContain(site.brandName);
     const tabs = w.get('nav.tabbar');
-    expect(tabs.findAll('.tab').map((t) => t.text())).toEqual(['Home', 'Project', 'Messages', 'Files', 'More']);
-    // Getting started lives under More on phones
-    expect(tabs.get('[aria-current="page"]').text()).toBe('More');
+    expect(tabs.findAll('.tab').map((t) => t.text())).toEqual(['Home', 'Steps', 'Messages', 'Files', 'More']);
+    // Getting started is a phone tab now; the current tab follows the page
+    expect(tabs.get('[aria-current="page"]').text()).toBe('Steps');
   });
 
   it('keeps Getting started in the menu, marked Complete, after onboarding', async () => {
