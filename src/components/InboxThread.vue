@@ -215,7 +215,8 @@ async function markUnread() {
           </p>
           <p v-if="i.kind === 'client'" class="entry-actions">
             <BaseButton type="button" variant="secondary" icon="bell" :disabled="busy" @click="toggleRead(i)">{{ i.read ? 'Mark unread' : 'Mark read' }}<span class="sr-only"> this {{ i.area === 'message' ? 'message' : 'comment' }}</span></BaseButton>
-            <template v-if="canWrite"><router-link v-if="i.taskId" :to="{ name: 'admin-today' }" class="task-link">Task is on Today</router-link>
+            <router-link v-if="i.area !== 'message'" :to="{ name: 'organization-project', params: { id: thread.organizationId } }" class="task-link">Open in project<span class="sr-only"> where this comment was left</span></router-link>
+            <template v-else-if="canWrite"><router-link v-if="i.taskId" :to="{ name: 'admin-today' }" class="task-link">Task is on Today</router-link>
             <BaseButton v-else type="button" variant="secondary" icon="plus" :disabled="busy" title="Add a task to Today that leads back to this message" @click="makeTask(i)">Create task<span class="sr-only"> from this message</span></BaseButton></template>
           </p>
           </div>
