@@ -81,7 +81,8 @@ export const router = createRouter({
     { path: '/admin/quick', name: 'admin-quick', redirect: { name: 'admin-tasks' } },
     { path: '/admin/calendar', name: 'admin-calendar', component: () => import('./views/admin/CalendarView.vue') },
     { path: '/admin/messages', name: 'admin-messages', component: () => import('./views/admin/MessagesView.vue') },
-    { path: '/admin/inbox', name: 'admin-inbox', component: () => import('./views/admin/InboxView.vue') },
+    // The Client inbox page is retired: client conversations live in Messages. Old links (?thread=<project>) still land on the project.
+    { path: '/admin/inbox', name: 'admin-inbox', redirect: (to) => ({ name: 'admin-messages', query: typeof to.query.thread === 'string' ? { project: to.query.thread } : {} }) },
     // The old Notifications address and name keep working.
     { path: '/admin/notifications', name: 'admin-notifications', redirect: { name: 'admin-inbox' } },
     { path: '/admin/funnel', name: 'admin-funnel', component: () => import('./views/admin/FunnelView.vue') },

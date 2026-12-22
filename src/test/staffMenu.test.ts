@@ -16,19 +16,19 @@ describe('staff menu', () => {
   beforeEach(() => setActivePinia(createPinia()));
 
   it('the phone bar holds Today, Pipeline, Contacts and Messages, with the rest under More', () => {
-    expect(STAFF_TABS.map((i) => i.label)).toEqual(['Today', 'Pipeline', 'Organizations', 'Team messages']);
+    expect(STAFF_TABS.map((i) => i.label)).toEqual(['Today', 'Pipeline', 'Organizations', 'Messages']);
     expect(STAFF_MORE.map((i) => i.label)).toContain('Settings');
   });
 
-  it('the sidebar groups read Pipeline and contacts, then Clients, then Finance, with Productivity (Today, Tasks, Calendar, Ask Claude) on top', () => {
+  it('the sidebar groups read Growth, Clients, Communication, then Finance, with Productivity (Today, Tasks, Calendar, Ask Claude) on top', () => {
     const groups = STAFF_MAIN.map((i) => i.group).filter((g, n, all) => all.indexOf(g) === n);
-    expect(groups).toEqual(['Productivity', 'Pipeline and contacts', 'Clients', 'Finance', 'Communication']);
+    expect(groups).toEqual(['Productivity', 'Growth', 'Clients', 'Communication', 'Finance']);
     expect(STAFF_MAIN.filter((i) => i.group === 'Productivity').map((i) => i.label)).toEqual(['Today', 'Tasks', 'Calendar', 'Ask Claude']);
-    expect(STAFF_MAIN.filter((i) => i.group === 'Communication').map((i) => i.label)).toEqual(['Team messages', 'Email']);
+    expect(STAFF_MAIN.filter((i) => i.group === 'Communication').map((i) => i.label)).toEqual(['Messages', 'Email']);
     expect(STAFF_MAIN.some((i) => i.planned)).toBe(false);
     expect(STAFF_MAIN.some((i) => i.name === 'admin-quick')).toBe(false); // folded into the Tasks page
     expect(STAFF_MAIN.find((i) => i.name === 'admin-tasks')!.icon).toBe('tasks');
-    expect(STAFF_MAIN.filter((i) => i.group === 'Clients').map((i) => i.label)).toEqual(['Projects', 'Client inbox']);
+    expect(STAFF_MAIN.filter((i) => i.group === 'Clients').map((i) => i.label)).toEqual(['Organizations', 'Projects']);
   });
 
   it('every menu item has a route', () => {

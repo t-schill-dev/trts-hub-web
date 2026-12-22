@@ -33,7 +33,7 @@ onMounted(() => {
   adminApi.listClients().then((r) => favorites.reconcile(r)).catch(() => undefined);
 });
 usePolling(() => team.load(session.isOwner), 30_000);
-const badge = (i: StaffItem) => (i.name === 'admin-messages' ? team.teamTotal : i.name === 'admin-inbox' ? team.notificationsTotal : i.name === 'admin-email' ? team.emailTotal : 0);
+const badge = (i: StaffItem) => (i.name === 'admin-messages' ? team.teamTotal + team.notificationsTotal : i.name === 'admin-email' ? team.emailTotal : 0);
 
 /** On a favorite client's page the favorite row is the current item, so Clients is not also filled. */
 const onFavorite = computed(() => route.name === 'organization-project' && favorites.shown.some((f) => f.id === String(route.params.id)));

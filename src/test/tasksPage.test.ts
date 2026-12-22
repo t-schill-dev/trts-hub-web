@@ -4,10 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import TasksView from '../views/admin/TasksView.vue';
 import TodayView from '../views/admin/TodayView.vue';
 import { useSession } from '../stores/session';
+import { site } from '../config/site';
 
 const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
 const O = '11111111-1111-4111-8111-111111111111';
-const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+// Days are counted in the business time zone, as the page does (a UTC date is a day ahead on Eastern evenings).
+const day = (n: number) => new Intl.DateTimeFormat('en-CA', { timeZone: site.timeZone }).format(new Date(Date.now() + n * 86_400_000));
 const task = (i: number, over: Record<string, unknown> = {}) => ({ id: `t${i}`, title: `Task ${i}`, dueOn: null, done: false, doneAt: null, organizationId: null, organizationName: null, ...over });
 let list: unknown[];
 const stubs = { RouterLink: { template: '<a><slot /></a>' } };

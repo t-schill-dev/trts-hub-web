@@ -26,6 +26,8 @@ const props = defineProps<{
   autoRead?: boolean;
   /** Chat layout (like Slack): the header and the writing box stay in place and only the messages scroll. */
   fixed?: boolean;
+  /** The Comments tab: only comments on steps, project parts and requirements, read only (replies are written on the step). */
+  onlyComments?: boolean;
 }>();
 const emit = defineEmits<{ changed: [] }>();
 
@@ -41,7 +43,7 @@ const listEnd = ref<HTMLElement | null>(null);
 const root = ref<HTMLElement | null>(null);
 const uid = Math.random().toString(36).slice(2, 8);
 
-const items = computed<Item[]>(() => (thread.value?.items ?? []).filter((i) => !props.onlyMessages || i.area === 'message' || i.area === 'note'));
+const items = computed<Item[]>(() => (thread.value?.items ?? []).filter((i) => (!props.onlyMessages || i.area === 'message' || i.area === 'note') && (!props.onlyComments || (i.area !== 'message' && i.area !== 'note'))));
 const WHERE: Record<string, string> = { step: 'Step', deliverable: 'Project part', requirement: 'Requirement' };
 const who = (i: Item) => (i.kind === 'client' ? i.authorName || 'Client' : i.kind === 'staff' ? site.ownerFirstName : 'Private note');
 
@@ -175,7 +177,7 @@ async function markUnread() {
     <h2 v-else :id="`it-${uid}`" class="sr-only">Conversation</h2>
 
     <div class="scroller">
-    <p v-if="!items.length" class="hint">No messages yet.</p>
+    <p v-if="!items.length" class="hint">{{ onlyComments ? 'No comments yet.' : 'No messages yet.' }}</p>
     <ol class="entries" aria-live="off">
       <template v-for="i in items" :key="i.id">
         <li v-if="i.id === dividerId" class="unread-divider"><span>Unread</span></li>
@@ -211,7 +213,7 @@ async function markUnread() {
 
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
 
-    <form v-if="canWrite" class="reply-box" novalidate @submit.prevent="send">
+    <form v-if="canWrite && !onlyComments" class="reply-box" novalidate @submit.prevent="send">
       <label :for="`reply-${uid}`" class="sr-only">Reply to the client</label>
       <BaseTextarea :id="`reply-${uid}`" v-model="draft" rows="3" maxlength="4000" placeholder="Write a reply…" :disabled="busy"></BaseTextarea>
       <div class="row-actions">
@@ -219,7 +221,7 @@ async function markUnread() {
         <BaseButton v-if="!noting" type="button" variant="secondary" icon="pencil" :disabled="busy" @click="noting = true">Add private note</BaseButton>
       </div>
     </form>
-    <form v-if="canWrite && noting" class="reply-box note-form" novalidate @submit.prevent="saveNote">
+    <form v-if="canWrite && !onlyComments && noting" class="reply-box note-form" novalidate @submit.prevent="saveNote">
       <label :for="`note-${uid}`">Private note <span class="hint">Only your team sees it. The client never does.</span></label>
       <BaseTextarea :id="`note-${uid}`" v-model="noteDraft" rows="2" maxlength="4000" :disabled="busy"></BaseTextarea>
       <div class="row-actions">
@@ -227,7 +229,8 @@ async function markUnread() {
         <BaseButton type="button" variant="secondary" :disabled="busy" @click="noting = false; noteDraft = ''">Cancel</BaseButton>
       </div>
     </form>
-    <p v-if="!canWrite" class="hint">You can read this conversation. Replies and notes are written by the owner.</p>
+    <p v-if="onlyComments" class="hint">To reply to a comment, open its step on the client page.</p>
+    <p v-else-if="!canWrite" class="hint">You can read this conversation. Replies and notes are written by the owner.</p>
   </section>
 </template>
 
