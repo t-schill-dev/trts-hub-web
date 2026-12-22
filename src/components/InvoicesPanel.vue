@@ -26,7 +26,7 @@ const busy = ref(false);
 const adding = ref(false);
 const form = ref({ label: '', amount: '', currency: 'USD' as 'USD' | 'CAD', link: '', followUpOn: '' });
 const formProblem = ref('');
-// Deposits in Books that probably paid an unpaid invoice. Only the owner sees and decides them.
+// Deposits in Books that probably paid an unpaid invoice. All staff see them; only the owner confirms or dismisses.
 const suggestions = ref<Suggestion[]>([]);
 const checkNote = ref('');
 const suggestionFor = (i: Invoice) => suggestions.value.find((s) => s.invoiceId === i.id);
@@ -36,7 +36,7 @@ async function load() {
   try {
     invoices.value = (await adminApi.invoices(props.organizationId)).invoices;
     // A suggestion is a bonus: the list still works when it cannot be read.
-    suggestions.value = props.canWrite ? await adminApi.paymentSuggestions().then((r) => r.suggestions, () => []) : [];
+    suggestions.value = await adminApi.paymentSuggestions().then((r) => r.suggestions, () => []);
   } catch (e) {
     problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not load the invoices. Please reload.';
   }
@@ -160,7 +160,7 @@ async function add() {
                 <strong>{{ suggestionFor(i)!.strength === 'strong' ? 'Payment found:' : 'Possible payment:' }}</strong>
                 {{ formatInvoiceAmount(suggestionFor(i)!.amountCents, i.currency) }} on {{ formatCalendarDate(suggestionFor(i)!.txnDate) }}<template v-if="suggestionFor(i)!.payee">, {{ suggestionFor(i)!.payee }}</template>.
                 <span class="cell-sub">{{ suggestionFor(i)!.reasons.join('. ') }}.</span>
-                <span class="button-row">
+                <span v-if="canWrite" class="button-row">
                   <BaseButton type="button" variant="secondary" :disabled="busy" @click="decide(suggestionFor(i)!, 'confirm')" icon="check">Confirm paid on that date</BaseButton>
                   <BaseButton type="button" variant="secondary" :disabled="busy" @click="decide(suggestionFor(i)!, 'dismiss')" icon="close">Not a match</BaseButton>
                 </span>
