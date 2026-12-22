@@ -3,7 +3,7 @@
    1. DATA TABLE: a compact, spreadsheet-like list. Use the wrapper and the class together:
         <div class="data-wrap"><table class="data-table"> ... </table></div>
       One line per row (cells clip with an ellipsis; add class "wrap" to a cell that may use two lines),
-      thin row separators, a sticky header, tight rows. On a phone the table scrolls sideways.
+      thin row separators, a sticky header, tight rows. On a phone each row becomes a card (no sideways scrolling).
       Cell helpers: td.num (right aligned figures), td.shrink (as narrow as its content), .cell-sub (muted second part).
       Rows that open something: put the main link in the first cell with class "name-link"; add class
       "row-link" to the tr to make the whole row clickable (the name link is still the keyboard target).
@@ -45,7 +45,22 @@
   .data-table th, .data-table td { height: 2.75rem; }
   .data-table button, .data-table .button-link { min-height: 44px; }
 }
-@media (max-width: 767px) { .data-wrap { max-height: none; } .data-table { min-width: 38rem; } }
+/* Phones: no sideways scrolling. Each row becomes a card; the first cell is its title and every other cell shows its
+   column name (data-label, added by lib/stackTables.ts) beside the value. */
+@media (max-width: 767px) {
+  .data-wrap { max-height: none; overflow: visible; background: none; border: 0; border-radius: 0; }
+  .data-table, .data-table tbody, .data-table tr { display: block; width: 100%; }
+  .data-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .data-table caption { display: block; padding-inline: 0; }
+  .data-table tbody tr { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-input); margin: 0 0 .75rem; padding: .25rem 0; }
+  .data-table th, .data-table td { display: block; height: auto; max-width: none; overflow: visible; white-space: normal; border: 0; padding: .25rem .875rem; text-align: left; overflow-wrap: anywhere; }
+  .data-table td[data-label] { display: grid; grid-template-columns: minmax(5.5rem, 34%) minmax(0, 1fr); gap: .5rem; align-items: baseline; }
+  .data-table td[data-label]::before { content: attr(data-label); color: var(--muted); font-size: var(--text-caption); font-weight: 700; }
+  .data-table td.num, .data-table th.num { text-align: left; }
+  .data-table td.shrink, .data-table th.shrink { width: auto; }
+  .data-table td:empty { display: none; }
+  .data-table td:first-child { font-weight: 700; padding-top: .5rem; }
+}
 
 /* Links (staff screens). Specificity is kept at the lowest level so a component can still override. */
 :where(.staff) :where(table, .row-list, .stage-rows, .quiet-list, .channel-nav, .plain-list.nav-list, h1, h2, h3, h4, .row-main, .client-name, .name-link, .link-main) a:where(:not(.button-link)),
