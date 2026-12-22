@@ -14,6 +14,7 @@ import { formatDateShort } from '../../lib/format';
 import AddLeadForm from '../../components/AddLeadForm.vue';
 import FilterMenu from '../../components/FilterMenu.vue';
 import ContactQuickEdit from '../../components/ContactQuickEdit.vue';
+import ChoiceTabs from '../../components/ChoiceTabs.vue';
 import { site } from '../../config/site';
 import { useSession } from '../../stores/session';
 import '../../preview/preview.css';
@@ -236,10 +237,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
   <p v-if="restored" class="ok" role="status">{{ restored }}</p>
   <p v-if="loading" role="status">Loading contacts…</p>
   <template v-else>
-    <div class="seg glass-track" role="group" aria-label="Show">
-      <BaseButton v-for="t in tabs" :key="t.key" type="button" class="chip" :aria-pressed="tab === t.key"
-        @click="tab = t.key">{{ t.label }} <span class="count">{{ count(t.key) }}</span></BaseButton>
-    </div>
+    <ChoiceTabs :model-value="tab" class="seg" @update:model-value="(k) => (tab = k as typeof tab)" label="Show" :items="tabs.map((t) => ({ key: t.key, label: t.label, count: count(t.key) }))" />
     <p v-if="fromFunnel" class="hint">Opened from the Funnel with its filters. Change any of them below.</p>
     <FilterMenu :active="activeCount" :start-open="fromFunnel">
       <template #lead>

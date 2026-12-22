@@ -86,3 +86,33 @@ describe('pipeline card editing (phones cannot drag)', () => {
     expect(panel.text()).toContain('StageNew');
   });
 });
+
+describe('pipeline stage choice', () => {
+  it('has a Stage dropdown with counts, and picking a stage hides the other columns on a wide screen', async () => {
+    const w = mount(CrmPipelineView, { global: { stubs } });
+    await flushPromises();
+    const opts = w.findAll('#stage-pick option').map((o) => o.text());
+    expect(opts[0]).toBe('All stages');
+    expect(opts).toContain('New (1)');
+    expect(w.findAll('.board-col.desk-off')).toHaveLength(0);
+    await w.get('#stage-pick').setValue('to_contact');
+    const hidden = w.findAll('section.board-col.m-column.desk-off');
+    expect(hidden.length).toBeGreaterThan(3);
+    expect(w.find('section.board-col.m-column:not(.desk-off) article.deal').exists()).toBe(true);
+  });
+
+  it('phone: every stage is a folding row with its count; the first stage with cards starts open, a tap opens another', async () => {
+    const w = mount(CrmPipelineView, { global: { stubs } });
+    await flushPromises();
+    const heads = w.findAll('.phone-head');
+    expect(heads.length).toBeGreaterThanOrEqual(8);
+    expect(heads[0]!.attributes('aria-expanded')).toBe('true');
+    expect(heads[0]!.text()).toContain('1');
+    expect(heads[1]!.attributes('aria-expanded')).toBe('false');
+    await heads[1]!.trigger('click');
+    expect(heads[1]!.attributes('aria-expanded')).toBe('true');
+    expect(heads[0]!.attributes('aria-expanded')).toBe('true');
+    await heads[0]!.trigger('click');
+    expect(heads[0]!.attributes('aria-expanded')).toBe('false');
+  });
+});

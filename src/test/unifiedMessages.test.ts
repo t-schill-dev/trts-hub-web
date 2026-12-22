@@ -117,7 +117,7 @@ describe('Messages: client projects next to the team channels', () => {
     const w = await mountView();
     await w.findAll('nav button').find((b) => b.text().includes('All unread'))!.trigger('click');
     await flushPromises();
-    await w.findAll('.proj-tab').find((b) => b.text().startsWith('Waiting on you'))!.trigger('click');
+    await w.findAll('.choice-pills .glass-pill').find((b) => b.text().startsWith('Waiting on you'))!.trigger('click');
     await flushPromises();
     expect(w.text()).toContain('No client is waiting on a reply from you.');
     w.unmount();
@@ -130,7 +130,7 @@ describe('Messages: client projects next to the team channels', () => {
     await w.get('#unread-q').setValue('module');
     await flushPromises();
     expect(urls.some((u) => u.includes('q=module'))).toBe(true);
-    await w.findAll('.proj-tab').find((b) => b.text().startsWith('Done'))!.trigger('click');
+    await w.findAll('.choice-pills .glass-pill').find((b) => b.text().startsWith('Done'))!.trigger('click');
     await flushPromises();
     expect(w.get('#allun').text()).toBe('Done');
     expect(urls.some((u) => u.includes('filter=done'))).toBe(true);
