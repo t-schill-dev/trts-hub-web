@@ -297,7 +297,7 @@ describe('a client\'s Messages tab', () => {
 });
 
 describe('Today and the menu', () => {
-  it('lists a task made from a message with a link back to it, and nothing else about tasks', async () => {
+  it('lists a task made from a message with a link back to it; the other task has no such link', async () => {
     const T1 = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
     const T2 = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
     const task = (id: string, title: string) => ({ id, title, dueOn: null, done: false, organizationId: O1, organizationName: 'Harbor Health' });
@@ -308,8 +308,10 @@ describe('Today and the menu', () => {
     await flushPromises();
     const sec = w.get('section[aria-labelledby="next-h"]');
     expect(sec.text()).toContain('Reply to Harbor Health: Can we move the call?');
-    expect(sec.text()).not.toContain('Unrelated task');
-    expect(sec.get('a').attributes('href')).toBe(`/admin/inbox?thread=${P1}`);
+    expect(sec.text()).toContain('Unrelated task');
+    const message = sec.findAll('a').find((a) => a.text().includes('Reply to Harbor Health'))!;
+    expect(message.attributes('href')).toBe(`/admin/inbox?thread=${P1}`);
+    expect(sec.findAll('a').filter((a) => a.text().includes('Unrelated task')).every((a) => !a.attributes('href')?.includes('thread='))).toBe(true);
   });
 
   it('calls the menu item Client inbox and keeps the old Notifications address working', async () => {
