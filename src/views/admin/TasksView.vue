@@ -245,7 +245,7 @@ async function add() {
             </td>
             <td class="shrink actions">
               <BaseButton v-if="session.isOwner" type="button" variant="secondary" @click="startEdit(t)" icon="pencil" icon-only :title="`Edit: ${t.title}`">Edit<span class="sr-only">: {{ t.title }}</span></BaseButton>
-              <BaseButton v-if="session.isOwner && !t.done" type="button" variant="secondary" icon="check" @click="finish(t)">Mark done<span class="sr-only">: {{ t.title }}</span></BaseButton>
+              <BaseButton v-if="session.isOwner && !t.done" type="button" variant="secondary" @click="finish(t)" icon="check" icon-only :title="`Mark done: ${t.title}`">Mark done<span class="sr-only">: {{ t.title }}</span></BaseButton>
             </td>
           </tr>
           </template>

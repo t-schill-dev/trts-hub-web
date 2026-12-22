@@ -83,7 +83,7 @@ async function finish(t: CrmTask) {
           </span>
         </span>
         <span v-if="canEdit" class="row-end flat-actions">
-          <BaseButton type="button" variant="secondary" icon="check" @click="finish(t)">Mark done<span class="sr-only">: {{ t.title }}</span></BaseButton>
+          <BaseButton type="button" variant="secondary" @click="finish(t)" icon="check" icon-only :title="`Mark done: ${t.title}`">Mark done<span class="sr-only">: {{ t.title }}</span></BaseButton>
         </span>
       </li>
     </ul>
@@ -102,7 +102,7 @@ async function finish(t: CrmTask) {
             </td>
             <td class="shrink">{{ t.dueOn ? formatCalendarDate(t.dueOn) : 'No date' }}</td>
             <td v-if="canEdit" class="shrink">
-              <BaseButton type="button" variant="secondary" icon="check" @click="finish(t)">Mark done<span class="sr-only">: {{ t.title }}</span></BaseButton>
+              <BaseButton type="button" variant="secondary" @click="finish(t)" icon="check" icon-only :title="`Mark done: ${t.title}`">Mark done<span class="sr-only">: {{ t.title }}</span></BaseButton>
             </td>
           </tr>
         </tbody>

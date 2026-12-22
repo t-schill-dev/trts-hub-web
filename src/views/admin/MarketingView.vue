@@ -103,7 +103,7 @@ async function remove(a: MarketingAccount) {
           </dl>
           <div v-if="session.isOwner" class="row-actions">
             <BaseButton type="button" variant="secondary" @click="edit(s.platform, forSlot(s.platform))" icon="pencil" icon-only :title="`Edit ${s.title}`">Edit<span class="sr-only"> {{ s.title }}</span></BaseButton>
-            <BaseButton type="button" variant="secondary" :disabled="busy" @click="remove(forSlot(s.platform)!)" icon="trash">Remove<span class="sr-only"> {{ s.title }}</span></BaseButton>
+            <BaseButton type="button" variant="secondary" :disabled="busy" @click="remove(forSlot(s.platform)!)" icon="trash" icon-only :title="`Remove ${s.title}`">Remove<span class="sr-only"> {{ s.title }}</span></BaseButton>
           </div>
         </template>
         <template v-else-if="editing !== s.platform">
@@ -137,7 +137,7 @@ async function remove(a: MarketingAccount) {
           </dl>
           <div v-if="session.isOwner" class="row-actions">
             <BaseButton type="button" variant="secondary" @click="edit(`other:${a.id}`, a)" icon="pencil" icon-only :title="`Edit ${a.name}`">Edit<span class="sr-only"> {{ a.name }}</span></BaseButton>
-            <BaseButton type="button" variant="secondary" :disabled="busy" @click="remove(a)" icon="trash">Remove<span class="sr-only"> {{ a.name }}</span></BaseButton>
+            <BaseButton type="button" variant="secondary" :disabled="busy" @click="remove(a)" icon="trash" icon-only :title="`Remove ${a.name}`">Remove<span class="sr-only"> {{ a.name }}</span></BaseButton>
           </div>
         </template>
         <form v-else class="mk-form" @submit.prevent="save('other', a.id)">

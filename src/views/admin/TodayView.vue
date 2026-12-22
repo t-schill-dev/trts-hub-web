@@ -355,7 +355,7 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
             <span class="row-sub">{{ [i.contactName, i.source].filter(Boolean).join(' · ') }}</span>
           </span>
           <span v-if="session.isOwner" class="row-end flat-actions">
-            <BaseButton type="button" variant="secondary" :disabled="fewBusy === i.organizationId" @click="addFew(i)" icon="plus">Add to New<span class="sr-only">: {{ i.name }}</span></BaseButton>
+            <BaseButton type="button" variant="secondary" :disabled="fewBusy === i.organizationId" @click="addFew(i)" icon="plus" icon-only :title="`Add to New: ${i.name}`">Add to New<span class="sr-only">: {{ i.name }}</span></BaseButton>
           </span>
         </li>
       </ul>
