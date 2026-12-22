@@ -111,4 +111,24 @@ describe('Messages: client projects next to the team channels', () => {
     expect(w.text()).toContain('No client is waiting on a reply from you.');
     w.unmount();
   });
+
+  it('searches, shows Done, and marks a conversation unread or done from its row', async () => {
+    const w = await mountView();
+    await w.findAll('nav button').find((b) => b.text().includes('All unread'))!.trigger('click');
+    await flushPromises();
+    await w.get('#unread-q').setValue('module');
+    await flushPromises();
+    expect(urls.some((u) => u.includes('q=module'))).toBe(true);
+    await w.findAll('.proj-tab').find((b) => b.text().startsWith('Done'))!.trigger('click');
+    await flushPromises();
+    expect(w.get('#allun').text()).toBe('Done');
+    expect(urls.some((u) => u.includes('filter=done'))).toBe(true);
+    const calls: string[] = [];
+    (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mockImplementationOnce((url: string, init?: RequestInit) => { calls.push(`${url} ${init?.body}`); return json(200, { ok: true }); });
+    await w.findAll('.unread-actions button').find((b) => b.text() === 'Mark read')!.trigger('click');
+    await flushPromises();
+    expect(calls[0]).toContain('/api/admin/inbox/items/i1/state');
+    expect(calls[0]).toContain('"read":true');
+    w.unmount();
+  });
 });

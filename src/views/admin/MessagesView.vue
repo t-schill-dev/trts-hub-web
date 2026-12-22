@@ -58,15 +58,17 @@ async function loadClients() {
 }
 // All unread: every unread client message and comment in one list, or the ones waiting on your reply.
 type UnreadItem = InboxItemsResponse['items'][number];
-const view = ref<'unread' | 'waiting' | null>(route?.query.view === 'waiting' ? 'waiting' : route?.query.view === 'unread' ? 'unread' : null);
+type ViewKey = 'unread' | 'waiting' | 'done';
+const view = ref<ViewKey | null>(['unread', 'waiting', 'done'].includes(String(route?.query.view)) ? (route!.query.view as ViewKey) : null);
+const search = ref('');
 const unreadItems = ref<UnreadItem[]>([]);
-const unreadCounts = ref({ unread: 0, waiting: 0 });
+const unreadCounts = ref({ unread: 0, waiting: 0, done: 0 });
 const unreadLoaded = ref(false);
 async function loadUnread() {
   try {
-    const [u, w] = await Promise.all([adminApi.inboxItems('all', 'unread'), adminApi.inboxItems('all', 'waiting')]);
-    unreadCounts.value = { unread: u.filters.unread, waiting: u.filters.waiting };
-    unreadItems.value = view.value === 'waiting' ? w.items : u.items;
+    const r = await adminApi.inboxItems('all', view.value ?? 'unread', search.value.trim());
+    unreadCounts.value = { unread: r.filters.unread, waiting: r.filters.waiting, done: r.filters.done };
+    unreadItems.value = r.items.filter((i) => i.kind !== 'task');
   } catch {
     /* The list stays as it was. */
   } finally {
@@ -74,12 +76,20 @@ async function loadUnread() {
   }
 }
 const teamUnreadChannels = computed(() => channels.value.filter((c) => c.unread > 0));
-function showUnread(v: 'unread' | 'waiting') {
+function showUnread(v: ViewKey) {
   view.value = v;
   selProject.value = null;
   mode.value = 'none';
   router?.replace({ query: { view: v } });
   loadUnread();
+}
+async function setItem(i: UnreadItem, state: { read?: boolean; done?: boolean }) {
+  try {
+    await adminApi.inboxItemState(i.id, state);
+    await Promise.all([loadUnread(), unread.load()]);
+  } catch {
+    /* The row stays as it was. */
+  }
 }
 function openItem(i: UnreadItem) {
   openProject(i.projectId);
@@ -234,11 +244,16 @@ const archive = () => run(async () => {
 
       <section v-if="view" class="panel channel-main" aria-labelledby="allun">
         <div class="channel-head">
-          <h2 id="allun">All unread</h2>
+          <h2 id="allun">{{ view === 'done' ? 'Done' : 'All unread' }}</h2>
           <div class="proj-tabs filter-tabs" role="group" aria-label="Show">
             <BaseButton type="button" variant="secondary" class="proj-tab" :aria-pressed="view === 'unread'" @click="showUnread('unread')">Unread {{ unreadCounts.unread }}</BaseButton>
             <BaseButton type="button" variant="secondary" class="proj-tab" :aria-pressed="view === 'waiting'" @click="showUnread('waiting')">Waiting on you {{ unreadCounts.waiting }}</BaseButton>
+            <BaseButton type="button" variant="secondary" class="proj-tab" :aria-pressed="view === 'done'" @click="showUnread('done')">Done {{ unreadCounts.done }}</BaseButton>
           </div>
+          <form class="unread-search" role="search" @submit.prevent="loadUnread">
+            <label class="sr-only" for="unread-q">Search messages and comments</label>
+            <input id="unread-q" v-model="search" type="search" placeholder="Search client, project or text" @input="loadUnread" />
+          </form>
         </div>
         <div class="unread-scroll">
           <ul v-if="teamUnreadChannels.length && view === 'unread'" class="unread-list" aria-label="Team channels with new messages">
@@ -249,9 +264,9 @@ const archive = () => run(async () => {
               </BaseButton>
             </li>
           </ul>
-          <p v-if="unreadLoaded && !unreadItems.length && !(teamUnreadChannels.length && view === 'unread')" class="hint">{{ view === 'waiting' ? 'No client is waiting on a reply from you.' : 'Nothing unread. You are all caught up.' }}</p>
+          <p v-if="unreadLoaded && !unreadItems.length && !(teamUnreadChannels.length && view === 'unread')" class="hint">{{ search.trim() ? 'Nothing matches that search.' : view === 'waiting' ? 'No client is waiting on a reply from you.' : view === 'done' ? 'Nothing is marked done yet.' : 'Nothing unread. You are all caught up.' }}</p>
           <ul class="unread-list">
-            <li v-for="i in unreadItems" :key="i.id">
+            <li v-for="i in unreadItems" :key="i.id" class="unread-item">
               <BaseButton type="button" variant="secondary" class="unread-row" @click="openItem(i)">
                 <span class="unread-main">
                   <span class="unread-top"><strong>{{ i.organizationName }}</strong><span class="hint">{{ i.projectName }}</span><span class="tag">{{ i.kind === 'comment' ? 'Comment' : i.kind === 'task' ? 'Task' : 'Message' }}</span></span>
@@ -259,6 +274,10 @@ const archive = () => run(async () => {
                 </span>
                 <time :datetime="i.createdAt" class="hint">{{ formatDateTime(i.createdAt) }}</time>
               </BaseButton>
+              <span class="unread-actions">
+                <BaseButton type="button" variant="secondary" @click="setItem(i, { read: !i.read })">{{ i.read ? 'Mark unread' : 'Mark read' }}</BaseButton>
+                <BaseButton type="button" variant="secondary" @click="setItem(i, { done: !i.done })">{{ i.done ? 'Reopen' : 'Done' }}</BaseButton>
+              </span>
             </li>
           </ul>
         </div>
@@ -370,6 +389,11 @@ const archive = () => run(async () => {
 .clients-head { margin-top: 16px; }
 .all-unread-nav { margin-bottom: 8px; }
 .filter-tabs { border: 0; padding: 0; }
+.unread-search input { min-width: 14rem; margin: 0; }
+.unread-item { display: flex; gap: 8px; align-items: flex-start; }
+.unread-item .unread-row { flex: 1; }
+.unread-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.unread-actions button { margin: 0; min-height: 44px; font-weight: 400; }
 .proj-tab[aria-pressed='true'] { background: var(--navy-deep); color: var(--white); font-weight: 700; }
 .unread-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 12px 12px; overscroll-behavior: contain; }
 .unread-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
