@@ -63,12 +63,14 @@ describe('rules as sentences', () => {
       .toBe('When a lead moves to a stage: New. Then right away, and create the task (no task text) on Today.');
     expect(ruleSentence(rule(4, { action: 'notify_owner', waitDays: 0 }) as never)).toBe('When a proposal is sent. Then right away, and tell me (bell and email).');
   });
-  it('keeps Emails and the Run log closed, and disables Remove for an email that is in use', async () => {
+  it('groups the screen into Rules, Emails, Settings and Run log tabs (Rules first), and disables Remove for an email that is in use', async () => {
     mockApi({});
     const w = await mountView();
-    const folds = w.findAll('details.fold');
-    expect(folds.map((d) => d.get('summary').text())).toEqual(['Emails (1)', 'Run log']);
-    expect(folds.every((d) => d.attributes('open') === undefined)).toBe(true);
+    const tabs = w.findAll('[role="tab"]');
+    expect(tabs.map((t) => t.text())).toEqual(['Rules 1', 'Emails 1', 'Settings', 'Run log']);
+    expect(tabs[0]!.attributes('aria-selected')).toBe('true');
+    await tabs[1]!.trigger('click');
+    expect(w.get('[role="tabpanel"][aria-labelledby="auto-emails-h"]').attributes('style') ?? '').not.toContain('display: none');
     expect(w.get('.auto-used').text()).toContain('Rule 1');
     const remove = w.findAll('button').find((b) => b.text().startsWith('Remove') && b.text().includes('Check-in email'));
     expect(remove?.attributes('disabled')).toBeDefined();

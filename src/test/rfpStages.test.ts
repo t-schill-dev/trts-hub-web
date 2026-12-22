@@ -85,7 +85,7 @@ describe('Lost cards setting on the Automations screen', () => {
     const input = w.get('#lost-days');
     expect((input.element as HTMLInputElement).value).toBe('5');
     await input.setValue('9');
-    await w.get('#auto-lost-h').element.closest('section')!.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await w.get('#lost-days').element.closest('form')!.dispatchEvent(new Event('submit'));
     await flushPromises();
     expect(posts).toEqual([{ url: '/api/admin/automations/lost-keep-days', body: { days: 9 } }]);
     expect(w.text()).toContain('Lost cards now stay on the board for 9 days.');
@@ -95,7 +95,7 @@ describe('Lost cards setting on the Automations screen', () => {
     const w = mount(AutomationsView, { global: { stubs } });
     await flushPromises();
     await w.get('#lost-days').setValue('400');
-    await w.get('#auto-lost-h').element.closest('section')!.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await w.get('#lost-days').element.closest('form')!.dispatchEvent(new Event('submit'));
     await flushPromises();
     expect(posts).toHaveLength(0);
     expect(w.text()).toContain('from 1 to 365');
