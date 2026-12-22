@@ -30,6 +30,7 @@ const clientInv = (o: Record<string, unknown> = {}) => {
   const { organizationId: _a, organizationName: _b, projectId: _c, followUpOn: _d, overdue: _e, ...rest } = inv(o) as any;
   return rest;
 };
+const suggestionRow = { id: 's1', invoiceId: 'i1', txnDate: '2026-12-10', amountCents: 125000, payee: 'HARBOR CO', description: 'ACH', strength: 'strong', reasons: ['Same amount'] };
 afterEach(() => vi.restoreAllMocks());
 
 describe('money helpers', () => {
@@ -176,6 +177,20 @@ describe('accounting', () => {
     expect(urls.some((u) => u.startsWith('/api/admin/books/summary?from='))).toBe(true);
     expect(w.text()).toContain('$60.00');
     expect(w.text()).toContain('Cloud Co');
+    vi.unstubAllGlobals();
+  });
+
+  it('Books shows one line about unpaid invoices, each currency apart, and the payments waiting to be confirmed', async () => {
+    vi.stubGlobal('fetch', async (u: string) => {
+      if (u === '/api/admin/invoices') return new Response(JSON.stringify({ invoices: [inv(), inv({ id: 'i2', amountCents: 50000, currency: 'CAD' }), inv({ id: 'i3', status: 'paid', paidOn: '2026-12-10' })] }), { status: 200 });
+      if (u === '/api/admin/payment-suggestions') return new Response(JSON.stringify({ suggestions: [suggestionRow] }), { status: 200 });
+      return new Response(JSON.stringify({ count: 0, transactions: [], from: '2026-12-01', to: '2026-12-12', transactions_: 0, money_in: '0', money_out: '0', net: '0', by_category: [] }), { status: 200 });
+    });
+    const Books = (await import('../views/admin/AccountingBooksView.vue')).default;
+    const w = mount(Books, { global: { stubs: { 'router-link': true } } });
+    await flushPromises();
+    expect(w.text()).toContain('2 unpaid invoices, USD 1,250.00 and CAD 500.00.');
+    expect(w.text()).toContain('1 possible payment found in Books to review.');
     vi.unstubAllGlobals();
   });
 
