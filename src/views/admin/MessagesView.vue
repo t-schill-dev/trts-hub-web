@@ -96,7 +96,7 @@ const archive = () => run(async () => {
 
     <div class="channels-layout">
       <nav class="panel channel-list" aria-label="Channels">
-        <h2>Channels</h2>
+        <h2>Team</h2>
         <ul class="channel-nav">
           <li v-for="c in channels" :key="c.id" class="channel-item" @contextmenu.prevent="openMenu(c.id)">
             <div class="channel-row">
@@ -173,6 +173,8 @@ const archive = () => run(async () => {
 .channels-layout {
   display: grid; grid-template-columns: minmax(190px, 250px) minmax(0, 1fr); align-items: stretch;
   border: 1px solid var(--line); border-radius: var(--radius-panel); overflow: hidden; background: var(--white);
+  /* Fixed height: the thread scrolls and the writing box stays put (same as the client inbox). */
+  height: min(78vh, 52rem); min-height: 26rem;
 }
 .channel-list, .channel-main { border: 0; border-radius: 0; margin: 0; box-shadow: none; }
 .channel-list { background: var(--navy-deep); color: var(--white); padding: 16px 12px; }
@@ -206,7 +208,12 @@ const archive = () => run(async () => {
 .channel-list .channel-row .channel-more { width: 36px; flex: none; }
 .channel-list .secondary:hover:not(:disabled) { background: var(--navy-hover); color: var(--white); }
 .channel-list label { color: var(--white); }
-.channel-main { padding: 0; }
+.channel-main { padding: 0; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.channel-main :deep(.team-thread) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.channel-main :deep(.chat) { flex: 1; min-height: 0; max-height: none; overscroll-behavior: contain; }
+.channel-main :deep(.compose) { flex: none; }
+.channel-head { flex: none; }
+.channel-list { overflow-y: auto; min-height: 0; }
 .channels-layout + .panel { margin-top: 1.5rem; }
 .channel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
 .channel-head h2 { margin: 0; font-size: var(--text-subtitle); overflow-wrap: anywhere; }
@@ -215,7 +222,7 @@ const archive = () => run(async () => {
 .channel-form { display: grid; gap: 8px; margin: 8px 0 12px; }
 .form-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 720px) {
-  .channels-layout { grid-template-columns: minmax(0, 1fr); }
+  .channels-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .channel-nav { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 }
 </style>
