@@ -245,18 +245,18 @@ async function markUnread() {
 .entry-head strong { color: var(--ink); }
 .entry-head time { color: var(--muted); }
 .where { color: var(--muted); }
-.text { margin: 0; padding: 10px 16px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); background: var(--ground); border-radius: 18px 18px 18px 6px; }
-.k-staff .text { background: var(--sea-soft); border-radius: 18px 18px 6px 18px; }
-.k-note .text { background: var(--waiting-bg); border-radius: 18px; }
+.text { margin: 0; padding: 10px 16px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); background: var(--ground); border-radius: var(--radius-card) var(--radius-card) var(--radius-card) var(--radius-input); }
+.k-staff .text { background: var(--sea-soft); border-radius: var(--radius-card) var(--radius-card) var(--radius-input) var(--radius-card); }
+.k-note .text { background: var(--waiting-bg); border-radius: var(--radius-card); }
 .entry-actions { margin: 4px 0 0; padding: 0 6px; }
 .entry-actions :deep(button) { margin-top: 0; min-height: 36px; border-color: transparent; background: transparent; }
 .entry-actions :deep(button:hover:not(:disabled)) { background: var(--sea-soft); }
 .unread-divider { display: flex; align-items: center; gap: 12px; font-size: var(--text-caption); font-weight: 700; color: var(--waiting-fg); }
 .unread-divider::before, .unread-divider::after { content: ''; flex: 1; height: 1px; background: color-mix(in srgb, var(--waiting-fg) 35%, transparent); }
 /* The reply box is one soft surface: the field fills it, the buttons sit under the text. */
-.reply-box { display: block; margin-top: 18px; padding: 10px 12px 8px; border-radius: 22px; background: var(--ground); }
+.reply-box { display: block; margin-top: 18px; padding: 10px 12px 8px; border-radius: var(--radius-card); background: var(--ground); }
 .reply-box :deep(textarea) { width: 100%; min-height: 72px; border: 0; background: transparent; resize: none; padding: 6px 8px; }
-.reply-box :deep(textarea:focus-visible) { outline-offset: 0; border-radius: 12px; }
+.reply-box :deep(textarea:focus-visible) { outline-offset: 0; border-radius: var(--radius-input); }
 .reply-box .row-actions { margin: 4px 0 0; }
 .reply-box .row-actions :deep(button) { margin-top: 0; }
 .reply-box label { margin: 0 0 4px 8px; }

@@ -394,7 +394,7 @@ tr.editing > td { border-bottom: 0; }
 .pick-col { width: 1%; }
 .pick-col input[type='checkbox'] { width: 1.25rem; height: 1.25rem; min-height: 0; }
 
-.select-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.75rem; margin: 0 0 0.75rem; background: var(--sand-bg); border: 1px solid var(--sand-edge); border-radius: 8px; }
+.select-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.75rem; margin: 0 0 0.75rem; background: var(--sand-bg); border: 1px solid var(--sand-edge); border-radius: var(--radius-input); }
 .select-bar select { width: auto; }
 .confirm-limit { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
 .confirm-limit p { margin: 0; flex-basis: 100%; }

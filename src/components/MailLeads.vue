@@ -123,7 +123,7 @@ async function decide(i: Item, action: 'add' | 'not_lead' | 'block' | 'reopen') 
 .hint { margin: 0; opacity: .8; }
 .switch { display: inline-flex; gap: 2px; }
 .switch button { min-height: 0; margin: 0; padding: .35rem .8rem; border: 0; border-radius: 999px; background: transparent; color: inherit; font-weight: inherit; cursor: pointer; }
-.switch button:hover:not(:disabled) { background: rgba(0, 0, 0, .06); color: inherit; }
+.switch button:hover:not(:disabled) { background: var(--hover-tint); color: inherit; }
 .switch button.on, .switch button.on:hover:not(:disabled) { background: var(--sea-soft); font-weight: 600; }
 .cards { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
 .card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem 1rem; align-items: start; padding: .75rem; border: 1px solid var(--line); border-radius: var(--radius-card); }
@@ -137,7 +137,7 @@ async function decide(i: Item, action: 'add' | 'not_lead' | 'block' | 'reopen') 
 .chip { font-size: .85em; padding: .1rem .6rem; border-radius: 999px; background: var(--sea-soft); }
 .acts { grid-column: 2; grid-row: 1 / span 3; display: inline-flex; gap: .25rem; align-items: center; }
 .card .act { min-height: 0; margin: 0; padding: .45rem; width: 2.5rem; height: 2.5rem; border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
-.card .act:hover:not(:disabled) { background: rgba(0, 0, 0, .08); color: inherit; }
+.card .act:hover:not(:disabled) { background: var(--hover-tint); color: inherit; }
 .card .act.yes { color: var(--navy); }
 .act :deep(svg) { width: 1.2rem; height: 1.2rem; }
 .add { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: end; }

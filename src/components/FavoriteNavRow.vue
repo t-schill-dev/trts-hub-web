@@ -80,7 +80,7 @@ const actions = computed<Action[]>(() => [
 .fav-badge { flex: none; margin-left: 4px; text-decoration: none; }
 .fav-more {
   all: unset; box-sizing: border-box; flex: none; display: inline-grid; place-content: center; width: 32px; height: 32px; margin-right: 4px;
-  border-radius: 8px; color: var(--linen); cursor: pointer; opacity: 0;
+  border-radius: var(--radius-input); color: var(--linen); cursor: pointer; opacity: 0;
 }
 .fav-row.current .fav-more { color: var(--navy); }
 .fav-row:hover .fav-more, .fav-row:focus-within .fav-more, .fav-more[data-state='open'] { opacity: 1; }

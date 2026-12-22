@@ -90,7 +90,7 @@ async function submit() {
 .sendbar { display: flex; align-items: center; gap: .5rem; padding-top: .5rem; border-top: 1px solid var(--line); }
 .sendbar button { margin: 0; }
 .mini { background: transparent; color: inherit; border: 0; min-height: 0; margin: 0; padding: .25rem .5rem; cursor: pointer; flex: none; font-weight: 600; }
-.mini:hover:not(:disabled) { background: rgba(0, 0, 0, .07); color: inherit; }
+.mini:hover:not(:disabled) { background: var(--hover-tint); color: inherit; }
 .hint { margin-left: auto; font-size: .85em; opacity: .7; }
 .warn { margin: 0; font-size: .9em; color: var(--waiting-fg); }
 .sigprev { border-top: 1px dashed var(--line); padding-top: .75rem; overflow-x: auto; }

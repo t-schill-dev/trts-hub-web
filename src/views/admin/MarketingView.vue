@@ -188,7 +188,7 @@ async function remove(a: MarketingAccount) {
 
 <style scoped>
 .mk-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: 1rem; }
-.mk-card { border: 1px solid var(--sand-edge); border-radius: 8px; padding: 1rem; background: #fff; display: flex; flex-direction: column; gap: 0.5rem; }
+.mk-card { border: 1px solid var(--sand-edge); border-radius: var(--radius-input); padding: 1rem; background: #fff; display: flex; flex-direction: column; gap: 0.5rem; }
 .mk-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
 .mk-head h3 { margin: 0; }
 .mk-fields { margin: 0; display: grid; gap: 0.25rem; }

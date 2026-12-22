@@ -540,7 +540,7 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
 .row:hover .hover-actions, .row:focus-within .hover-actions { display: inline-flex; }
 .row:hover .date, .row:focus-within .date { visibility: hidden; }
 .row .hover-actions button { padding: .35rem; opacity: .75; }
-.row .hover-actions button:hover:not(:disabled), .row .hover-actions button:focus-visible { background: rgba(0, 0, 0, .07); opacity: 1; }
+.row .hover-actions button:hover:not(:disabled), .row .hover-actions button:focus-visible { background: var(--hover-tint); opacity: 1; }
 .row .hover-actions .on { color: var(--caution-fg); opacity: 1; }
 .icon { font-size: 1.1rem; line-height: 1; }
 .threads { list-style: none; margin: 0; padding: 0; }
@@ -556,7 +556,7 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
 .chip button { border: 0; background: none; cursor: pointer; font: inherit; color: inherit; padding: 0 .15rem; }
 .row.open { background: var(--sea-soft); }
 /* Like Gmail: hover draws a border round the row, it does not tint it. */
-.row:hover { outline: 1px solid var(--muted); outline-offset: -1px; box-shadow: 0 1px 3px rgba(0, 0, 0, .18); z-index: 1; }
+.row:hover { outline: 1px solid var(--muted); outline-offset: -1px; z-index: 1; }
 .thread .from, .thread .what { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row.unread .from, .row.unread .subject, .row.unread .date { font-weight: 700; }
 .thread .snippet, .thread .count { opacity: .7; }
@@ -573,8 +573,8 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
 .shell.folded { grid-template-columns: 3.25rem minmax(0, 1fr); gap: .75rem; }
 /* Like Gmail: while a conversation is open the menu shrinks to one column of icons and opens over the page on hover or focus. */
 .mailnav.rail { position: relative; z-index: 5; }
-.mailnav.rail .navin { position: absolute; top: 0; left: 0; width: 3.25rem; overflow: hidden; border-radius: 1.6rem; transition: width .15s ease; }
-.mailnav.rail:hover .navin, .mailnav.rail:focus-within .navin { width: 13rem; background: var(--white); box-shadow: 0 4px 16px rgba(0, 0, 0, .18); padding-bottom: .5rem; }
+.mailnav.rail .navin { position: absolute; top: 0; left: 0; width: 3.25rem; overflow: hidden; border-radius: var(--radius-card); transition: width .15s ease; }
+.mailnav.rail:hover .navin, .mailnav.rail:focus-within .navin { width: 13rem; background: var(--white); padding-bottom: .5rem; }
 .mailnav.rail .item { position: relative; white-space: nowrap; box-sizing: border-box; width: 13rem; }
 .mailnav.rail:not(:hover):not(:focus-within) .item { width: 3.25rem; }
 .mailnav.rail:not(:hover):not(:focus-within) .group, .mailnav.rail:not(:hover):not(:focus-within) .newfolder { display: none; }
@@ -586,13 +586,13 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
 .mailnav ul { list-style: none; margin: 0 0 .5rem; padding: 0; display: grid; gap: 2px; }
 .mailnav .item { display: flex; align-items: center; gap: .75rem; padding: .45rem .75rem; border-radius: 999px; color: inherit; text-decoration: none; min-height: 0; }
 .mailnav .item :deep(svg) { width: 1.1rem; height: 1.1rem; flex: none; }
-.mailnav .item:hover { background: rgba(0, 0, 0, .06); }
+.mailnav .item:hover { background: var(--hover-tint); }
 .mailnav .item.on { background: var(--sea-soft); font-weight: 600; }
 .mailnav .lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mailnav .num { font-size: .85em; font-weight: 600; }
 .mailnav .group { display: flex; align-items: center; justify-content: space-between; padding: .5rem .75rem .25rem; font-size: .95em; }
 .mailnav .mini { min-height: 0; margin: 0; padding: .3rem; border: 0; background: transparent; color: inherit; border-radius: 999px; cursor: pointer; }
-.mailnav .mini:hover:not(:disabled) { background: rgba(0, 0, 0, .08); color: inherit; }
+.mailnav .mini:hover:not(:disabled) { background: var(--hover-tint); color: inherit; }
 .mailnav .mini :deep(svg) { width: 1rem; height: 1rem; }
 .mailnav .labelrow { position: relative; }
 .mailnav .labelrow .x { position: absolute; right: .35rem; top: 50%; transform: translateY(-50%); display: none; }

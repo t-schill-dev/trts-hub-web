@@ -498,7 +498,7 @@ async function moveQuiet() {
 </template>
 
 <style scoped>
-.quiet-prompt { border: 1px solid var(--sand-edge); background: var(--sand-bg); border-radius: 8px; padding: 1rem; margin: 0 0 1rem; }
+.quiet-prompt { border: 1px solid var(--sand-edge); background: var(--sand-bg); border-radius: var(--radius-input); padding: 1rem; margin: 0 0 1rem; }
 .quiet-prompt h2 { margin-top: 0; }
 .quiet-list { list-style: none; margin: 0.5rem 0; padding: 0; max-height: 18rem; overflow: auto; }
 .quiet-list li { display: flex; gap: 0.5rem; align-items: center; min-height: 2.75rem; }

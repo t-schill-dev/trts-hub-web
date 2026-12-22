@@ -181,10 +181,10 @@ async function send() {
 .chat-day span { border: 1px solid var(--line); border-radius: 999px; padding: 2px 12px; background: var(--white); font-weight: 700; color: var(--ink); }
 .chat-new { color: var(--accent); }
 .chat-new::before, .chat-new::after { border-top-color: var(--accent); }
-.msg { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; padding: 6px 8px; border-radius: 8px; }
+.msg { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; padding: 6px 8px; border-radius: var(--radius-input); }
 .msg:hover { background: var(--warm-soft); }
 .avatar {
-  width: 40px; height: 40px; border-radius: 8px; display: grid; place-items: center; font-weight: 700;
+  width: 40px; height: 40px; border-radius: var(--radius-input); display: grid; place-items: center; font-weight: 700;
   background: var(--sea); color: var(--navy-deep); font-size: var(--text-subtitle);
 }
 .avatar.mine { background: var(--navy); color: var(--white); }

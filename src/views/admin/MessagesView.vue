@@ -180,7 +180,7 @@ const archive = () => run(async () => {
 .channel-nav { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 2px; }
 .channel-btn {
   width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left;
-  background: transparent; color: var(--on-navy-muted); border: 0; border-radius: 8px; padding: 6px 10px; min-height: 40px; font-weight: 400;
+  background: transparent; color: var(--on-navy-muted); border: 0; border-radius: var(--radius-input); padding: 6px 10px; min-height: 40px; font-weight: 400;
 }
 .channel-btn:hover:not([aria-current='true']) { background: var(--navy-hover); color: var(--white); }
 .channel-btn.has-unread { color: var(--white); font-weight: 700; }
@@ -199,7 +199,7 @@ const archive = () => run(async () => {
 .channel-more:hover { background: var(--navy-hover); color: var(--white); }
 @media (hover: none) { .channel-more { opacity: 1; } }
 .channel-item { position: relative; }
-.channel-menu { display: grid; gap: 4px; margin: 2px 0 6px 10px; padding: 6px; background: var(--white); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.25); }
+.channel-menu { display: grid; gap: 4px; margin: 2px 0 6px 10px; padding: 6px; background: var(--white); border-radius: 10px;  border: 1px solid var(--line); }
 .channel-menu button { justify-content: flex-start; min-height: 40px; }
 .count { background: var(--accent); color: var(--white); border-radius: 999px; padding: 0 8px; font-size: var(--text-caption); font-weight: 700; min-width: 24px; text-align: center; }
 .channel-list .secondary { background: transparent; color: var(--white); border-color: var(--navy-line); width: 100%; }
