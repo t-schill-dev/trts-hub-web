@@ -227,7 +227,8 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
       <p class="lead-line">Every organization in one list. Filter by stage: leads, opportunities, clients and past clients.</p>
     </div>
     <div v-if="session.isOwner" class="head-actions">
-      <BaseButton type="button" @click="adding = !adding" :icon="adding ? 'close' : 'plus'">{{ adding ? 'Close' : 'Add contact' }}</BaseButton>
+      <BaseButton type="button" @click="adding = !adding" :icon="adding ? 'close' : 'plus'">{{ adding ? 'Close' : 'Add organization' }}</BaseButton>
+      <router-link class="button-link secondary" :to="{ name: 'admin-new-client' }"><PortalIcon name="plus" />Add client</router-link>
       <router-link class="button-link secondary" :to="{ name: 'admin-import' }" title="Add many contacts at once from a spreadsheet (CSV)"><PortalIcon name="download" />Import contacts</router-link>
     </div>
   </div>

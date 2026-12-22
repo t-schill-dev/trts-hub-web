@@ -179,8 +179,8 @@ describe('CRM screens by role', () => {
 
     const rec = mount(CrmContactView, { props: { id: ORG }, global: { stubs } });
     await flushPromises();
-    expect(rec.text()).toContain('Client portal tab');
-    // The stage the client sees is shown on the Client portal tab.
+    expect(rec.text()).toContain('Project tab');
+    // The stage the client sees is shown on the Project tab.
     const mirror = mount(ClientStageMirror, {
       props: { organizationId: ORG, phase: 'onboarding', stepsDone: 1, stepsTotal: 3 },
       slots: { onboarding: '<p>Onboarding steps go here</p>', project: '<p>Project work goes here</p>' },

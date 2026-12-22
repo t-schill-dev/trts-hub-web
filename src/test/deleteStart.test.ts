@@ -68,7 +68,7 @@ describe('add contact', () => {
     vi.spyOn(session, 'isOwner', 'get').mockReturnValue(true);
     const w = mount(CrmContactsView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
     await flushPromises();
-    await w.findAll('button').find((b) => b.text() === 'Add contact')!.trigger('click');
+    await w.findAll('button').find((b) => b.text() === 'Add organization')!.trigger('click');
     expect(w.text()).toContain('Save');
   });
 });

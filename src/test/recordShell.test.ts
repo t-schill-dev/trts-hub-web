@@ -48,17 +48,17 @@ beforeEach(() => setActivePinia(createPinia()));
 afterEach(() => vi.restoreAllMocks());
 
 describe('one record, two tabs', () => {
-  it('a client has one header and a Sales and a Client portal tab', async () => {
+  it('a client has one header and a Contact and a Project tab', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(200, record('client')));
     const w = await open(`/admin/records/${ORG}/portal`);
     expect(w.get('h1').text()).toContain('Youth camp nonprofit');
-    expect(w.text()).toContain('Sales: Won');
+    expect(w.text()).toContain('Stage: Won');
     expect(w.text()).toContain('Staff training course, 2 of 7 steps done');
     // The portal tab carries its own Preview link beside Rename; the shell shows it on the Sales tab.
     expect(w.text()).not.toContain('Preview as client');
     expect(w.text()).toContain('Organizations');
     const tabs = w.findAll('.section-link');
-    expect(tabs.map((t) => t.text())).toEqual(['Sales', 'Client portal']);
+    expect(tabs.map((t) => t.text())).toEqual(['Contact', 'Project']);
     expect(tabs[1]!.attributes('aria-current')).toBe('page');
     expect(w.get('.tab-body').text()).toBe('portal tab');
   });
