@@ -220,7 +220,7 @@ async function add() {
                   </BaseSelect>
                 </div>
                 <div class="edit-actions">
-                  <BaseButton type="submit" :disabled="busy" icon="check">Save</BaseButton>
+                  <BaseButton type="submit" :disabled="busy" icon="check">Save task</BaseButton>
                   <BaseButton type="button" variant="secondary" icon="close" @click="editId = null">Cancel</BaseButton>
                 </div>
                 <p v-if="editMissing" class="problem edit-problem" role="alert">{{ editMissing }}</p>
@@ -233,7 +233,7 @@ async function add() {
               <router-link v-if="links[t.id]" class="quiet-link msg-link" :to="{ name: 'admin-inbox', query: { thread: links[t.id] } }"><PortalIcon name="mail" />Open message<span class="sr-only">: {{ t.title }}</span></router-link>
             </th>
             <td>
-              <router-link v-if="t.organizationId" class="name-link" :to="{ name: 'admin-contact', params: { id: t.organizationId } }">{{ t.organizationName }}</router-link>
+              <router-link v-if="t.organizationId" class="name-link" :to="{ name: 'organization', params: { id: t.organizationId } }">{{ t.organizationName }}</router-link>
               <span v-else class="cell-sub">None</span>
             </td>
             <td class="shrink">
@@ -244,8 +244,8 @@ async function add() {
               </template>
             </td>
             <td class="shrink actions">
-              <BaseButton v-if="session.isOwner" type="button" variant="secondary" icon="pencil" @click="startEdit(t)">Edit<span class="sr-only">: {{ t.title }}</span></BaseButton>
-              <BaseButton v-if="session.isOwner && !t.done" type="button" variant="secondary" icon="check" @click="finish(t)">Done<span class="sr-only">: {{ t.title }}</span></BaseButton>
+              <BaseButton v-if="session.isOwner" type="button" variant="secondary" @click="startEdit(t)" icon="pencil" icon-only :title="`Edit: ${t.title}`">Edit<span class="sr-only">: {{ t.title }}</span></BaseButton>
+              <BaseButton v-if="session.isOwner && !t.done" type="button" variant="secondary" @click="finish(t)" icon="check" icon-only :title="`Mark done: ${t.title}`">Mark done<span class="sr-only">: {{ t.title }}</span></BaseButton>
             </td>
           </tr>
           </template>

@@ -146,7 +146,7 @@ const stageText = (r: CrmContactRow) => (r.stage ? STAGE_LABEL[r.stage] : '');
       <li v-for="a in saved" :key="a.id" class="open-row">
         <BaseButton variant="secondary" @click="useShortcut(a)">{{ a.label }}</BaseButton>
         <span class="hint">{{ KIND_LABEL[a.kind] }}<template v-if="a.body">: "{{ a.body }}"</template><template v-if="a.dueInDays !== null"> · {{ a.dueInDays === 0 ? 'today' : `in ${a.dueInDays} day${a.dueInDays === 1 ? '' : 's'}` }}</template></span>
-        <BaseButton variant="link" @click="startEdit(a)">Edit<span class="sr-only"> {{ a.label }}</span></BaseButton>
+        <BaseButton variant="link" @click="startEdit(a)" icon="pencil" icon-only :title="`Edit ${a.label}`">Edit<span class="sr-only"> {{ a.label }}</span></BaseButton>
         <BaseButton variant="link" @click="removeShortcut(a)">Remove<span class="sr-only"> {{ a.label }}</span></BaseButton>
       </li>
     </ul>

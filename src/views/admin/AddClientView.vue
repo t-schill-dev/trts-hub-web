@@ -58,7 +58,7 @@ onMounted(async () => {
     try {
       const rec = await adminApi.crmRecord(props.leadId);
       if (rec.organization.lifecycle !== 'lead') {
-        router.replace({ name: 'admin-contact', params: { id: props.leadId } });
+        router.replace({ name: 'organization', params: { id: props.leadId } });
         return;
       }
       form.name = rec.organization.name;
@@ -243,13 +243,13 @@ async function submit(send: boolean) {
 
 <template>
   <div class="wizard">
-    <BaseBreadcrumb v-if="leadId" :items="[{ label: 'Contacts', to: { name: 'admin-contacts' } }, { label: form.name || 'Contact', to: { name: 'admin-contact', params: { id: leadId } } }, { label: 'Invite to portal' }]" />
+    <BaseBreadcrumb v-if="leadId" :items="[{ label: 'Contacts', to: { name: 'organizations' } }, { label: form.name || 'Contact', to: { name: 'organization', params: { id: leadId } } }, { label: 'Invite to portal' }]" />
     <BaseBreadcrumb v-else :items="[{ label: 'Clients', to: { name: 'admin' } }, { label: 'Add client' }]" />
 
     <template v-if="result">
       <h1 ref="heading" tabindex="-1">{{ form.name }} is set up</h1>
       <p :class="result.ok ? 'ok' : 'problem'" role="status">{{ result.message }}</p>
-      <BaseButton type="button" @click="router.push({ name: 'admin-client', params: { id: result.organizationId } })" icon="external">
+      <BaseButton type="button" @click="router.push({ name: 'organization-project', params: { id: result.organizationId } })" icon="external" icon-only title="Open client">
         Open client
       </BaseButton>
     </template>
@@ -365,9 +365,9 @@ async function submit(send: boolean) {
 
         <div class="row-actions">
           <BaseButton v-if="current > 0" type="button" variant="secondary" @click="go(current - 1)" icon="arrowLeft">Back</BaseButton>
-          <BaseButton v-if="current < sections.length - 1" type="submit" icon="arrowRight">Next</BaseButton>
+          <BaseButton v-if="current < sections.length - 1" type="submit" icon="arrowRight">Next: {{ sections[current + 1] }}</BaseButton>
           <template v-else>
-            <BaseButton type="button" :disabled="busy" @click="submit(true)" icon="send">Send invitations</BaseButton>
+            <BaseButton type="button" :disabled="busy" @click="submit(true)" icon="send" icon-only title="Send invitations">Send invitations</BaseButton>
             <BaseButton type="button" variant="secondary" :disabled="busy" @click="submit(false)" icon="check">Save draft</BaseButton>
           </template>
         </div>

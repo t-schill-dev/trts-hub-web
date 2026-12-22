@@ -24,13 +24,13 @@ function makeRouter() {
     history: createMemoryHistory(),
     routes: [
       { path: '/admin', name: 'admin', component: Empty },
-      { path: '/admin/contacts', name: 'admin-contacts', component: Empty },
+      { path: '/admin/contacts', name: 'organizations', component: Empty },
       { path: '/admin/preview-client', name: 'admin-preview-client', component: Empty },
       {
         path: '/admin/records/:id', component: RecordShell, props: true,
         children: [
-          { path: '', name: 'admin-contact', component: Tab('sales tab') },
-          { path: 'portal', name: 'admin-client', component: Tab('portal tab') },
+          { path: '', name: 'organization', component: Tab('sales tab') },
+          { path: 'portal', name: 'organization-project', component: Tab('portal tab') },
         ],
       },
     ],
@@ -48,17 +48,17 @@ beforeEach(() => setActivePinia(createPinia()));
 afterEach(() => vi.restoreAllMocks());
 
 describe('one record, two tabs', () => {
-  it('a client has one header and a Sales and a Client portal tab', async () => {
+  it('a client has one header and a Contact and a Project tab', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(200, record('client')));
     const w = await open(`/admin/records/${ORG}/portal`);
     expect(w.get('h1').text()).toContain('Youth camp nonprofit');
-    expect(w.text()).toContain('Sales: Won');
+    expect(w.text()).toContain('Stage: Won');
     expect(w.text()).toContain('Staff training course, 2 of 7 steps done');
     // The portal tab carries its own Preview link beside Rename; the shell shows it on the Sales tab.
     expect(w.text()).not.toContain('Preview as client');
-    expect(w.text()).toContain('Clients');
+    expect(w.text()).toContain('Organizations');
     const tabs = w.findAll('.section-link');
-    expect(tabs.map((t) => t.text())).toEqual(['Sales', 'Client portal']);
+    expect(tabs.map((t) => t.text())).toEqual(['Contact', 'Project']);
     expect(tabs[1]!.attributes('aria-current')).toBe('page');
     expect(w.get('.tab-body').text()).toBe('portal tab');
   });
@@ -73,7 +73,7 @@ describe('one record, two tabs', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(200, record('lead')));
     const w = await open(`/admin/records/${ORG}`);
     expect(w.find('.record-tabs').exists()).toBe(false);
-    expect(w.text()).toContain('Contacts');
+    expect(w.text()).toContain('Organizations');
     expect(w.text()).not.toContain('Preview as client');
     expect(w.get('.tab-body').text()).toBe('sales tab');
   });
@@ -82,7 +82,7 @@ describe('one record, two tabs', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(200, { ...record('lead'), deals: [{ ...record('lead').deals[0], stage: 'won' }] }));
     const w = await open(`/admin/records/${ORG}`);
     expect(w.find('.record-tabs').exists()).toBe(false);
-    expect(w.text()).toContain('Contacts');
+    expect(w.text()).toContain('Organizations');
   });
 
   it('old contact and client addresses land on the right tab', async () => {
@@ -92,11 +92,12 @@ describe('one record, two tabs', () => {
       await r.push(path);
       return r.currentRoute.value;
     };
-    expect((await land(`/admin/contacts/${ORG}`)).name).toBe('admin-contact');
-    expect((await land(`/admin/clients/${ORG}`)).name).toBe('admin-client');
+    expect((await land(`/admin/contacts/${ORG}`)).name).toBe('organization');
+    expect((await land(`/admin/clients/${ORG}`)).name).toBe('organization-project');
     expect((await land(`/admin/clients/${ORG}#steps-heading`)).hash).toBe('#steps-heading');
-    expect(appRouter.resolve('/admin/clients/new').name).toBe('admin-new-client');
-    expect(appRouter.resolve(`/admin/contacts/${ORG}/invite`).name).toBe('admin-invite');
-    expect(appRouter.resolve({ name: 'admin-client', params: { id: ORG } }).path).toBe(`/admin/records/${ORG}/portal`);
+    expect((await land('/admin/clients/new')).name).toBe('organization-new');
+    expect((await land(`/admin/contacts/${ORG}/invite`)).name).toBe('organization-invite');
+    expect((await land(`/admin/records/${ORG}/portal`)).name).toBe('organization-project');
+    expect(appRouter.resolve({ name: 'organization-project', params: { id: ORG } }).path).toBe(`/admin/organizations/${ORG}/project`);
   });
 });

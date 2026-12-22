@@ -107,23 +107,24 @@ onMounted(async () => {
 <template>
   <div class="page-head">
     <h1 id="clients-heading">Clients</h1>
+    <p class="lead-line">Clients you have won and are working with. Leads and past clients are in Contacts.</p>
   </div>
   <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
   <!-- Phones have no sidebar, so favorites sit here as a row of chips that scrolls sideways. -->
   <nav v-if="favorites.shown.length" class="fav-chips" aria-label="Favorite clients">
-    <router-link v-for="f in favorites.shown" :key="f.id" class="fav-chip" :to="{ name: 'admin-client', params: { id: f.id } }">
+    <router-link v-for="f in favorites.shown" :key="f.id" class="fav-chip" :to="{ name: 'organization-project', params: { id: f.id } }">
       <span class="fav-chip-tile" aria-hidden="true">{{ f.name.trim().charAt(0).toUpperCase() }}</span>{{ f.name }}
       <span v-if="team.byClient[f.id]" class="nav-badge">{{ team.byClient[f.id] }}<span class="sr-only"> unread</span></span>
     </router-link>
   </nav>
   <div v-if="clients !== null && clients.length > 0" class="client-filters">
     <FilterBar :filters="filters" label="clients" placeholder="Name or project" :status="{ label: 'Show', options: STATUS }" :count="shownCount">
-      <router-link class="button-link secondary fm-end" :to="{ name: 'admin-new-client' }"><PortalIcon name="plus" />Add client</router-link>
+      <router-link class="button-link secondary fm-end" :to="{ name: 'organization-new' }"><PortalIcon name="plus" />Add client</router-link>
     </FilterBar>
   </div>
   <div v-else class="stage-bar" role="group" aria-label="Add">
     <span class="bar-spacer" />
-    <router-link class="button-link secondary" :to="{ name: 'admin-new-client' }"><PortalIcon name="plus" />Add client</router-link>
+    <router-link class="button-link secondary" :to="{ name: 'organization-new' }"><PortalIcon name="plus" />Add client</router-link>
   </div>
   <section v-if="pending.length" class="card pending-clients" aria-labelledby="pending-heading">
     <h2 id="pending-heading">Won, waiting to be added as a client <span class="row-sub">{{ pending.length }}</span></h2>
@@ -131,10 +132,10 @@ onMounted(async () => {
     <ul class="row-list">
       <li v-for="p in pending" :key="p.dealId">
         <span class="row-main">
-          <router-link :to="{ name: 'admin-contact', params: { id: p.organizationId } }"><strong>{{ p.organizationName }}</strong></router-link>
+          <router-link :to="{ name: 'organization', params: { id: p.organizationId } }"><strong>{{ p.organizationName }}</strong></router-link>
           <span class="row-sub">{{ p.contactName ?? 'No contact' }}{{ p.source ? ` · ${p.source}` : '' }}</span>
         </span>
-        <router-link v-if="session.isOwner" class="button-link" :to="{ name: 'admin-invite', params: { leadId: p.organizationId } }">
+        <router-link v-if="session.isOwner" class="button-link" :to="{ name: 'organization-invite', params: { leadId: p.organizationId } }">
           <PortalIcon name="plus" />Add client<span class="sr-only"> {{ p.organizationName }}</span>
         </router-link>
         <span v-else class="tag tag-waiting">Pending: owner adds client</span>
@@ -165,7 +166,7 @@ onMounted(async () => {
         <tbody>
           <tr v-for="row in flat" :key="row.c.id" class="client-row">
             <th scope="row">
-              <router-link class="name-link" :to="{ name: 'admin-client', params: { id: row.c.id } }">{{ row.c.name }}</router-link>
+              <router-link class="name-link" :to="{ name: 'organization-project', params: { id: row.c.id } }">{{ row.c.name }}</router-link>
               <FavoriteStar :organization-id="row.c.id" :name="row.c.name" />
             </th>
             <td><span class="status-word" :class="`tone-${row.tone}`">{{ row.label }}</span></td>
@@ -183,7 +184,7 @@ onMounted(async () => {
         </tbody>
       </table>
     </div>
-    <p class="hint archived-note">Archived clients are in <router-link :to="{ name: 'admin-contacts', query: { tab: 'past_client' } }">Contacts, Past clients</router-link>, where you can restore them.</p>
+    <p class="hint archived-note">Archived clients are in <router-link :to="{ name: 'organizations', query: { tab: 'past_client' } }">Contacts, Past clients</router-link>, where you can restore them.</p>
   </template>
 </template>
 

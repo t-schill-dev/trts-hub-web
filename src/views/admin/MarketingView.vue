@@ -102,8 +102,8 @@ async function remove(a: MarketingAccount) {
             <div v-if="forSlot(s.platform)!.note"><dt>Note</dt><dd>{{ forSlot(s.platform)!.note }}</dd></div>
           </dl>
           <div v-if="session.isOwner" class="row-actions">
-            <BaseButton type="button" variant="secondary" @click="edit(s.platform, forSlot(s.platform))" icon="pencil">Edit<span class="sr-only"> {{ s.title }}</span></BaseButton>
-            <BaseButton type="button" variant="secondary" :disabled="busy" @click="remove(forSlot(s.platform)!)" icon="trash">Remove<span class="sr-only"> {{ s.title }}</span></BaseButton>
+            <BaseButton type="button" variant="secondary" @click="edit(s.platform, forSlot(s.platform))" icon="pencil" icon-only :title="`Edit ${s.title}`">Edit<span class="sr-only"> {{ s.title }}</span></BaseButton>
+            <BaseButton type="button" variant="secondary" :disabled="busy" @click="remove(forSlot(s.platform)!)" icon="trash" icon-only :title="`Remove ${s.title}`">Remove<span class="sr-only"> {{ s.title }}</span></BaseButton>
           </div>
         </template>
         <template v-else-if="editing !== s.platform">
@@ -120,7 +120,7 @@ async function remove(a: MarketingAccount) {
           <label for="mk-note">Note</label>
           <BaseTextarea id="mk-note" v-model="f.note" maxlength="1000" rows="3" />
           <div class="row-actions">
-            <BaseButton type="submit" :disabled="busy" icon="check">{{ busy ? 'Saving…' : 'Save' }}</BaseButton>
+            <BaseButton type="submit" :disabled="busy" icon="check">{{ busy ? 'Saving…' : 'Save changes' }}</BaseButton>
             <BaseButton type="button" variant="secondary" @click="editing = ''" icon="close">Cancel</BaseButton>
           </div>
         </form>
@@ -136,8 +136,8 @@ async function remove(a: MarketingAccount) {
             <div v-if="a.note"><dt>Note</dt><dd>{{ a.note }}</dd></div>
           </dl>
           <div v-if="session.isOwner" class="row-actions">
-            <BaseButton type="button" variant="secondary" @click="edit(`other:${a.id}`, a)" icon="pencil">Edit<span class="sr-only"> {{ a.name }}</span></BaseButton>
-            <BaseButton type="button" variant="secondary" :disabled="busy" @click="remove(a)" icon="trash">Remove<span class="sr-only"> {{ a.name }}</span></BaseButton>
+            <BaseButton type="button" variant="secondary" @click="edit(`other:${a.id}`, a)" icon="pencil" icon-only :title="`Edit ${a.name}`">Edit<span class="sr-only"> {{ a.name }}</span></BaseButton>
+            <BaseButton type="button" variant="secondary" :disabled="busy" @click="remove(a)" icon="trash" icon-only :title="`Remove ${a.name}`">Remove<span class="sr-only"> {{ a.name }}</span></BaseButton>
           </div>
         </template>
         <form v-else class="mk-form" @submit.prevent="save('other', a.id)">
@@ -152,7 +152,7 @@ async function remove(a: MarketingAccount) {
           <label for="mk-note">Note</label>
           <BaseTextarea id="mk-note" v-model="f.note" maxlength="1000" rows="3" />
           <div class="row-actions">
-            <BaseButton type="submit" :disabled="busy" icon="check">{{ busy ? 'Saving…' : 'Save' }}</BaseButton>
+            <BaseButton type="submit" :disabled="busy" icon="check">{{ busy ? 'Saving…' : 'Save changes' }}</BaseButton>
             <BaseButton type="button" variant="secondary" @click="editing = ''" icon="close">Cancel</BaseButton>
           </div>
         </form>
@@ -176,7 +176,7 @@ async function remove(a: MarketingAccount) {
           <label for="mk-note">Note</label>
           <BaseTextarea id="mk-note" v-model="f.note" maxlength="1000" rows="3" />
           <div class="row-actions">
-            <BaseButton type="submit" :disabled="busy" icon="check">{{ busy ? 'Saving…' : 'Save' }}</BaseButton>
+            <BaseButton type="submit" :disabled="busy" icon="check">{{ busy ? 'Saving…' : 'Save changes' }}</BaseButton>
             <BaseButton type="button" variant="secondary" @click="editing = ''" icon="close">Cancel</BaseButton>
           </div>
         </form>
@@ -188,7 +188,7 @@ async function remove(a: MarketingAccount) {
 
 <style scoped>
 .mk-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: 1rem; }
-.mk-card { border: 1px solid var(--sand-edge); border-radius: 8px; padding: 1rem; background: #fff; display: flex; flex-direction: column; gap: 0.5rem; }
+.mk-card { border: 1px solid var(--sand-edge); border-radius: var(--radius-input); padding: 1rem; background: #fff; display: flex; flex-direction: column; gap: 0.5rem; }
 .mk-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
 .mk-head h3 { margin: 0; }
 .mk-fields { margin: 0; display: grid; gap: 0.25rem; }

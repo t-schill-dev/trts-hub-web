@@ -29,7 +29,7 @@ const href = () => router?.resolve(itemLink(props.item)).href ?? '#';
       <BaseButton type="button" variant="secondary" class="icon-btn" :disabled="busy" :title="item.read ? 'Mark as unread' : 'Mark as read'" @click="emit('toggleRead', item)">
         <PortalIcon :name="item.read ? 'bell' : 'check'" /><span class="sr-only">{{ item.read ? 'Mark as unread' : 'Mark as read' }}</span>
       </BaseButton>
-      <BaseButton type="button" variant="danger" class="icon-btn" :disabled="busy" title="Delete this notification. The message stays." @click="emit('remove', item)">
+      <BaseButton type="button" variant="secondary" class="icon-btn" :disabled="busy" title="Delete this notification. The message stays." @click="emit('remove', item)">
         <PortalIcon name="trash" /><span class="sr-only">Delete</span>
       </BaseButton>
     </span>

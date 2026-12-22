@@ -24,9 +24,9 @@ beforeEach(() => {
       acked.push(p.split('/')[4]!);
       return json({ emailOn: true, flags: [flag({ job: 'keep_awake', kind: 'silent', reason: null, failuresInRow: 0, lastFailedAt: null, lastOkAt: '2026-12-05T09:01:00Z' })] });
     }
-    if (p === '/api/admin/crm/today') return json({ tasks: [], followUps: [], calls: [], clientSteps: [] });
-    if (p === '/api/admin/crm/todays-few') return json({ limit: 5, addedToday: 0, items: [] });
-    if (p.startsWith('/api/admin/crm/contacts')) return json({ contacts: [] });
+    if (p === '/api/admin/today') return json({ tasks: [], followUps: [], calls: [], clientSteps: [] });
+    if (p === '/api/admin/today/picks') return json({ limit: 5, addedToday: 0, items: [] });
+    if (p.startsWith('/api/admin/organizations')) return json({ contacts: [] });
     return json({ events: [], items: [], overdue: [] });
   });
 });
@@ -85,7 +85,7 @@ describe('scheduled job flags on Today', () => {
     w = mount(TodayView, { global: { stubs }, attachTo: document.body });
     await flushPromises();
     expect(w.find('.job-flags').exists()).toBe(false);
-    expect(w.text()).toContain('Clients');
+    expect(w.text()).toContain('Do next');
     w.unmount();
   });
 });

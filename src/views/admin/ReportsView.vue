@@ -135,7 +135,7 @@ async function download(card: Card) {
 .rev-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; margin: 1rem 0; }
 .rev-totals > div { display: grid; gap: .1rem; }
 .rev-totals span { color: var(--muted); }
-.big { font-family: var(--font-display, Georgia, serif); font-size: 1.9rem; line-height: 1.2; }
+.big { font-family: var(--font-display, Georgia, serif); font-size: var(--text-headline); line-height: 1.2; }
 .report-group { margin: 1.5rem 0; }
 .report-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: 1rem; }
 .report-card { border: 1px solid var(--line); border-radius: var(--radius-card); padding: 1.25rem; display: flex; flex-direction: column; gap: .5rem; background: var(--white); }

@@ -21,10 +21,10 @@ beforeEach(() => {
   useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole: 'owner' };
   vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
     const p = String(url);
-    if (p === '/api/admin/crm/board') return json(200, { cards: [card] });
-    if (p === '/api/admin/crm/today') return json(200, { tasks: [], calls: [{ uid: 'k1', title: 'Call', organizationId: 'o1', organizationName: 'Proposal Co', startsAt: '2099-12-09T15:00:00Z' }], clientSteps: [], events: [] });
-    if (p.startsWith('/api/admin/crm/funnel')) return json(200, { sources: [], origins: [], links: [], monthly: [], cells: [{ source: 'LinkedIn', origin: 'inbound', stage: 'to_contact', count: 1, value: 0 }, { source: 'LinkedIn', origin: 'inbound', stage: 'won', count: 2, value: 8400 }] });
-    if (p === '/api/admin/crm/revenue') return json(200, { months: [], openValue: 0, openWithoutValue: 0, wonWithoutValue: 0 });
+    if (p === '/api/admin/pipeline/board') return json(200, { cards: [card] });
+    if (p === '/api/admin/today') return json(200, { tasks: [], calls: [{ uid: 'k1', title: 'Call', organizationId: 'o1', organizationName: 'Proposal Co', startsAt: '2099-12-09T15:00:00Z' }], clientSteps: [], events: [] });
+    if (p.startsWith('/api/admin/funnel')) return json(200, { sources: [], origins: [], links: [], monthly: [], cells: [{ source: 'LinkedIn', origin: 'inbound', stage: 'to_contact', count: 1, value: 0 }, { source: 'LinkedIn', origin: 'inbound', stage: 'won', count: 2, value: 8400 }] });
+    if (p === '/api/admin/revenue') return json(200, { months: [], openValue: 0, openWithoutValue: 0, wonWithoutValue: 0 });
     return json(404, { error: 'not_found' });
   });
 });
@@ -39,7 +39,7 @@ describe('Pipeline card', () => {
     expect(deal.text()).not.toContain('Call booked');
     const more = deal.get('details.card-more');
     expect(more.get('summary').text()).toContain('More');
-    expect(more.text()).toContain('Send again');
+    expect(more.text()).toContain('Send proposal again');
     expect(more.text()).toContain('Undo');
     // Outside More the card has the Move to select and no other button.
     expect(deal.findAll('button').filter((b) => !more.element.contains(b.element))).toHaveLength(0);

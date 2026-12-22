@@ -5,7 +5,7 @@
 .mp-head { padding: .5rem .75rem; border-bottom: 1px solid var(--line); margin-bottom: .25rem; font-weight: 600; }
 .mp-list { list-style: none; margin: 0; padding: 0; }
 .mp-row { position: relative; display: flex; align-items: center; border-bottom: 1px solid var(--line); }
-.mp-row:hover { outline: 1px solid var(--muted); outline-offset: -1px; box-shadow: 0 1px 3px rgba(0, 0, 0, .18); z-index: 1; }
+.mp-row:hover { outline: 1px solid var(--muted); outline-offset: -1px; z-index: 1; }
 .mp-row.open { background: var(--sea-soft); }
 .mp-row .mp-pick {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .15rem .75rem; align-items: baseline; flex: 1; min-width: 0; text-align: left;

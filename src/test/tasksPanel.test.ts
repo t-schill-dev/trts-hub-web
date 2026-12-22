@@ -25,27 +25,28 @@ beforeEach(() => {
   vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
     const p = String(url);
     if (init?.method === 'POST') posts.push({ url: p, body: JSON.parse(String(init.body)) });
-    if (p === '/api/admin/crm/tasks') { tasks.push({ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', title: posts.at(-1)!.body.title, dueOn: posts.at(-1)!.body.dueOn, done: false, organizationId: null, organizationName: null }); return json({ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' }, 201); }
+    if (p === '/api/admin/tasks') { tasks.push({ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', title: posts.at(-1)!.body.title, dueOn: posts.at(-1)!.body.dueOn, done: false, organizationId: null, organizationName: null }); return json({ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' }, 201); }
     if (p.endsWith('/done')) { tasks = tasks.filter((t) => !p.includes(t.id)); return json({ ok: true }); }
-    if (p === '/api/admin/crm/today') return json({ tasks, followUps: [], calls: [], clientSteps: [] });
+    if (p === '/api/admin/today') return json({ tasks, followUps: [], calls: [], clientSteps: [] });
     if (p === '/api/admin/inbox/task-links') return json({ links: [] });
-    if (p.startsWith('/api/admin/crm/contacts')) return json({ contacts: [contact] });
-    if (p === '/api/admin/crm/todays-few') return json({ limit: 5, addedToday: 0, items: [] });
+    if (p.startsWith('/api/admin/organizations')) return json({ contacts: [contact] });
+    if (p === '/api/admin/today/picks') return json({ limit: 5, addedToday: 0, items: [] });
     return json({ events: [], items: [], overdue: [] });
   });
 });
 afterEach(() => vi.restoreAllMocks());
 
 describe('Your tasks on Today', () => {
-  it('lists open tasks that are not messages, as a list in the Tasks column', async () => {
+  it('lists open tasks that are not messages in the Do next list, with a checkbox on each', async () => {
     as('owner');
     const w = mount(TodayView, { global: { stubs }, attachTo: document.body });
     await flushPromises();
-    const sec = w.get('section[aria-labelledby="own-tasks-h"]');
+    const sec = w.get('section[aria-labelledby="next-h"]');
     expect(sec.text()).toContain('Send the revised agreement');
     expect(sec.text()).toContain('Renew the domain');
-    expect(sec.text()).toContain('No date');
-    expect(sec.findAll('li')).toHaveLength(2);
+    expect(sec.text()).toContain('No due date');
+    expect(sec.findAll('.today-list li')).toHaveLength(2);
+    expect(sec.findAll('input[type="checkbox"]')).toHaveLength(2);
     expect(sec.find('table').exists()).toBe(false);
     const r = await axe.run(w.element as HTMLElement, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
     expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`)).toEqual([]);
@@ -65,10 +66,10 @@ describe('Your tasks on Today', () => {
     as('owner');
     const w = mount(TodayView, { global: { stubs }, attachTo: document.body });
     await flushPromises();
-    await w.findAll('section[aria-labelledby="own-tasks-h"] button').find((b) => b.text().startsWith('Done'))!.trigger('click');
+    await w.get('section[aria-labelledby="next-h"] input[aria-label="Mark done: Send the revised agreement"]').trigger('change');
     await flushPromises();
-    expect(posts[0]!.url).toBe(`/api/admin/crm/tasks/${T1}/done`);
-    expect(w.get('section[aria-labelledby="own-tasks-h"] ul').text()).not.toContain('Send the revised agreement');
+    expect(posts[0]!.url).toBe(`/api/admin/tasks/${T1}/done`);
+    expect(w.get('section[aria-labelledby="next-h"] .today-list').text()).not.toContain('Send the revised agreement');
     w.unmount();
   });
 
@@ -76,19 +77,20 @@ describe('Your tasks on Today', () => {
     as('assistant');
     const w = mount(TodayView, { global: { stubs }, attachTo: document.body });
     await flushPromises();
-    const sec = w.get('section[aria-labelledby="own-tasks-h"]');
+    const sec = w.get('section[aria-labelledby="next-h"]');
     expect(sec.text()).toContain('Renew the domain');
     expect(sec.find('form').exists()).toBe(false);
-    expect(sec.findAll('button:not(.th-sort)')).toHaveLength(0);
+    expect(sec.findAll('input, button:not(.th-sort)')).toHaveLength(0);
     w.unmount();
   });
 
-  it('hides the panel from the assistant when there are no tasks', async () => {
+  it('shows no task rows when there are no tasks, and the Do next panel says so', async () => {
     as('assistant');
     tasks = [];
     const w = mount(TodayView, { global: { stubs }, attachTo: document.body });
     await flushPromises();
-    expect(w.find('section[aria-labelledby="own-tasks-h"]').exists()).toBe(false);
+    expect(w.get('section[aria-labelledby="next-h"]').text()).not.toContain('Renew the domain');
+    expect(w.get('section[aria-labelledby="next-h"]').text()).toContain('Nothing is waiting on you');
     w.unmount();
   });
 });

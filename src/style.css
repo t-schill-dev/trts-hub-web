@@ -430,7 +430,7 @@ th[aria-sort='none'] .sort-arrows { opacity: 0.55; }
 /* Glass track and pills: the one look for every bar of choices (section bar, Show and Filter toggles, view tabs).
    The track is a soft translucent surface with no border; each choice is a borderless pill; the chosen one is raised and white. */
 .glass-track {
-  display: flex; flex-wrap: wrap; gap: 2px; width: fit-content; max-width: 100%; padding: 5px; border-radius: 26px;
+  display: flex; flex-wrap: wrap; gap: 2px; width: fit-content; max-width: 100%; padding: 5px; border-radius: 999px;
   background: color-mix(in srgb, var(--white) 55%, transparent);
   -webkit-backdrop-filter: blur(14px) saturate(1.15); backdrop-filter: blur(14px) saturate(1.15);
   box-shadow: 0 1px 2px rgba(31, 51, 69, .06), 0 8px 24px rgba(31, 51, 69, .06);
@@ -455,9 +455,9 @@ th[aria-sort='none'] .sort-arrows { opacity: 0.55; }
 .fm-row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; min-height: 44px; }
 .fm-row > * { margin-top: 0; margin-bottom: 0; }
 .fm-toggle { display: inline-flex; align-items: center; gap: .5rem; }
-.fm-toggle[aria-expanded='true'] { background: var(--white, #fff); box-shadow: 0 1px 2px rgba(22, 36, 54, .12); }
-.fm-badge { display: inline-grid; place-items: center; min-width: 1.4rem; height: 1.4rem; padding: 0 .4rem; border-radius: 999px; background: var(--navy, #1f2d3d); color: #fff; font-size: .8rem; font-weight: 700; }
-.fm-panel { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); align-items: start; gap: 1.25rem 1.5rem; margin-top: .75rem; padding: 1.25rem 1.5rem; border-radius: 20px; background: rgba(255, 255, 255, .55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 1px 2px rgba(22, 36, 54, .06), 0 8px 24px rgba(22, 36, 54, .08); }
+.fm-toggle[aria-expanded='true'] { background: var(--white); }
+.fm-badge { display: inline-grid; place-items: center; min-width: 1.4rem; height: 1.4rem; padding: 0 .4rem; border-radius: 999px; background: var(--navy); color: #fff; font-size: .8rem; font-weight: 700; }
+.fm-panel { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); align-items: start; gap: 1.25rem 1.5rem; margin-top: .75rem; padding: 1.25rem 1.5rem; border-radius: var(--radius-card); background: rgba(255, 255, 255, .55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 1px 2px rgba(22, 36, 54, .06), 0 8px 24px rgba(22, 36, 54, .08); }
 .fm-panel[hidden] { display: none; }
 .fm-group:has(.glass-track) { grid-column: 1 / -1; }
 .fm-group:has(.glass-track) .glass-track { align-self: flex-start; max-width: 100%; }
@@ -478,7 +478,7 @@ th[aria-sort='none'] .sort-arrows { opacity: 0.55; }
 /* Flat actions (owner rule, 17 Dec 2026): row and header actions are not outlined boxes. Text with a small icon,
    44px tall, a 7% navy tint on hover. Put .flat-actions on the wrapper; .glass-track too when they sit in a bar. */
 .flat-actions button, .flat-actions .button-link, .flat-actions .quiet-link, .glass-track > a.glass-pill { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; margin: 0; padding: 0 .9rem; border: 0; border-radius: 999px; background: transparent; color: var(--navy); font-weight: 600; text-decoration: none; box-shadow: none; }
-.flat-actions button:hover:not(:disabled), .flat-actions .button-link:hover, .flat-actions .quiet-link:hover, .glass-track > a.glass-pill:hover { background: rgba(31, 45, 61, .07); }
+.flat-actions button:hover:not(:disabled), .flat-actions .button-link:hover, .flat-actions .quiet-link:hover, .glass-track > a.glass-pill:hover { background: var(--hover-tint); }
 
 /* Drag-and-drop reordering (lib/dragReorder.ts): the row in hand fades, a line shows where it would land. */
 .reorder-dragging { opacity: .5; }

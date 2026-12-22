@@ -18,5 +18,5 @@ export function itemLink(i: ClientItem): RouteLocationRaw {
   const t = TAB[i.area];
   const query: Record<string, string> = { tab: t.tab };
   if (t.param && i.targetId) query[t.param] = i.targetId;
-  return { name: 'admin-client', params: { id: i.organizationId }, query };
+  return { name: 'organization-project', params: { id: i.organizationId }, query };
 }

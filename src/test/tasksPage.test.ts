@@ -23,12 +23,12 @@ beforeEach(() => {
   ];
   vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
     const p = String(url);
-    if (p === '/api/admin/crm/tasks') return json({ tasks: list });
-    if (p === '/api/admin/crm/today') return json({ tasks: list.filter((t: any) => !t.done), followUps: [], calls: [], clientSteps: [] });
+    if (p === '/api/admin/tasks') return json({ tasks: list });
+    if (p === '/api/admin/today') return json({ tasks: list.filter((t: any) => !t.done), followUps: [], calls: [], clientSteps: [] });
     if (p === '/api/admin/inbox/task-links') return json({ links: [] });
     if (p.startsWith('/api/admin/inbox/items')) return json({ tabs: { all: 1, comments: 0, messages: 1, tasks: 0 }, filters: { open: 1, unread: 1, waiting: 1, done: 0 }, items: [{ id: 'm1', kind: 'message', projectId: 'p1', organizationId: O, organizationName: 'Harbor Health', projectName: 'Course', area: 'message', context: null, body: 'Can we move the call?', createdAt: '2026-12-21T15:00:00Z', authorName: 'Dana', read: false, done: false, waiting: true, taskId: null, dueOn: null }] });
-    if (p.startsWith('/api/admin/crm/contacts')) return json({ contacts: [] });
-    if (p === '/api/admin/crm/todays-few') return json({ limit: 5, addedToday: 0, items: [] });
+    if (p.startsWith('/api/admin/organizations')) return json({ contacts: [] });
+    if (p === '/api/admin/today/picks') return json({ limit: 5, addedToday: 0, items: [] });
     return json({ events: [], items: [], overdue: [] });
   });
 });
@@ -82,7 +82,7 @@ describe('editing a task on the Tasks page', () => {
     await w.get('input[id^="e-due-"]').setValue('2026-12-30');
     await w.get('tr.editing form').trigger('submit');
     await flushPromises();
-    expect(sent).toEqual([{ path: '/api/admin/crm/tasks/t1', body: { title: 'Reworded', dueOn: '2026-12-30', organizationId: O } }]);
+    expect(sent).toEqual([{ path: '/api/admin/tasks/t1', body: { title: 'Reworded', dueOn: '2026-12-30', organizationId: O } }]);
     expect(w.text()).toContain('Saved: Reworded');
     w.unmount();
   });
@@ -105,15 +105,14 @@ describe('editing a task on the Tasks page', () => {
 });
 
 describe('Today shows only the most urgent tasks', () => {
-  it('caps the Tasks column at four and links to all of them', async () => {
+  it('lists every open task in the Do next list, each with a checkbox, and no add form', async () => {
     as('owner');
     list = Array.from({ length: 7 }, (_, i) => task(i + 1, { dueOn: day(i - 3) }));
     const w = mount(TodayView, { global: { stubs }, attachTo: document.body });
     await flushPromises();
-    const col = w.get('section[aria-labelledby="tasks-group-h"]');
-    expect(col.findAll('li').map((li) => li.text()).filter((t) => t.includes('Task '))).toHaveLength(4);
-    expect(col.text()).toContain('See all 7 tasks');
-    expect(w.text()).toContain('These tasks need your attention');
+    const sec = w.get('section[aria-labelledby="next-h"]');
+    expect(sec.findAll('.today-list li').filter((li) => li.text().includes('Task ')).length).toBe(7);
+    expect(sec.findAll('input[type="checkbox"]')).toHaveLength(7);
     expect(w.find('form.task-add').exists()).toBe(false); // tasks are added on the Tasks page, not on Today
     expect(w.find('section[aria-labelledby="health-h"]').exists()).toBe(true);
     w.unmount();

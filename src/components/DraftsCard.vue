@@ -149,7 +149,7 @@ const WORDING: { action: RefineDraftRequest['action']; label: string; icon: 'sho
             </template>
           </div>
           <h3>{{ current.title }}</h3>
-          <p class="mp-note">{{ KIND[current.kind] }} for <router-link :to="{ name: 'admin-contact', params: { id: current.organizationId } }">{{ current.organizationName }}</router-link>.</p>
+          <p class="mp-note">{{ KIND[current.kind] }} for <router-link :to="{ name: 'organization', params: { id: current.organizationId } }">{{ current.organizationName }}</router-link>.</p>
           <p v-if="current.kind === 'outreach' && typeof current.details.fit === 'string'" class="mp-note">Why this lead: {{ current.details.fit }}</p>
           <ul v-if="Array.isArray(current.details.research) && current.details.research.length" class="mp-note"><li v-for="r in (current.details.research as string[])" :key="r">{{ r }}</li></ul>
           <div v-if="canEdit && aiOn" class="mp-toolbar" role="toolbar" aria-label="Reword with Claude">

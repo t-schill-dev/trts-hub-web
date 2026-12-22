@@ -69,10 +69,10 @@ describe('import screen', () => {
       const path = String(url);
       const body = init?.body ? JSON.parse(String(init.body)) : null;
       calls.push({ path, body });
-      if (path === '/api/admin/crm/imports' && init?.method === 'POST') {
+      if (path === '/api/admin/organizations/imports' && init?.method === 'POST') {
         return json(body.dryRun ? 200 : 201, body.dryRun ? check : { ...check, dryRun: false, batchId: 'b1', summary: { ...check.summary, deals: 0 } });
       }
-      if (path === '/api/admin/crm/imports') return json(200, []);
+      if (path === '/api/admin/organizations/imports') return json(200, []);
       return json(404, { error: 'not_found' });
     });
   });
@@ -98,7 +98,7 @@ describe('import screen', () => {
     await w.find('#imp-tag').setValue('RFP');
     await w.findAll('button').find((b) => b.text() === 'Check')!.trigger('click');
     await flushPromises();
-    const dry = calls.find((c) => c.path === '/api/admin/crm/imports' && c.body)!;
+    const dry = calls.find((c) => c.path === '/api/admin/organizations/imports' && c.body)!;
     expect(dry.body).toMatchObject({ fileName: 'macro.csv', dryRun: true });
     expect(dry.body.rows[0]).toMatchObject({ line: 2, organization: 'Harbor Schools', stage: 'contacted', tags: ['RFP'] });
     expect(dry.body.rows[1]).toMatchObject({ stage: 'Maybe' });

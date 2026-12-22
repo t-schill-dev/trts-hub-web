@@ -23,7 +23,7 @@ const mounted: { unmount(): void }[] = [];
 async function mountView(path = '/admin/projects') {
   const router = createRouter({ history: createMemoryHistory(), routes: [
     { path: '/admin/projects', component: ProjectStagesView },
-    { path: '/admin/records/:id/portal', name: 'admin-client', component: { template: '<div />' } },
+    { path: '/admin/records/:id/portal', name: 'organization-project', component: { template: '<div />' } },
   ] });
   await router.push(path);
   await router.isReady();

@@ -150,7 +150,7 @@ const focusOf = (kind: 'step' | 'deliverable' | 'requirement') => {
 };
 /** A notification that points at a step or a part of the work opens the stage it belongs to. */
 const focusStage = computed(() => (focusOf('step') ? 'onboarding' : focusOf('deliverable') ? 'project' : null));
-const tabTo = (key: TabKey) => ({ name: 'admin-client', params: { id: props.id }, query: key === 'overview' ? {} : { tab: key } });
+const tabTo = (key: TabKey) => ({ name: 'organization-project', params: { id: props.id }, query: key === 'overview' ? {} : { tab: key } });
 
 const noOpenProject = computed(() => !project.value || project.value.phase === 'closed');
 const canStartProject = computed(() => !archived.value && noOpenProject.value && session.isOwner);
@@ -421,7 +421,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
           <section v-if="session.isOwner" aria-labelledby="approvals-heading">
             <h3 id="approvals-heading">Approval record</h3>
             <p class="hint">One file with this client's approvals (who, what, when, round, the exact link or file shown, their note), the change requests with the impact note they saw, and the activity log. Each download is itself logged.</p>
-            <p><a class="button-link secondary" :href="`/api/admin/clients/${props.id}/approvals.csv`" download title="Download a record of every approval for this project"><PortalIcon name="download" />Approval record (CSV)</a></p>
+            <p><a class="button-link secondary" :href="`/api/admin/organizations/${props.id}/approvals.csv`" download title="Download a record of every approval for this project"><PortalIcon name="download" />Approval record (CSV)</a></p>
           </section>
         </template>
         <template #closed>
@@ -437,7 +437,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
                 <p v-if="project.phase === 'closed'">The project is closed. The client keeps portal access. Their files for this project are removed 6 months after closing.</p>
                 <template v-else>
                   <p class="hint">The client keeps portal access. Their files for this project are removed 6 months after the day you close it.</p>
-                  <BaseButton v-if="!archived && session.isOwner && closing !== 'project'" type="button" variant="caution" @click="closing = 'project'" icon="close">Close project</BaseButton>
+                  <BaseButton v-if="!archived && session.isOwner && closing !== 'project'" type="button" variant="caution" @click="closing = 'project'" icon="close" icon-only title="Close project">Close project</BaseButton>
                   <div v-if="closing === 'project' && session.isOwner" class="confirm" role="group" aria-label="Close this project">
                     <p>Close “{{ project.name }}”? The client keeps portal access. Their files for this project are removed 6 months after today.</p>
                     <div class="row-actions">
@@ -477,7 +477,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       <section v-if="canStartProject" class="card" aria-labelledby="start-heading">
         <h2 id="start-heading">No open project</h2>
         <p>{{ page.organization.name }} has no project in progress. Start one to give them a checklist and open file uploads.</p>
-        <router-link class="button-link" :to="{ name: 'admin-start-project', params: { id: props.id } }"><PortalIcon name="flag" />Start project</router-link>
+        <router-link class="button-link" :to="{ name: 'organization-start-project', params: { id: props.id } }"><PortalIcon name="flag" />Start project</router-link>
       </section>
       <p v-if="archived" class="hint">Archived. Their portal access has ended. Restore them from Contacts, Past clients; restoring does not turn access back on, so invite them again afterwards.</p>
       <div v-if="notInvited.length > 0 && session.isOwner" class="note">
@@ -485,7 +485,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
           {{ notInvited.length }} {{ notInvited.length === 1 ? 'person has' : 'people have' }} not been invited yet,
           so they cannot sign in.
         </p>
-        <BaseButton type="button" :disabled="busy" @click="sendInvitations" icon="send">Send invitations</BaseButton>
+        <BaseButton type="button" :disabled="busy" @click="sendInvitations" icon="send" icon-only title="Send invitations">Send invitations</BaseButton>
       </div>
       <details v-if="project" class="card fold" id="fold-details" :open="fold.details" @toggle="onFold('details', $event)">
       <summary id="details-heading"><h2>Project details</h2></summary>
@@ -507,7 +507,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
             <label :for="`note-${n.id}`">Edit note</label>
             <BaseTextarea :id="`note-${n.id}`" v-model="editing.body" rows="3" maxlength="10000" />
             <div class="row-actions">
-              <BaseButton type="submit" :disabled="busy" icon="check">Save</BaseButton>
+              <BaseButton type="submit" :disabled="busy" icon="check">Save changes</BaseButton>
               <BaseButton type="button" variant="secondary" @click="(editing = null), check.clear('edit-note')" icon="close">Cancel</BaseButton>
             </div>
             <p v-if="check.missingFor('edit-note')" class="problem" role="alert">{{ check.missingFor('edit-note') }}</p>
@@ -541,12 +541,12 @@ watch(editing, (v) => { if (v) fold.notes = true; });
         <h2 id="closing-heading">Danger zone</h2>
         <p class="hint">Delete removes the client for good. Closing the project and archiving the client are under Wrap-up.</p>
         <DeleteClientPanel v-if="session.isOwner" :organization-id="props.id" :name="page.organization.name"
-          @deleted="router.push({ name: 'admin-contacts' })" />
+          @deleted="router.push({ name: 'organizations' })" />
       </section>
       </details>
       <p class="hint tab-pointer">
         Deals, sales contacts and sales notes are on the
-        <router-link :to="{ name: 'admin-contact', params: { id: props.id } }">Sales tab</router-link>.
+        <router-link :to="{ name: 'organization', params: { id: props.id } }">Sales tab</router-link>.
       </p>
       </template>
       <template v-if="tab === 'requirements'">

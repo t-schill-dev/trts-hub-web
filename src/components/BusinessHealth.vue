@@ -63,7 +63,7 @@ const summary = (t: HealthTile) => t.segments.filter((s) => s.count).map((s) => 
 .ring-seg.seg-good, .swatch.seg-good { stroke: var(--done-fg); background: var(--done-fg); }
 .ring-seg.seg-plain, .swatch.seg-plain { stroke: var(--sea); background: var(--sea); }
 .ring-seg.seg-look, .swatch.seg-look { stroke: var(--navy); background: var(--navy); }
-.ring-n { font-family: var(--font-serif); font-weight: 600; font-size: 9px; fill: var(--navy); }
+.ring-n { font-family: var(--font-serif); font-weight: 600; font-size: var(--text-micro); fill: var(--navy); }
 .h-label { margin: 0 0 .25rem; font-weight: 700; }
 .h-link { color: var(--navy); }
 .legend { list-style: none; margin: 0; padding: 0; display: grid; gap: .125rem; font-size: var(--text-ui); color: var(--navy); }

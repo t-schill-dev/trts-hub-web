@@ -18,5 +18,5 @@ defineEmits<{ pick: [key: K] }>();
 <style scoped>
 
 .glass-pill[aria-pressed='false'] .swatch { opacity: .4; }
-.swatch { width: .9rem; height: .9rem; border-radius: 3px; outline: 2px solid var(--white); }
+.swatch { width: .9rem; height: .9rem; border-radius: var(--radius-input); outline: 2px solid var(--white); }
 </style>

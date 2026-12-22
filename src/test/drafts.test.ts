@@ -29,9 +29,9 @@ beforeEach(() => {
       resolved.push({ path: p, body: JSON.parse(String(init.body)) });
       return json({ status: JSON.parse(String(init.body)).status });
     }
-    if (p === '/api/admin/crm/today') return json({ tasks: [], followUps: [], calls: [], clientSteps: [] });
-    if (p === '/api/admin/crm/todays-few') return json({ limit: 5, addedToday: 0, items: [] });
-    if (p.startsWith('/api/admin/crm/contacts')) return json({ contacts: [] });
+    if (p === '/api/admin/today') return json({ tasks: [], followUps: [], calls: [], clientSteps: [] });
+    if (p === '/api/admin/today/picks') return json({ limit: 5, addedToday: 0, items: [] });
+    if (p.startsWith('/api/admin/organizations')) return json({ contacts: [] });
     return json({ events: [], items: [], overdue: [] });
   });
 });

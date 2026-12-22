@@ -27,8 +27,8 @@ watch(() => props.open, async (v) => {
 </template>
 
 <style scoped>
-.dialog-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 1rem; background: rgba(31, 45, 61, .45); }
-.dialog { background: var(--white); border-radius: var(--radius-panel); padding: 1.5rem; max-width: 32rem; width: 100%; box-shadow: 0 12px 40px rgba(31, 45, 61, .3); }
+.dialog-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 1rem; background: var(--scrim); }
+.dialog { background: var(--white); border-radius: var(--radius-panel); padding: 1.5rem; max-width: 32rem; width: 100%; border: 1px solid var(--line); }
 .dialog h2 { margin-top: 0; }
 .dialog .row-actions { margin-top: 1rem; justify-content: flex-end; }
 </style>

@@ -112,14 +112,14 @@ describe('staff reminder switches', () => {
 describe('Today: late items', () => {
   it('lists items 3 or more business days late with the days in words, and no email wording', async () => {
     mockApi({
-      'GET /api/admin/crm/today': () => json(200, { calls: [], clientSteps: [], tasks: [], followUps: [] }),
+      'GET /api/admin/today': () => json(200, { calls: [], clientSteps: [], tasks: [], followUps: [] }),
       'GET /api/admin/overdue': () => json(200, { items: [{ kind: 'step', targetId: 's1', organizationId: 'o1', organizationName: 'Harbor Co', title: 'Sign the agreement', dueOn: '2026-12-03', businessDaysOverdue: 3 }] }),
     });
     useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole: 'owner' };
     const w = mount(TodayView, { global: { stubs } });
     await flushPromises();
-    // Late items are folded into the Clients list of Today, tagged with how late they are.
-    expect(w.get('section[aria-labelledby="clients-h"]').text()).toContain('Sign the agreement');
+    // Late items are folded into the Do next list of Today, tagged with how late they are.
+    expect(w.get('section[aria-labelledby="next-h"]').text()).toContain('Sign the agreement');
     expect(w.text()).toContain('3 business days late');
     expect(w.text()).toContain('Harbor Co');
     expect(w.text()).toContain('due Dec 3, 2026');
