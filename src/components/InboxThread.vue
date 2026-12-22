@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import BaseButton from '../ui/BaseButton.vue';
 import BaseTextarea from '../ui/BaseTextarea.vue';
+import BaseTooltip from '../ui/BaseTooltip.vue';
 // One client conversation for staff: client messages, comments on steps, project parts and requirements, your
 // replies and your private notes, oldest first, opened at the newest with a divider where the unread ones start.
 // Used by the Inbox and by a client's Messages tab. Replies go to the project conversation. Private notes are
@@ -214,10 +215,14 @@ async function markUnread() {
             <BaseButton type="button" variant="danger" icon="trash" :disabled="busy" @click="deleteNote(i)">Delete<span class="sr-only"> private note</span></BaseButton>
           </p>
           <p v-if="i.kind === 'client'" class="entry-actions">
-            <BaseButton type="button" variant="secondary" icon="bell" :disabled="busy" @click="toggleRead(i)">{{ i.read ? 'Mark unread' : 'Mark read' }}<span class="sr-only"> this {{ i.area === 'message' ? 'message' : 'comment' }}</span></BaseButton>
+            <BaseTooltip :text="i.read ? 'Mark unread' : 'Mark read'" side="top">
+              <BaseButton type="button" variant="secondary" icon="bell" icon-only :disabled="busy" @click="toggleRead(i)">{{ i.read ? 'Mark unread' : 'Mark read' }} this {{ i.area === 'message' ? 'message' : 'comment' }}</BaseButton>
+            </BaseTooltip>
             <router-link v-if="i.area !== 'message'" :to="{ name: 'organization-project', params: { id: thread.organizationId } }" class="task-link">Open in project<span class="sr-only"> where this comment was left</span></router-link>
             <template v-else-if="canWrite"><router-link v-if="i.taskId" :to="{ name: 'admin-today' }" class="task-link">Task is on Today</router-link>
-            <BaseButton v-else type="button" variant="secondary" icon="plus" :disabled="busy" title="Add a task to Today that leads back to this message" @click="makeTask(i)">Create task<span class="sr-only"> from this message</span></BaseButton></template>
+            <BaseTooltip v-else text="Create task" side="top">
+              <BaseButton type="button" variant="secondary" icon="plus" icon-only :disabled="busy" @click="makeTask(i)">Create task from this message</BaseButton>
+            </BaseTooltip></template>
           </p>
           </div>
         </li>
@@ -269,7 +274,7 @@ async function markUnread() {
 .text { margin: 0; padding: 10px 16px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); background: var(--ground); border-radius: var(--radius-card) var(--radius-card) var(--radius-card) var(--radius-input); }
 .k-staff .text { background: var(--sea-soft); border-radius: var(--radius-card) var(--radius-card) var(--radius-input) var(--radius-card); }
 .k-note .text { background: var(--waiting-bg); border-radius: var(--radius-card); }
-.entry-actions { margin: 0; padding: 0; flex: none; flex-direction: column; align-items: flex-start; gap: 2px; }
+.entry-actions { margin: 0; padding: 0; flex: none; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 2px; }
 .k-note .entry-actions { flex-direction: row; }
 .entry-actions :deep(button) { margin-top: 0; min-height: 36px; border-color: transparent; background: transparent; }
 .entry-actions :deep(button:hover:not(:disabled)) { background: var(--sea-soft); }
