@@ -34,9 +34,9 @@ beforeEach(() => {
       if (p.endsWith('/lost-keep-days')) return json(200, { paused: false, lostKeepDays: 9, rules: [], templates: [], log: [] });
       return json(200, { ok: true });
     }
-    if (p === '/api/admin/crm/board') return json(200, { cards: cardsOverride ?? cards });
+    if (p === '/api/admin/pipeline/board') return json(200, { cards: cardsOverride ?? cards });
     if (p.startsWith('/api/admin/crm/contacts/') && recordOverride) return json(200, recordOverride);
-    if (p === '/api/admin/crm/today') return json(200, { tasks: [], calls: [], clientSteps: [], events: [], followUps: [] });
+    if (p === '/api/admin/today') return json(200, { tasks: [], calls: [], clientSteps: [], events: [], followUps: [] });
     if (p === '/api/admin/automations') return json(200, { paused: false, lostKeepDays: 5, rules: [], templates: [], log: [] });
     return json(404, { error: 'not_found' });
   });
@@ -152,6 +152,6 @@ describe('RFP checkbox, one card per contact, people first', () => {
     expect(heads.indexOf('People')).toBeLessThan(heads.indexOf('Stage'));
     await w.get('.rfp-check input').setValue(false);
     await flushPromises();
-    expect(posts.at(-1)).toMatchObject({ url: '/api/admin/crm/contacts/o1/rfp', body: { value: false } });
+    expect(posts.at(-1)).toMatchObject({ url: '/api/admin/organizations/o1/rfp', body: { value: false } });
   });
 });

@@ -134,12 +134,12 @@ describe('Settings > Follow-up timing', () => {
   it('puts a contact back to the default', async () => {
     mockApi({
       'GET /api/admin/follow-up-timing': () => json(200, screen()),
-      [`DELETE /api/admin/clients/${ORG}/follow-up/proposal_checkin`]: () => json(200, card()),
+      [`DELETE /api/admin/organizations/${ORG}/follow-up/proposal_checkin`]: () => json(200, card()),
     });
     const w = await mountView();
     await button(w, 'Use default')!.trigger('click');
     await flushPromises();
-    expect(calls.some((c) => c.method === 'DELETE' && c.path === `/api/admin/clients/${ORG}/follow-up/proposal_checkin`)).toBe(true);
+    expect(calls.some((c) => c.method === 'DELETE' && c.path === `/api/admin/organizations/${ORG}/follow-up/proposal_checkin`)).toBe(true);
     expect(w.text()).toContain('Harbor Health now uses the default');
     w.unmount();
   });
@@ -177,7 +177,7 @@ describe('the contact card', () => {
     await flushPromises();
     return w;
   };
-  const url = `/api/admin/clients/${ORG}/follow-up`;
+  const url = `/api/admin/organizations/${ORG}/follow-up`;
 
   it('shows the default, their own number and no follow-up in words', async () => {
     mockApi({ [`GET ${url}`]: () => json(200, card({ moments: [moment('proposal_checkin', 'Proposal sent, stage has not changed', 5, { custom: true, days: 3 }), moment('call_rebook', 'Call cancelled or marked as missed', 1, { custom: true, days: null, none: true }), moment('review_request', 'Project closed: review request', 7)] })) });
@@ -210,7 +210,7 @@ describe('the contact card', () => {
   });
 
   it('"Call missed" tells the API and says what happens next', async () => {
-    mockApi({ [`GET ${url}`]: () => json(200, card()), [`POST /api/admin/clients/${ORG}/call-missed`]: () => json(200, { ok: true }) });
+    mockApi({ [`GET ${url}`]: () => json(200, card()), [`POST /api/admin/organizations/${ORG}/call-missed`]: () => json(200, { ok: true }) });
     const w = await mountCard();
     await button(w, 'Call missed')!.trigger('click');
     await flushPromises();

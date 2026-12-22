@@ -45,7 +45,7 @@ function makeRouter() {
       { path: '/admin/preview-client', name: 'admin-preview-client', component: Empty },
       { path: '/admin/steps', name: 'admin-steps', component: Empty },
       { path: '/admin/contacts', name: 'organizations', component: Empty },
-      { path: '/admin/clients/:id/start-project', name: 'organization-start-project', component: Empty },
+      { path: '/admin/organizations/:id/start-project', name: 'organization-start-project', component: Empty },
     ],
   });
 }
@@ -327,7 +327,7 @@ describe('client page', () => {
     mockApi({
       'GET /api/admin/clients/org-1': () => json(200, page),
       'GET /api/admin/crm/contacts/org-1': () => json(200, crm),
-      'POST /api/admin/crm/contacts/org-1/portal-people/p2': () => json(200, { ok: true }),
+      'POST /api/admin/organizations/org-1/portal-people/p2': () => json(200, { ok: true }),
     });
     const w = await mountClientTab('people');
     await flushPromises();
@@ -340,7 +340,7 @@ describe('client page', () => {
     await w.get('#portal-person-form').trigger('submit');
     await flushPromises();
     expect(calls.find((c) => c.method === 'POST')).toMatchObject({
-      path: '/api/admin/crm/contacts/org-1/portal-people/p2',
+      path: '/api/admin/organizations/org-1/portal-people/p2',
       body: { name: 'Lee', title: 'Coordinator', phone: '', isMain: true },
     });
     expect(w.text()).toContain('Lee saved.');
@@ -374,7 +374,7 @@ describe('client page', () => {
   it('sends the invitations still waiting', async () => {
     mockApi({
       'GET /api/admin/clients/org-1': () => json(200, page),
-      'POST /api/admin/clients/org-1/invitations': () => json(200, { invitations: [{ personId: 'p2', result: 'sent' }] }),
+      'POST /api/admin/organizations/org-1/invitations': () => json(200, { invitations: [{ personId: 'p2', result: 'sent' }] }),
     });
     const w = await mountClientTab('overview');
     await flushPromises();

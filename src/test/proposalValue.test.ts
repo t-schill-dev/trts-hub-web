@@ -25,10 +25,10 @@ beforeEach(() => {
       posts.push({ url: p, body: JSON.parse(String(init.body)) });
       return json(200, { value: 4200, url: null });
     }
-    if (p === '/api/admin/crm/board') return json(200, { cards });
-    if (p === '/api/admin/crm/today') return json(200, { tasks: [], calls: [], clientSteps: [], events: [] });
-    if (p.startsWith('/api/admin/crm/funnel')) return json(200, { sources: [], origins: [], links: [], monthly: [], cells: [{ source: 'LinkedIn', origin: 'inbound', stage: 'to_contact', count: 1, value: 0 }, { source: 'LinkedIn', origin: 'inbound', stage: 'won', count: 2, value: 8400 }] });
-    if (p === '/api/admin/crm/revenue') return json(200, {
+    if (p === '/api/admin/pipeline/board') return json(200, { cards });
+    if (p === '/api/admin/today') return json(200, { tasks: [], calls: [], clientSteps: [], events: [] });
+    if (p.startsWith('/api/admin/funnel')) return json(200, { sources: [], origins: [], links: [], monthly: [], cells: [{ source: 'LinkedIn', origin: 'inbound', stage: 'to_contact', count: 1, value: 0 }, { source: 'LinkedIn', origin: 'inbound', stage: 'won', count: 2, value: 8400 }] });
+    if (p === '/api/admin/revenue') return json(200, {
       months: [{ month: '2026-12', wonCount: 2, wonValue: 8400, lostCount: 1, lostValue: 1500 }],
       openValue: 6000, openWithoutValue: 1, wonWithoutValue: 0,
     });
@@ -105,8 +105,8 @@ describe('Nurture popup', () => {
         posts.push({ url: p, body: JSON.parse(String(init.body)) });
         return json(200, { ok: true });
       }
-      if (p === '/api/admin/crm/board') return json(200, { cards: [lead] });
-      if (p === '/api/admin/crm/today') return json(200, { tasks: [], calls: [], clientSteps: [], events: [] });
+      if (p === '/api/admin/pipeline/board') return json(200, { cards: [lead] });
+      if (p === '/api/admin/today') return json(200, { tasks: [], calls: [], clientSteps: [], events: [] });
       return json(404, { error: 'not_found' });
     });
     const w = mount(CrmPipelineView, { global: { stubs } });

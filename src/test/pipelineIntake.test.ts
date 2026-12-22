@@ -35,11 +35,11 @@ beforeEach(() => {
     const body = init?.body ? JSON.parse(String(init.body)) : null;
     if (init?.method === 'POST') calls.push({ path, body });
     if (path === '/api/admin/crm/contacts') return json(200, { contacts });
-    if (path === '/api/admin/crm/board') return json(200, { cards: board });
-    if (path === '/api/admin/crm/today') return json(200, { tasks: [], followUps: [], calls: [], clientSteps: [] });
-    if (path === '/api/admin/crm/quiet-leads') return json(200, { leads: quietList });
-    if (path === '/api/admin/crm/pipeline/add') return json(200, body.force ? { ...addAnswer, needsConfirm: null, added: 3 } : addAnswer);
-    if (path === '/api/admin/crm/pipeline/move') return json(200, { moved: body.dealIds.length, stage: body.stage });
+    if (path === '/api/admin/pipeline/board') return json(200, { cards: board });
+    if (path === '/api/admin/today') return json(200, { tasks: [], followUps: [], calls: [], clientSteps: [] });
+    if (path === '/api/admin/quiet-leads') return json(200, { leads: quietList });
+    if (path === '/api/admin/pipeline/add') return json(200, body.force ? { ...addAnswer, needsConfirm: null, added: 3 } : addAnswer);
+    if (path === '/api/admin/pipeline/move') return json(200, { moved: body.dealIds.length, stage: body.stage });
     return json(404, { error: 'not_found' });
   });
 });
@@ -148,7 +148,7 @@ describe('Pipeline: short columns, limits and quiet leads', () => {
     await w.find(`#q-${uuid(1002)}`).setValue(false);
     await w.findAll('button').find((b) => b.text() === 'Move 1 to Nurture')!.trigger('click');
     await flushPromises();
-    expect(calls[0]).toMatchObject({ path: '/api/admin/crm/pipeline/move', body: { dealIds: [uuid(1001)], stage: 'nurture' } });
+    expect(calls[0]).toMatchObject({ path: '/api/admin/pipeline/move', body: { dealIds: [uuid(1001)], stage: 'nurture' } });
   });
 
   it('the assistant sees no quiet-leads prompt', async () => {

@@ -27,7 +27,7 @@ beforeEach(() => {
   setActivePinia(createPinia());
   vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
     const path = String(url);
-    if (path === '/api/admin/crm/board') return json(200, { cards: [card] });
+    if (path === '/api/admin/pipeline/board') return json(200, { cards: [card] });
     if (path.startsWith('/api/admin/crm/contacts/')) return json(200, record);
     return json(404, { error: 'not_found' });
   });
@@ -75,7 +75,7 @@ describe('CRM screens by role', () => {
         calls.push({ url: path, body: JSON.parse(String(init.body)) });
         return json(200, { proposalSentAt: '2026-12-03T19:00:00Z' });
       }
-      if (path === '/api/admin/crm/board') return json(200, { cards: [{ ...card, stage: 'proposal_sent' }] });
+      if (path === '/api/admin/pipeline/board') return json(200, { cards: [{ ...card, stage: 'proposal_sent' }] });
       return json(404, { error: 'not_found' });
     });
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
@@ -104,7 +104,7 @@ describe('CRM screens by role', () => {
         calls.push({ url: path, body: JSON.parse(String(init.body)) });
         return json(200, { ok: true });
       }
-      if (path === '/api/admin/crm/board') return json(200, { cards: [card] });
+      if (path === '/api/admin/pipeline/board') return json(200, { cards: [card] });
       return json(404, { error: 'not_found' });
     });
     const board = mount(CrmPipelineView, { global: { stubs } });
@@ -161,8 +161,8 @@ describe('CRM screens by role', () => {
     const portalStage = { status: 'active', phase: 'onboarding', waitingOn: 'client', openSteps: 2, overdueSteps: 0 };
     (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: unknown) => {
       const path = String(url);
-      if (path === '/api/admin/crm/board') return json(200, { cards: [{ ...card, stage: 'won', lifecycle: 'client', portalStage }] });
-      if (path.startsWith(`/api/admin/clients/${ORG}/preview`)) return json(200, preview);
+      if (path === '/api/admin/pipeline/board') return json(200, { cards: [{ ...card, stage: 'won', lifecycle: 'client', portalStage }] });
+      if (path.startsWith(`/api/admin/organizations/${ORG}/preview`)) return json(200, preview);
       if (path.startsWith('/api/admin/crm/contacts/')) return json(200, {
         ...record,
         organization: { ...record.organization, lifecycle: 'client' },

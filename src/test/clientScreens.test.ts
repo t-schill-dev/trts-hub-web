@@ -486,17 +486,17 @@ const adminSteps = () => [
 describe('admin steps panel', () => {
   const mountPanel = (steps = adminSteps(), used = 2) => {
     mockApi({
-      'GET /api/admin/clients/org-1/signing-counter': () => json(200, counter(used)),
+      'GET /api/admin/organizations/org-1/signing-counter': () => json(200, counter(used)),
       'PATCH /api/admin/steps/a3': () => json(200, { ok: true }),
       'PATCH /api/admin/steps/a4': () => json(200, { ok: true }),
       'PUT /api/admin/steps/a5/upload-items': (b) => json(200, { items: b.items.map((i: any, n: number) => ({ id: `i${n}`, label: i.label, status: 'still_needed', receivedAt: null })) }),
       'POST /api/admin/upload-items/i1/received': () => json(200, { ok: true }),
-      'GET /api/admin/clients/org-1/files': () => json(200, { files: [{ id: 'f1', folder: 'from_owner', name: 'Proposal.pdf', size: 1000, contentType: 'application/pdf', readOnly: true, addedAt: '2026-11-10T15:00:00Z', purpose: 'proposal' }] }),
+      'GET /api/admin/organizations/org-1/files': () => json(200, { files: [{ id: 'f1', folder: 'from_owner', name: 'Proposal.pdf', size: 1000, contentType: 'application/pdf', readOnly: true, addedAt: '2026-11-10T15:00:00Z', purpose: 'proposal' }] }),
       'POST /api/admin/steps/a3/remove': () => json(200, { ok: true }),
       'POST /api/admin/steps/a6/remove': () => json(200, { ok: true }),
       'POST /api/admin/steps/a3/move': () => json(200, { ok: true }),
       'POST /api/admin/projects/proj-1/phase': () => json(200, { ok: true }),
-      'GET /api/admin/clients/org-1/actions': () => json(200, { actions: [] }),
+      'GET /api/admin/organizations/org-1/actions': () => json(200, { actions: [] }),
       'POST /api/admin/steps/a3/action': () => json(201, { id: 'x1', kind: 'other', title: 'Sign the Services Agreement', note: '', linkUrl: 'https://app.pandadoc.example/s/1', dueOn: null, status: 'open', createdAt: '2026-12-04T20:00:00Z', closedAt: null, closedBy: null, stepId: 'a3' }),
     });
     return mountWith(StepsPanel, { organizationId: 'org-1', project: project(steps) });

@@ -21,11 +21,11 @@ beforeEach(() => {
   ];
   vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
     const p = String(url);
-    if (p === '/api/admin/crm/tasks') return json({ tasks: list });
-    if (p === '/api/admin/crm/today') return json({ tasks: list.filter((t: any) => !t.done), followUps: [], calls: [], clientSteps: [] });
+    if (p === '/api/admin/tasks') return json({ tasks: list });
+    if (p === '/api/admin/today') return json({ tasks: list.filter((t: any) => !t.done), followUps: [], calls: [], clientSteps: [] });
     if (p === '/api/admin/inbox/task-links') return json({ links: [] });
     if (p.startsWith('/api/admin/crm/contacts')) return json({ contacts: [] });
-    if (p === '/api/admin/crm/todays-few') return json({ limit: 5, addedToday: 0, items: [] });
+    if (p === '/api/admin/todays-few') return json({ limit: 5, addedToday: 0, items: [] });
     return json({ events: [], items: [], overdue: [] });
   });
 });
@@ -79,7 +79,7 @@ describe('editing a task on the Tasks page', () => {
     await w.get('input[id^="e-due-"]').setValue('2026-12-30');
     await w.get('tr.editing form').trigger('submit');
     await flushPromises();
-    expect(sent).toEqual([{ path: '/api/admin/crm/tasks/t1', body: { title: 'Reworded', dueOn: '2026-12-30', organizationId: O } }]);
+    expect(sent).toEqual([{ path: '/api/admin/tasks/t1', body: { title: 'Reworded', dueOn: '2026-12-30', organizationId: O } }]);
     expect(w.text()).toContain('Saved: Reworded');
     w.unmount();
   });

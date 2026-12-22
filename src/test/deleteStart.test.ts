@@ -43,7 +43,7 @@ describe('delete a client for good', () => {
     await code.setValue('123456');
     await w.find('form').trigger('submit');
     await flushPromises();
-    expect(calls).toEqual([`/api/admin/clients/${ORG}/delete {"name":"harbor health","totpCode":"123456"}`]);
+    expect(calls).toEqual([`/api/admin/organizations/${ORG}/delete {"name":"harbor health","totpCode":"123456"}`]);
     expect(w.emitted('deleted')).toHaveLength(1);
   });
 

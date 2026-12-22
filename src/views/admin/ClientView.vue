@@ -421,7 +421,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
           <section v-if="session.isOwner" aria-labelledby="approvals-heading">
             <h3 id="approvals-heading">Approval record</h3>
             <p class="hint">One file with this client's approvals (who, what, when, round, the exact link or file shown, their note), the change requests with the impact note they saw, and the activity log. Each download is itself logged.</p>
-            <p><a class="button-link secondary" :href="`/api/admin/clients/${props.id}/approvals.csv`" download title="Download a record of every approval for this project"><PortalIcon name="download" />Approval record (CSV)</a></p>
+            <p><a class="button-link secondary" :href="`/api/admin/organizations/${props.id}/approvals.csv`" download title="Download a record of every approval for this project"><PortalIcon name="download" />Approval record (CSV)</a></p>
           </section>
         </template>
         <template #closed>

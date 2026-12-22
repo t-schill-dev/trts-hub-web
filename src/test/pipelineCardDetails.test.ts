@@ -13,8 +13,8 @@ beforeEach(() => {
   useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole: 'owner' };
   vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
     const p = String(url);
-    if (p === '/api/admin/crm/board') return json({ cards: [card] });
-    if (p === '/api/admin/crm/today') return json({ tasks: [], calls: [], clientSteps: [], events: [], followUps: [] });
+    if (p === '/api/admin/pipeline/board') return json({ cards: [card] });
+    if (p === '/api/admin/today') return json({ tasks: [], calls: [], clientSteps: [], events: [], followUps: [] });
     if (p.includes('quiet')) return json([]);
     return json({});
   });

@@ -94,8 +94,8 @@ export const clientFiles: FilesApi = {
 export function adminFiles(organizationId: string): FilesApi {
   return {
     ...make({
-      list: `/admin/clients/${organizationId}/files`,
-      start: `/admin/clients/${organizationId}/files/upload`,
+      list: `/admin/organizations/${organizationId}/files`,
+      start: `/admin/organizations/${organizationId}/files/upload`,
       complete: (id) => `/admin/files/${id}/complete`,
       download: (id) => `/admin/files/${id}/download`,
     }),
@@ -106,7 +106,7 @@ export function adminFiles(organizationId: string): FilesApi {
 }
 
 export const adminDownloadLog = async (organizationId: string): Promise<DownloadEntry[]> =>
-  (await api(`/admin/clients/${organizationId}/downloads`, {}, c.downloadLogResponse)).downloads;
+  (await api(`/admin/organizations/${organizationId}/downloads`, {}, c.downloadLogResponse)).downloads;
 
 export const clientProposal = async () => (await api('/me/proposal', {}, c.proposalResponse)).proposal;
 export const clientDownloadUrl = (id: string) => clientFiles.downloadUrl(id);

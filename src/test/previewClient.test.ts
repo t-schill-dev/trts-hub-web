@@ -36,7 +36,7 @@ beforeEach(() => {
   urls = [];
   vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
     urls.push(String(url));
-    if (String(url).startsWith(`/api/admin/clients/${ORG}/preview`)) return json(200, preview);
+    if (String(url).startsWith(`/api/admin/organizations/${ORG}/preview`)) return json(200, preview);
     if (String(url) === '/api/admin/clients') return json(200, { clients: [] });
     return json(404, { error: 'not_found' });
   });
@@ -58,7 +58,7 @@ describe('Preview client view', () => {
     await router.isReady();
     const w = mount(PreviewClientView, { global: { plugins: [router] } });
     await flushPromises();
-    expect(urls).toContain(`/api/admin/clients/${ORG}/preview`);
+    expect(urls).toContain(`/api/admin/organizations/${ORG}/preview`);
     expect(w.text()).toContain('Previewing as Dana R.');
     expect(w.text()).toContain('Harbor Health');
     expect(w.findAll('button')).toHaveLength(0);

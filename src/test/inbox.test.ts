@@ -301,7 +301,7 @@ describe('Today and the menu', () => {
     const T1 = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
     const T2 = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
     const task = (id: string, title: string) => ({ id, title, dueOn: null, done: false, organizationId: O1, organizationName: 'Harbor Health' });
-    handlers['GET /api/admin/crm/today'] = () => json(200, { tasks: [task(T1, 'Reply to Harbor Health: Can we move the call?'), task(T2, 'Unrelated task')], followUps: [], calls: [], clientSteps: [] });
+    handlers['GET /api/admin/today'] = () => json(200, { tasks: [task(T1, 'Reply to Harbor Health: Can we move the call?'), task(T2, 'Unrelated task')], followUps: [], calls: [], clientSteps: [] });
     handlers['GET /api/admin/inbox/task-links'] = () => json(200, { links: [{ taskId: T1, projectId: P1, commentId: M2 }] });
     const router = makeRouter();
     const w = mount(TodayView, { global: { plugins: [router] } });

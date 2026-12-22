@@ -65,8 +65,8 @@ describe('staff screens use it; the client side does not', () => {
     useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole: 'owner' };
     vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
       const p = String(url);
-      if (p === '/api/admin/crm/board') return json({ cards: [{ dealId: 'd1', organizationId: 'o1', organizationName: 'ZZ Test', stage: 'to_contact', contactName: null, contactEmail: null, proposalSentAt: null, valueEstimate: null, lostReason: null, source: null, followUpOn: null, nextStep: null, lifecycle: 'lead', portalStage: null }] });
-      if (p === '/api/admin/crm/today') return json({ tasks: [], followUps: [], calls: [], clientSteps: [] });
+      if (p === '/api/admin/pipeline/board') return json({ cards: [{ dealId: 'd1', organizationId: 'o1', organizationName: 'ZZ Test', stage: 'to_contact', contactName: null, contactEmail: null, proposalSentAt: null, valueEstimate: null, lostReason: null, source: null, followUpOn: null, nextStep: null, lifecycle: 'lead', portalStage: null }] });
+      if (p === '/api/admin/today') return json({ tasks: [], followUps: [], calls: [], clientSteps: [] });
       return json({ leads: [] });
     });
     const w = mount(CrmPipelineView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
@@ -81,8 +81,8 @@ describe('staff screens use it; the client side does not', () => {
     const card = () => ({ dealId: 'd1', organizationId: 'o1', organizationName: 'ZZ Test', stage, contactName: null, contactEmail: null, proposalSentAt: null, valueEstimate: null, lostReason: null, source: null, followUpOn: null, nextStep: null, lifecycle: 'lead', portalStage: null });
     vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
       const p = String(url);
-      if (p === '/api/admin/crm/board') return json({ cards: [card()] });
-      if (p === '/api/admin/crm/today') return json({ tasks: [], followUps: [], calls: [], clientSteps: [] });
+      if (p === '/api/admin/pipeline/board') return json({ cards: [card()] });
+      if (p === '/api/admin/today') return json({ tasks: [], followUps: [], calls: [], clientSteps: [] });
       if (p.endsWith('/stage') || (init?.method === 'POST' && p.includes('/crm/'))) { stage = JSON.parse(String(init?.body)).stage; return json({ ok: true }); }
       return json({ leads: [] });
     });
@@ -102,7 +102,7 @@ describe('staff screens use it; the client side does not', () => {
     useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole: 'owner' };
     vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
       const p = String(url);
-      if (p === '/api/admin/crm/today') return json({ tasks: [], followUps: [], calls: [], clientSteps: [] });
+      if (p === '/api/admin/today') return json({ tasks: [], followUps: [], calls: [], clientSteps: [] });
       if (p.startsWith('/api/admin/crm/contacts')) return json({ contacts: [] });
       return json({ events: [], items: [], overdue: [] });
     });

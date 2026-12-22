@@ -39,7 +39,7 @@ describe('past clients', () => {
     expect(w.text()).not.toContain('Harbor Health');
     await w.findAll('button').find((b) => b.text().startsWith('Restore'))!.trigger('click');
     await flushPromises();
-    expect(posted).toEqual(['/api/admin/clients/22222222-2222-4222-8222-222222222222/archive {"archived":false}']);
+    expect(posted).toEqual(['/api/admin/organizations/22222222-2222-4222-8222-222222222222/archive {"archived":false}']);
     expect(w.text()).toContain('is a client again');
   });
 });

@@ -23,7 +23,7 @@ beforeEach(() => {
   URL.revokeObjectURL = vi.fn();
   vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
     urls.push(String(url));
-    if (String(url).startsWith('/api/admin/crm/revenue')) return Promise.resolve(new Response(JSON.stringify(revenue), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    if (String(url).startsWith('/api/admin/revenue')) return Promise.resolve(new Response(JSON.stringify(revenue), { status: 200, headers: { 'Content-Type': 'application/json' } }));
     if (status === 200) return Promise.resolve(new Response('a,b\r\n', { status: 200, headers: { 'Content-Type': 'text/csv', 'Content-Disposition': 'attachment; filename="trts-pipeline-2026-12-08.csv"' } }));
     return Promise.resolve(new Response(JSON.stringify(errorBody), { status: 400, headers: { 'Content-Type': 'application/json' } }));
   });

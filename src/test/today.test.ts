@@ -19,7 +19,7 @@ const stubs = { RouterLink: { template: '<a><slot /></a>' } };
 beforeEach(() => {
   setActivePinia(createPinia());
   vi.spyOn(globalThis, 'fetch').mockImplementation((url) =>
-    String(url) === '/api/admin/crm/today' ? json(200, data) : json(404, { error: 'not_found' }));
+    String(url) === '/api/admin/today' ? json(200, data) : json(404, { error: 'not_found' }));
 });
 afterEach(() => vi.restoreAllMocks());
 const as = (role: 'owner' | 'assistant') => {
@@ -109,7 +109,7 @@ describe('Today ranking', () => {
             stage: 'contacted', followUpOn: null, lastActivityAt: null, portalStage: null, active: true, emails: [], people: [], possibleDuplicateOf: null },
         ] });
       }
-      if (String(url) !== '/api/admin/crm/today') return json(404, { error: 'not_found' });
+      if (String(url) !== '/api/admin/today') return json(404, { error: 'not_found' });
       return json(200, {
         calls: [],
         tasks: [{ id: 't2', title: 'Plan the week', dueOn: null, done: false, organizationId: null, organizationName: null }],
@@ -142,7 +142,7 @@ describe('Today Do next', () => {
             stage: 'to_contact', followUpOn: null, lastActivityAt: null, portalStage: null, active: true, emails: [], people: [], possibleDuplicateOf: null },
         ] });
       }
-      if (String(url) !== '/api/admin/crm/today') return json(404, { error: 'not_found' });
+      if (String(url) !== '/api/admin/today') return json(404, { error: 'not_found' });
       return json(200, {
         calls: [],
         tasks: [],

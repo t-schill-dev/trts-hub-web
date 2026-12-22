@@ -25,12 +25,12 @@ beforeEach(() => {
   vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
     const p = String(url);
     if (init?.method === 'POST') posts.push({ url: p, body: JSON.parse(String(init.body)) });
-    if (p === '/api/admin/crm/tasks') { tasks.push({ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', title: posts.at(-1)!.body.title, dueOn: posts.at(-1)!.body.dueOn, done: false, organizationId: null, organizationName: null }); return json({ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' }, 201); }
+    if (p === '/api/admin/tasks') { tasks.push({ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', title: posts.at(-1)!.body.title, dueOn: posts.at(-1)!.body.dueOn, done: false, organizationId: null, organizationName: null }); return json({ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' }, 201); }
     if (p.endsWith('/done')) { tasks = tasks.filter((t) => !p.includes(t.id)); return json({ ok: true }); }
-    if (p === '/api/admin/crm/today') return json({ tasks, followUps: [], calls: [], clientSteps: [] });
+    if (p === '/api/admin/today') return json({ tasks, followUps: [], calls: [], clientSteps: [] });
     if (p === '/api/admin/inbox/task-links') return json({ links: [] });
     if (p.startsWith('/api/admin/crm/contacts')) return json({ contacts: [contact] });
-    if (p === '/api/admin/crm/todays-few') return json({ limit: 5, addedToday: 0, items: [] });
+    if (p === '/api/admin/todays-few') return json({ limit: 5, addedToday: 0, items: [] });
     return json({ events: [], items: [], overdue: [] });
   });
 });
@@ -68,7 +68,7 @@ describe('Your tasks on Today', () => {
     await flushPromises();
     await w.get('section[aria-labelledby="next-h"] input[aria-label="Mark done: Send the revised agreement"]').trigger('change');
     await flushPromises();
-    expect(posts[0]!.url).toBe(`/api/admin/crm/tasks/${T1}/done`);
+    expect(posts[0]!.url).toBe(`/api/admin/tasks/${T1}/done`);
     expect(w.get('section[aria-labelledby="next-h"] .today-list').text()).not.toContain('Send the revised agreement');
     w.unmount();
   });
