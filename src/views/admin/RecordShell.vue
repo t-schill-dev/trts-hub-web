@@ -39,7 +39,7 @@ const org = computed(() => record.value?.organization ?? null);
 const portal = computed(() => record.value?.portal ?? null);
 const category = computed(() => (record.value ? categoryOf(record.value.organization.lifecycle, record.value.deals[0]?.stage ?? null) : 'lead'));
 const deal = computed(() => record.value?.deals[0] ?? null);
-const onPortal = computed(() => route.name === 'admin-client');
+const onPortal = computed(() => route.name === 'organization-project');
 /** Leads have no portal yet; the tab appears once they are invited. */
 // Every organization has a client page, leads included, so it is not a
 // signal. A portal exists once the record has one or the lead was invited.
@@ -48,7 +48,7 @@ const hasPortal = computed(() => !!portal.value || (!!org.value && org.value.lif
 const hasProject = computed(() => org.value?.lifecycle === 'client' || !!portal.value || onPortal.value);
 /** Every organization, leads and clients alike, comes from the one Organizations list. */
 const crumbs = computed(() => [
-  { label: 'Organizations', to: { name: 'admin-contacts' } },
+  { label: 'Organizations', to: { name: 'organizations' } },
   { label: org.value?.name ?? 'Record' },
 ]);
 const portalLine = computed(() => {
@@ -87,8 +87,8 @@ const portalLine = computed(() => {
     <h1 v-else-if="failed" class="sr-only">Record</h1>
 
     <SectionBar v-if="hasProject" label="Parts of this record" :current="onPortal ? 'project' : 'contact'" :items="[
-      { key: 'contact', label: 'Contact', to: { name: 'admin-contact', params: { id: props.id } } },
-      { key: 'project', label: 'Project', to: { name: 'admin-client', params: { id: props.id } } },
+      { key: 'contact', label: 'Contact', to: { name: 'organization', params: { id: props.id } } },
+      { key: 'project', label: 'Project', to: { name: 'organization-project', params: { id: props.id } } },
     ]" />
 
     <router-view :key="String(route.name)" />

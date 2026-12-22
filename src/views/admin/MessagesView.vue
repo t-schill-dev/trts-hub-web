@@ -159,7 +159,7 @@ const archive = () => run(async () => {
           <thead><tr><th scope="col">Contact</th><th scope="col" class="num">Unread</th></tr></thead>
           <tbody>
             <tr v-for="r in unread.summary.records" :key="r.organizationId">
-              <th scope="row"><router-link class="name-link" :to="{ name: 'admin-contact', params: { id: r.organizationId } }">{{ r.organizationName }}</router-link></th>
+              <th scope="row"><router-link class="name-link" :to="{ name: 'organization', params: { id: r.organizationId } }">{{ r.organizationName }}</router-link></th>
               <td class="num"><span class="tag tag-today">{{ r.unread }} unread</span></td>
             </tr>
           </tbody>

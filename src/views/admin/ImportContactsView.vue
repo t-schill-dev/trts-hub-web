@@ -133,7 +133,7 @@ const flagged = computed(() => (result.value?.rows ?? []).filter((r) => r.status
 </script>
 
 <template>
-  <BaseBreadcrumb :items="[{ label: 'Contacts', to: { name: 'admin-contacts' } }, { label: 'Import' }]" />
+  <BaseBreadcrumb :items="[{ label: 'Contacts', to: { name: 'organizations' } }, { label: 'Import' }]" />
   <div class="page-head">
     <div>
       <h1>Import contacts</h1>
@@ -236,7 +236,7 @@ const flagged = computed(() => (result.value?.rows ?? []).filter((r) => r.status
       No emails were sent and no automations ran.
     </p>
     <div class="actions">
-      <router-link class="button-link" :to="{ name: 'admin-contacts' }"><PortalIcon name="users" />Open Contacts</router-link>
+      <router-link class="button-link" :to="{ name: 'organizations' }"><PortalIcon name="users" />Open Contacts</router-link>
       <BaseButton type="button" variant="secondary" @click="restart" icon="download">Import more</BaseButton>
     </div>
   </section>

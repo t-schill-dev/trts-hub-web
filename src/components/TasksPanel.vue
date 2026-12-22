@@ -79,7 +79,7 @@ async function finish(t: CrmTask) {
         <span class="row-main">
           <strong class="row-title">{{ t.title }}</strong>
           <span class="row-sub">
-            {{ t.dueOn ? `Due ${formatCalendarDate(t.dueOn)}` : 'No date' }}<template v-if="t.organizationId"> · <router-link class="name-link" :to="{ name: 'admin-contact', params: { id: t.organizationId } }">{{ t.organizationName }}</router-link></template>
+            {{ t.dueOn ? `Due ${formatCalendarDate(t.dueOn)}` : 'No date' }}<template v-if="t.organizationId"> · <router-link class="name-link" :to="{ name: 'organization', params: { id: t.organizationId } }">{{ t.organizationName }}</router-link></template>
           </span>
         </span>
         <span v-if="canEdit" class="row-end flat-actions">
@@ -97,7 +97,7 @@ async function finish(t: CrmTask) {
           <tr v-for="t in sortedTasks" :key="t.id">
             <th scope="row" class="wrap">{{ t.title }}</th>
             <td>
-              <router-link v-if="t.organizationId" class="name-link" :to="{ name: 'admin-contact', params: { id: t.organizationId } }">{{ t.organizationName }}</router-link>
+              <router-link v-if="t.organizationId" class="name-link" :to="{ name: 'organization', params: { id: t.organizationId } }">{{ t.organizationName }}</router-link>
               <span v-else class="cell-sub">None</span>
             </td>
             <td class="shrink">{{ t.dueOn ? formatCalendarDate(t.dueOn) : 'No date' }}</td>

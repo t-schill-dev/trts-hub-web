@@ -23,7 +23,7 @@ export const STAFF_MAIN: StaffItem[] = [
   { name: 'admin-ask', label: 'Ask Claude', icon: 'bulb', current: ['admin-ask'], group: 'Productivity' },
   { name: 'admin-pipeline', label: 'Pipeline', icon: 'board', current: ['admin-pipeline'], group: 'Pipeline and contacts' },
   { name: 'admin-funnel', label: 'Funnel', icon: 'funnel', current: ['admin-funnel'], group: 'Pipeline and contacts' },
-  { name: 'admin-contacts', label: 'Organizations', icon: 'users', current: ['admin', 'admin-contacts', 'admin-contact', 'admin-client', 'admin-invite', 'admin-new-client', 'admin-start-project'], group: 'Pipeline and contacts' },
+  { name: 'organizations', label: 'Organizations', icon: 'users', current: ['admin', 'organizations', 'organization', 'organization-project', 'organization-invite', 'organization-new', 'organization-start-project'], group: 'Pipeline and contacts' },
   { name: 'admin-marketing', label: 'Marketing', icon: 'flag', current: ['admin-marketing'], group: 'Pipeline and contacts' },
   { name: 'admin-projects', label: 'Projects', icon: 'folder', current: ['admin-projects'], group: 'Clients' },
   { name: 'admin-inbox', label: 'Client inbox', icon: 'message', current: ['admin-inbox', 'admin-notifications'], group: 'Clients' },
@@ -40,7 +40,7 @@ export const STAFF_BOTTOM: StaffItem[] = [
 ];
 
 /** Phone bottom bar: four main items plus More. */
-const TAB_NAMES = ['admin-today', 'admin-pipeline', 'admin-contacts', 'admin-messages'];
+const TAB_NAMES = ['admin-today', 'admin-pipeline', 'organizations', 'admin-messages'];
 export const STAFF_TABS = STAFF_MAIN.filter((i) => TAB_NAMES.includes(i.name));
 export const STAFF_MORE = [...STAFF_MAIN.filter((i) => !TAB_NAMES.includes(i.name)), ...STAFF_BOTTOM];
 

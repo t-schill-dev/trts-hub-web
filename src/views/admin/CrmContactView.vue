@@ -66,7 +66,7 @@ const tab = computed(() => {
   const asked = String(route?.query?.tab ?? 'overview');
   return TAB_DEFS.value.find((t) => t.key === asked)?.key ?? 'overview';
 });
-const tabItems = computed(() => TAB_DEFS.value.map((t) => ({ key: t.key, label: t.label, to: { name: 'admin-contact', params: { id: props.id }, query: t.key === 'overview' ? {} : { tab: t.key } } })));
+const tabItems = computed(() => TAB_DEFS.value.map((t) => ({ key: t.key, label: t.label, to: { name: 'organization', params: { id: props.id }, query: t.key === 'overview' ? {} : { tab: t.key } } })));
 const record = ref<CrmRecord | null>(null);
 const problem = ref('');
 const note = ref('');
@@ -167,7 +167,7 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
       <SectionBar :items="tabItems" :current="tab" label="Parts of the sales record" />
       <template v-if="tab === 'overview'">
       <p v-if="record.organization.lifecycle === 'lead' && !hasPortal && session.isOwner && ['won', 'nurture'].includes(record.deals[0]?.stage ?? '')" class="row-actions">
-        <router-link class="button-link" :class="{ secondary: record.deals[0]?.stage !== 'won' }" :to="{ name: 'admin-invite', params: { leadId: record.organization.id } }" title="Invite to portal: set up this client's portal and email them an invitation"><PortalIcon name="send" />Invite</router-link>
+        <router-link class="button-link" :class="{ secondary: record.deals[0]?.stage !== 'won' }" :to="{ name: 'organization-invite', params: { leadId: record.organization.id } }" title="Invite to portal: set up this client's portal and email them an invitation"><PortalIcon name="send" />Invite</router-link>
       </p>
       <p v-if="isRfp && !session.isOwner" class="row-actions rfp-row"><span class="tag tag-waiting">RFP</span></p>
       <form v-if="session.isOwner" class="details-edit confirm" novalidate @input="detailsDirty = true"
@@ -234,7 +234,7 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
                 <td data-label="Phone" class="blank"></td>
                 <td data-label="Portal">{{ portalStatus(p.email) }}</td>
                 <td class="actions-cell">
-                  <router-link :to="{ name: 'admin-client', params: { id: record.organization.id } }">Edit on the Project tab<span class="sr-only">: {{ p.name ?? p.email }}</span></router-link>
+                  <router-link :to="{ name: 'organization-project', params: { id: record.organization.id } }">Edit on the Project tab<span class="sr-only">: {{ p.name ?? p.email }}</span></router-link>
                 </td>
               </tr>
             </tbody>
@@ -242,7 +242,7 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         </div>
         <p v-if="portalOnly.length" class="hint">
           People with portal access only are managed on the
-          <router-link :to="{ name: 'admin-client', params: { id: record.organization.id } }">Project tab</router-link>.
+          <router-link :to="{ name: 'organization-project', params: { id: record.organization.id } }">Project tab</router-link>.
         </p>
         <BaseButton v-if="session.isOwner && !personForm.open" type="button" variant="secondary" @click="editPerson()" icon="plus">Add person</BaseButton>
         <form v-if="personForm.open" id="person-form" class="confirm" novalidate @submit.prevent="check.need('person', !!personForm.name.trim(), 'Type their name first.', 'pf-name') && check.need('person', !!personForm.email.trim(), 'Type their email. It links them to the client portal.', 'pf-email') && savePerson()">
@@ -270,7 +270,7 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
 
       <p v-if="record.portal" class="tab-pointer">
         Who can sign in, the onboarding steps and the client's files are on the
-        <router-link :to="{ name: 'admin-client', params: { id: record.organization.id } }">Project tab</router-link>.
+        <router-link :to="{ name: 'organization-project', params: { id: record.organization.id } }">Project tab</router-link>.
       </p>
 
       <section v-for="d in stageDeals" :key="d.id" class="card">
@@ -303,7 +303,7 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
       <details v-if="session.isOwner" open class="card fold">
         <summary><h2 id="remove-heading">Danger zone</h2></summary>
         <p class="hint">Deleting removes the record and everything attached to it. Clients can be archived instead on the Project tab.</p>
-        <DeleteClientPanel :organization-id="record.organization.id" :name="record.organization.name" @deleted="router.push({ name: 'admin-contacts' })" />
+        <DeleteClientPanel :organization-id="record.organization.id" :name="record.organization.name" @deleted="router.push({ name: 'organizations' })" />
       </details>
 
       </template>
@@ -315,7 +315,7 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
       </details>
       <section v-else-if="!record.portal" class="card" aria-labelledby="contact-files">
         <h2 id="contact-files">Files</h2>
-        <p>Files belong to the client's project, on the <router-link :to="{ name: 'admin-client', params: { id: record.organization.id } }">Project tab</router-link>.</p>
+        <p>Files belong to the client's project, on the <router-link :to="{ name: 'organization-project', params: { id: record.organization.id } }">Project tab</router-link>.</p>
       </section>
 
       <ContactFollowUp :organization-id="id" />

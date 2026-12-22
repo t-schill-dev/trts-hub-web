@@ -17,7 +17,7 @@ function adminRouter() {
     history: createMemoryHistory(),
     routes: [
       { path: '/admin', name: 'admin', component: Empty },
-      { path: '/admin/contacts', name: 'admin-contacts', component: Empty },
+      { path: '/admin/contacts', name: 'organizations', component: Empty },
     ],
   });
 }
@@ -81,7 +81,7 @@ describe('admin second step', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(200, { clients: [] }));
     mountAdmin(false, router);
     await flushPromises();
-    expect(router.currentRoute.value.name).toBe('admin-contacts');
+    expect(router.currentRoute.value.name).toBe('organizations');
   });
 });
 

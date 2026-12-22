@@ -67,7 +67,7 @@ function makeRouter() {
       { path: '/admin/tasks', name: 'admin-tasks', component: { template: '<p>tasks</p>' } },
       { path: '/admin/accounting/invoices', name: 'admin-accounting-invoices', component: { template: '<p>invoices</p>' } },
       { path: '/admin/email', name: 'admin-email', component: { template: '<p>email</p>' } },
-      { path: '/admin/contacts/:id', name: 'admin-contact', component: { template: '<p>contact</p>' } },
+      { path: '/admin/contacts/:id', name: 'organization', component: { template: '<p>contact</p>' } },
     ],
   });
 }

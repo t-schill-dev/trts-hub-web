@@ -103,7 +103,7 @@ const doneText = (m: ProjectOverviewRow['milestones'][number]) =>
           <tbody>
             <tr v-for="r in shown" :key="r.projectId">
               <th scope="row" class="client-cell" data-label="Client">
-                <router-link class="name-link" :to="{ name: 'admin-client', params: { id: r.organizationId } }">{{ r.clientName }}</router-link>
+                <router-link class="name-link" :to="{ name: 'organization-project', params: { id: r.organizationId } }">{{ r.clientName }}</router-link>
                 <span class="cell-sub"> · {{ r.projectName }}</span>
               </th>
               <td data-label="Phase">{{ phaseLabel(r.phase) }}</td>

@@ -36,7 +36,7 @@ const mountView = async () => {
   const router = createRouter({ history: createMemoryHistory(), routes: [
     { path: '/admin/settings', name: 'admin-settings', component: { template: '<div />' } },
     { path: '/admin/settings/follow-up-timing', name: 'admin-follow-up-timing', component: { template: '<div />' } },
-    { path: '/admin/records/:id', name: 'admin-contact', component: { template: '<div />' } },
+    { path: '/admin/records/:id', name: 'organization', component: { template: '<div />' } },
   ] });
   const w = mount(AutomationsView, { global: { plugins: [router] }, attachTo: document.body });
   await flushPromises();

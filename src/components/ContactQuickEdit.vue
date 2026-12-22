@@ -65,7 +65,7 @@ const groupOf = (s: CrmStage) => BOARD_GROUPS.find((g) => g.stages.includes(s));
     <template v-if="record">
       <p v-if="!deal()" class="hint">
         {{ name }} has no deal, so there is no stage or follow-up to set here.
-        <router-link :to="{ name: 'admin-contact', params: { id: organizationId } }">Open the record</router-link> to see it in full.
+        <router-link :to="{ name: 'organization', params: { id: organizationId } }">Open the record</router-link> to see it in full.
       </p>
       <template v-else>
         <div class="qe-grid">
@@ -91,7 +91,7 @@ const groupOf = (s: CrmStage) => BOARD_GROUPS.find((g) => g.stages.includes(s));
     <p v-if="saved" class="ok" role="status">{{ saved }}</p>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <p class="row-actions qe-close">
-      <router-link :to="{ name: 'admin-contact', params: { id: organizationId } }">Open the full record</router-link>
+      <router-link :to="{ name: 'organization', params: { id: organizationId } }">Open the full record</router-link>
       <BaseButton type="button" variant="link" @click="emit('close')" icon="close" icon-only :title="`Close editing ${name}`">Close<span class="sr-only"> editing {{ name }}</span></BaseButton>
     </p>
   </div>

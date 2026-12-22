@@ -14,7 +14,7 @@ onMounted(async () => {
 });
 /** The newest proposal that is still stored. */
 const proposal = computed(() => files.value.filter((f) => f.purpose === 'proposal' && !f.expiredAt).sort((a, b) => (b.addedAt ?? '').localeCompare(a.addedAt ?? ''))[0] ?? null);
-const filesTo = computed(() => ({ name: 'admin-client', params: { id: props.organizationId }, query: { tab: 'files' } }));
+const filesTo = computed(() => ({ name: 'organization-project', params: { id: props.organizationId }, query: { tab: 'files' } }));
 </script>
 
 <template>

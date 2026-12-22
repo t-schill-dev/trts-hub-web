@@ -81,7 +81,7 @@ async function decide(i: Item, action: 'add' | 'not_lead' | 'block' | 'reopen') 
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <p v-if="added" class="done" role="status">
       Added {{ added.email }} as a lead.
-      <router-link :to="{ name: 'admin-contact', params: { id: added.organizationId } }">Open the lead</router-link>
+      <router-link :to="{ name: 'organization', params: { id: added.organizationId } }">Open the lead</router-link>
     </p>
     <ul v-if="items.length" class="cards">
       <li v-for="i in items" :key="i.email" class="card">
@@ -110,7 +110,7 @@ async function decide(i: Item, action: 'add' | 'not_lead' | 'block' | 'reopen') 
             <button type="button" class="act" :disabled="busy === i.email" aria-label="Block sender" title="Block sender" @click="decide(i, 'block')"><PortalIcon name="ban" /></button>
           </template>
           <button v-else-if="i.status !== 'lead'" type="button" class="act" :disabled="busy === i.email" aria-label="Reopen" title="Reopen" @click="decide(i, 'reopen')"><PortalIcon name="undo" /></button>
-          <router-link v-else-if="i.organizationId" class="open" :to="{ name: 'admin-contact', params: { id: i.organizationId } }">Open the lead</router-link>
+          <router-link v-else-if="i.organizationId" class="open" :to="{ name: 'organization', params: { id: i.organizationId } }">Open the lead</router-link>
         </span>
       </li>
     </ul>

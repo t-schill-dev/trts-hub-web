@@ -23,7 +23,7 @@ function routerAt(query: Record<string, string>) {
     routes: [
       { path: '/admin/preview-client', name: 'admin-preview-client', component: PreviewClientView },
       { path: '/admin', name: 'admin', component: { template: '<p />' } },
-      { path: '/admin/clients/:id', name: 'admin-client', component: { template: '<p />' } },
+      { path: '/admin/clients/:id', name: 'organization-project', component: { template: '<p />' } },
     ],
   });
   router.push({ name: 'admin-preview-client', query });

@@ -289,7 +289,7 @@ async function moveQuiet() {
       <p class="lead-line">Lead, then Opportunity, then Client. Each move is logged on the record.</p>
     </div>
     <div v-if="session.isOwner" class="head-actions">
-      <router-link class="button-link" :to="{ name: 'admin-contacts' }" title="Pick contacts that are not on the board yet and add them"><PortalIcon name="plus" />Add from Contacts</router-link>
+      <router-link class="button-link" :to="{ name: 'organizations' }" title="Pick contacts that are not on the board yet and add them"><PortalIcon name="plus" />Add from Contacts</router-link>
     </div>
   </div>
   <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
@@ -351,7 +351,7 @@ async function moveQuiet() {
         <article v-for="d in visibleCards(col.stage, col.cards)" :key="d.dealId" class="deal m-card m-settle-in"
           :class="[{ dragging: dragging?.dealId === d.dealId }, arrivalClass(d)]" :draggable="session.isOwner" tabindex="0"
           @click="openCard(d, $event)" @keydown.enter.self="openCard(d, $event)" @dragstart="startDrag(d, $event)" @dragend="endDrag">
-          <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
+          <router-link draggable="false" :to="{ name: 'organization', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
           <span class="row-sub">{{ [d.contactName && d.contactName !== d.organizationName ? d.contactName : d.contactName ? '' : 'No contact', d.source].filter(Boolean).join(' · ') }}</span>
           <span v-if="d.valueEstimate !== null || d.followUpOn" class="row-sub deal-meta">{{ [d.valueEstimate !== null ? formatMoney(d.valueEstimate) : '', d.followUpOn ? formatCalendarShort(d.followUpOn) : ''].filter(Boolean).join(' · ') }}</span>
           <span v-if="nextCall[d.organizationId] && !d.followUpOn" class="row-sub booked-call">Call booked: {{ formatDateTime(nextCall[d.organizationId] ?? null) }}</span>
@@ -381,10 +381,10 @@ async function moveQuiet() {
           <article v-for="d in closedWon" :key="d.dealId" class="deal deal-compact m-settle-in"
             :class="[{ dragging: dragging?.dealId === d.dealId }, arrivalClass(d)]" :draggable="session.isOwner" tabindex="0"
             @click="openCard(d, $event)" @keydown.enter.self="openCard(d, $event)" @dragstart="startDrag(d, $event)" @dragend="endDrag">
-            <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
+            <router-link draggable="false" :to="{ name: 'organization', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
             <span v-if="d.valueEstimate !== null" class="row-sub">{{ formatMoney(d.valueEstimate) }}</span>
             <router-link v-if="session.isOwner && d.lifecycle === 'lead'" draggable="false" class="button-link"
-              :to="{ name: 'admin-invite', params: { leadId: d.organizationId } }" title="Invite to portal: set up this client's portal and email them an invitation"><PortalIcon name="send" />Invite<span class="sr-only"> for {{ d.organizationName }}</span></router-link>
+              :to="{ name: 'organization-invite', params: { leadId: d.organizationId } }" title="Invite to portal: set up this client's portal and email them an invitation"><PortalIcon name="send" />Invite<span class="sr-only"> for {{ d.organizationName }}</span></router-link>
             <MoveStage v-if="session.isOwner" :id="d.dealId" :stage="d.stage" :name="d.organizationName" :is-rfp="d.isRfp" @move="(s, r) => move(d, s, r)" />
           </article>
           <p v-if="!closedWon.length" class="empty-note">Nothing here.</p>
@@ -403,7 +403,7 @@ async function moveQuiet() {
           <article v-for="d in closedLost" :key="d.dealId" class="deal deal-compact m-settle-in"
             :class="[{ dragging: dragging?.dealId === d.dealId }, arrivalClass(d)]" :draggable="session.isOwner" tabindex="0"
             @click="openCard(d, $event)" @keydown.enter.self="openCard(d, $event)" @dragstart="startDrag(d, $event)" @dragend="endDrag">
-            <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
+            <router-link draggable="false" :to="{ name: 'organization', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
             <span class="row-sub">{{ d.lostReason ?? 'No reason noted' }}{{ d.valueEstimate !== null ? ` · ${formatMoney(d.valueEstimate)}` : '' }}</span>
             <MoveStage v-if="session.isOwner" :id="d.dealId" :stage="d.stage" :name="d.organizationName" :is-rfp="d.isRfp" @move="(s, r) => move(d, s, r)" />
           </article>
@@ -428,7 +428,7 @@ async function moveQuiet() {
           </form>
           <article v-for="d in col.cards" :key="d.dealId" class="deal deal-compact" :class="{ dragging: dragging?.dealId === d.dealId }" :draggable="session.isOwner" tabindex="0"
             @click="openCard(d, $event)" @keydown.enter.self="openCard(d, $event)" @dragstart="startDrag(d, $event)" @dragend="endDrag">
-            <router-link :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
+            <router-link :to="{ name: 'organization', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
             <span class="row-sub">{{ [d.contactName && d.contactName !== d.organizationName ? d.contactName : '', d.source].filter(Boolean).join(' · ') }}</span>
             <span v-if="d.stage === 'lost'" class="row-sub">{{ d.lostReason ?? 'No reason noted' }}</span>
             <span v-if="d.valueEstimate !== null" class="row-sub">{{ formatMoney(d.valueEstimate) }}</span>
@@ -442,7 +442,7 @@ async function moveQuiet() {
       <h2 id="side-title">{{ STAGE_LABEL[sideCol.stage] }}: all {{ sideCol.cards.length }}</h2>
       <ul>
         <li v-for="d in sideCol.cards" :key="d.dealId">
-          <router-link :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
+          <router-link :to="{ name: 'organization', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
           <span class="row-sub">{{ [d.contactName, d.source].filter(Boolean).join(' · ') }}</span>
           <MoveStage v-if="session.isOwner" :id="`side-${d.dealId}`" :stage="d.stage" :name="d.organizationName" :is-rfp="d.isRfp" @move="(s, r) => move(d, s, r)" />
         </li>
@@ -450,7 +450,7 @@ async function moveQuiet() {
       <BaseButton type="button" variant="secondary" @click="sideList = null" icon="close" icon-only title="Close">Close</BaseButton>
     </section>
     <aside v-if="detail" class="side-list card-detail" role="dialog" aria-modal="false" aria-labelledby="detail-title" @keydown.esc="detail = null">
-      <h2 id="detail-title"><router-link :to="{ name: 'admin-contact', params: { id: detail.organizationId } }" title="Open this contact in Contacts">{{ detail.organizationName }}</router-link></h2>
+      <h2 id="detail-title"><router-link :to="{ name: 'organization', params: { id: detail.organizationId } }" title="Open this contact in Contacts">{{ detail.organizationName }}</router-link></h2>
       <p class="hint">Click the name to open the full contact in Contacts.</p>
       <dl class="detail-list">
         <div><dt>Stage</dt><dd>{{ STAGE_LABEL[detail.stage] }}</dd></div>
@@ -466,7 +466,7 @@ async function moveQuiet() {
         <div v-if="detail.isRfp"><dt>Label</dt><dd>RFP</dd></div>
       </dl>
       <div class="row-actions">
-        <router-link class="button-link" :to="{ name: 'admin-contact', params: { id: detail.organizationId } }"><PortalIcon name="user" />Open contact</router-link>
+        <router-link class="button-link" :to="{ name: 'organization', params: { id: detail.organizationId } }"><PortalIcon name="user" />Open contact</router-link>
         <BaseButton type="button" variant="secondary" @click="detail = null" icon="close" icon-only title="Close">Close</BaseButton>
       </div>
     </aside>

@@ -17,7 +17,7 @@ const router = useRouter();
 type Stage = 'loading' | 'start' | 'scan' | 'code' | 'recover' | 'recovered' | 'done';
 const stage = ref<Stage>(session.me?.needsSecondStep ? 'loading' : 'done');
 // Signed in: the staff home is the one Organizations list, so there is no second list here.
-watch(stage, (s) => { if (s === 'done') router.replace({ name: 'admin-contacts' }); }, { immediate: true });
+watch(stage, (s) => { if (s === 'done') router.replace({ name: 'organizations' }); }, { immediate: true });
 const qrCode = ref('');
 const secret = ref('');
 const factorId = ref('');

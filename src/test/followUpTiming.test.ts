@@ -45,7 +45,7 @@ const router = () => createRouter({ history: createMemoryHistory(), routes: [
   { path: '/admin/settings', name: 'admin-settings', component: { template: '<div />' } },
   { path: '/admin/settings/follow-up-timing', name: 'admin-follow-up-timing', component: { template: '<div />' } },
   { path: '/admin/settings/automations', name: 'admin-automations', component: { template: '<div />' } },
-  { path: '/admin/records/:id', name: 'admin-contact', component: { template: '<div />' } },
+  { path: '/admin/records/:id', name: 'organization', component: { template: '<div />' } },
 ] });
 // The visually hidden part of a button name starts with a space that the test text drops, so compare without spaces.
 const flat = (t: string) => t.replace(/\s/g, '');

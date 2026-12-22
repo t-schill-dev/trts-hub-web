@@ -241,14 +241,14 @@ const clientRows = computed<Row[]>(() => {
     const t = on ? tone(on) : 'waiting';
     keep({ key: `s-${k.stepId}`, kind: 'Your move', title: (OWNER_MOVE[k.reason] ?? OWNER_MOVE.owner_step)(k.title), sub: k.organizationName,
       when: on ? followUp(on).text : 'No date', tone: t, rank: bandOf(t, !!on), sort: on ?? '',
-      to: { name: 'admin-client', params: { id: k.organizationId }, query: { step: k.stepId } }, orgId: k.organizationId });
+      to: { name: 'organization-project', params: { id: k.organizationId }, query: { step: k.stepId } }, orgId: k.organizationId });
   }
   for (const o of overdue.value) {
     if (best.has(o.organizationId)) continue;
     const query = o.kind === 'step' ? { step: o.targetId } : o.kind === 'round' ? { deliverable: o.targetId } : {};
     keep({ key: `late-${o.kind}-${o.targetId}`, kind: 'With the client', title: o.title, sub: `${o.organizationName} · due ${formatCalendarDate(o.dueOn)}`,
       when: `${o.businessDaysOverdue} business days late`, tone: 'overdue', rank: 0, sort: o.dueOn,
-      to: { name: 'admin-client', params: { id: o.organizationId }, query }, orgId: o.organizationId });
+      to: { name: 'organization-project', params: { id: o.organizationId }, query }, orgId: o.organizationId });
   }
   return [...best.values()];
 });
@@ -259,16 +259,16 @@ const contactRows = computed<Row[]>(() => {
     const t = tone(f.followUpOn);
     rows.push({ key: `f-${f.dealId}`, kind: 'Follow-up', title: f.nextStep || 'Follow up', sub: `${f.organizationName} · ${STAGE_LABEL[f.stage]}`,
       when: followUp(f.followUpOn).text, tone: t, rank: bandOf(t, true), sort: f.followUpOn,
-      to: { name: 'admin-contact', params: { id: f.organizationId } }, orgId: f.organizationId });
+      to: { name: 'organization', params: { id: f.organizationId } }, orgId: f.organizationId });
   }
   for (const k of todaysCalls.value) {
     rows.push({ key: `c-${k.uid}`, kind: 'Call', title: k.title, sub: k.organizationName, when: callTime(k.startsAt), tone: 'today',
-      rank: 1, sort: k.startsAt, to: { name: 'admin-contact', params: { id: k.organizationId } }, orgId: k.organizationId });
+      rank: 1, sort: k.startsAt, to: { name: 'organization', params: { id: k.organizationId } }, orgId: k.organizationId });
   }
   for (const c of websiteLeads.value) {
     rows.push({ key: `lead-${c.organizationId}`, kind: 'New lead', title: c.name,
       sub: [c.contactName !== c.name ? c.contactName : null, c.source].filter(Boolean).join(' · ') || 'Inbound lead', when: 'Not contacted yet', tone: 'waiting',
-      rank: 3, sort: '', to: { name: 'admin-contact', params: { id: c.organizationId } }, orgId: c.organizationId });
+      rank: 3, sort: '', to: { name: 'organization', params: { id: c.organizationId } }, orgId: c.organizationId });
   }
   return rows;
 });
@@ -351,7 +351,7 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
         <li v-for="i in few" :key="i.organizationId">
           <span class="row-main">
             <span class="kind-line"><span v-if="i.fit" class="tag tag-soon">{{ i.fit }}</span></span>
-            <router-link class="row-title" :to="{ name: 'admin-contact', params: { id: i.organizationId } }"><strong>{{ i.name }}</strong></router-link>
+            <router-link class="row-title" :to="{ name: 'organization', params: { id: i.organizationId } }"><strong>{{ i.name }}</strong></router-link>
             <span class="row-sub">{{ [i.contactName, i.source].filter(Boolean).join(' · ') }}</span>
           </span>
           <span v-if="session.isOwner" class="row-end flat-actions">

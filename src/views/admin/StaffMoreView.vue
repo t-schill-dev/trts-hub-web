@@ -26,7 +26,7 @@ async function signOut() {
     <h2 id="more-favorites" class="more-heading">Favorite clients</h2>
     <ul class="more-list">
       <li v-for="f in favorites.shown" :key="f.id">
-        <router-link :to="{ name: 'admin-client', params: { id: f.id } }">
+        <router-link :to="{ name: 'organization-project', params: { id: f.id } }">
           <PortalIcon name="star" /> {{ f.name }}
           <span v-if="team.byClient[f.id]" class="nav-badge">{{ team.byClient[f.id] }}<span class="sr-only"> unread</span></span>
         </router-link>

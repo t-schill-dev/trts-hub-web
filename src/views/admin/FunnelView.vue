@@ -201,7 +201,7 @@ function contactsLink(opts: { source?: string | null; stages?: string[] } = {}) 
   if (stages.length && stages.length < ALL_STAGES.length) query.stage = stages.join(',');
   if (year.value) query.year = String(year.value);
   if (month.value) query.month = String(month.value);
-  return { name: 'admin-contacts', query };
+  return { name: 'organizations', query };
 }
 
 const origins = computed(() => (['inbound', 'outbound', 'unknown'] as const).map((o) => ({ origin: o, n: sumBy(forSource.value.filter((c) => c.origin === o), (c) => c.count) })).filter((o) => o.n > 0));
@@ -319,7 +319,7 @@ void rate;
         <ul v-else class="row-list">
           <li v-for="q in quiet" :key="q.dealId">
             <span class="row-main">
-              <router-link class="row-title" :to="{ name: 'admin-contact', params: { id: q.organizationId } }"><strong>{{ q.organizationName }}</strong></router-link>
+              <router-link class="row-title" :to="{ name: 'organization', params: { id: q.organizationId } }"><strong>{{ q.organizationName }}</strong></router-link>
               <span class="row-sub">{{ STAGE_LABEL[q.stage] }}{{ q.contactName ? ` · ${q.contactName}` : '' }}</span>
             </span>
             <span class="row-end"><span class="tag tag-waiting">{{ q.daysQuiet }} days quiet</span></span>
@@ -333,7 +333,7 @@ void rate;
         <ul v-else class="row-list">
           <li v-for="o in late" :key="o.kind + o.targetId">
             <span class="row-main">
-              <router-link class="row-title" :to="{ name: 'admin-client', params: { id: o.organizationId } }"><strong>{{ o.title }}</strong></router-link>
+              <router-link class="row-title" :to="{ name: 'organization-project', params: { id: o.organizationId } }"><strong>{{ o.title }}</strong></router-link>
               <span class="row-sub">{{ o.organizationName }} · due {{ formatCalendarDate(o.dueOn) }}</span>
             </span>
             <span class="row-end"><span class="tag tag-overdue">{{ o.businessDaysOverdue }} business days late</span></span>

@@ -38,7 +38,7 @@ function makeRouter() {
   const Empty = { template: '<div />' };
   return createRouter({
     history: createMemoryHistory(),
-    routes: [...NAMES.map((name) => ({ path: name === 'home' ? '/' : `/${name}`, name, component: Empty })), { path: '/admin/clients/:id', name: 'admin-client', component: Empty }],
+    routes: [...NAMES.map((name) => ({ path: name === 'home' ? '/' : `/${name}`, name, component: Empty })), { path: '/admin/clients/:id', name: 'organization-project', component: Empty }],
   });
 }
 async function mountWith(component: any, props: Record<string, unknown> = {}, at = '/') {

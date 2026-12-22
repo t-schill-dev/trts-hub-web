@@ -228,8 +228,8 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
     </div>
     <div v-if="session.isOwner" class="head-actions">
       <BaseButton type="button" @click="adding = !adding" :icon="adding ? 'close' : 'plus'">{{ adding ? 'Close' : 'Add organization' }}</BaseButton>
-      <router-link class="button-link secondary" :to="{ name: 'admin-new-client' }"><PortalIcon name="plus" />Add client</router-link>
-      <router-link class="button-link secondary" :to="{ name: 'admin-import' }" title="Add many contacts at once from a spreadsheet (CSV)"><PortalIcon name="download" />Import contacts</router-link>
+      <router-link class="button-link secondary" :to="{ name: 'organization-new' }"><PortalIcon name="plus" />Add client</router-link>
+      <router-link class="button-link secondary" :to="{ name: 'organizations-import' }" title="Add many contacts at once from a spreadsheet (CSV)"><PortalIcon name="download" />Import contacts</router-link>
     </div>
   </div>
   <AddLeadForm v-if="adding" @saved="added" @cancel="adding = false" />
@@ -345,7 +345,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
                 </template>
               </td>
               <td data-label="Organization">
-                <router-link class="name-link" :to="{ name: 'admin-contact', params: { id: r.organizationId } }">{{ r.name }}</router-link>
+                <router-link class="name-link" :to="{ name: 'organization', params: { id: r.organizationId } }">{{ r.name }}</router-link>
                 <span v-if="r.tags.length" class="cell-sub">&ensp;<span v-if="isRfpRow(r)" class="tag tag-waiting">RFP</span> {{ r.tags.filter((t) => t.trim().toLowerCase() !== 'rfp').join(' · ') }}</span>
               </td>
               <td class="hide-phone" data-label="Main contact"><template v-if="r.contactName">{{ r.contactName }}</template><span v-else class="hint">Not chosen</span></td>

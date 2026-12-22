@@ -24,13 +24,13 @@ function makeRouter() {
     history: createMemoryHistory(),
     routes: [
       { path: '/admin', name: 'admin', component: Empty },
-      { path: '/admin/contacts', name: 'admin-contacts', component: Empty },
+      { path: '/admin/contacts', name: 'organizations', component: Empty },
       { path: '/admin/preview-client', name: 'admin-preview-client', component: Empty },
       {
         path: '/admin/records/:id', component: RecordShell, props: true,
         children: [
-          { path: '', name: 'admin-contact', component: Tab('sales tab') },
-          { path: 'portal', name: 'admin-client', component: Tab('portal tab') },
+          { path: '', name: 'organization', component: Tab('sales tab') },
+          { path: 'portal', name: 'organization-project', component: Tab('portal tab') },
         ],
       },
     ],
@@ -92,11 +92,12 @@ describe('one record, two tabs', () => {
       await r.push(path);
       return r.currentRoute.value;
     };
-    expect((await land(`/admin/contacts/${ORG}`)).name).toBe('admin-contact');
-    expect((await land(`/admin/clients/${ORG}`)).name).toBe('admin-client');
+    expect((await land(`/admin/contacts/${ORG}`)).name).toBe('organization');
+    expect((await land(`/admin/clients/${ORG}`)).name).toBe('organization-project');
     expect((await land(`/admin/clients/${ORG}#steps-heading`)).hash).toBe('#steps-heading');
-    expect(appRouter.resolve('/admin/clients/new').name).toBe('admin-new-client');
-    expect(appRouter.resolve(`/admin/contacts/${ORG}/invite`).name).toBe('admin-invite');
-    expect(appRouter.resolve({ name: 'admin-client', params: { id: ORG } }).path).toBe(`/admin/records/${ORG}/portal`);
+    expect((await land('/admin/clients/new')).name).toBe('organization-new');
+    expect((await land(`/admin/contacts/${ORG}/invite`)).name).toBe('organization-invite');
+    expect((await land(`/admin/records/${ORG}/portal`)).name).toBe('organization-project');
+    expect(appRouter.resolve({ name: 'organization-project', params: { id: ORG } }).path).toBe(`/admin/organizations/${ORG}/project`);
   });
 });

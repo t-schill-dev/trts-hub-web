@@ -233,7 +233,7 @@ async function add() {
               <router-link v-if="links[t.id]" class="quiet-link msg-link" :to="{ name: 'admin-inbox', query: { thread: links[t.id] } }"><PortalIcon name="mail" />Open message<span class="sr-only">: {{ t.title }}</span></router-link>
             </th>
             <td>
-              <router-link v-if="t.organizationId" class="name-link" :to="{ name: 'admin-contact', params: { id: t.organizationId } }">{{ t.organizationName }}</router-link>
+              <router-link v-if="t.organizationId" class="name-link" :to="{ name: 'organization', params: { id: t.organizationId } }">{{ t.organizationName }}</router-link>
               <span v-else class="cell-sub">None</span>
             </td>
             <td class="shrink">

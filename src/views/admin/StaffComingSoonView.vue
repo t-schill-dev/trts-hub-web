@@ -25,7 +25,7 @@ const page = computed(() => STAFF_COMING_SOON[props.area] ?? { title: 'Coming so
         </ul>
       </template>
       <p>Until then, use <router-link :to="{ name: 'admin-pipeline' }">Pipeline</router-link> and
-        <router-link :to="{ name: 'admin-contacts' }">Contacts</router-link>.</p>
+        <router-link :to="{ name: 'organizations' }">Contacts</router-link>.</p>
     </section>
   </div>
 </template>

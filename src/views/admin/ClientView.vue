@@ -150,7 +150,7 @@ const focusOf = (kind: 'step' | 'deliverable' | 'requirement') => {
 };
 /** A notification that points at a step or a part of the work opens the stage it belongs to. */
 const focusStage = computed(() => (focusOf('step') ? 'onboarding' : focusOf('deliverable') ? 'project' : null));
-const tabTo = (key: TabKey) => ({ name: 'admin-client', params: { id: props.id }, query: key === 'overview' ? {} : { tab: key } });
+const tabTo = (key: TabKey) => ({ name: 'organization-project', params: { id: props.id }, query: key === 'overview' ? {} : { tab: key } });
 
 const noOpenProject = computed(() => !project.value || project.value.phase === 'closed');
 const canStartProject = computed(() => !archived.value && noOpenProject.value && session.isOwner);
@@ -477,7 +477,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       <section v-if="canStartProject" class="card" aria-labelledby="start-heading">
         <h2 id="start-heading">No open project</h2>
         <p>{{ page.organization.name }} has no project in progress. Start one to give them a checklist and open file uploads.</p>
-        <router-link class="button-link" :to="{ name: 'admin-start-project', params: { id: props.id } }"><PortalIcon name="flag" />Start project</router-link>
+        <router-link class="button-link" :to="{ name: 'organization-start-project', params: { id: props.id } }"><PortalIcon name="flag" />Start project</router-link>
       </section>
       <p v-if="archived" class="hint">Archived. Their portal access has ended. Restore them from Contacts, Past clients; restoring does not turn access back on, so invite them again afterwards.</p>
       <div v-if="notInvited.length > 0 && session.isOwner" class="note">
@@ -541,12 +541,12 @@ watch(editing, (v) => { if (v) fold.notes = true; });
         <h2 id="closing-heading">Danger zone</h2>
         <p class="hint">Delete removes the client for good. Closing the project and archiving the client are under Wrap-up.</p>
         <DeleteClientPanel v-if="session.isOwner" :organization-id="props.id" :name="page.organization.name"
-          @deleted="router.push({ name: 'admin-contacts' })" />
+          @deleted="router.push({ name: 'organizations' })" />
       </section>
       </details>
       <p class="hint tab-pointer">
         Deals, sales contacts and sales notes are on the
-        <router-link :to="{ name: 'admin-contact', params: { id: props.id } }">Sales tab</router-link>.
+        <router-link :to="{ name: 'organization', params: { id: props.id } }">Sales tab</router-link>.
       </p>
       </template>
       <template v-if="tab === 'requirements'">

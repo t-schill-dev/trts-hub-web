@@ -329,7 +329,7 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
               <tr v-for="l in sortedLog" :key="l.id">
                 <td>{{ formatDateTime(l.at) }}</td>
                 <td>{{ l.ruleName }}</td>
-                <td><router-link :to="{ name: 'admin-contact', params: { id: l.organizationId } }">{{ l.contact }}</router-link></td>
+                <td><router-link :to="{ name: 'organization', params: { id: l.organizationId } }">{{ l.contact }}</router-link></td>
                 <td><span class="tag" :class="l.result === 'failed' ? 'tag-overdue' : l.result === 'skipped' ? 'tag-later' : 'tag-done'">{{ rowResult(l) }}</span></td>
               </tr>
             </tbody>

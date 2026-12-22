@@ -80,10 +80,10 @@ describe('favorite clients', () => {
   it('a sidebar row names the client, shows the unread count and links to the client and its messages', async () => {
     const Empty = { template: '<div />' };
     const router = createRouter({ history: createMemoryHistory(), routes: [
-      { path: '/admin/records/:id', name: 'admin-client', component: Empty },
+      { path: '/admin/records/:id', name: 'organization-project', component: Empty },
       { path: '/admin/preview-client', name: 'admin-preview-client', component: Empty },
     ] });
-    router.push({ name: 'admin-client', params: { id: 'a' } });
+    router.push({ name: 'organization-project', params: { id: 'a' } });
     await router.isReady();
     const f = useFavorites(); f.start('x@trts.example'); f.add('a', 'Harbor Health');
     const w = mount(FavoriteNavRow, { props: { id: 'a', name: 'Harbor Health', unread: 3, first: true, last: true }, global: { plugins: [router] } });

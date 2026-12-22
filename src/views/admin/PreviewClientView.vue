@@ -89,7 +89,7 @@ const phaseWord = (i: number) =>
 
 <template>
   <div class="record">
-    <BaseBreadcrumb v-if="clientId" :items="[{ label: 'Clients', to: { name: 'admin' } }, { label: clients.find((c) => c.id === clientId)?.name ?? 'Client', to: { name: 'admin-client', params: { id: clientId } } }, { label: 'Preview as client' }]" />
+    <BaseBreadcrumb v-if="clientId" :items="[{ label: 'Clients', to: { name: 'admin' } }, { label: clients.find((c) => c.id === clientId)?.name ?? 'Client', to: { name: 'organization-project', params: { id: clientId } } }, { label: 'Preview as client' }]" />
     <div class="page-head">
       <div>
         <h1>Preview client view</h1>
@@ -123,7 +123,7 @@ const phaseWord = (i: number) =>
           <strong>Previewing as {{ viewer?.name ?? viewer?.email ?? 'this client' }}</strong> at {{ preview.organizationName }}.
           This is what they see. Buttons are turned off here.
         </span>
-        <router-link class="button-link" :to="{ name: 'admin-client', params: { id: clientId } }"><PortalIcon name="close" />Exit preview</router-link>
+        <router-link class="button-link" :to="{ name: 'organization-project', params: { id: clientId } }"><PortalIcon name="close" />Exit preview</router-link>
       </div>
 
       <p v-if="!preview.personId" class="note">This client has no one with portal access yet, so there is nothing to preview.</p>
