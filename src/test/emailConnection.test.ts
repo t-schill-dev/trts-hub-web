@@ -38,21 +38,21 @@ beforeEach(() => undefined);
 afterEach(() => vi.restoreAllMocks());
 
 describe('email connection notice', () => {
-  it('says Connected with the mailbox address', async () => {
+  it('shows no connection notice at all when the mailbox is connected, and New message is on', async () => {
     boot(() => json({ connected: true, mailbox: 'box@mail.example', messagesTotal: 3 }));
     const w = mount(EmailView, { global });
     await flushPromises();
-    expect(w.get('.notice').text()).toContain('Connected to box@mail.example');
-    expect(w.get('.notice').text()).toContain('change Gmail too. Mail goes out only when you press Send');
-    expect(w.get('.notice').text()).not.toContain('Not connected');
-    expect(w.text()).not.toContain('Not connected');
+    expect(w.find('.notice').exists()).toBe(false);
+    expect(w.text()).not.toContain('not connected');
+    expect(w.get('.compose-btn').attributes('disabled')).toBeUndefined();
   });
   it('says Not connected, with the reason, when the API refuses', async () => {
     boot(() => json({ connected: false, error: 'gmail_refused' }, 502));
     const w = mount(EmailView, { global });
     await flushPromises();
-    expect(w.get('.notice').text()).toContain('Not connected');
+    expect(w.get('.notice').text()).toContain('Mail is not connected here');
     expect(w.get('.notice').text()).toContain('gmail_refused');
+    expect(w.get('.compose-btn').attributes('disabled')).toBeDefined();
   });
   it('lists the conversations and shows one as plain text (no markup is run)', async () => {
     boot(() => json({ connected: true, mailbox: 'box@mail.example', messagesTotal: 3 }));

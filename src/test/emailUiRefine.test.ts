@@ -62,10 +62,10 @@ describe('HTML mail', () => {
 });
 
 describe('Mail menu', () => {
-  it('shrinks to a column of icons while a conversation is open, and the button keeps it open', async () => {
+  it('starts as a column of icons, and the button opens it and keeps it open', async () => {
     const w = mount(EmailView, { global: at(), attachTo: document.body });
     await flushPromises();
-    expect(w.get('nav.mailnav').classes()).not.toContain('rail');
+    expect(w.get('nav.mailnav').classes()).toContain('rail');
     await w.get('.thread').trigger('click');
     await flushPromises();
     expect(w.get('nav.mailnav').classes()).toContain('rail');
@@ -107,6 +107,19 @@ describe('Templates', () => {
     const form = w.get('form.compose');
     expect((form.get('input[aria-label="Subject"]').element as HTMLInputElement).value).toBe('A question about [ORG]');
     expect(form.text()).toContain('BRACKETS');
+    w.unmount();
+  });
+  it('copies a template (subject and text) to the clipboard', async () => {
+    const written: string[] = [];
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t: string) => { written.push(t); return Promise.resolve(); } }, configurable: true });
+    const w = mount(EmailView, { global: at('templates'), attachTo: document.body });
+    await flushPromises();
+    await w.get('button.mp-pick').trigger('click');
+    await w.findAll('button').find((b) => b.text().startsWith('Copy the subject and text'))!.trigger('click');
+    await flushPromises();
+    expect(written[0]).toContain('A question about [ORG]');
+    expect(written[0]).toContain('Hi [NAME]');
+    expect(w.text()).toContain('Copied');
     w.unmount();
   });
   it('saves a changed template with PUT', async () => {

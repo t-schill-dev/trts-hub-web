@@ -22,6 +22,17 @@ const body = ref('');
 const problem = ref('');
 const busy = ref(false);
 const confirmDelete = ref(false);
+// Copy works without a mailbox: subject, a blank line, then the text.
+const copied = ref(false);
+async function copyText() {
+  try {
+    await navigator.clipboard.writeText(subject.value ? `${subject.value}\n\n${body.value}` : body.value);
+    copied.value = true;
+    setTimeout(() => (copied.value = false), 2500);
+  } catch {
+    /* The browser refused; nothing was copied. */
+  }
+}
 
 async function load() {
   try {
@@ -118,8 +129,10 @@ async function remove() {
           <div class="mp-toolbar" role="toolbar" aria-label="Template actions">
             <BaseButton type="button" variant="secondary" icon-only icon="arrowLeft" class="mp-back" title="Back to the list" @click="openId = null">Back to the list</BaseButton>
             <BaseButton type="button" icon-only icon="send" :disabled="!canUse || openId === 'new' || dirty" :title="canUse ? (dirty ? 'Save first, then use it' : 'Use in a new message') : 'Connect the mailbox to use templates'" @click="emit('use', subject, body)">Use in a new message</BaseButton>
+            <BaseButton type="button" variant="secondary" icon-only icon="copy" :disabled="!body && !subject" title="Copy the subject and text" @click="copyText">Copy the subject and text</BaseButton>
             <BaseButton type="button" variant="secondary" icon-only icon="save" :disabled="!dirty || !ready || busy" title="Save template" @click="save">Save template</BaseButton>
             <BaseButton v-if="openId !== 'new' && !confirmDelete" type="button" variant="secondary" icon-only icon="trash" class="mp-gap" title="Delete template" @click="confirmDelete = true">Delete template</BaseButton>
+            <span v-if="copied" class="mp-note" role="status">Copied</span>
             <template v-if="confirmDelete">
               <span class="mp-note mp-gap">Delete this template?</span>
               <BaseButton type="button" variant="danger" icon-only icon="check" :disabled="busy" title="Yes, delete it" @click="remove">Yes, delete it</BaseButton>
