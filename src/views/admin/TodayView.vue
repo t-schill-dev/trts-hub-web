@@ -431,7 +431,10 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
 .row-end { display: inline-flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: center; justify-content: flex-end; }
 @media (max-width: 40rem) {
   .today-list > li { grid-template-columns: 1.5rem minmax(0, 1fr) auto; }
-  .today-list .kind { grid-column: 2; }
-  .today-list .row-main { grid-column: 2 / 4; }
+  /* Row one: the type word and the date tag. Row two: the title. The checkbox sits beside both. */
+  .today-list .done-box, .today-list .done-gap { grid-column: 1; grid-row: 1 / span 2; align-self: start; margin-top: .75rem; }
+  .today-list .kind { grid-column: 2; grid-row: 1; }
+  .today-list .tag { grid-column: 3; grid-row: 1; }
+  .today-list .row-main { grid-column: 2 / 4; grid-row: 2; }
 }
 </style>
