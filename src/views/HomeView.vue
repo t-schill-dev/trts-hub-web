@@ -11,10 +11,11 @@ import BaseButton from '../ui/BaseButton.vue';
 import { computed, onMounted, ref } from 'vue';
 import PortalIcon from '../components/PortalIcon.vue';
 import ThisWeek from '../components/ThisWeek.vue';
+import StageTracker from '../components/StageTracker.vue';
 import StepLinkButton from '../components/StepLinkButton.vue';
 import { useSession } from '../stores/session';
 import { useOverview } from '../stores/overview';
-import { copy, greeting, ownerDoing, PHASES, whereItHappens } from '../copy/client';
+import { copy, greeting, ownerDoing, whereItHappens } from '../copy/client';
 import { site } from '../config/site';
 
 /** Lists on Home show at most this many items; the rest are on Getting started. */
@@ -33,11 +34,7 @@ onMounted(load);
 
 const data = computed(() => overview.data);
 const project = computed(() => data.value?.project ?? null);
-/** The course review belongs to the owner (Getting started shows it as "Waiting on" the owner, and
- *  the client does nothing until it is done), so it is never the client's next step or theirs to wait on. */
-const ownersReview = (s: { type: string; state?: string }) => s.type === 'acknowledge' && s.state !== 'done';
-const rawNext = computed(() => data.value?.nextStep ?? null);
-const next = computed(() => (rawNext.value && !ownersReview(rawNext.value) ? rawNext.value : null));
+const next = computed(() => data.value?.nextStep ?? null);
 const hello = computed(() => greeting(new Date(), session.me?.displayName));
 const contact = computed(() => data.value?.contact ?? null);
 
@@ -46,11 +43,10 @@ const approverStep = computed(() => (next.value ? null : data.value?.approverSte
 
 /** Uploading documents is the client's job, even when the API lists the step as the owner's. */
 const ownersUpload = computed(() => (data.value?.waitingOnOwner ?? []).filter((s) => s.type === 'upload_request'));
-const yours = computed(() => [...(data.value?.waitingOnYou ?? []).filter((s) => !ownersReview(s)), ...ownersUpload.value]);
+const yours = computed(() => [...(data.value?.waitingOnYou ?? []), ...ownersUpload.value]);
 const approvers = computed(() => data.value?.waitingOnApprover ?? []);
 const owners = computed(() => {
-  const reviews = [rawNext.value, ...(data.value?.waitingOnYou ?? [])].filter((s) => s && ownersReview(s));
-  return [...reviews, ...(data.value?.waitingOnOwner ?? []).filter((s) => s.type !== 'upload_request')].map((s) => ({ id: s!.id, text: ownerDoing(s!) }));
+  return (data.value?.waitingOnOwner ?? []).filter((s) => s.type !== 'upload_request').map((s) => ({ id: s.id, text: ownerDoing(s) }));
 });
 
 const closed = computed(() => project.value?.phase === 'closed');
@@ -64,11 +60,6 @@ const idleMessage = computed(() =>
   : onboardingDone.value ? copy.allSet
   : copy.nothingNeeded,
 );
-
-const phaseIndex = computed(() => PHASES.findIndex((p) => p.key === project.value?.phase));
-/** A closed project has every phase done, Wrap-up included. */
-const phaseWord = (i: number) =>
-  closed.value || i < phaseIndex.value ? 'Done' : i === phaseIndex.value ? 'Now' : 'Later';
 </script>
 
 <template>
@@ -104,7 +95,7 @@ const phaseWord = (i: number) =>
                 <StepLinkButton :step="{ ...next, link: next.link }" @opened="load" />
               </template>
               <router-link v-else class="main-button" :to="{ name: 'getting-started', hash: `#step-${next.id}` }">
-                <PortalIcon :name="next.type === 'upload_request' ? 'eye' : 'external'" />{{ next.type === 'upload_request' ? 'See the documents needed' : 'Open this step' }}
+                <PortalIcon :name="next.type === 'upload_request' ? 'eye' : 'external'" />{{ next.type === 'upload_request' ? 'See the documents needed' : 'Open: ' + next.title }}
               </router-link>
             </template>
             <template v-else-if="approverStep && !closed">
@@ -156,18 +147,7 @@ const phaseWord = (i: number) =>
 
           <ThisWeek />
 
-          <section class="panel" aria-labelledby="path-heading">
-            <h2 id="path-heading">Where we are</h2>
-            <p v-if="project.phase === 'onboarding'" class="phase-line">You are in Onboarding, the first of three phases. Project and Wrap-up come next.</p>
-            <ol class="phase-strip" :class="{ 'is-onboarding': project.phase === 'onboarding' }" aria-label="Project phases">
-              <li v-for="(p, i) in PHASES" :key="p.key" :class="`phase-${phaseWord(i).toLowerCase()}`"
-                :aria-current="i === phaseIndex && !closed ? 'step' : undefined">
-                <span class="phase-dot" aria-hidden="true"><PortalIcon v-if="phaseWord(i) === 'Done'" name="check" /></span>
-                <span class="phase-label">{{ p.label }}</span>
-                <span class="phase-word">{{ phaseWord(i) }}</span>
-              </li>
-            </ol>
-          </section>
+          <StageTracker :phase="project.phase" />
 
         </template>
       </div>

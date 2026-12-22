@@ -9,8 +9,8 @@ export const itemHeading = (i: ClientItem) => `${i.authorName ?? 'Someone'} at $
 
 const TAB: Record<ClientItem['area'], { tab: string; param: string | null }> = {
   message: { tab: 'messages', param: null },
-  step: { tab: 'start', param: 'step' },
-  deliverable: { tab: 'project', param: 'deliverable' },
+  step: { tab: 'overview', param: 'step' },
+  deliverable: { tab: 'overview', param: 'deliverable' },
   requirement: { tab: 'requirements', param: 'requirement' },
 };
 /** The exact place the client wrote: the client's page, on the right tab, scrolled to the step, part or requirement. */
@@ -18,5 +18,5 @@ export function itemLink(i: ClientItem): RouteLocationRaw {
   const t = TAB[i.area];
   const query: Record<string, string> = { tab: t.tab };
   if (t.param && i.targetId) query[t.param] = i.targetId;
-  return { name: 'admin-client', params: { id: i.organizationId }, query };
+  return { name: 'organization-project', params: { id: i.organizationId }, query };
 }

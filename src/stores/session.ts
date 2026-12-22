@@ -33,8 +33,11 @@ export const useSession = defineStore('session', {
       }
       this.loaded = true;
     },
-    async requestCode(email: string) {
-      await api('/auth/request-code', { method: 'POST', body: requestBody(requestCodeRequest, { email }) });
+    async requestCode(email: string, turnstileToken?: string) {
+      await api('/auth/request-code', {
+        method: 'POST',
+        body: requestBody(requestCodeRequest, turnstileToken ? { email, turnstileToken } : { email }),
+      });
     },
     async verifyCode(email: string, code: string) {
       await api('/auth/verify-code', { method: 'POST', body: requestBody(verifyCodeRequest, { email, code }) });
@@ -45,9 +48,10 @@ export const useSession = defineStore('session', {
       await api('/auth/test-sign-in', { method: 'POST', body: requestBody(testSignInRequest, { email }) }, testSignInResponse);
       await this.load();
     },
-    async signOut() {
+    /** `idle` is the automatic sign-out: it keeps this browser trusted for the day. */
+    async signOut(idle = false) {
       try {
-        await api('/auth/sign-out', { method: 'POST', body: {} });
+        await api('/auth/sign-out', { method: 'POST', body: idle ? { idle: true } : {} });
       } finally {
         this.me = null;
       }

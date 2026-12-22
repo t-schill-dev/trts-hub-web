@@ -1017,6 +1017,8 @@ The API repo's default branch was switched from main to uat on 12 November 2026,
 
 ## Build progress checklist (updated 3 December 2026)
 
+> 12 December 2026: the LaunchBay-style upgrades are tracked in the addendum at the end of this file (checklist C).
+
 - [x] = done, - [ ] = still to do
 
 ### Phase 0: Setup
@@ -1155,15 +1157,16 @@ This checklist is also the owner's to-do list. The separate Drive file `portal-o
 - [ ] D6 change request threshold
 
 ### At launch
+- [ ] **Before anything else:** step 4b (sign-in hardening) is finished: new Supabase key in place and the old one revoked, legacy keys checked, both repositories private, 8-digit sign-in code, watch for direct calls running
 - [ ] Merge uat into main, switch default branch back to main, protect main
 - [ ] Switch the Cloudflare production branch from uat to main for both Workers
 - [ ] Add the second project (production), at the start of Phase 8; it stays on Free. The free plan allows two active projects per owner; the slot was freed when ledgerline-books moved out. Set the new project up like the current one:
-  - [ ] Authentication > Sign In / Providers > Email: Email on, "Allow new users to sign up" off, email code length 6, expiry 600 seconds
+  - [ ] Authentication > Sign In / Providers > Email: Email on, "Allow new users to sign up" off, email code length 8, expiry 300 seconds (step 4b; the first plan said 6 and 600)
   - [ ] Authentication > Emails: the sign-in template shows the code (`{{ .Token }}`) and has no link
   - [ ] Authentication > SMTP: Resend (host smtp.resend.com, port 465, user `resend`), sender at mail.traumaresponsive-trainingsolutions.com
   - [ ] Authentication > Sessions / JWT: asymmetric signing keys on, access token lifetime 15 minutes (900 seconds)
   - [ ] Authentication > Multi-factor: TOTP on (admin authenticator)
-  - [ ] Authentication > Rate limits: same as Phase 1 (20 emails an hour, 10 sign-ins per 5 minutes, 60 seconds between codes)
+  - [ ] Authentication > Rate limits: 20 emails an hour, 60 seconds between codes, token verifications about 30 per 5 minutes, token refreshes and sign-ins at the defaults (step 4b: all the Worker's calls come from one Cloudflare address, so a low per-address limit would block everyone)
   - [ ] Project Settings > Data API: `portal` in Exposed schemas, with no access for anon or signed-in browser users (only the API's service key reads it)
   - [ ] All migrations applied in order, then the two-client separation tests run against it
   - [ ] Cloudflare API Worker secrets and the GitHub keep-awake and backup secrets point at the right project for uat and for production (keys are never pasted in chat)
@@ -1239,12 +1242,23 @@ Each step ends with a test on UAT and your go-ahead. A step marked **Migration**
 - [x] 2. **Macro stages cut down** (done 2 December 2026, owner approved the list). The Outreach pipeline now has 9 stages: New, Contacted, Call booked, Qualified, Proposal sent, Client, Past client, Nurture, Closed. All 98 entries kept (27 New, 43 Contacted, 3 Qualified, 1 Proposal sent, 1 Client, 19 Nurture, 4 Closed). On hold, No response and the two Partner entries went to Nurture (Partner entries start their Next step with "Partner / referral source."); Not a fit and Do not contact went to Closed. The RFPs pipeline is unchanged. Nothing in the portal changed
 - [~] 3. **Portal Phases 4 to 8**, as in section 15 (files and audit, project and approvals, requirements and invoices, notifications, launch prep). Phase 4 brings the assistant's download logging (finishes CRM 4). You: R2 payment method, buckets and secrets for Phase 4; decisions D1 to D6. **Each phase has migrations** (decision card each) **Update 5 December 2026:** Phases 4 and 5 done; 6a to 6c, 7 and R38 merged (migrations 0052 to 0056 recorded as applied by the owner); Phase 8 partly built (guard tests, scripts, launch checklist, merged). Not done: the second Supabase project, restore drill on production, D2, the pilot.
   - [ ] Second Supabase project (Free plan), at the start of Phase 8. You: create it and set it up from the "At launch" list above (45 to 60 minutes). This becomes the production database
-- [~] 4. **Rename to TRTS Hub, with `hub.` for staff and `portal.` for clients** (owner decision, 5 December 2026, replaces the name trts-business-hub; details and owner answers in `docs/phases/naming-and-hostnames-2026-12-05.md`; nothing built). Before launch and not during a build phase, with your go-ahead first (checklist under "CRM" above). About 2 to 3 build hours, 45 minutes of your time **Update 5 December 2026:** docs, package names and page title are renamed (web #160, merged). The GitHub repositories, Cloudflare Workers and hostnames are not renamed by that pull request; steps are in `docs/phases/rename-and-second-project-steps.md`. Not verified whether the owner has done them.
+- [~] 4. **Rename to TRTS Hub, with `hub.` for staff and `portal.` for clients** (owner decision, 5 December 2026, replaces the name trts-business-hub; details and owner answers in `docs/phases/naming-and-hostnames-2026-12-05.md`; rename done 11 December 2026, address split not built). Before launch and not during a build phase, with your go-ahead first (checklist under "CRM" above). About 2 to 3 build hours, 45 minutes of your time **Update 5 December 2026:** docs, package names and page title are renamed (web #160, merged). The GitHub repositories, Cloudflare Workers and hostnames are not renamed by that pull request; steps are in `docs/phases/rename-and-second-project-steps.md`. **Update 11 December 2026:** done and checked in Cloudflare: both repositories renamed (`trts-hub-web`, `trts-hub-service`); Workers `trts-hub-web-uat`, `trts-hub-web-prod`, `trts-hub-service-uat`, `trts-hub-service-prod`; `hub.` and `portal.` have DNS records and routes to the UAT Workers (web #233, #234; service #132). Still open: each address serving only its own side, the two address settings, links in emails, both addresses in the Supabase redirect lists, and the first production deploy (the prod Workers have no variables, secrets or routes yet).
+- [~] 4b. **Sign-in hardening** (security check of 11 December 2026; owner decision, 11 December 2026: the open items below are a **before prod** step, done before step 7, Launch, and before any real client or real data). Why: the Supabase project address and public key sit in a public repository, so someone can call Supabase Auth directly and skip the API's protections; a 6-digit code is only 1,000,000 values.
+  - [x] Wrong-code lockout per account: 5 wrong tries refuse the code until a new one is requested (service #135, migration 0075 applied on UAT)
+  - [~] Turnstile check on the sign-in screen (web #237, service #136; widgets and secrets for uat and prod exist; merge the web pull request first, then the service one; look at the box on UAT afterwards)
+  - [~] Address split `hub.` and `portal.` (service #134 merged; web #236 open)
+  - [ ] **Before prod. Replace the exposed Supabase key.** You: create a new publishable key (Project Settings, API Keys); set it as the secret `SUPABASE_PUBLISHABLE_KEY` on both service Workers and the previews base config; after UAT sign-in works, revoke the old key. Claude: a small pull request so the Worker reads that secret and `wrangler.jsonc` no longer holds the key (the key is only used by the Worker, never by the browser; also used by the keep-awake job). The old key stays in git history, so treat it as copied.
+  - [ ] **Before prod. Check the other keys.** You: in API Keys, disable the legacy `anon` and `service_role` keys if unused. First find out whether the Worker's `SUPABASE_SERVICE_KEY` is a legacy key or a new `sb_secret_` key; if legacy, replace it before disabling.
+  - [ ] **Before prod. Make both repositories private** (GitHub, Settings, Danger zone). Hides the project address and docs from scraping; it does not remove the old key from history.
+  - [~] **Before prod. Longer sign-in code.** You: Supabase, Authentication, Email: code length 8 and expiry 300 seconds (the 6-digit and 600-second values in the "At launch" list change with it, for both projects). Claude: the app accepts 6 to 8 digits (contract, sign-in screen) with tests: done, checked 15 December 2026. Left: your dashboard setting for production.
+  - [ ] **Before prod. Watch for direct calls:** in the Supabase logs, a `/auth/v1/verify` request from outside Cloudflare's address range means someone went around the Worker. Claude can write the check and run it on a schedule.
+  - [ ] Supabase rate limits (owner dashboard check, 11 December 2026): all the Worker's calls reach Supabase from one Cloudflare address, so Supabase's per-address limits are one shared bucket for the whole app. Keep token verifications at about 30 per 5 minutes (not 10), token refreshes and sign-ins at the defaults, emails at 20 an hour. The "At launch" list for the second project says 10 sign-ins per 5 minutes; use these values instead.
+  - [ ] Supabase Attack Protection captcha (optional): covers direct code requests; a Turnstile token works once, so the API and Supabase cannot both check the same token. Decide only if the key replacement is not done.
 - [ ] 5. **Macro import into the production database** (one-time, towards the end): contacts, companies, 98 outreach entries and the RFP entries the scheduled job added. Import into a copy first, compare counts, duplicate check, spot-check list for you. About 4 to 6 build hours plus 2 to 3 hours of your time. You: export from Macro. Writes real data, so it gets a decision card
 - [x] 5b. **CSV import into Contacts, a pipeline that cannot overflow, and motion** (built 5 December 2026 on uat: import engine 0061, Add to pipeline and limits 0062, motion foundation with Pipeline cards, Import progress and Today items, Today's few 0065; Macro import into production still waits for the owner; full plan in `docs/phases/import-contacts-and-motion-plan-2026-12-05.md`). Replaces the Add lead button with Add contact and Import contacts; imported people sit in Contacts with no deal until you add them to the pipeline in small batches; limits and quiet-lead rules keep New and Contacted short; the same importer does the Macro import (step 5). Motion: a reduced-motion-safe foundation first, then screen by screen. **Migration** for the import (decision card). About 14 to 22 hours for the import, 10 to 16 for the pipeline limits, 4 to 6 for the motion foundation. Needs your answers in the plan first
 - [~] 5c. **Marketing accounts (Instagram, Facebook, LinkedIn) and Reports (CSV exports of clients, pipeline, projects, invoices and more)** (Reports built 5 December 2026, migration 0063, ten CSV reports, owner only; Marketing Stage A accounts list built, migration 0064; Stage B real connections and the newsletter NOT built, they wait for the platform proof and the owner; full plan in `docs/phases/marketing-accounts-and-reports-plan-2026-12-05.md`). Reports need no migration (12 to 18 hours for the page and six reports, owner only, logged). Marketing Stage A, a list of the business's accounts, is 4 to 6 hours with one migration; Stage B, real connections to Meta and LinkedIn, is 18 to 28 hours after a proof of platform access and your developer-app setup. The newsletter (CRM 3b) stays later, after decision C6. Needs your answers in the plan first
 - [ ] 6. **Close Macro** after one week of work in the CRM, with Macro kept read-only that week. Your decision
-- [ ] 7. **Launch (go-live):** merge uat into main, switch the default branch and the Cloudflare production branch (see "At launch"). Website form and price estimator switch to portal leads at the same moment (website #78, portfolio #38, API #45). Formspree stays on until the portal form is tested on the live domain. You: Turnstile keys and allowed origins. About 2 to 3 hours
+- [ ] 7. **Launch (go-live):** (needs step 4b done first) merge uat into main, switch the default branch and the Cloudflare production branch (see "At launch"). Website form and price estimator switch to portal leads at the same moment (website #78, portfolio #38, API #45). Formspree stays on until the portal form is tested on the live domain. You: Turnstile keys and allowed origins. About 2 to 3 hours
 - [ ] 8. **Summary and daily brief** once all clients are imported. Claude reads the database or a Drive file, whichever is easier (decided when this starts). First a short summary on request (3 to 5 hours), then a scheduled morning email to you and your assistant (8 to 14 hours). Private notes are never sent to Claude. The full claude.ai connector (12 to 20 hours) only if this falls short
 - [~] 9a. **Email in the hub, started 8 December 2026** (owner). Steps, rules layer (8 to 14 h, no AI), Claude connector (MCP, 12 to 20 h) and internal chat later: `docs/phases/email-steps-and-rules-2026-12-08.md`. Step 1, the inbox shell, is on a feature branch; Workspace (owner, 1 to 1.5 h) and the sync migration are next, each with a decision card.
 - [ ] 9. **Later, if wanted:** Email in the hub (needs the Google Workspace hello@ move, $7 a month, then 25 to 35 hours); RFP tracker screen if the scheduled job is not enough (6 to 10 hours, Migration); newsletter (CRM 3b); visit counts per tracked link (Migration)
@@ -1294,7 +1308,7 @@ Pick these up one at a time, in this order. Hours are build hours (mostly Claude
 - [ ] 2. Invite your assistant and start the one-week Messages test. You: add the assistant in Settings > Team and roles, get the confidentiality agreement signed, then use Messages instead of Macro for a week. About 0 build hours, 30 minutes to set up plus the week. No migration.
 - [ ] 3. Second Supabase project for tests. You: create it (the free plan has a free slot) and set it up from the "At launch" list above; add its connection string as a GitHub secret. This is the Phase 8 test project, made earlier so the restore drill never touches the live data. About 1 build hour (help and check), 45 to 60 minutes of your time. Migrations run on the new, empty project only, so no card for the live database.
 - [ ] 4. Backup restore drill (CRM 7). Claude adds a manual "restore drill" GitHub workflow that decrypts last night's backup and loads it into the test project, then counts rows against the live one. You: run it once from the Actions tab and read the result. About 1 to 2 build hours, 30 minutes of your time. No migration on the live database.
-- [ ] 5. Security tests by role (CRM 7): owner, assistant and client. Automated tests for every staff and client endpoint (assistant refused on every change except messages; client refused on every staff and CRM route; two clients cannot see each other; archived and removed people locked out), Supabase security advisor check, the three open dependency updates on the API repo reviewed. You: a 30-minute click-through on UAT with a written script (owner, assistant test account, Test Client Co). About 2 to 4 build hours, 1 hour of your time. **Migration only if a test finds a gap** (decision card first).
+- [~] 5. Security tests by role (CRM 7): owner, assistant and client. **Built:** role matrix tests (401 for nobody, 403 for a client on every staff route, assistant limits) and archived/removed lock-out tests; security advisor checked again 15 December 2026 on the UAT database (only the deliberate "RLS on, no policies" notes and leaked-password protection, which does not apply to emailed codes); no open dependency updates on the API repo (hono 5 upgrade is service PR #161). **Left for you:** the 30-minute click-through on UAT. Automated tests for every staff and client endpoint (assistant refused on every change except messages; client refused on every staff and CRM route; two clients cannot see each other; archived and removed people locked out), Supabase security advisor check, the three open dependency updates on the API repo reviewed. You: a 30-minute click-through on UAT with a written script (owner, assistant test account, Test Client Co). About 2 to 4 build hours, 1 hour of your time. **Migration only if a test finds a gap** (decision card first).
 - [ ] 6. Accessibility check (CRM 7): automated check and keyboard pass on Today, Contacts, a contact record, Pipeline, Funnel, Messages, Team and roles and Preview client, at desktop and phone width; fixes in the same PR. You: optional 15-minute check with VoiceOver. About 2 to 3 build hours. No migration.
 - [ ] 7. Phone layout (CRM 7): screenshots of every staff screen at phone width, fixes. You: look at them on your phone (20 minutes). About 1 to 2 build hours. No migration.
 - [ ] 8. You approve closing Macro: when steps 2 and 4 to 7 pass. You: decide. Macro data stays until the import in step 12.
@@ -1310,6 +1324,8 @@ Pick these up one at a time, in this order. Hours are build hours (mostly Claude
 - [ ] 17. Invoice list per project with Unpaid and Paid (owner question 4 December 2026): not built, no table exists yet. Planned as part of Phase 6 (section 11.4). Staff-only first version 4 to 6 build hours; the client view is already part of Phase 6. **Migration** (decision card). See the addendum.
 - [x] 18. Follow-up timing settings (owner request 7 December 2026). **Done 7 December 2026:** service PRs 118 and 122 (migrations 0069 and 0070, both applied), web PRs 210, 211, 212 and 214, checked by the owner on UAT. Each rule now chooses its wait in the rule form: a timing from the list (number greyed out, set in Settings), its own number, or a new timing added on the spot. Owners can add timings and delete the ones they added when no rule uses them. a Settings section that holds the default wait for every follow-up moment, plus a per-contact override that can be reset to the default. Also fixes the starter rules so a check-in stops when the stage has moved. About 10 to 15 build hours. **Migration** (timing defaults, contact overrides; decision card first). See addendum "December 7, 2026".
 - [x] 19. Three more starter rules, all Off (owner request 7 December 2026). **Done 7 December 2026** (migration 0069 seeded five rules and two emails, all Off; applied): A, rebooking email after a cancelled or missed call; B, task on Today when a deal goes quiet; C, a gentle referral ask after a project closes. About 6 to 11 build hours, in the same migration as item 18. See the same addendum.
+
+- [ ] 20. Automations to take on (owner request 11 December 2026): the list A1 to A13 in `docs/business-hub-plan.md` section 12. You: rank the order and add any manual step that is missing. Each item that changes the database gets a decision card first. Activepieces is not added.
 
 </details>
 
@@ -1483,3 +1499,101 @@ Rules for the list:
 **Size (rough, not checked against more code):** timing list and overrides 8 to 12 hours, rules A to C and the due-time fix 6 to 11 hours, so 14 to 23 hours together. Checklist items 18 and 19 are the same migration and best built together.
 
 **Your part:** approve the migration; read the wording of the two new emails (A and C); choose your own default numbers; switch each rule on yourself. If you want the Cal.com no-show event connected later, add it in Cal.com's webhook settings (small change, no migration).
+
+
+## Addendum, December 12, 2026: LaunchBay-style upgrades (built on UAT)
+
+**Source:** the research report "Hub and portal upgrades: what to copy from LaunchBay" (12 December 2026) and the owner's request the same day to build the plan, write the migrations on one branch and simplify the screens. Both repos use the branch name `feature/launchbay-style-hub`; service PR #151 and web PR #264 are merged into `uat`. Migrations 0077 to 0087 are applied to the UAT database only. Technical detail: `docs/architecture.md`, section 19.
+
+### A. What was decided (and why)
+
+1. **Copy outcomes, not screens.** Build only what replaces an existing tool or manual step. Skipped on purpose: saved views, owner filter, Assigned to me, @mentions, emoji reactions, loginless links, an in-app chatbot, a native form builder, realtime updates, automatic sentiment scoring.
+2. **Automations are built by us**, not with Activepieces (the plan PR on that was closed; we add the few missing pieces ourselves).
+3. **Intake stays in Tally.** A signed webhook saves the answers on the record; the native form step planned on 4 December is not needed for this.
+4. **The daily brief is plain code**, not AI. It is Off by default.
+5. **Client wording stays calm.** One nudge per item at most, off by default, never to the whole team.
+6. Decisions made while building: the Inbox reply, private note and "Create task" are owner only (the assistant reads, marks read and marks done); stage emails for "only when I need to act" also reach the named approver when a project enters the Project stage; replies from the Inbox go to the project conversation.
+
+### B. What was built (all on UAT)
+
+| **#** | **Item (research ID)** | **Status** |
+|---|---|---|
+| Q1 | Client tracker: expected window per stage, "Right now / Next", opt-in stage-change email (off by default) | Built |
+| Q2 | Projects overview table with Active only switch and five milestone columns | Built |
+| Q3 | One filter bar (search, status, extras, kept in the address) on Clients, Invoices, Files, Inbox | Built |
+| Q4 | Message to task | Built (owner only) |
+| Q5 | Tally intake answers saved on the client page | Built (needs the signing secret) |
+| N1 | Inbox (replaces Notifications) with All, Unread, Waiting on you; per-client Messages tab; private notes | Built |
+| N2 | Project templates (three seeded services, due dates from kickoff) | Built |
+| N3 | Automation triggers (file uploaded, step overdue, client message, stage completed), actions (change stage, add steps from a template), six recipe cards | Built |
+| N4 | Daily brief (Today card and optional weekday email) | Built, Off by default |
+| N5 | Files with "For which step", "Uploaded by", Outstanding filter; client "Still needed" and "Received" | Built |
+| UX | Sidebar regrouped; Today quick links; clients searchable by name | Built |
+| L1 to L3 | Claude watcher with approval queue, Claude connector (MCP), Gmail in the Inbox | Not built (later) |
+| - | Quick "add task" button | Not built: no task screen exists yet |
+
+### C. Build checklist (12 December 2026)
+
+- [x] Branch `feature/launchbay-style-hub` in both repos; four areas built in parallel and merged into it (overview, inbox, templates, automations)
+- [x] Migrations 0077 to 0087 written, numbered without gaps, tested on the in-memory database
+- [x] Service #151 and web #264 merged into `uat`; tests green (service 589, web 422 at merge)
+- [x] Migrations 0077 to 0087 applied to the UAT database after the owner's approval (0082 in three parts)
+- [ ] Owner test on UAT (list in D)
+- [ ] Set `TALLY_SIGNING_SECRET` in Cloudflare and add the Tally webhook
+- [ ] Remove the "Generated by Claude Code" footer from the two PR descriptions (GitHub adds it again on every edit and the session cannot strip it)
+- [ ] Before a `uat` to `main` release: owner approves applying 0077 to 0087 to the production database, with a backup first
+- [ ] Decide on the later items (L1 to L3) after one real client has used the portal
+
+### D. Owner test list on UAT
+
+1. **All projects:** Active only switch, milestones against a real client, sort and filter, keyboard.
+2. **Inbox:** the three tabs, search, open a row, reply, mark done (it returns when the client writes again), add a private note and check the client portal never shows it, create a task from a message and open it from Today. View as the assistant: read only.
+3. **Settings > Project templates:** open each seeded template, change a due day; start a project from a template and check the due dates.
+4. **Client page:** set stage windows, change one, then check the client's Home shows "This window moved".
+5. **As a client:** pick each stage-email choice, move the stage, check one email arrives for the right person only.
+6. **Automations:** use a recipe; run the gentle-nudge rule on a step due two or more days ago (one email, and a second cron run sends nothing); switch the daily brief on.
+7. **Filters:** bookmark `/admin/accounting/invoices?status=paid&q=x` and reload.
+
+### E. Risks and notes
+
+- The UAT and production databases are separate; only UAT has 0077 to 0087.
+- Gaps found in review: the old per-row "What the client sees" expander is gone from All projects (Preview client view covers it); `client_message` email rules send one email per message, so a task or notify rule suits that trigger better.
+- Time spent against the research estimate (31 to 49 hours quick wins, 46 to 66 next phase) was not tracked; the whole set of Q and N items was built in one day.
+
+## Addendum, December 12, 2026 (later): owner feedback on the LaunchBay upgrades
+
+Branch `feature/launchbay-feedback` in both repos. Technical detail: `docs/architecture.md`, section 19.7.
+
+- **Inbox:** a compact table of single items (comments, messages, tasks), newest first, with views and filters and counts. Read and done are per item, toggled on each row; marking a whole conversation stays as a secondary option. Tasks made from a message can be edited (title, due date, done); private notes can be changed or deleted. Needs migration 0088 (functions only, no new table); written, **not applied**: the owner approves it on a decision card.
+- **Lists:** Contacts, Clients, All projects, Invoices, Files (staff), Team and the Inbox share one compact table (tight rows, thin separators, sticky header, one line per row). Project templates is a table like Automations.
+- **Links:** main items are not underlined on staff screens; prose links keep the underline; client pages keep underlined links. Rule added to DESIGN.md.
+- **Smaller:** All projects Active only is a labelled switch; the intake panel always shows with an empty state; Books opens the real Ledgerline address with no visible new-tab hint.
+- [ ] Owner approves migration 0088, then it is applied to the UAT database; owner retests the Inbox on UAT.
+
+## Addendum, December 12, 2026 (later still): small automations
+
+Branch `feature/small-automations` in both repos. Technical detail: `docs/architecture.md`, section 19.8. Plan items A4, A2 and A10 from `docs/business-hub-plan.md` section 12.
+
+- [x] A4 (Q9): a signed client's Cal.com booking ticks their "Book your kickoff" step (migration 0089); a cancelled booking undoes its own tick.
+- [x] A2: scheduled jobs that fail are flagged on Today, and the owner gets one email a day per failed job (migration 0090; switch in Automations, default On). The nightly backup is not covered (it runs in GitHub Actions).
+- [x] A10: two starter rules for a step past its date, both Off: a staff-only reminder and the calm client nudge (migration 0091).
+- [ ] Owner approves migrations 0089 to 0091, then they are applied to the UAT database; owner retests on UAT.
+- [ ] Owner answers: keep the failed-job email On by default? Tick the kickoff step even while the deposit is unpaid? Make the backup report in (needs a token route)?
+## Addendum, December 12, 2026 (evening): next plan items that need no approval
+
+Branch `feature/plan-next` in the web repo. Technical detail: `docs/architecture.md`, section 19.8.
+
+- **Built:** the quick "add task" (Today > Your tasks: title, optional date, optional contact, Done on each row; owner adds, assistant reads). It uses the existing endpoints, so no migration. The sign-in wording no longer says "6-digit" for the emailed code (6 to 8 digits are accepted, ready for the 8-digit setting in step 4b).
+- **Still waiting on the owner (decision cards):** migration 0088 (Inbox items, written, not applied); the Supabase code length 8 setting; Gmail inside the Inbox, the Claude watcher, the Claude connector and AI daily brief (cost and secrets); kickoff booking ticks step (migration); production release of 0077 to 0088.
+- [x] Add task on Today (web, branch `feature/plan-next`)
+- [ ] Owner checks Today > Your tasks on UAT: add a task with and without a date and contact, mark one Done, view as the assistant (read only)
+
+## Addendum, December 12, 2026 (night): plan batch 3
+
+Branch `feature/plan-batch-3` in both repos. Technical detail: `docs/architecture.md`, section 19.10. Plan items A5 and A9 from `docs/business-hub-plan.md` section 12, and visit counts per tracked link.
+
+- [x] A5: a deal moved to Won leaves a staff-only welcome draft, a Today task and a log line (migration 0093). Nothing is sent and no project is created; the Invite step makes the project. Discard undoes it.
+- [x] A9: Friday weekly update drafts per active project, from finished steps and new files, shown on Today for the owner to send by hand (migration 0094). No AI, no automatic sending.
+- [x] Visit counts per tracked link (migration 0092): count and last visit in the Funnel links table. Needs the website to report visits (route `POST /api/public/links/visit`).
+- [ ] Lost-card window: not changed (decision log 5 December: keep 30 days). Say a new number if wanted; it is a one-line migration.
+- [ ] Owner approves migrations 0092 to 0094, then they are applied to the UAT database; owner retests on UAT. Owner answers: should A5 also create the project row itself? Is Friday noon the right time for the weekly draft?

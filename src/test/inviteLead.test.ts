@@ -29,10 +29,10 @@ beforeEach(() => {
   vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
     const path = String(url);
     calls.push({ url: path, init });
-    if (path === `/api/admin/crm/contacts/${ORG}`) return json(200, record('lead'));
+    if (path === `/api/admin/organizations/${ORG}`) return json(200, record('lead'));
     if (path === '/api/admin/templates/default') return json(200, steps);
     if (path === '/api/admin/signing-counter') return json(404, { error: 'not_found' });
-    if (path === `/api/admin/crm/contacts/${ORG}/invite`) return json(201, { organizationId: ORG, projectId: 'p', status: 'draft' });
+    if (path === `/api/admin/organizations/${ORG}/invite`) return json(201, { organizationId: ORG, projectId: 'p', status: 'draft' });
     return json(404, { error: 'not_found' });
   });
 });
@@ -49,8 +49,8 @@ describe('Invite', () => {
     const client = mount(CrmContactView, { props: { id: ORG }, global: { stubs } });
     await flushPromises();
     expect(client.findAll('a,button').some((b) => b.text() === 'Invite')).toBe(false);
-    // Portal details live on the Client portal tab; the Sales tab points there.
-    expect(client.text()).toContain('Client portal tab');
+    // Portal details live on the Project tab; the Sales tab points there.
+    expect(client.text()).toContain('Project tab');
     // A portal person who is not a sales contact is still listed, marked Portal access.
     expect(client.text()).not.toContain('No one on this record yet');
   });

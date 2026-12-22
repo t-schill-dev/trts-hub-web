@@ -3,7 +3,7 @@ import PortalIcon from '../../components/PortalIcon.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 // The default onboarding step list. Each new client starts with a copy;
 // changing it never changes clients that already exist.
-import { onMounted, ref } from 'vue';
+import { nextTick, onMounted, ref } from 'vue';
 import StepListEditor from '../../components/StepListEditor.vue';
 import { adminApi, explain, formatDateTime, type StepItem } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
@@ -12,6 +12,7 @@ const items = ref<StepItem[] | null>(null);
 const updatedAt = ref<string | null>(null);
 const notice = ref<{ ok: boolean; text: string } | null>(null);
 const busy = ref(false);
+const editor = ref<InstanceType<typeof StepListEditor> | null>(null);
 
 async function load() {
   try {
@@ -37,6 +38,8 @@ async function save() {
     await adminApi.saveDefaultSteps(items.value.map((s) => ({ ...s, title: s.title.trim() })));
     notice.value = { ok: true, text: 'Saved. New clients start with this list.' };
     await load();
+    await nextTick();
+    editor.value?.collapseAll();
   } catch (e) {
     notice.value = { ok: false, text: e instanceof ApiError ? explain(e.code, e.field) : explain('unknown') };
   } finally {
@@ -53,9 +56,9 @@ async function save() {
   <section class="card">
     <p v-if="items === null && !notice" role="status">Loading…</p>
     <form v-if="items" novalidate @submit.prevent="save">
-      <StepListEditor v-model="items" id-prefix="default-step" template />
+      <StepListEditor ref="editor" v-model="items" id-prefix="default-step" template />
       <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" role="status">{{ notice.text }}</p>
-      <BaseButton type="submit" :disabled="busy" icon="check">Save</BaseButton>
+      <BaseButton type="submit" :disabled="busy" icon="check">Save default steps</BaseButton>
     </form>
     <p v-else-if="notice" class="problem" role="alert">{{ notice.text }}</p>
   </section>

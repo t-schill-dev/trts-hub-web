@@ -17,11 +17,11 @@
   // dev, the uat branch deploys with --env uat, main with --env prod. Cloudflare
   // copies nothing between blocks, so each repeats the API binding. The page
   // learns its environment from the API (GET /api/health) and labels non-prod.
-  "services": [{ "binding": "API", "service": "trts-hub-service" }],
+  "services": [{ "binding": "API", "service": "trts-hub-service-uat" }],
   // dev: pull request previews. Their binding reaches the API Worker's main
-  // deployment (today: the uat branch).
+  // deployment (the uat Worker, trts-hub-service-uat; no Worker without a suffix exists).
   "previews": {
-    "services": [{ "binding": "API", "service": "trts-hub-service" }]
+    "services": [{ "binding": "API", "service": "trts-hub-service-uat" }]
   },
   "env": {
     // Own Worker per environment (trts-hub-web-uat, trts-hub-web-prod) so secrets and domains are separate.

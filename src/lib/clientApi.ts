@@ -14,6 +14,8 @@ export const clientApi = {
   steps: () => api('/me/steps', {}, c.clientStepsResponse),
   /** Note that the person opened the step's link (it opens in a new tab). */
   opened: (stepId: string) => api(`/me/steps/${stepId}/opened`, post(), c.okResponse),
+  /** Review and approve: approve it, or ask for changes with a note. */
+  decide: (stepId: string, body: { decision: 'approve' | 'changes'; comment?: string }) => api(`/me/steps/${stepId}/decide`, post(body), c.okResponse),
   /** Actions the owner asked this client to do. */
   actions: () => api('/me/actions', {}, c.actionsResponse),
   completeAction: (id: string) => api(`/me/actions/${id}/done`, post(), c.okResponse),
@@ -39,6 +41,10 @@ export const clientApi = {
   /** Mark one notification read, or all of them when no id is given. */
   readNotifications: (notificationId?: string) =>
     api('/me/notifications/read', post(requestBody(c.readNotificationsRequest, notificationId ? { notificationId } : {})), c.notificationsResponse),
+  stagePlan: () => api('/me/stage-plan', {}, c.stagePlanResponse),
+  stageEmail: () => api('/me/stage-email', {}, c.stageEmailSetting),
+  setStageEmail: (choice: (typeof c.STAGE_EMAIL_CHOICES)[number]) =>
+    api('/me/stage-email', { method: 'PUT', body: requestBody(c.setStageEmailRequest, { choice }) }, c.stageEmailSetting),
   reminders: () => api('/me/reminders', {}, c.remindersSetting),
   setReminders: (on: boolean) => api('/me/reminders', { method: 'PUT', body: requestBody(c.setRemindersRequest, { on }) }, c.remindersSetting),
   /** The "This week" notes of this client's current project, newest first. */

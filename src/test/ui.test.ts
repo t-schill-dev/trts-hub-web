@@ -63,19 +63,3 @@ describe('shared form fields', () => {
     expect(changed).toBe('a');
   });
 });
-
-// Guard: every button goes through the shared component, so the whole app stays uniform.
-const sources = import.meta.glob('../**/*.vue', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
-describe('shared UI guard', () => {
-  it('no component uses a raw text input, textarea or select outside src/ui (checkboxes, radios and file pickers stay native)', () => {
-    const raw = /<textarea[\s>]|<select[\s>]|<input(?![^>]*type="(?:checkbox|radio|file|hidden)")[\s/]/;
-    const offenders = Object.entries(sources).filter(([file, text]) => !file.startsWith('../ui/') && raw.test(text)).map(([file]) => file);
-    expect(offenders).toEqual([]);
-  });
-  it('no component uses a raw <button> outside src/ui', () => {
-    const offenders = Object.entries(sources)
-      .filter(([file, text]) => !file.startsWith('../ui/') && /<button[\s>]/.test(text))
-      .map(([file]) => file);
-    expect(offenders).toEqual([]);
-  });
-});

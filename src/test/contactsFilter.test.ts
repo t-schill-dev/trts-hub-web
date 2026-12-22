@@ -48,21 +48,22 @@ describe('contacts sort', () => {
     ] }), { status: 200, headers: { 'Content-Type': 'application/json' } })));
   });
   afterEach(() => vi.restoreAllMocks());
-  const order = (w: ReturnType<typeof mount>) => w.findAll('td[data-label="Organization"] strong').map((e) => e.text());
-  it('sorts with toggle buttons: click to sort, again to reverse, again to reset; empty dates last', async () => {
+  const order = (w: ReturnType<typeof mount>) => w.findAll('td[data-label="Organization"] .name-link').map((e) => e.text());
+  it('sorts from the column headers: click to sort, again to reverse, again to reset; empty dates last; no Sort by buttons above the table', async () => {
     const w = mount(CrmContactsView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
     await flushPromises();
-    const btn = (label: string) => w.findAll('.sort-btn').find((b) => b.text().includes(label))!;
+    const btn = (label: string) => w.findAll('th .th-sort').find((b) => b.text().includes(label))!;
+    expect(w.find('.sort-toggle').exists()).toBe(false);
     expect(w.find('#sort-by').exists()).toBe(false);
     expect(order(w)).toEqual(['Pine Clinic', 'Harbor Schools', 'Oak Library']);
-    await btn('Name').trigger('click');
+    await btn('Organization').trigger('click');
     expect(order(w)).toEqual(['Harbor Schools', 'Oak Library', 'Pine Clinic']);
-    expect(btn('Name').attributes('aria-pressed')).toBe('true');
-    await btn('Name').trigger('click');
+    expect(btn('Organization').element.closest('th')!.getAttribute('aria-sort')).toBe('ascending');
+    await btn('Organization').trigger('click');
     expect(order(w)).toEqual(['Pine Clinic', 'Oak Library', 'Harbor Schools']);
-    await btn('Name').trigger('click');
+    await btn('Organization').trigger('click');
     expect(order(w)).toEqual(['Pine Clinic', 'Harbor Schools', 'Oak Library']);
-    expect(btn('Name').attributes('aria-pressed')).toBe('false');
+    expect(btn('Organization').element.closest('th')!.getAttribute('aria-sort')).toBe('none');
     await btn('Next follow-up').trigger('click');
     expect(order(w)).toEqual(['Oak Library', 'Harbor Schools', 'Pine Clinic']);
     await btn('Next follow-up').trigger('click');
@@ -127,7 +128,7 @@ describe('sortable column headers', () => {
   it('sorts from the column names, keeps aria-sort, and empty values go last', async () => {
     const w = mount(CrmContactsView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
     await flushPromises();
-    const names = () => w.findAll('td[data-label="Organization"] strong').map((e) => e.text());
+    const names = () => w.findAll('td[data-label="Organization"] .name-link').map((e) => e.text());
     const head = (label: string) => w.findAll('th .th-sort').find((b) => b.text().includes(label))!;
     await head('Organization').trigger('click');
     expect(names()).toEqual(['Harbor Schools', 'Oak Library', 'Pine Clinic']);
@@ -142,10 +143,7 @@ describe('sortable column headers', () => {
     await head('Category').trigger('click');
     expect(head('Category').element.closest('th')!.getAttribute('aria-sort')).toBe('ascending');
     expect(w.findAll('th .th-sort')).toHaveLength(7);
-    // the buttons above the table follow the same state
-    expect(w.findAll('.sort-btn').every((b) => b.attributes('aria-pressed') === 'false')).toBe(true);
-    await w.findAll('.sort-btn').find((b) => b.text().includes('Name'))!.trigger('click');
-    expect(head('Organization').element.closest('th')!.getAttribute('aria-sort')).toBe('ascending');
+    expect(w.find('.sort-btn').exists()).toBe(false);
   });
 });
 

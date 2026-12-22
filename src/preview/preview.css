@@ -94,6 +94,10 @@
 .choice-group label { display: flex; gap: .5rem; align-items: center; font-weight: 400; }
 
 .deal[draggable='true'] { cursor: grab; }
+/* A card fills its whole column. A click on the card body opens its details, the name opens the contact, and a drag
+   moves it: the name and the controls are the only parts that do something else. */
+.board-col .deal { width: 100%; box-sizing: border-box; }
+.deal:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 /* The name is the only pointer target: a link stretches across the row by default, so keep it to its text. */
 .deal a { justify-self: start; }
 /* Card names read as names: underline on hover and keyboard focus only. */
@@ -113,7 +117,7 @@
 .project-call { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: var(--text-caption); }
 .project-call button { min-height: 32px; font-size: var(--text-caption); }
 /* The pipeline uses the full width of the screen. Columns keep a readable width (about 15rem) and the board scrolls sideways. */
-.staff-main:has(.board) { max-width: none; }
+.staff-main:has(.board) { max-width: none; padding-inline: 32px; }
 .staff-main:has(.board) .board { grid-auto-columns: minmax(15rem, 1fr); overflow-x: auto; }
 /* Columns run the full height of the window, so every column can hold many cards and any column is a drop target. */
 .staff-main:has(.board) .board { min-height: calc(100vh - 17rem); min-height: calc(100dvh - 17rem); align-items: stretch; }
@@ -124,7 +128,7 @@
 .board-col.drop-hot { outline: 2px dashed var(--navy); outline-offset: 4px; border-radius: var(--radius-panel); }
 html:has(.board) { overscroll-behavior-x: none; }
 @media (min-width: 1100px) {
-  .staff-main:has(.board) { padding-inline: 24px; }
+  .staff-main:has(.board) { padding-inline: 32px; }
 }
 /* Card controls fill the card width, so a narrow column never cuts off "Move to" or wraps a button to three lines. */
 .board-col .deal select { width: 100%; padding-inline: .4rem; }

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import BaseInput from '../ui/BaseInput.vue';
 import BaseButton from '../ui/BaseButton.vue';
-import { nextTick, onMounted, ref } from 'vue';
+import { nextTick, onMounted, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import { api, ApiError, requestBody } from '../lib/api';
 import {
   useRecoveryCodeRequest,
@@ -10,12 +11,13 @@ import {
   verifyAuthenticatorRequest,
 } from '../contract';
 import { useSession } from '../stores/session';
-import ClientList from '../components/ClientList.vue';
-
 const session = useSession();
+const router = useRouter();
 
 type Stage = 'loading' | 'start' | 'scan' | 'code' | 'recover' | 'recovered' | 'done';
 const stage = ref<Stage>(session.me?.needsSecondStep ? 'loading' : 'done');
+// Signed in: the staff home is the one Organizations list, so there is no second list here.
+watch(stage, (s) => { if (s === 'done') router.replace({ name: 'organizations' }); }, { immediate: true });
 const qrCode = ref('');
 const secret = ref('');
 const factorId = ref('');
@@ -71,6 +73,8 @@ async function checkCode() {
     });
     await session.load();
     stage.value = 'done';
+    // Signing in lands on Today; the authenticator step only came first.
+    await router?.push({ name: 'admin-today' });
   } catch {
     // The code stays in the box so it can be corrected.
     problem.value = 'That code did not work. Open your authenticator app and use the newest 6 digits.';
@@ -100,7 +104,7 @@ async function useRecovery() {
 
 <template>
   <div v-if="stage === 'done'" class="record">
-    <ClientList />
+    <p role="status">Opening Organizations…</p>
   </div>
   <section v-else class="card narrow">
     <h1>Admin</h1>
@@ -136,7 +140,7 @@ async function useRecovery() {
         pattern="[0-9]{6}"
         required
       />
-      <BaseButton type="submit" :disabled="busy" icon="check">Confirm</BaseButton>
+      <BaseButton type="submit" :disabled="busy" icon="check">Check code</BaseButton>
       <p v-if="stage === 'code'" class="hint">
         <BaseButton type="button" variant="link" @click="problem = ''; stage = 'recover'">I can't use my authenticator</BaseButton>
       </p>

@@ -12,6 +12,7 @@ import { PIPELINE_ENTRY_STAGES } from '../../contract';
 import { CATEGORY_LABEL, ORIGIN_SHORT, STAGE_LABEL, categoryOf, followUp, portalStageText, type Category } from '../../lib/crm';
 import { formatDateShort } from '../../lib/format';
 import AddLeadForm from '../../components/AddLeadForm.vue';
+import FilterMenu from '../../components/FilterMenu.vue';
 import ContactQuickEdit from '../../components/ContactQuickEdit.vue';
 import { site } from '../../config/site';
 import { useSession } from '../../stores/session';
@@ -59,15 +60,8 @@ const boardFilter = ref<'' | 'off' | 'on'>('');
 const emailFilter = ref<'' | 'has' | 'none'>('');
 const rfpOnly = ref(false);
 const isRfpRow = (r: { tags: string[] }) => r.tags.some((t) => t.trim().toLowerCase() === 'rfp');
-/** Sort buttons: click one to sort by it, click it again to reverse, a third click puts the list back in its default order. */
-const SORT_BUTTONS = [
-  { key: 'name', label: 'Name', first: 'asc' },
-  { key: 'follow', label: 'Next follow-up', first: 'asc' },
-  { key: 'activity', label: 'Last activity', first: 'desc' },
-  { key: 'stage', label: 'Stage', first: 'asc' },
-] as const;
-/** The column headers can sort too (same state as the buttons); two more columns sort only from the header. */
-type SortKey = (typeof SORT_BUTTONS)[number]['key'] | 'contact' | 'source' | 'category';
+/** Column headers sort: click one to sort by it, click it again to reverse, a third click puts the list back in its default order. */
+type SortKey = 'name' | 'follow' | 'activity' | 'stage' | 'contact' | 'source' | 'category';
 const sortKey = ref<'' | SortKey>('');
 const sortDir = ref<'asc' | 'desc'>('asc');
 function sortClick(b: { key: SortKey; first: 'asc' | 'desc' }) {
@@ -75,8 +69,6 @@ function sortClick(b: { key: SortKey; first: 'asc' | 'desc' }) {
   if (sortDir.value === b.first) { sortDir.value = b.first === 'asc' ? 'desc' : 'asc'; return; }
   sortKey.value = ''; sortDir.value = 'asc';
 }
-const sortWords = (b: { key: SortKey }) =>
-  sortKey.value !== b.key ? '' : sortDir.value === 'asc' ? ', ascending' : ', descending';
 const ariaSort = (key: SortKey) => (sortKey.value !== key ? 'none' : sortDir.value === 'asc' ? 'ascending' : 'descending');
 const HEADS: Record<'name' | 'contact' | 'category' | 'stage' | 'source' | 'follow' | 'activity', { key: SortKey; first: 'asc' | 'desc'; label: string }> = {
   name: { key: 'name', first: 'asc', label: 'Organization' },
@@ -157,6 +149,7 @@ const pages = computed(() => Math.max(1, Math.ceil(shown.value.length / PAGE)));
 const pageRows = computed(() => sorted.value.slice((page.value - 1) * PAGE, page.value * PAGE));
 watch([tab, q, stageFilter, sourceFilter, yearFilter, monthFilter, followFilter, tagFilter, boardFilter, emailFilter, sortKey, sortDir, rfpOnly], () => { page.value = 1; });
 const filtering = computed(() => !!(q.value || stageFilter.value || sourceFilter.value || yearFilter.value || monthFilter.value || followFilter.value || tagFilter.value || boardFilter.value || emailFilter.value || rfpOnly.value));
+const activeCount = computed(() => [stageFilter, sourceFilter, yearFilter, monthFilter, followFilter, tagFilter, boardFilter, emailFilter].filter((f) => !!f.value).length + (rfpOnly.value ? 1 : 0));
 function clearFilters() { q.value = ''; stageFilter.value = ''; sourceFilter.value = ''; yearFilter.value = ''; monthFilter.value = ''; followFilter.value = ''; tagFilter.value = ''; boardFilter.value = ''; emailFilter.value = ''; rfpOnly.value = false; }
 watch(pages, (n) => { if (page.value > n) page.value = n; });
 /** On the board: has a deal that is not Lost. A lead with no deal, or only a Lost one, can be added. */
@@ -230,12 +223,13 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
 <template>
   <div class="page-head">
     <div>
-      <h1>Contacts</h1>
-      <p class="lead-line">Everyone in one list: leads, opportunities, clients and past clients.</p>
+      <h1>Organizations</h1>
+      <p class="lead-line">Every organization in one list. Filter by stage: leads, opportunities, clients and past clients.</p>
     </div>
     <div v-if="session.isOwner" class="head-actions">
-      <BaseButton type="button" @click="adding = !adding" :icon="adding ? 'close' : 'plus'">{{ adding ? 'Close' : 'Add contact' }}</BaseButton>
-      <router-link class="button-link secondary" :to="{ name: 'admin-import' }" title="Add many contacts at once from a spreadsheet (CSV)"><PortalIcon name="download" />Import contacts</router-link>
+      <BaseButton type="button" @click="adding = !adding" :icon="adding ? 'close' : 'plus'">{{ adding ? 'Close' : 'Add organization' }}</BaseButton>
+      <router-link class="button-link secondary" :to="{ name: 'organization-new' }"><PortalIcon name="plus" />Add client</router-link>
+      <router-link class="button-link secondary" :to="{ name: 'organizations-import' }" title="Add many contacts at once from a spreadsheet (CSV)"><PortalIcon name="download" />Import contacts</router-link>
     </div>
   </div>
   <AddLeadForm v-if="adding" @saved="added" @cancel="adding = false" />
@@ -243,27 +237,30 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
   <p v-if="restored" class="ok" role="status">{{ restored }}</p>
   <p v-if="loading" role="status">Loading contacts…</p>
   <template v-else>
-    <div class="seg" role="group" aria-label="Show">
+    <div class="seg glass-track" role="group" aria-label="Show">
       <BaseButton v-for="t in tabs" :key="t.key" type="button" class="chip" :aria-pressed="tab === t.key"
         @click="tab = t.key">{{ t.label }} <span class="count">{{ count(t.key) }}</span></BaseButton>
     </div>
-    <div class="sort-toggle" role="group" aria-label="Sort by">
-      <span class="sort-label" aria-hidden="true">Sort by</span>
-      <BaseButton v-for="b in SORT_BUTTONS" :key="b.key" type="button" class="chip sort-btn" :aria-pressed="sortKey === b.key" @click="sortClick(b)">
-        <span class="sort-arrows" aria-hidden="true">{{ sortKey === b.key ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span>{{ b.label }}<span class="sr-only">{{ sortWords(b) }}</span>
-      </BaseButton>
-    </div>
     <p v-if="fromFunnel" class="hint">Opened from the Funnel with its filters. Change any of them below.</p>
-    <div class="filter-bar">
-      <div><label for="q">Search</label><BaseInput id="q" v-model="q" type="search" aria-describedby="q-hint" /><span id="q-hint" class="hint">Name, company, email or tag</span></div>
-      <div><label for="source-filter">Source</label>
+    <FilterMenu :active="activeCount" :start-open="fromFunnel">
+      <template #lead>
+        <div class="fm-search">
+          <label for="q" class="sr-only">Search contacts</label>
+          <BaseInput id="q" v-model="q" type="search" placeholder="Search: name, company, email or tag" />
+        </div>
+      </template>
+      <template #actions>
+        <BaseButton v-if="filtering" type="button" variant="link" class="fb-clear" @click="clearFilters">Clear filters</BaseButton>
+        <p class="fb-count hint" role="status">{{ shown.length }} contacts. Select a name to open the record.</p>
+      </template>
+      <div class="fm-group"><label class="fm-label" for="source-filter">Source</label>
         <BaseSelect id="source-filter" v-model="sourceFilter">
           <option value="">All sources</option>
           <option :value="NONE">No source set</option>
           <option v-for="s2 in sources" :key="s2" :value="s2">{{ s2 }}</option>
         </BaseSelect>
       </div>
-      <div><label for="follow-filter">Next follow-up</label>
+      <div class="fm-group"><label class="fm-label" for="follow-filter">Next follow-up</label>
         <BaseSelect id="follow-filter" v-model="followFilter">
           <option value="">Any</option>
           <option value="overdue">Overdue</option>
@@ -271,48 +268,46 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
           <option value="soon">Coming up</option>
         </BaseSelect>
       </div>
-      <div><label for="board-filter">On the pipeline</label>
+      <div class="fm-group"><label class="fm-label" for="board-filter">On the pipeline</label>
         <BaseSelect id="board-filter" v-model="boardFilter">
           <option value="">Everyone</option>
           <option value="off">Not on the pipeline</option>
           <option value="on">On the pipeline</option>
         </BaseSelect>
       </div>
-      <div><label for="email-filter">Email</label>
+      <div class="fm-group"><label class="fm-label" for="email-filter">Email</label>
         <BaseSelect id="email-filter" v-model="emailFilter">
           <option value="">Any</option>
           <option value="has">Has an email</option>
           <option value="none">No email (contact form only)</option>
         </BaseSelect>
       </div>
-      <div v-if="tags.length"><label for="tag-filter">Tag</label>
+      <div v-if="tags.length" class="fm-group"><label class="fm-label" for="tag-filter">Tag</label>
         <BaseSelect id="tag-filter" v-model="tagFilter">
           <option value="">All tags</option>
           <option v-for="t in tags" :key="t" :value="t">{{ t }}</option>
         </BaseSelect>
       </div>
-      <div><label for="stage-filter">Stage</label>
+      <div class="fm-group"><label class="fm-label" for="stage-filter">Stage</label>
         <BaseSelect id="stage-filter" v-model="stageFilter">
           <option value="">All stages</option>
           <option v-if="stageFilter === MULTI" :value="MULTI">{{ stagesFromFunnel.length }} stages (from Funnel)</option>
           <option v-for="[key, label] in stageOptions" :key="key" :value="key">{{ label }}</option>
         </BaseSelect>
       </div>
-      <div><label for="year-filter">Year added</label>
+      <div class="fm-group"><label class="fm-label" for="year-filter">Year added</label>
         <BaseSelect id="year-filter" v-model="yearFilter">
           <option value="">All years</option>
           <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
         </BaseSelect></div>
-      <div><label for="month-filter">Month added</label>
+      <div class="fm-group"><label class="fm-label" for="month-filter">Month added</label>
         <BaseSelect id="month-filter" v-model="monthFilter">
           <option value="">All months</option>
           <option v-for="(m, i) in MONTH_NAMES" :key="m" :value="String(i + 1)">{{ m }}</option>
         </BaseSelect></div>
-      <div class="filter-check"><label class="radio"><input v-model="rfpOnly" type="checkbox" /> RFP only</label></div>
-      <div v-if="filtering" class="filter-clear"><BaseButton type="button" variant="secondary" class="compact" @click="clearFilters" icon="close">Clear filters</BaseButton></div>
-    </div>
+      <div class="fm-group"><span class="fm-label" aria-hidden="true">RFP</span><label class="radio"><input v-model="rfpOnly" type="checkbox" /> RFP only</label></div>
+    </FilterMenu>
     <section class="wide-card contact-list">
-      <p class="hint" role="status">{{ shown.length }} contacts. Select a name to open the record.</p>
       <p v-if="addNote" class="ok" role="status">{{ addNote }}</p>
       <p v-if="session.isOwner && shown.length && !allEligible.length" class="hint" id="why-no-select">
         Nobody in this list can be added to the pipeline. Only leads that are not on the pipeline yet can be ticked; clients, past clients and leads already on the board cannot.
@@ -337,8 +332,8 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
           <BaseButton type="button" variant="secondary" @click="confirmAdd = null" icon="close">Cancel</BaseButton>
         </div>
       </div>
-      <div class="table-wrap">
-        <table class="stack-table" :class="{ 'no-pick': !session.isOwner }">
+      <div class="data-wrap">
+        <table class="data-table">
           <thead><tr><th v-if="session.isOwner" class="pick-col"><input id="pick-page" type="checkbox" :checked="pageAllPicked" :disabled="!pageEligible.length" :aria-describedby="allEligible.length ? undefined : 'why-no-select'" :title="pageEligible.length ? undefined : 'Only leads that are not on the pipeline yet can be selected'" @change="togglePage(($event.target as HTMLInputElement).checked)" /><label for="pick-page" class="sr-only">Select everyone on this page who can be added</label></th><th :aria-sort="ariaSort('name')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.name)">{{ HEADS.name.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'name' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th class="hide-phone" :aria-sort="ariaSort('contact')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.contact)">{{ HEADS.contact.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'contact' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th class="hide-phone" :aria-sort="ariaSort('category')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.category)">{{ HEADS.category.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'category' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th :aria-sort="ariaSort('stage')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.stage)">{{ HEADS.stage.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'stage' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th class="hide-phone" :aria-sort="ariaSort('source')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.source)">{{ HEADS.source.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'source' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th :aria-sort="ariaSort('follow')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.follow)">{{ HEADS.follow.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'follow' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th class="hide-phone" :aria-sort="ariaSort('activity')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.activity)">{{ HEADS.activity.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'activity' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th v-if="tab === 'past_client'"><span class="sr-only">Restore</span></th><th v-else-if="session.isOwner" class="hide-phone"><span class="sr-only">Edit</span></th></tr></thead>
           <tbody>
             <template v-for="r in pageRows" :key="r.organizationId">
@@ -350,13 +345,13 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
                 </template>
               </td>
               <td data-label="Organization">
-                <router-link :to="{ name: 'admin-contact', params: { id: r.organizationId } }"><strong>{{ r.name }}</strong></router-link>
-                <div v-if="r.tags.length" class="row-sub"><span v-if="isRfpRow(r)" class="tag tag-waiting">RFP</span> {{ r.tags.filter((t) => t.trim().toLowerCase() !== 'rfp').join(' · ') }}</div>
+                <router-link class="name-link" :to="{ name: 'organization', params: { id: r.organizationId } }">{{ r.name }}</router-link>
+                <span v-if="r.tags.length" class="cell-sub">&ensp;<span v-if="isRfpRow(r)" class="tag tag-waiting">RFP</span> {{ r.tags.filter((t) => t.trim().toLowerCase() !== 'rfp').join(' · ') }}</span>
               </td>
               <td class="hide-phone" data-label="Main contact"><template v-if="r.contactName">{{ r.contactName }}</template><span v-else class="hint">Not chosen</span></td>
               <td class="hide-phone" data-label="Category"><span class="tag" :class="`tag-${cat(r).replace('_', '-')}`">{{ CATEGORY_LABEL[cat(r)] }}</span></td>
               <td data-label="Stage" :class="{ blank: !stageText(r) }">{{ stageText(r) }}</td>
-              <td class="hide-phone" data-label="Source"><template v-if="r.source">{{ r.source }}</template><span v-else class="row-sub">No source</span><div v-if="r.origin" class="row-sub">Reached out: {{ ORIGIN_SHORT[r.origin] }}</div></td>
+              <td class="hide-phone" data-label="Source"><template v-if="r.source">{{ r.source }}</template><span v-else class="cell-sub">No source</span><span v-if="r.origin" class="cell-sub"> · Reached out: {{ ORIGIN_SHORT[r.origin] }}</span></td>
               <td class="nowrap" data-label="Next follow-up"><span v-if="r.followUpOn" class="tag" :class="`tag-${tone(r)}`">{{ followUp(r.followUpOn).text }}</span><span v-else class="hint">None</span></td>
               <td class="hide-phone nowrap" data-label="Last activity">{{ r.lastActivityAt ? formatDateShort(r.lastActivityAt) : '' }}</td>
               <td v-if="tab === 'past_client'" data-label="Restore">
@@ -389,38 +384,18 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
 </template>
 
 <style scoped>
-thead th { vertical-align: middle; }
-/* Column headers that sort: they look like the header text, with a small arrow. */
-.th-sort { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 0.375rem; font: inherit; font-weight: 700; color: inherit; min-height: 44px; }
-.th-sort:hover:not(:disabled) { background: none; color: inherit; text-decoration: underline; }
-.th-sort:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
-th[aria-sort='ascending'] .th-sort, th[aria-sort='descending'] .th-sort { color: var(--navy); }
-th[aria-sort='none'] .sort-arrows { opacity: 0.55; }
-.sort-toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; margin: 0 0 1rem; }
-/* The sort buttons show at every width: the header row is gone (see the row cards below). */
-.sort-label { font-size: var(--text-caption); font-weight: 600; margin-right: 0.25rem; }
-.sort-btn { margin: 0; display: inline-flex; align-items: center; gap: 0.375rem; }
-/* A fixed box, so the button does not change width when the arrow flips. */
-.sort-arrows { font-size: 1.1em; line-height: 1; display: inline-block; width: 1.25em; text-align: center; }
 /* Space around the buttons: the header pair, the Clear filters button, the selection bar and the pager. */
 .page-head .head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 0.5rem; }
-.seg { gap: 0.75rem 1rem; margin-bottom: 1.25rem; }
 
-.filter-clear, .filter-check { display: flex; align-items: flex-end; }
-.filter-clear button { margin: 0; }
 .select-bar button { margin: 0.25rem 0; }
 .confirm-limit button { margin: 0.25rem 0; }
 .pager button { margin: 0.5rem 0; }
-td button.compact { margin: 0.25rem 0; }
+td button.compact { margin: 0; }
 tr.editing > td { border-bottom: 0; }
 .pick-col { width: 1%; }
-.pick-col input[type='checkbox'] { width: 1.5rem; height: 1.5rem; min-height: 0; }
-@media (max-width: 47.99rem) {
-  /* The narrow 1% desktop column must not squeeze the stacked "Select:" row. */
-  .stack-table td.pick-col { width: 100%; display: flex; align-items: center; gap: 0.5rem; }
-  .pick-col input[type='checkbox'] { width: 2.75rem; height: 2.75rem; flex: none; }
-}
-.select-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.75rem; margin: 0 0 0.75rem; background: var(--sand-bg); border: 1px solid var(--sand-edge); border-radius: 8px; }
+.pick-col input[type='checkbox'] { width: 1.25rem; height: 1.25rem; min-height: 0; }
+
+.select-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.75rem; margin: 0 0 0.75rem; background: var(--sand-bg); border: 1px solid var(--sand-edge); border-radius: var(--radius-input); }
 .select-bar select { width: auto; }
 .confirm-limit { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
 .confirm-limit p { margin: 0; flex-basis: 100%; }
@@ -430,44 +405,10 @@ td[data-label='Edit'], td[data-label='Restore'] { width: 1%; white-space: nowrap
 /* Dates stay on one line. */
 td.nowrap { white-space: nowrap; }
 /* On a phone the name is a 44px target. */
-@media (max-width: 47.99rem) {
-  td[data-label='Organization'] > a { display: inline-flex; align-items: center; min-height: 44px; }
-}
 .quick-edit-row > td { padding-top: 0; }
 @media (max-width: 48rem) { .quick-edit-row > td::before { display: none; } }
 
-/* ---- Row cards (same look as All clients and Project stages): no header row, no card around the list. ----
-   Each contact is one white row; the values carry their own small label. The column headers stay in the page
-   for screen readers, hidden the same way as on a phone. */
+/* The list itself is the shared data table (src/ui/lists.css). The quick-edit row spans the table and may wrap. */
+.data-table tr.quick-edit-row > td { white-space: normal; max-width: none; overflow: visible; height: auto; padding: .75rem 1rem; background: var(--ground); }
 .contact-list { background: none; border: 0; padding: 0; }
-.contact-list .table-wrap { overflow: visible; }
-.contact-list > .hint { margin-bottom: .75rem; }
-@media (min-width: 768px) {
-  .stack-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .stack-table, .stack-table tbody { display: block; width: 100%; }
-  .stack-table tr {
-    display: grid; grid-template-columns: 2.75rem minmax(0, 1.75fr) minmax(0, .9fr) 6.5rem minmax(0, 1fr) minmax(0, 1.7fr) 6.5rem 5.5rem auto;
-    gap: .25rem 1.25rem; align-items: center; margin: 0 0 .5rem; padding: .875rem 1.25rem;
-    background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-panel);
-  }
-  .stack-table.no-pick tr { grid-template-columns: minmax(0, 1.75fr) minmax(0, .9fr) 6.5rem minmax(0, 1fr) minmax(0, 1.7fr) 6.5rem 5.5rem auto; }
-  .stack-table .tag { border-radius: 999px; padding: 0 .6rem; }
-  .stack-table td[data-label='Source'] .row-sub { white-space: nowrap; }
-  .stack-table td { display: block; padding: 0; border: 0; min-width: 0; }
-  .stack-table td.blank { display: block; }
-  .stack-table td[data-label='Select'] { width: auto; }
-  /* The small label above each value, instead of a column header. */
-  .stack-table td[data-label='Main contact']::before, .stack-table td[data-label='Category']::before, .stack-table td[data-label='Stage']::before,
-  .stack-table td[data-label='Source']::before, .stack-table td[data-label='Next follow-up']::before, .stack-table td[data-label='Last activity']::before {
-    content: attr(data-label); display: block; font-size: var(--text-caption); font-weight: 400; color: var(--muted); margin-bottom: .15rem;
-  }
-  .stack-table td[data-label='Edit'], .stack-table td[data-label='Restore'] { width: auto; text-align: right; }
-  .stack-table td[data-label='Edit'] button, .stack-table td[data-label='Restore'] button { margin: 0; }
-  .stack-table td[data-label='Organization'] { align-self: center; }
-  .stack-table td[data-label='Organization'] > a { text-decoration: none; font-family: var(--font-serif); font-size: var(--text-subtitle); }
-  .stack-table td[data-label='Organization'] > a:hover { text-decoration: underline; text-underline-offset: 3px; }
-  .stack-table tr.quick-edit-row { display: block; margin: -.25rem 0 .5rem; padding: .75rem 1.25rem; background: var(--ground); }
-  .stack-table tr.quick-edit-row > td { padding: 0; }
-  .stack-table tr.editing { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-}
 </style>

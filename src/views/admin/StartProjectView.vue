@@ -9,6 +9,7 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import OptionalSteps from '../../components/OptionalSteps.vue';
 import StepListEditor from '../../components/StepListEditor.vue';
+import TemplatePicker from '../../components/TemplatePicker.vue';
 import { adminApi, explain, LINK_SLOT_LABEL, type ClientPage, type LinkSlot, type SigningProvider, type StepItem, PROVIDER_LABEL } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 
@@ -16,6 +17,7 @@ const props = defineProps<{ id: string }>();
 const router = useRouter();
 const page = ref<ClientPage | null>(null);
 const steps = ref<StepItem[]>([]);
+const kickoffDate = ref('');
 /** Steps the default list marks off by default (such as the intake form): added only when ticked. */
 const optionalSteps = ref<StepItem[]>([]);
 const problem = ref('');
@@ -71,9 +73,10 @@ async function submit() {
       approverPersonId: form.approverPersonId,
       links,
       signingProvider: form.signingProvider,
+      kickoffDate: kickoffDate.value || undefined,
       steps: steps.value.map((s) => ({ ...s, title: s.title.trim(), link: s.link?.trim() || null })),
     });
-    router.push({ name: 'admin-client', params: { id: props.id } });
+    router.push({ name: 'organization-project', params: { id: props.id } });
   } catch (e) {
     problem.value = e instanceof ApiError ? explain(e.code, e.field) : explain('unknown');
   } finally {
@@ -84,7 +87,7 @@ async function submit() {
 
 <template>
   <div class="record">
-    <BaseBreadcrumb :items="[{ label: 'All clients', to: { name: 'admin' } }, { label: page?.organization.name ?? 'Client', to: { name: 'admin-client', params: { id: props.id } } }, { label: 'Start project' }]" />
+    <BaseBreadcrumb :items="[{ label: 'Clients', to: { name: 'admin' } }, { label: page?.organization.name ?? 'Client', to: { name: 'organization-project', params: { id: props.id } } }, { label: 'Start project' }]" />
     <h1>Start project<template v-if="page"> for {{ page.organization.name }}</template></h1>
     <p v-if="!page && !problem" role="status">Loading…</p>
     <form v-if="page" class="card" novalidate @submit.prevent="submit">
@@ -116,12 +119,13 @@ async function submit() {
       <h2>Onboarding steps</h2>
       <p class="hint">This project starts with a copy of your default steps. Changes here apply to this project only.</p>
       <OptionalSteps v-model="steps" :optional="optionalSteps" id-prefix="start-step" />
+      <TemplatePicker id-prefix="start" v-model:kickoff="kickoffDate" @add="(items) => (steps = [...steps, ...items])" />
       <StepListEditor v-model="steps" id-prefix="start-step" show-links />
 
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
       <div class="row-actions">
         <BaseButton type="submit" :disabled="busy" icon="arrowRight">{{ busy ? 'Starting…' : 'Start project' }}</BaseButton>
-        <router-link class="button-link secondary" :to="{ name: 'admin-client', params: { id: props.id } }">Cancel</router-link>
+        <router-link class="button-link secondary" :to="{ name: 'organization-project', params: { id: props.id } }">Cancel</router-link>
       </div>
     </form>
     <p v-else-if="problem" class="problem" role="alert">{{ problem }}</p>

@@ -33,7 +33,7 @@
 .sidebar :focus-visible, .tabbar :focus-visible, .phone-top :focus-visible { outline: 3px solid var(--linen); outline-offset: 2px; }
 .logo {
   display: flex; gap: .75rem; align-items: center;
-  padding: 12px; margin-bottom: 8px; background: var(--navy-deep); border-radius: 12px;
+  padding: 12px; margin-bottom: 8px; background: var(--navy-deep); border-radius: var(--radius-input);
   color: var(--linen) !important; text-decoration: none;
 }
 .logo-tile {
@@ -56,10 +56,11 @@
 .project-name { color: var(--on-navy-muted); font-size: var(--text-caption); }
 
 .group-label {
-  font-size: var(--text-micro); letter-spacing: .08em; text-transform: uppercase;
+  font-size: var(--text-micro); letter-spacing: .08em;
   color: var(--on-navy-muted); padding: 16px 12px 6px; margin: 0;
 }
 .nav-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.nav-group + .nav-group { margin-top: 12px; }
 .nav-bottom { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--navy-line); }
 .nav-item {
   display: flex; gap: .625rem; align-items: center; min-height: 44px;
@@ -193,7 +194,7 @@
 .facts-list dd { margin: 0 0 .75rem; }
 .more-list { list-style: none; padding: 0; margin: 0; }
 .more-group { margin: 0 0 1rem; }
-.more-heading { margin: 1rem 0 0; font-family: var(--font-body); font-size: var(--text-micro); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.more-heading { margin: 1rem 0 0; font-family: var(--font-body); font-size: var(--text-micro); letter-spacing: .06em; color: var(--muted); }
 /* Phone "More": menu rows, not underlined web links. A drawn chevron marks each row. */
 .more-list a { display: flex; gap: .75rem; align-items: center; min-height: 52px; padding: .5rem 0; border-bottom: 1px solid var(--row-line); text-decoration: none; font-weight: 700; }
 .more-list a::after, .more-list button.link::after {
@@ -203,7 +204,8 @@
 .more-list a[aria-current='page'] { color: var(--navy); background: var(--white); border-radius: var(--radius-nav); padding-inline: .75rem; }
 
 /* Staff screens inside the frame */
-.staff-main .page-head { margin-bottom: 1rem; }
+.staff-main .page-head { margin-bottom: 1.5rem; }
+.staff-main .page-head.tight { margin-bottom: .5rem; }
 .staff-main .card { margin-bottom: 24px; }
 
 /* ------------------------------------------------------------- tab bar */
@@ -310,11 +312,11 @@
 .fav-chips { display: none; }
 @media (max-width: 47.99rem) {
   .fav-chips { display: flex; gap: .5rem; margin: 0 0 1rem; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px;
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); }
+    -webkit-mask-image: linear-gradient(to right, currentColor calc(100% - 2rem), transparent); mask-image: linear-gradient(to right, currentColor calc(100% - 2rem), transparent); }
   .fav-chips::-webkit-scrollbar { display: none; }
   .fav-chip { flex: none; display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; padding: 0 .875rem 0 .5rem; border-radius: 999px;
     background: var(--white); border: 1px solid var(--pebble); color: var(--navy); text-decoration: none; font-weight: 700; white-space: nowrap; }
-  .fav-chip-tile { display: inline-grid; place-content: center; width: 28px; height: 28px; border-radius: 8px; background: var(--sea); font-size: var(--text-caption); }
+  .fav-chip-tile { display: inline-grid; place-content: center; width: 28px; height: 28px; border-radius: var(--radius-input); background: var(--sea); font-size: var(--text-caption); }
   .fav-chip .nav-badge { margin-left: .125rem; }
 }
 /* The sidebar's own list sits a little apart from the groups above it. */

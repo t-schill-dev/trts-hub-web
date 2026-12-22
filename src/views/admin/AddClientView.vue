@@ -11,6 +11,7 @@ import { computed, nextTick, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import OptionalSteps from '../../components/OptionalSteps.vue';
 import StepListEditor from '../../components/StepListEditor.vue';
+import TemplatePicker from '../../components/TemplatePicker.vue';
 import {
   adminApi,
   explain,
@@ -45,6 +46,7 @@ const form = reactive({
 });
 const counter = ref<SigningCounter | null>(null);
 const steps = ref<StepItem[]>([]);
+const kickoffDate = ref('');
 /** Steps the default list marks off by default (such as the intake form): added only when ticked. */
 const optionalSteps = ref<StepItem[]>([]);
 const stepsProblem = ref('');
@@ -56,7 +58,7 @@ onMounted(async () => {
     try {
       const rec = await adminApi.crmRecord(props.leadId);
       if (rec.organization.lifecycle !== 'lead') {
-        router.replace({ name: 'admin-contact', params: { id: props.leadId } });
+        router.replace({ name: 'organization', params: { id: props.leadId } });
         return;
       }
       form.name = rec.organization.name;
@@ -210,6 +212,7 @@ async function submit(send: boolean) {
       approverIndex: form.approverIndex,
       links,
       signingProvider: form.signingProvider,
+      kickoffDate: kickoffDate.value || undefined,
       steps: steps.value.map((s) => ({ ...s, title: s.title.trim(), link: s.link?.trim() || null })),
       send,
     };
@@ -240,13 +243,13 @@ async function submit(send: boolean) {
 
 <template>
   <div class="wizard">
-    <BaseBreadcrumb v-if="leadId" :items="[{ label: 'Contacts', to: { name: 'admin-contacts' } }, { label: form.name || 'Contact', to: { name: 'admin-contact', params: { id: leadId } } }, { label: 'Invite to portal' }]" />
-    <BaseBreadcrumb v-else :items="[{ label: 'All clients', to: { name: 'admin' } }, { label: 'Add client' }]" />
+    <BaseBreadcrumb v-if="leadId" :items="[{ label: 'Contacts', to: { name: 'organizations' } }, { label: form.name || 'Contact', to: { name: 'organization', params: { id: leadId } } }, { label: 'Invite to portal' }]" />
+    <BaseBreadcrumb v-else :items="[{ label: 'Clients', to: { name: 'admin' } }, { label: 'Add client' }]" />
 
     <template v-if="result">
       <h1 ref="heading" tabindex="-1">{{ form.name }} is set up</h1>
       <p :class="result.ok ? 'ok' : 'problem'" role="status">{{ result.message }}</p>
-      <BaseButton type="button" @click="router.push({ name: 'admin-client', params: { id: result.organizationId } })" icon="external">
+      <BaseButton type="button" @click="router.push({ name: 'organization-project', params: { id: result.organizationId } })" icon="external" icon-only title="Open client">
         Open client
       </BaseButton>
     </template>
@@ -327,6 +330,7 @@ async function submit(send: boolean) {
           <p v-if="stepsProblem" class="problem" role="alert">{{ stepsProblem }}</p>
           <p>This client starts with a copy of your default steps. Changes here apply to this client only.</p>
           <OptionalSteps v-model="steps" :optional="optionalSteps" id-prefix="wizard-step" />
+          <TemplatePicker id-prefix="wizard" v-model:kickoff="kickoffDate" @add="(items) => (steps = [...steps, ...items])" />
       <StepListEditor v-model="steps" id-prefix="wizard-step" show-links />
         </div>
 
@@ -347,7 +351,7 @@ async function submit(send: boolean) {
             </li>
           </ol>
           <p class="note">
-            <strong>Send invitations</strong> emails each person how to sign in with a 6-digit code.
+            <strong>Send invitations</strong> emails each person how to sign in with a code from their email.
             <strong>Save draft</strong> keeps everything here without emailing anyone; nobody can sign in until invited.
           </p>
         </div>
@@ -361,9 +365,9 @@ async function submit(send: boolean) {
 
         <div class="row-actions">
           <BaseButton v-if="current > 0" type="button" variant="secondary" @click="go(current - 1)" icon="arrowLeft">Back</BaseButton>
-          <BaseButton v-if="current < sections.length - 1" type="submit" icon="arrowRight">Next</BaseButton>
+          <BaseButton v-if="current < sections.length - 1" type="submit" icon="arrowRight">Next: {{ sections[current + 1] }}</BaseButton>
           <template v-else>
-            <BaseButton type="button" :disabled="busy" @click="submit(true)" icon="send">Send invitations</BaseButton>
+            <BaseButton type="button" :disabled="busy" @click="submit(true)" icon="send" icon-only title="Send invitations">Send invitations</BaseButton>
             <BaseButton type="button" variant="secondary" :disabled="busy" @click="submit(false)" icon="check">Save draft</BaseButton>
           </template>
         </div>

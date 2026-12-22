@@ -25,7 +25,7 @@ beforeEach(() => {
   vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
     const path = String(url);
     if (init?.method === 'POST') { posts.push({ path, body: JSON.parse(String(init.body)) }); return json(200, { ok: true }); }
-    if (path === `/api/admin/crm/contacts/${ORG}`) return json(200, record);
+    if (path === `/api/admin/organizations/${ORG}`) return json(200, record);
     return json(404, { error: 'not_found' });
   });
 });
@@ -41,7 +41,7 @@ describe('editing a contact', () => {
     await w.get(`#qe-${ORG}-on`).setValue('2026-12-20');
     await w.get('form.qe-follow').trigger('submit');
     await flushPromises();
-    expect(posts).toEqual([{ path: `/api/admin/crm/deals/${DEAL}/follow-up`, body: { followUpOn: '2026-12-20', nextStep: 'Call Jordan' } }]);
+    expect(posts).toEqual([{ path: `/api/admin/deals/${DEAL}/follow-up`, body: { followUpOn: '2026-12-20', nextStep: 'Call Jordan' } }]);
     expect(w.text()).toContain('Follow-up saved.');
     expect(w.emitted('changed')).toBeTruthy();
   });
@@ -60,7 +60,7 @@ describe('editing a contact', () => {
     await w.get('#d-origin').setValue('outbound');
     await w.get('form.details-edit').trigger('submit');
     await flushPromises();
-    expect(posts).toEqual([{ path: `/api/admin/crm/contacts/${ORG}/organization`, body: { name: 'Youth Camp Inc.', source: 'Referral', origin: 'outbound' } }]);
+    expect(posts).toEqual([{ path: `/api/admin/organizations/${ORG}/organization`, body: { name: 'Youth Camp Inc.', source: 'Referral', origin: 'outbound' } }]);
   });
 });
 
@@ -85,7 +85,7 @@ describe('people on the Sales tab', () => {
       await box.setValue(true);
       await w.get('#person-form').trigger('submit');
       await flushPromises();
-      expect(posts).toEqual([{ path: `/api/admin/crm/contacts/${ORG}/people/c1`, body: { name: 'Jordan P.', email: 'jordan@camp.example', title: 'Director', phone: '', isMain: true } }]);
+      expect(posts).toEqual([{ path: `/api/admin/organizations/${ORG}/people/c1`, body: { name: 'Jordan P.', email: 'jordan@camp.example', title: 'Director', phone: '', isMain: true } }]);
       // A new person is not main unless ticked.
       posts = [];
       await w.findAll('button').find((b) => b.text() === 'Add person')!.trigger('click');

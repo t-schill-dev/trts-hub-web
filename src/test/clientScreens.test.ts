@@ -38,7 +38,7 @@ function makeRouter() {
   const Empty = { template: '<div />' };
   return createRouter({
     history: createMemoryHistory(),
-    routes: NAMES.map((name) => ({ path: name === 'home' ? '/' : `/${name}`, name, component: Empty })),
+    routes: [...NAMES.map((name) => ({ path: name === 'home' ? '/' : `/${name}`, name, component: Empty })), { path: '/admin/clients/:id', name: 'organization-project', component: Empty }],
   });
 }
 async function mountWith(component: any, props: Record<string, unknown> = {}, at = '/') {
@@ -114,7 +114,7 @@ const sevenSteps = (): ClientStep[] => [
       { id: 'i2', label: 'Brand guide', status: 'still_needed', receivedAt: null },
     ],
   }),
-  step({ id: 's6', type: 'acknowledge', title: 'Review the course material' }),
+  step({ id: 's6', type: 'approval', title: 'Review the course material' }),
   step({ id: 's7', type: 'external_link', title: 'Book your kickoff call', linkSlot: 'kickoff', link: 'https://cal.example/k', state: 'locked', lockedBySlot: 'deposit_invoice', lockedByTitle: 'Pay the deposit invoice (25%)' }),
 ];
 
@@ -142,7 +142,7 @@ describe('client Home', () => {
     mockApi({ 'GET /api/me/overview': () => json(200, overview()) });
     const w = await mountWith(HomeView);
     const phases = w.findAll('.phase-strip li').map((li) => li.text());
-    expect(phases).toEqual(['OnboardingNow', 'ProjectLater', 'Wrap-upLater']);
+    expect(phases).toEqual(['OnboardingNow (current stage)', 'ProjectLater', 'Wrap-upLater']);
     expect(w.text()).toContain('Waiting on you');
     expect(w.text()).toContain(`${site.ownerFirstName} is working on it`);
     // Uploading documents is the client's job, so it is listed under "Waiting on you"
@@ -198,19 +198,16 @@ describe('client Home', () => {
     expect(mine.get('a').attributes('href')).toBe('/getting-started#step-s6');
   });
 
-  it("never asks the client to act on the course review: it is the owner's, as on Getting started", async () => {
+  it('asks the client to approve a review step as their next step', async () => {
     mockApi({
       'GET /api/me/overview': () =>
         json(200, overview({
-          nextStep: { ...overview().nextStep!, id: 's6', title: 'Review the course material', body: 'Take a look at the material.', type: 'acknowledge', link: null, linkSlot: null },
+          nextStep: { ...overview().nextStep!, id: 's6', title: 'Review the course material', body: 'Take a look at the material.', type: 'approval', link: null, linkSlot: null },
           waitingOnYou: [],
         })),
     });
     const w = await mountWith(HomeView);
-    const card = w.get('.next-step');
-    expect(card.text()).not.toContain('Review the course material');
-    expect(card.text()).not.toContain('See the status');
-    expect(w.get('.two-col > div:last-child').text()).toContain('Reviewing your course material');
+    expect(w.get('.next-step').text()).toContain('Review the course material');
   });
 
   it("says what the owner is doing in the owner's words, not the client's task title", async () => {
@@ -323,7 +320,7 @@ describe('Getting started', () => {
     ]);
     const tags = w.findAll('.task .task-head .tag').map((t) => t.text());
     expect(tags).toEqual([
-      'Done', 'Done', 'Not started', `Waiting on ${site.ownerFirstName}`, 'In progress', `Waiting on ${site.ownerFirstName}`, 'Can start after your deposit',
+      'Done', 'Done', 'Waiting for your signature', `Waiting on ${site.ownerFirstName}`, 'In progress', 'Needs your approval', 'Can start after your deposit',
     ]);
     expect(w.text()).toContain('1 of 2 received');
     expect(w.text()).toContain('Still needed');
@@ -336,22 +333,50 @@ describe('Getting started', () => {
     expect(kickoff.text()).toContain('Opens the booking calendar, outside the portal');
   });
 
-  it('shows the course review as Saige reviewing, with no button for the client', async () => {
-    mockApi(routes());
+  it('review and approve: Approve closes it; Request changes needs a note and waits on the owner', async () => {
+    mockApi({ ...routes(), 'POST /api/me/steps/s6/decide': () => json(200, { ok: true }) });
     const w = await mountWith(GettingStartedView);
-    expect(w.find('#step-s6 button').exists()).toBe(false);
-    expect(w.get('#step-s6').text()).toContain('is being reviewed');
+    const row = () => w.get('#step-s6');
+    expect(row().findAll('button').map((b) => b.text())).toEqual(['Approve', 'Request changes']);
+    await row().findAll('button').find((b) => b.text() === 'Approve')!.trigger('click');
+    await flushPromises();
+    expect(calls.find((c) => c.path === '/api/me/steps/s6/decide')!.body).toEqual({ decision: 'approve' });
+
+    await row().findAll('button').find((b) => b.text() === 'Request changes')!.trigger('click');
+    await row().get('textarea').setValue('Please shorten section 2');
+    await row().get('form').trigger('submit');
+    await flushPromises();
+    expect(calls.filter((c) => c.path === '/api/me/steps/s6/decide').at(-1)!.body).toEqual({ decision: 'changes', comment: 'Please shorten section 2' });
   });
 
-  it('shows the course review as Done once Saige has marked it', async () => {
+  it('review and approve: asks for a note before sending a change request, and shows the waiting state', async () => {
+    mockApi({ ...routes(), 'POST /api/me/steps/s6/decide': () => json(200, { ok: true }) });
+    const w = await mountWith(GettingStartedView);
+    await w.get('#step-s6').findAll('button').find((b) => b.text() === 'Request changes')!.trigger('click');
+    await w.get('#step-s6').get('form').trigger('submit');
+    await flushPromises();
+    expect(w.text()).toContain('Tell us what to change');
+    expect(calls.filter((c) => c.path.endsWith('/decide'))).toEqual([]);
+
+    mockApi({
+      ...routes(),
+      'GET /api/me/steps': () => json(200, { phase: 'onboarding', steps: sevenSteps().map((x) => (x.id === 's6' ? { ...x, state: 'waiting_on_owner', changesRequested: true } : x)) }),
+    });
+    const w2 = await mountWith(GettingStartedView);
+    expect(w2.get('#step-s6').text()).toContain('Changes requested');
+    expect(w2.get('#step-s6').text()).toContain('You asked for changes');
+    expect(w2.get('#step-s6').find('button').exists()).toBe(false);
+  });
+
+  it('shows the review as approved once it is done', async () => {
     mockApi({
       ...routes(),
       'GET /api/me/steps': () =>
-        json(200, { phase: 'onboarding', steps: sevenSteps().map((s) => (s.id === 's6' ? { ...s, state: 'done', completedAt: '2026-11-12T15:00:00Z' } : s)) }),
+        json(200, { phase: 'onboarding', steps: sevenSteps().map((x) => (x.id === 's6' ? { ...x, state: 'done', completedByName: 'Lee Park', completedAt: '2026-11-12T15:00:00Z' } : x)) }),
     });
     const w = await mountWith(GettingStartedView);
-    expect(w.get('#step-s6').text()).toContain('Done');
-    expect(w.get('#step-s6').text()).not.toContain('is being reviewed');
+    expect(w.get('#step-s6').text()).toContain('Approved by Lee Park');
+    expect(w.get('#step-s6').find('button').exists()).toBe(false);
   });
 
   it('tells the client when the link or the document list is still to come (empty values)', async () => {
@@ -397,9 +422,9 @@ describe('portal frame', () => {
     expect(sidebar.text()).toContain('Staff course');
     expect(sidebar.text()).toContain(site.brandName);
     const tabs = w.get('nav.tabbar');
-    expect(tabs.findAll('.tab').map((t) => t.text())).toEqual(['Home', 'Project', 'Messages', 'Files', 'More']);
-    // Getting started lives under More on phones
-    expect(tabs.get('[aria-current="page"]').text()).toBe('More');
+    expect(tabs.findAll('.tab').map((t) => t.text())).toEqual(['Home', 'Steps', 'Messages', 'Files', 'More']);
+    // Getting started is a phone tab now; the current tab follows the page
+    expect(tabs.get('[aria-current="page"]').text()).toBe('Steps');
   });
 
   it('keeps Getting started in the menu, marked Complete, after onboarding', async () => {
@@ -461,24 +486,35 @@ const adminSteps = () => [
 describe('admin steps panel', () => {
   const mountPanel = (steps = adminSteps(), used = 2) => {
     mockApi({
-      'GET /api/admin/clients/org-1/signing-counter': () => json(200, counter(used)),
+      'GET /api/admin/organizations/org-1/signing-counter': () => json(200, counter(used)),
       'PATCH /api/admin/steps/a3': () => json(200, { ok: true }),
       'PATCH /api/admin/steps/a4': () => json(200, { ok: true }),
       'PUT /api/admin/steps/a5/upload-items': (b) => json(200, { items: b.items.map((i: any, n: number) => ({ id: `i${n}`, label: i.label, status: 'still_needed', receivedAt: null })) }),
       'POST /api/admin/upload-items/i1/received': () => json(200, { ok: true }),
+      'GET /api/admin/organizations/org-1/files': () => json(200, { files: [{ id: 'f1', folder: 'from_owner', name: 'Proposal.pdf', size: 1000, contentType: 'application/pdf', readOnly: true, addedAt: '2026-11-10T15:00:00Z', purpose: 'proposal' }] }),
+      'POST /api/admin/steps/a3/remove': () => json(200, { ok: true }),
+      'POST /api/admin/steps/a6/remove': () => json(200, { ok: true }),
+      'POST /api/admin/steps/a3/move': () => json(200, { ok: true }),
       'POST /api/admin/projects/proj-1/phase': () => json(200, { ok: true }),
-      'GET /api/admin/clients/org-1/actions': () => json(200, { actions: [] }),
+      'GET /api/admin/organizations/org-1/actions': () => json(200, { actions: [] }),
       'POST /api/admin/steps/a3/action': () => json(201, { id: 'x1', kind: 'other', title: 'Sign the Services Agreement', note: '', linkUrl: 'https://app.pandadoc.example/s/1', dueOn: null, status: 'open', createdAt: '2026-12-04T20:00:00Z', closedAt: null, closedBy: null, stepId: 'a3' }),
     });
     return mountWith(StepsPanel, { organizationId: 'org-1', project: project(steps) });
   };
+  /** Steps start collapsed; open every one, the way a person would click through them. */
+  const openAll = async (mounted: any): Promise<Awaited<ReturnType<typeof mountPanel>>> => {
+    const w = await mounted;
+    for (const b of w.findAll('.step-row-head')) if (b.attributes('aria-expanded') === 'false') await b.trigger('click');
+    return w;
+  };
+
   beforeEach(() => {
     useSession().me = { role: 'admin', email: 'o@trts.example', needsSecondStep: false, staffRole: 'owner' };
   });
 
   it('the assistant sees the steps with no change controls', async () => {
     useSession().me = { role: 'admin', email: 'a@trts.example', needsSecondStep: false, staffRole: 'assistant' };
-    const w = await mountPanel();
+    const w = await openAll(mountPanel());
     const labels = w.findAll('button').map((b) => b.text());
     for (const l of labels) expect(l).not.toMatch(/^(Mark|Skip|Reopen|Edit|Send to client|Move to Project)/);
   });
@@ -488,7 +524,8 @@ describe('admin steps panel', () => {
     expect(w.text()).toContain('PandaDoc: 2 of 5 used this month');
     // Done steps are folded to one line; their details open on request.
     expect(w.text()).not.toContain('Confirmed by Lee Park on');
-    await w.findAll('button').find((b) => b.classes().includes('step-toggle'))!.trigger('click');
+    await w.findAll('button').find((b) => b.classes().includes('step-row-head') && b.text().includes('Review the course material'))!.trigger('click');
+    await openAll(w);
     expect(w.text()).toContain('Confirmed by Lee Park on');
     expect(w.text()).toContain('The client opened it on');
     expect(w.text()).toContain('Your turn');
@@ -496,7 +533,7 @@ describe('admin steps panel', () => {
   });
 
   it('sends a step to the client as an action, with the agreement link', async () => {
-    const w = await mountPanel();
+    const w = await openAll(mountPanel());
     const btn = w.findAll('button').find((b) => b.text().startsWith('Send to client as action') && b.text().includes('Services Agreement'))!;
     await btn.trigger('click');
     await flushPromises();
@@ -505,7 +542,7 @@ describe('admin steps panel', () => {
   });
 
   it('marks the deposit paid', async () => {
-    const w = await mountPanel();
+    const w = await openAll(mountPanel());
     const btn = w.findAll('button').find((b) => b.text().startsWith('Mark paid'))!;
     await btn.trigger('click');
     await flushPromises();
@@ -513,8 +550,64 @@ describe('admin steps panel', () => {
     expect(w.text()).toContain('marked done');
   });
 
+  it('has no Reopen button; steps move, edit and remove like deliverables', async () => {
+    const w = await mountPanel();
+    expect(w.findAll('button').some((b) => b.text().startsWith('Reopen'))).toBe(false);
+    // drag and drop: pick up the grip of one step, drop it on another row; the arrow keys on the grip move it one place
+    const rows = w.findAll('li.admin-step');
+    const dt = { setData: () => {}, setDragImage: () => {}, effectAllowed: '', dropEffect: '' };
+    await rows[1]!.get('.drag-handle').trigger('dragstart', { dataTransfer: dt });
+    await rows[3]!.trigger('dragover', { dataTransfer: dt });
+    expect(rows[3]!.classes()).toContain('reorder-below');
+    await rows[3]!.trigger('drop', { dataTransfer: dt });
+    await flushPromises();
+    expect(calls.find((c) => c.path === '/api/admin/steps/a3/move')!.body).toEqual({ toIndex: 3 });
+    await rows[1]!.get('.drag-handle').trigger('keydown', { key: 'ArrowDown' });
+    await flushPromises();
+    expect(calls.filter((c) => c.path === '/api/admin/steps/a3/move').at(-1)!.body).toEqual({ toIndex: expect.any(Number) });
+    expect(w.findAll('button').some((b) => b.text().startsWith('Move up'))).toBe(false);
+    // a step nothing happened on goes at once, without a warning
+    await w.findAll('button').find((b) => b.text() === 'Remove: Sign the Services Agreement')!.trigger('click');
+    await flushPromises();
+    expect(w.find('[role="alertdialog"]').exists()).toBe(false);
+    expect(calls.find((c) => c.path === '/api/admin/steps/a3/remove')!.body).toEqual({ force: false });
+  });
+
+  it('shows the attached proposal file name in the Your proposal step, linked to the Files tab', async () => {
+    const w = await mountPanel([adminStep({ id: 'a2', type: 'info', title: 'Your proposal', status: 'done', state: 'done' }), ...adminSteps()]);
+    await flushPromises();
+    expect(w.find('li.proposal-row').exists()).toBe(false); // no extra step: it lives inside the existing one
+    const step = w.findAll('li.admin-step').find((r) => r.text().includes('Your proposal'))!;
+    await step.get('button.step-row-head').trigger('click');
+    await flushPromises();
+    expect(step.text()).toContain('Proposal.pdf');
+    expect(step.findAll('a').some((l) => l.attributes('href')?.includes('tab=files'))).toBe(true);
+  });
+
+  it('warns in a popup before removing or editing a step that already happened, and removes only after confirming', async () => {
+    const w = await mountPanel();
+    await w.findAll('button').find((b) => b.text() === 'Remove: Review the course material')!.trigger('click');
+    await flushPromises();
+    expect(calls.some((c) => c.path === '/api/admin/steps/a6/remove')).toBe(false);
+    const dialog = w.get('[role="alertdialog"]');
+    expect(dialog.text()).toContain('Something already happened on this step');
+    expect(dialog.text()).toContain('marked done');
+    await dialog.findAll('button').find((b) => b.text() === 'Cancel')!.trigger('click');
+    expect(w.find('[role="alertdialog"]').exists()).toBe(false);
+    await w.findAll('button').find((b) => b.text() === 'Remove: Review the course material')!.trigger('click');
+    await w.get('[role="alertdialog"]').findAll('button').find((b) => b.text() === 'Yes, remove it')!.trigger('click');
+    await flushPromises();
+    expect(calls.find((c) => c.path === '/api/admin/steps/a6/remove')!.body).toEqual({ force: true });
+    // editing a finished step asks first, then opens the edit form with a Status choice (instead of a Reopen button)
+    await w.findAll('button').find((b) => b.text() === 'Edit: Review the course material')!.trigger('click');
+    expect(w.get('[role="alertdialog"]').text()).toContain('Change');
+    await w.get('[role="alertdialog"]').findAll('button').find((b) => b.text() === 'Yes, change it')!.trigger('click');
+    expect(w.find('[role="alertdialog"]').exists()).toBe(false);
+    expect(w.find('#edit-status-a6').exists()).toBe(true);
+  });
+
   it('suggests Documenso once PandaDoc is used up, and saves the link with the chosen tool', async () => {
-    const w = await mountPanel(adminSteps(), 5);
+    const w = await openAll(mountPanel(adminSteps(), 5));
     expect(w.text()).toContain('use Documenso for the next agreement');
     await w.findAll('button').find((b) => b.text().startsWith('Edit link') && b.text().includes('Services Agreement'))!.trigger('click');
     await w.get('#link-a3').setValue('https://app.documenso.example/sign/9');
@@ -528,7 +621,7 @@ describe('admin steps panel', () => {
   });
 
   it('lists the documents to ask for', async () => {
-    const w = await mountPanel();
+    const w = await openAll(mountPanel());
     await w.findAll('button').find((b) => b.text().startsWith('Add documents'))!.trigger('click');
     await w.get('#item-a5-0').setValue('Current slide deck');
     await w.findAll('button').find((b) => b.text() === 'Add document')!.trigger('click');

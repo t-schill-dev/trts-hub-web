@@ -10,7 +10,7 @@ const cell = (source: string, origin: string, stage: string, count: number, valu
 const data = {
   sources: [],
   origins: [],
-  links: [{ id: 'l1', slug: 'linkedin-post-accessibility', label: 'LinkedIn post: accessibility', createdAt: '2026-11-24T12:00:00Z', leads: 3 }],
+  links: [{ id: 'l1', slug: 'linkedin-post-accessibility', label: 'LinkedIn post: accessibility', createdAt: '2026-11-24T12:00:00Z', leads: 3, visits: 12, lastVisitAt: '2026-12-10T15:00:00Z' }],
   cells: [
     cell('Website form', 'inbound', 'to_contact', 2),
     cell('Website form', 'inbound', 'proposal_sent', 1, 3000),
@@ -29,8 +29,8 @@ beforeEach(() => {
   vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
     urls.push(String(url));
     const u = String(url);
-    if (u.startsWith('/api/admin/crm/funnel')) return json(200, data);
-    if (u === '/api/admin/crm/quiet-leads') return json(200, { leads: [{ dealId: 'd1', organizationId: 'o1', organizationName: 'Quiet Co', stage: 'contacted', contactName: 'Pat', lastActivityAt: '2026-10-01T00:00:00Z', daysQuiet: 40 }] });
+    if (u.startsWith('/api/admin/funnel')) return json(200, data);
+    if (u === '/api/admin/quiet-leads') return json(200, { leads: [{ dealId: 'd1', organizationId: 'o1', organizationName: 'Quiet Co', stage: 'contacted', contactName: 'Pat', lastActivityAt: '2026-10-01T00:00:00Z', daysQuiet: 40 }] });
     if (u === '/api/admin/overdue') return json(200, { items: [{ kind: 'step', targetId: 's1', organizationId: 'o2', organizationName: 'Late Co', title: 'Send logo', dueOn: '2026-11-20', businessDaysOverdue: 5 }] });
     if (u.startsWith('/api/admin/reports/')) return Promise.resolve(new Response('a,b\r\n', { status: 200, headers: { 'Content-Type': 'text/csv' } }));
     return json(404, { error: 'not_found' });
@@ -49,14 +49,17 @@ describe('Funnel', () => {
     as('owner');
     const w = mount(FunnelView, { global: { stubs } });
     await flushPromises();
-    expect(urls[0]).toBe(`/api/admin/crm/funnel?year=${year}`);
+    expect(urls[0]).toBe(`/api/admin/funnel?year=${year}`);
     expect(btn(w, String(year)).attributes('aria-pressed')).toBe('true');
     expect(btn(w, 'All months').attributes('aria-pressed')).toBe('true');
     expect(w.text()).toContain('Proposal');
     expect(w.text()).toContain('$5,000');
     expect(w.text()).toContain('Website form');
     expect(w.text()).toContain('Referral');
-    expect(w.text()).toContain('3 leads');
+    // Tracked links are a compact table: link, visits, last visit, leads.
+    const row = w.findAll('table').find((t) => t.text().includes('LinkedIn post: accessibility'))!;
+    expect(row.findAll('thead th').map((h) => h.text().replace(/Copy$/, '').replace(/[↕↑↓]/g, '').trim()).filter(Boolean)).toEqual(['Link', 'Visits', 'Last visit', 'Leads']);
+    expect(row.findAll('tbody td').map((d) => d.text()).slice(0, 3)).toEqual(['12', expect.stringContaining('Dec 10'), '3']);
     expect(w.text()).toContain('?src=linkedin-post-accessibility');
     expect(w.find('#link-label').exists()).toBe(true);
     expect(w.text()).not.toContain('Newsletter');
@@ -68,10 +71,10 @@ describe('Funnel', () => {
     await flushPromises();
     await btn(w, 'Nov').trigger('click');
     await flushPromises();
-    expect(urls.filter((u) => u.includes("funnel")).at(-1)).toBe(`/api/admin/crm/funnel?year=${year}&month=11`);
+    expect(urls.filter((u) => u.includes("funnel")).at(-1)).toBe(`/api/admin/funnel?year=${year}&month=11`);
     await btn(w, 'All years').trigger('click');
     await flushPromises();
-    expect(urls.filter((u) => u.includes("funnel")).at(-1)).toBe("/api/admin/crm/funnel?month=11");
+    expect(urls.filter((u) => u.includes("funnel")).at(-1)).toBe("/api/admin/funnel?month=11");
   });
 
   it('a stage box and a source click change the numbers on the page', async () => {
@@ -101,7 +104,7 @@ describe('Funnel', () => {
     await flushPromises();
     const to = (el: { attributes: (k: string) => string | undefined }) => JSON.parse(el.attributes('data-to')!);
     // whole page: this year, all months, every stage shown
-    expect(to(w.find('.open-contacts a'))).toEqual({ name: 'admin-contacts', query: { from: 'funnel', year: String(year) } });
+    expect(to(w.find('.open-contacts a'))).toEqual({ name: 'organizations', query: { from: 'funnel', year: String(year) } });
     // one stage
     const won = w.findAll('.funnel-line').find((l) => l.text().includes('Won'))!;
     expect(to(won.find('a')).query).toMatchObject({ stage: 'won', year: String(year) });

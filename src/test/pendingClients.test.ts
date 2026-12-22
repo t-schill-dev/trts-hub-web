@@ -18,9 +18,9 @@ beforeEach(() => {
   setActivePinia(createPinia());
   vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
     const p = String(url);
-    if (p === '/api/admin/crm/board') return json(200, { cards });
-    if (p === '/api/admin/clients') return json(200, { clients: [] });
-    if (p === '/api/admin/crm/today') return json(200, { tasks: [], calls: [], clientSteps: [], events: [] });
+    if (p === '/api/admin/pipeline/board') return json(200, { cards });
+    if (p === '/api/admin/projects') return json(200, { clients: [] });
+    if (p === '/api/admin/today') return json(200, { tasks: [], calls: [], clientSteps: [], events: [] });
     return json(404, { error: 'not_found' });
   });
 });

@@ -229,7 +229,7 @@ const ownerName = site.ownerFirstName;
             <BaseTextarea :id="`impact-${r.id}`" v-model="edit(r).note" rows="3" maxlength="4000" :disabled="busy || approvedLocked(r)" :aria-describedby="`impact-hint-${r.id}`" placeholder="About 6 extra hours, USD 900. Moves the final delivery by one week."></BaseTextarea>
             <p :id="`impact-hint-${r.id}`" class="row-sub">The client's named approver reads this before approving.</p>
           </template>
-          <div class="button-row"><BaseButton type="button" variant="secondary" :disabled="busy || !changed(r)" @click="saveTriage(r)" icon="check">Save</BaseButton></div>
+          <div class="button-row"><BaseButton type="button" variant="secondary" :disabled="busy || !changed(r)" @click="saveTriage(r)" icon="check">Save changes</BaseButton></div>
         </div>
 
         <details class="req-talk" :open="props.focus === r.id">

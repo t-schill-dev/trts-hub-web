@@ -27,8 +27,8 @@ beforeEach(() => {
   setActivePinia(createPinia());
   vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
     const path = String(url);
-    if (path === '/api/admin/crm/board') return json(200, { cards: [card] });
-    if (path.startsWith('/api/admin/crm/contacts/')) return json(200, record);
+    if (path === '/api/admin/pipeline/board') return json(200, { cards: [card] });
+    if (path.startsWith('/api/admin/organizations/')) return json(200, record);
     return json(404, { error: 'not_found' });
   });
 });
@@ -52,7 +52,12 @@ describe('CRM screens by role', () => {
     const rec = mount(CrmContactView, { props: { id: ORG }, global: { stubs } });
     await flushPromises();
     // The note form is on the Comments and timeline part, one click away in the bar.
-    expect(rec.findAll('.section-link').map((a) => a.text())).toEqual(['Overview', 'Proposal', 'Comments and timeline', 'Danger zone']);
+    expect(rec.findAll('.section-link').map((a) => a.text())).toEqual(['Overview', 'Proposal', 'Comments and timeline']);
+    // The danger zone is the last section of the Overview, open, for the owner only.
+    const danger = rec.get('details.fold[open] #remove-heading');
+    expect(danger.text()).toBe('Danger zone');
+    const folds = rec.findAll('details.fold');
+    expect(folds[folds.length - 1]!.find('#remove-heading').exists()).toBe(true);
     const notes = mount(CrmContactView, { props: { id: ORG }, global: { stubs, provide: { [routeLocationKey as symbol]: { query: { tab: 'notes' } } } } });
     await flushPromises();
     expect(notes.find('#note').exists()).toBe(true);
@@ -70,7 +75,7 @@ describe('CRM screens by role', () => {
         calls.push({ url: path, body: JSON.parse(String(init.body)) });
         return json(200, { proposalSentAt: '2026-12-03T19:00:00Z' });
       }
-      if (path === '/api/admin/crm/board') return json(200, { cards: [{ ...card, stage: 'proposal_sent' }] });
+      if (path === '/api/admin/pipeline/board') return json(200, { cards: [{ ...card, stage: 'proposal_sent' }] });
       return json(404, { error: 'not_found' });
     });
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
@@ -87,7 +92,7 @@ describe('CRM screens by role', () => {
     const yes = board.findAll('button').find((b) => b.text() === 'Yes, sent')!;
     await yes.trigger('click');
     await flushPromises();
-    expect(calls).toEqual([{ url: `/api/admin/crm/deals/${DEAL}/proposal-sent`, body: { sent: true } }]);
+    expect(calls).toEqual([{ url: `/api/admin/deals/${DEAL}/proposal-sent`, body: { sent: true } }]);
   });
 
   it('shows the stage words and categories; Lost asks for a reason before it saves', async () => {
@@ -99,7 +104,7 @@ describe('CRM screens by role', () => {
         calls.push({ url: path, body: JSON.parse(String(init.body)) });
         return json(200, { ok: true });
       }
-      if (path === '/api/admin/crm/board') return json(200, { cards: [card] });
+      if (path === '/api/admin/pipeline/board') return json(200, { cards: [card] });
       return json(404, { error: 'not_found' });
     });
     const board = mount(CrmPipelineView, { global: { stubs } });
@@ -113,7 +118,7 @@ describe('CRM screens by role', () => {
     await board.find(`#lr-${DEAL}`).setValue('Not a fit');
     await board.find('form.lost-reason').trigger('submit');
     await flushPromises();
-    expect(calls[0]).toEqual({ url: `/api/admin/crm/deals/${DEAL}/stage`, body: { stage: 'lost', lostReason: 'Not a fit' } });
+    expect(calls[0]).toEqual({ url: `/api/admin/deals/${DEAL}/stage`, body: { stage: 'lost', lostReason: 'Not a fit' } });
   });
 
   it('the assistant reads everything and sees no change controls', async () => {
@@ -156,9 +161,9 @@ describe('CRM screens by role', () => {
     const portalStage = { status: 'active', phase: 'onboarding', waitingOn: 'client', openSteps: 2, overdueSteps: 0 };
     (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: unknown) => {
       const path = String(url);
-      if (path === '/api/admin/crm/board') return json(200, { cards: [{ ...card, stage: 'won', lifecycle: 'client', portalStage }] });
-      if (path.startsWith(`/api/admin/clients/${ORG}/preview`)) return json(200, preview);
-      if (path.startsWith('/api/admin/crm/contacts/')) return json(200, {
+      if (path === '/api/admin/pipeline/board') return json(200, { cards: [{ ...card, stage: 'won', lifecycle: 'client', portalStage }] });
+      if (path.startsWith(`/api/admin/organizations/${ORG}/preview`)) return json(200, preview);
+      if (path.startsWith('/api/admin/organizations/')) return json(200, {
         ...record,
         organization: { ...record.organization, lifecycle: 'client' },
         deals: [{ ...record.deals[0], stage: 'won' }],
@@ -174,19 +179,29 @@ describe('CRM screens by role', () => {
 
     const rec = mount(CrmContactView, { props: { id: ORG }, global: { stubs } });
     await flushPromises();
-    expect(rec.text()).toContain('Client portal tab');
-    // The stage the client sees is shown on the Client portal tab.
-    const mirror = mount(ClientStageMirror, { props: { organizationId: ORG, stepsDone: 1, stepsTotal: 3 } });
+    expect(rec.text()).toContain('Project tab');
+    // The stage the client sees is shown on the Project tab.
+    const mirror = mount(ClientStageMirror, {
+      props: { organizationId: ORG, phase: 'onboarding', stepsDone: 1, stepsTotal: 3 },
+      slots: { onboarding: '<p>Onboarding steps go here</p>', project: '<p>Project work goes here</p>' },
+    });
     await flushPromises();
-    expect(mirror.text()).toContain('What the client sees now');
-    expect(mirror.text()).toContain('Onboarding');
-    await mirror.find('button.tracker-bar').trigger('click');
-    expect(mirror.find('.phase[data-state="active"]').text()).toContain('Onboarding');
-    expect(mirror.text()).toContain('Sign the Services Agreement');
-    expect(mirror.text()).toContain('Not started');
-    expect(mirror.text()).toContain('Waiting on the client');
     expect(mirror.text()).toContain('1 of 3 steps done');
-    expect(mirror.text()).toContain('Course material review');
+    expect(mirror.text()).toContain('Waiting on the client');
+    // The stage the work is in starts open and is marked as now; the others are one click away.
+    expect(mirror.find('.tl[data-state="active"]').text()).toContain('Onboarding');
+    expect(mirror.text()).toContain('Onboarding steps go here');
+    expect(mirror.text()).not.toContain('Project work goes here');
+    // The timeline is the navigation: the stage the work is in shows first; click another to render it.
+    const nav = mirror.findAll('.timeline-h button');
+    expect(nav.map((h) => h.attributes('aria-pressed'))).toEqual(['true', 'false', 'false']);
+    expect(mirror.findAll('.timeline-h .tl').map((t) => t.attributes('data-state'))).toEqual(['active', 'later', 'later']);
+    await nav[1]!.trigger('click');
+    expect(mirror.text()).toContain('Project work goes here');
+    expect(mirror.text()).not.toContain('Onboarding steps go here');
+    await mirror.setProps({ phase: 'project', partsDone: 2, partsTotal: 5 });
+    expect(mirror.findAll('.timeline-h .tl').map((t) => t.attributes('data-state'))).toEqual(['completed', 'active', 'later']);
+    expect(mirror.text()).toContain('2 of 5 deliverables approved');
   });
 
   it('says the portal stage in a few words for every state', () => {

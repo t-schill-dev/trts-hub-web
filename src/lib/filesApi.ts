@@ -8,10 +8,13 @@ import { api, ApiError } from './api';
 import * as c from '../contract';
 
 export type FileRecord = z.output<typeof c.fileRecord>;
+export type OutstandingFile = z.output<typeof c.outstandingFile>;
 export type DownloadEntry = z.output<typeof c.downloadLogResponse>['downloads'][number];
 
 export interface FilesApi {
   list(): Promise<FileRecord[]>;
+  /** The list plus the documents still asked for. Optional so a list-only source keeps working. */
+  overview?(): Promise<{ files: FileRecord[]; outstanding: OutstandingFile[] }>;
   /** Upload one file; `onProgress` gets 0 to 1. Rejects with an ApiError whose code says what was wrong. */
   upload(file: File, options: { itemId?: string; folder?: 'from_owner' | 'signed'; purpose?: 'proposal' | 'signed_agreement' | 'invoice' }, onProgress: (p: number) => void): Promise<string | void>;
   /** A link that opens the file for 5 minutes. */
@@ -58,6 +61,10 @@ function make(base: { list: string; start: string; complete: (id: string) => str
     async list() {
       return (await api(base.list, {}, c.filesResponse)).files;
     },
+    async overview() {
+      const r = await api(base.list, {}, c.filesResponse);
+      return { files: r.files, outstanding: r.outstanding ?? [] };
+    },
     async upload(file, options, onProgress) {
       const started = await step('upload_start_failed', () =>
         api(base.start, { method: 'POST', body: { name: file.name, size: file.size, ...options } }, c.startUploadResponse),
@@ -87,8 +94,8 @@ export const clientFiles: FilesApi = {
 export function adminFiles(organizationId: string): FilesApi {
   return {
     ...make({
-      list: `/admin/clients/${organizationId}/files`,
-      start: `/admin/clients/${organizationId}/files/upload`,
+      list: `/admin/organizations/${organizationId}/files`,
+      start: `/admin/organizations/${organizationId}/files/upload`,
       complete: (id) => `/admin/files/${id}/complete`,
       download: (id) => `/admin/files/${id}/download`,
     }),
@@ -99,7 +106,7 @@ export function adminFiles(organizationId: string): FilesApi {
 }
 
 export const adminDownloadLog = async (organizationId: string): Promise<DownloadEntry[]> =>
-  (await api(`/admin/clients/${organizationId}/downloads`, {}, c.downloadLogResponse)).downloads;
+  (await api(`/admin/organizations/${organizationId}/downloads`, {}, c.downloadLogResponse)).downloads;
 
 export const clientProposal = async () => (await api('/me/proposal', {}, c.proposalResponse)).proposal;
 export const clientDownloadUrl = (id: string) => clientFiles.downloadUrl(id);

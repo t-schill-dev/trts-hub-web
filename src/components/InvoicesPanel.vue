@@ -8,13 +8,16 @@ import BaseButton from '../ui/BaseButton.vue';
 import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../lib/adminApi';
 import { ApiError } from '../lib/api';
+import { matchesSearch } from '../lib/useListFilters';
+import SortTh from './SortTh.vue';
+import { compareValues, useColumnSort } from '../lib/useColumnSort';
 import { formatCalendarDate, formatInvoiceAmount, parseAmountCents } from '../lib/format';
 import type { z } from 'zod';
 import type { invoiceRecord } from '../contract';
 
 type Invoice = z.infer<typeof invoiceRecord>;
 type Project = { id: string; name: string };
-const props = defineProps<{ organizationId?: string; projects?: Project[]; canWrite: boolean; filter?: 'all' | 'unpaid' | 'paid' | 'draft' }>();
+const props = defineProps<{ organizationId?: string; projects?: Project[]; canWrite: boolean; filter?: 'all' | 'unpaid' | 'paid' | 'draft'; /** Lower-cased search text (the list's ?q=): matches client, project, label. */ needle?: string }>();
 
 const invoices = ref<Invoice[] | null>(null);
 const problem = ref('');
@@ -33,11 +36,20 @@ async function load() {
 }
 onMounted(load);
 
+type SortKey = 'label' | 'client' | 'project' | 'amount' | 'status' | 'sent' | 'paid' | 'follow';
+const sort = useColumnSort<SortKey>();
 const shown = computed(() => {
   const all = invoices.value ?? [];
   const f = props.filter ?? 'all';
-  return f === 'all' ? all : f === 'unpaid' ? all.filter((i) => i.status === 'sent') : all.filter((i) => i.status === (f === 'paid' ? 'paid' : 'draft'));
+  const byStatus = f === 'all' ? all : f === 'unpaid' ? all.filter((i) => i.status === 'sent') : all.filter((i) => i.status === (f === 'paid' ? 'paid' : 'draft'));
+  const list = props.needle ? byStatus.filter((i) => matchesSearch(props.needle!, i.organizationName, i.projectName, i.label)) : byStatus;
+  const k = sort.key.value;
+  if (!k) return list;
+  const val = (i: Invoice): string | number | null =>
+    k === 'label' ? i.label : k === 'client' ? i.organizationName : k === 'project' ? i.projectName : k === 'amount' ? i.amountCents : k === 'status' ? (i.overdue ? 'Overdue' : statusWord(i)) : k === 'sent' ? i.sentOn : k === 'paid' ? i.paidOn : i.followUpOn;
+  return list.map((i, n) => ({ i, n })).sort((a, b) => compareValues(val(a.i), val(b.i), sort.dir.value) || a.n - b.n).map((x) => x.i);
 });
+
 const statusWord = (i: Invoice) => (i.status === 'draft' ? 'Draft' : i.status === 'sent' ? 'Unpaid' : 'Paid');
 const tone = (i: Invoice) => (i.overdue ? 'overdue' : i.status === 'paid' ? 'done' : i.status === 'sent' ? 'waiting' : 'later');
 const project = computed(() => props.projects?.[0]);
@@ -88,37 +100,54 @@ async function add() {
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <p v-if="!invoices && !problem" role="status">Loading…</p>
     <p v-else-if="invoices && !shown.length" class="hint">No invoices here yet.</p>
-    <ul v-else-if="invoices" class="row-list invoice-list">
-      <li v-for="i in shown" :key="i.id" class="invoice-row">
-        <span class="row-main">
-          <strong>{{ i.label }}</strong>
-          <span class="row-sub">
-            <template v-if="!organizationId">{{ i.organizationName }} · </template>{{ i.projectName }}<template v-if="i.deliverableTitle"> · {{ i.deliverableTitle }}</template>
-          </span>
-          <span class="row-sub">
-            <template v-if="i.sentOn">Sent {{ formatCalendarDate(i.sentOn) }}</template><template v-else>Not sent</template>
-            <template v-if="i.paidOn"> · Paid {{ formatCalendarDate(i.paidOn) }}</template>
-            <template v-if="i.followUpOn && i.status === 'sent'"> · Follow up {{ formatCalendarDate(i.followUpOn) }}<template v-if="i.overdue"> (overdue)</template></template>
-          </span>
-          <span v-if="i.link || i.document" class="row-sub">
-            <a v-if="i.link" :href="i.link" target="_blank" rel="noopener noreferrer">Payment link</a>
-            <template v-if="i.link && i.document"> · </template>
-            <template v-if="i.document">File: {{ i.document.name }}</template>
-          </span>
-        </span>
-        <span class="invoice-money"><strong>{{ formatInvoiceAmount(i.amountCents, i.currency) }}</strong></span>
-        <span :class="['tag', `tag-${tone(i)}`]">{{ i.overdue ? 'Overdue' : statusWord(i) }}</span>
-        <span v-if="canWrite" class="invoice-actions">
-          <BaseButton v-if="i.status === 'draft'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'sent')" icon="send">Mark sent</BaseButton>
-          <BaseButton v-if="i.status === 'sent'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'paid')" icon="check">Mark paid</BaseButton>
-          <BaseButton v-if="i.status === 'paid'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'sent')" icon="undo">Mark unpaid</BaseButton>
-          <label v-if="i.status === 'sent'" class="inline-field">Follow up
-            <BaseInput type="date" :value="i.followUpOn ?? ''" :disabled="busy" @change="setFollowUp(i, ($event.target as HTMLInputElement).value)" />
-          </label>
-          <BaseButton v-if="i.status === 'draft'" type="button" variant="secondary" :disabled="busy" @click="remove(i)" icon="trash">Remove draft</BaseButton>
-        </span>
-      </li>
-    </ul>
+    <div v-else-if="invoices" class="data-wrap">
+      <table class="data-table invoice-table">
+        <caption class="sr-only">Invoices</caption>
+        <thead>
+          <tr>
+            <SortTh label="Invoice" :sorted="sort.ariaSort('label')" @sort="sort.click('label')" />
+            <SortTh v-if="!organizationId" label="Client" :sorted="sort.ariaSort('client')" @sort="sort.click('client')" />
+            <SortTh label="Project" :sorted="sort.ariaSort('project')" @sort="sort.click('project')" />
+            <SortTh class="num" label="Amount" :sorted="sort.ariaSort('amount')" @sort="sort.click('amount', 'desc')" />
+            <SortTh label="Status" :sorted="sort.ariaSort('status')" @sort="sort.click('status')" />
+            <SortTh label="Sent" :sorted="sort.ariaSort('sent')" @sort="sort.click('sent', 'desc')" />
+            <SortTh label="Paid" :sorted="sort.ariaSort('paid')" @sort="sort.click('paid', 'desc')" />
+            <SortTh label="Follow up" :sorted="sort.ariaSort('follow')" @sort="sort.click('follow')" />
+            <th scope="col">Link or file</th>
+            <th v-if="canWrite" scope="col"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="i in shown" :key="i.id" class="invoice-row">
+            <th scope="row"><strong>{{ i.label }}</strong></th>
+            <td v-if="!organizationId">{{ i.organizationName }}</td>
+            <td>{{ i.projectName }}<span v-if="i.deliverableTitle" class="cell-sub"> · {{ i.deliverableTitle }}</span></td>
+            <td class="num"><strong>{{ formatInvoiceAmount(i.amountCents, i.currency) }}</strong></td>
+            <td><span :class="['tag', `tag-${tone(i)}`]">{{ i.overdue ? 'Overdue' : statusWord(i) }}</span></td>
+            <td>{{ i.sentOn ? formatCalendarDate(i.sentOn) : 'Not sent' }}</td>
+            <td>{{ i.paidOn ? formatCalendarDate(i.paidOn) : '' }}</td>
+            <td>
+              <template v-if="i.followUpOn && i.status === 'sent'">{{ formatCalendarDate(i.followUpOn) }}<span v-if="i.overdue"> (overdue)</span></template>
+              <label v-if="canWrite && i.status === 'sent'" class="inline-field">
+                <span class="sr-only">Follow up for {{ i.label }}</span>
+                <BaseInput type="date" :value="i.followUpOn ?? ''" :disabled="busy" @change="setFollowUp(i, ($event.target as HTMLInputElement).value)" />
+              </label>
+            </td>
+            <td>
+              <a v-if="i.link" :href="i.link" target="_blank" rel="noopener noreferrer">Payment link</a>
+              <template v-if="i.link && i.document"> · </template>
+              <template v-if="i.document">{{ i.document.name }}</template>
+            </td>
+            <td v-if="canWrite" class="invoice-actions">
+              <BaseButton v-if="i.status === 'draft'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'sent')" icon="send" icon-only title="Mark sent">Mark sent</BaseButton>
+              <BaseButton v-if="i.status === 'sent'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'paid')" icon="check" icon-only title="Mark paid">Mark paid</BaseButton>
+              <BaseButton v-if="i.status === 'paid'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'sent')" icon="undo" icon-only title="Mark unpaid">Mark unpaid</BaseButton>
+              <BaseButton v-if="i.status === 'draft'" type="button" variant="secondary" :disabled="busy" @click="remove(i)" icon="trash" icon-only title="Remove draft">Remove draft</BaseButton>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
 
     <template v-if="canWrite && project">
       <BaseButton v-if="!adding" type="button" variant="secondary" @click="adding = true" icon="plus">Add invoice</BaseButton>
@@ -144,11 +173,9 @@ async function add() {
 </template>
 
 <style scoped>
-.invoice-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .5rem 1rem; align-items: start; }
-.invoice-money { white-space: nowrap; }
-.invoice-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
-.inline-field { display: inline-flex; align-items: center; gap: .5rem; }
+.invoice-actions { display: flex; gap: .5rem; align-items: center; }
+.inline-field { display: inline-flex; align-items: center; margin: 0; }
+.inline-field input { min-height: 32px; padding: 0 .5rem; }
 .field-pair-row { display: flex; flex-wrap: wrap; gap: .75rem 1rem; }
 .invoice-form { display: grid; gap: .75rem; max-width: 32rem; margin-top: .75rem; }
-@media (max-width: 767px) { .invoice-row { grid-template-columns: minmax(0, 1fr) auto; } }
 </style>

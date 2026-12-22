@@ -1,154 +1,78 @@
 <script setup lang="ts">
-// The bell in the staff top bar: a dropdown with the newest client messages and comments, an Unread and an All tab,
-// Mark all as read, a dot on what is new, a visible Delete on every line, and a gear for the sound.
-// The full list (select several, delete in bulk) is the Notifications page. Client messages and comments only.
+// The bell in the staff top bar: the newest unread client messages and comments, each opening its
+// project in Messages, plus a link to everything unread. Read state is the same as in Messages.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
-import BaseButton from '../ui/BaseButton.vue';
+import { useRoute } from 'vue-router';
 import PortalIcon from './PortalIcon.vue';
 import { adminApi } from '../lib/adminApi';
-import { playChime, setSound, soundOn } from '../lib/notifySound';
+import { usePolling } from '../lib/usePolling';
 import { useTeamUnread } from '../stores/teamUnread';
-import { itemLink } from '../lib/clientItems';
-import { loadProjectNames } from '../lib/projectNames';
-import ClientItemRow from './ClientItemRow.vue';
-import type { ClientItem } from '../contract';
+import { formatDateTime } from '../lib/format';
 
-const router = useRouter();
+type Item = Awaited<ReturnType<typeof adminApi.inboxItems>>['items'][number];
 const team = useTeamUnread();
+const route = useRoute();
 const open = ref(false);
-const settings = ref(false);
-const tab = ref<'unread' | 'all'>('unread');
-const items = ref<ClientItem[]>([]);
-const projects = ref<Record<string, string>>({});
-const busy = ref(false);
-const problem = ref('');
-const sound = ref(soundOn());
+const items = ref<Item[]>([]);
 const root = ref<HTMLElement | null>(null);
-
-const shown = computed(() => (tab.value === 'unread' ? items.value.filter((n) => !n.read) : items.value).slice(0, 30));
-const unreadCount = computed(() => items.value.filter((n) => !n.read).length);
+const count = computed(() => team.teamTotal + team.notificationsTotal);
+const teamChannels = computed(() => (team.summary?.channels ?? []).filter((c) => c.unread > 0));
 
 async function load() {
   try {
-    const r = await adminApi.clientItems();
-    items.value = r.items;
-    if (r.items.length) projects.value = await loadProjectNames();
-    team.take(r.unread);
+    items.value = (await adminApi.inboxItems('all', 'unread')).items.filter((i) => i.kind !== 'task').slice(0, 6);
   } catch {
-    problem.value = 'We could not load notifications.';
+    /* The list stays as it was. */
   }
-}
-async function run(fn: () => Promise<unknown>) {
-  busy.value = true;
-  problem.value = '';
-  try {
-    await fn();
-    await load();
-  } catch {
-    problem.value = 'That did not save. Please try again.';
-  } finally {
-    busy.value = false;
-  }
-}
-const markAll = () => run(() => adminApi.clientItemsMark([], true));
-const toggleRead = (n: ClientItem) => run(() => adminApi.clientItemsMark([n.id], !n.read));
-const remove = (n: ClientItem) => run(() => adminApi.clientItemsDelete([n.id]));
-async function go(n: ClientItem) {
-  if (!n.read) await adminApi.clientItemsMark([n.id], true).catch(() => undefined);
-  open.value = false;
-  router.push(itemLink(n));
-  void load();
-}
-function toggleSound(on: boolean) {
-  sound.value = on;
-  setSound(on);
-  if (on) playChime();
-}
-watch(open, (o) => {
-  if (o) void load();
-  else settings.value = false;
-});
-// Keep the list fresh while it is open (the badge itself is refreshed by the layout).
-watch(() => team.notifications, () => {
-  if (open.value) void load();
-});
-
-function onDocClick(e: MouseEvent) {
-  if (open.value && root.value && !root.value.contains(e.target as Node)) open.value = false;
-}
-function onKey(e: KeyboardEvent) {
-  if (e.key === 'Escape') open.value = false;
 }
 onMounted(() => {
-  document.addEventListener('click', onDocClick);
-  document.addEventListener('keydown', onKey);
+  load();
+  document.addEventListener('click', outside);
 });
-onBeforeUnmount(() => {
-  document.removeEventListener('click', onDocClick);
-  document.removeEventListener('keydown', onKey);
-});
+onBeforeUnmount(() => document.removeEventListener('click', outside));
+usePolling(() => load(), 30_000);
+function outside(e: MouseEvent) {
+  if (open.value && root.value && !root.value.contains(e.target as Node)) open.value = false;
+}
+watch(() => route.fullPath, () => (open.value = false));
+const link = (i: Item) => ({ name: 'admin-messages', query: { project: i.projectId, ...(i.kind === 'comment' ? { tab: 'comments' } : {}) } });
+const snippet = (t: string) => (t.length > 80 ? `${t.slice(0, 80)}…` : t);
 </script>
 
 <template>
-  <div ref="root" class="bell">
-    <BaseButton type="button" variant="secondary" class="bell-btn" :class="{ on: open }" :aria-expanded="open" title="Notifications" @click="open = !open">
+  <div ref="root" class="bell" @keydown.esc="open = false">
+    <button type="button" class="bell-btn" :aria-expanded="open" aria-haspopup="true" title="New messages and comments" @click="open = !open">
       <PortalIcon name="bell" />
-      <span v-if="team.notificationsTotal" class="bell-badge">{{ team.notificationsTotal > 99 ? '99+' : team.notificationsTotal }}</span>
-      <span class="sr-only">Notifications</span>
-    </BaseButton>
-
-    <div v-if="open" class="bell-panel" role="dialog" aria-label="Notifications">
-      <div class="bell-head">
-        <strong>Notifications</strong>
-        <span class="bell-head-actions">
-          <BaseButton v-if="unreadCount" type="button" variant="link" class="link-btn" :disabled="busy" title="Mark every notification as read" @click="markAll">Mark all as read</BaseButton>
-          <BaseButton type="button" variant="secondary" class="icon-btn" :class="{ on: settings }" title="Settings" :aria-expanded="settings" @click="settings = !settings">
-            <PortalIcon name="gear" /><span class="sr-only">Settings</span>
-          </BaseButton>
-        </span>
-      </div>
-
-      <div v-if="settings" class="bell-settings">
-        <label class="switch"><input type="checkbox" :checked="sound" @change="toggleSound(($event.target as HTMLInputElement).checked)" /> Play a sound when a new notification arrives</label>
-        <span class="row-sub">Saved on this device only.</span>
-      </div>
-
-      <div class="bell-tabs" role="group" aria-label="Show">
-        <BaseButton type="button" variant="link" :class="{ active: tab === 'unread' }" @click="tab = 'unread'">Unread <span class="pill">{{ unreadCount }}</span></BaseButton>
-        <BaseButton type="button" variant="link" :class="{ active: tab === 'all' }" @click="tab = 'all'">All <span class="pill">{{ items.length }}</span></BaseButton>
-      </div>
-
-      <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
-      <div v-if="shown.length" class="bell-list">
-        <ClientItemRow v-for="n in shown" :key="n.id" :item="n" :project="projects[n.organizationId]" :busy="busy" @open="go" @toggle-read="toggleRead" @remove="remove" />
-      </div>
-      <p v-else class="hint bell-empty">{{ tab === 'unread' ? 'You are all caught up.' : 'Nothing here yet.' }}</p>
-
-      <div class="bell-foot">
-        <router-link :to="{ name: 'admin-notifications' }" @click="open = false">See all, select several and delete in bulk</router-link>
-      </div>
+      <span class="sr-only">New messages and comments</span>
+      <span v-if="count" class="bell-count">{{ count }}<span class="sr-only"> unread</span></span>
+    </button>
+    <div v-if="open" class="bell-pop" role="group" aria-label="New messages and comments">
+      <p v-if="!items.length && !teamChannels.length" class="hint">Nothing new. You are all caught up.</p>
+      <ul class="bell-list">
+        <li v-for="c in teamChannels" :key="c.id">
+          <router-link :to="{ name: 'admin-messages', query: { channel: c.id } }"><strong># {{ c.name }}</strong><span class="hint">{{ c.unread }} new in the team channel</span></router-link>
+        </li>
+        <li v-for="i in items" :key="i.id">
+          <router-link :to="link(i)">
+            <strong>{{ i.organizationName }}</strong>
+            <span class="hint">{{ i.projectName }} · {{ i.kind === 'comment' ? 'Comment' : 'Message' }} · {{ formatDateTime(i.createdAt) }}</span>
+            <span class="bell-text">{{ snippet(i.body) }}</span>
+          </router-link>
+        </li>
+      </ul>
+      <router-link class="bell-all" :to="{ name: 'admin-messages', query: { view: 'unread' } }">Open all unread</router-link>
     </div>
   </div>
 </template>
 
 <style scoped>
-.bell { position: relative; }
-.bell-btn { position: relative; }
-.bell-tabs > * { border-radius: 0; border-bottom: 2px solid transparent; }
-.icon-btn { width: 40px; min-width: 40px; min-height: 40px; padding: 0; justify-content: center; gap: 0; }
-.bell-btn:hover, .bell-btn.on { background: var(--sea-soft); }
-.bell-badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: var(--white); font-size: var(--text-caption); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
-.bell-panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: min(520px, calc(100vw - 24px)); max-height: min(70vh, 560px); overflow: auto; background: var(--white); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 32px rgb(0 0 0 / 0.16); }
-.bell-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 14px 16px 8px; }
-.bell-head-actions { display: inline-flex; align-items: center; gap: 8px; }
-.bell-settings { display: grid; gap: 4px; margin: 0 16px 8px; padding: 10px 12px; background: var(--sea-soft); border-radius: 10px; }
-.switch { display: flex; gap: 8px; align-items: center; }
-.bell-tabs { display: flex; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--line); }
-.bell-tabs .active { color: var(--navy-deep); font-weight: 700; border-bottom-color: var(--navy-deep); }
-.pill { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--sea-soft); font-size: var(--text-caption); text-align: center; }
-.bell-tabs .active .pill { background: var(--navy-deep); color: var(--white); }
-/* rows are ClientItemRow */
-.bell-empty, .problem { margin: 16px; }
-.bell-foot { padding: 10px 16px; border-top: 1px solid var(--line); text-align: center; }
+.bell { position: relative; display: inline-block; }
+.bell-btn { position: relative; margin: 0; min-width: 44px; min-height: 44px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; background: transparent; color: inherit; border: 1px solid var(--line); border-radius: 10px; }
+.bell-count { position: absolute; top: 2px; right: 2px; min-width: 1.2rem; padding: 0 4px; border-radius: 999px; background: var(--copper, #a8672f); color: #fff; font-size: .75rem; font-weight: 700; line-height: 1.2rem; }
+.bell-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: min(24rem, 90vw); max-height: 70vh; overflow-y: auto; background: #fff; color: var(--ink, #1c2430); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgb(0 0 0 / 18%); padding: 8px; }
+.bell-list { list-style: none; margin: 0; padding: 0; }
+.bell-list a, .bell-all { display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: 8px; text-decoration: none; color: inherit; min-height: 44px; }
+.bell-list a:hover, .bell-all:hover { background: var(--sand, #f6f1e9); }
+.bell-text { overflow-wrap: anywhere; }
+.bell-all { margin-top: 4px; border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; font-weight: 700; justify-content: center; }
 </style>

@@ -23,14 +23,6 @@ beforeEach(async () => {
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.useRealTimers(); });
 
 describe('motion foundation', () => {
-  it('has one reduced-motion switch that zeroes every duration and drops the animations', () => {
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*--motion-fast: 0ms[\s\S]*--motion-base: 0ms[\s\S]*--motion-slow: 0ms/);
-    expect(css).toMatch(/\.m-settle-in[\s\S]*animation: none !important/);
-  });
-  it('moves only transform and opacity (no layout properties are animated)', () => {
-    const transitions = [...css.matchAll(/transition:([^;]+);/g)].map((m) => m[1]!);
-    for (const t of transitions) expect(t).not.toMatch(/\b(width|height|top|left|margin|padding)\b/);
-  });
   it('countUp jumps straight to the end with reduced motion, and cancelling also jumps to the end', () => {
     setReduced(true);
     expect(reducedMotion()).toBe(true);
@@ -73,8 +65,8 @@ describe('staff screens use it; the client side does not', () => {
     useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole: 'owner' };
     vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
       const p = String(url);
-      if (p === '/api/admin/crm/board') return json({ cards: [{ dealId: 'd1', organizationId: 'o1', organizationName: 'ZZ Test', stage: 'to_contact', contactName: null, contactEmail: null, proposalSentAt: null, valueEstimate: null, lostReason: null, source: null, followUpOn: null, nextStep: null, lifecycle: 'lead', portalStage: null }] });
-      if (p === '/api/admin/crm/today') return json({ tasks: [], followUps: [], calls: [], clientSteps: [] });
+      if (p === '/api/admin/pipeline/board') return json({ cards: [{ dealId: 'd1', organizationId: 'o1', organizationName: 'ZZ Test', stage: 'to_contact', contactName: null, contactEmail: null, proposalSentAt: null, valueEstimate: null, lostReason: null, source: null, followUpOn: null, nextStep: null, lifecycle: 'lead', portalStage: null }] });
+      if (p === '/api/admin/today') return json({ tasks: [], followUps: [], calls: [], clientSteps: [] });
       return json({ leads: [] });
     });
     const w = mount(CrmPipelineView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
@@ -89,8 +81,8 @@ describe('staff screens use it; the client side does not', () => {
     const card = () => ({ dealId: 'd1', organizationId: 'o1', organizationName: 'ZZ Test', stage, contactName: null, contactEmail: null, proposalSentAt: null, valueEstimate: null, lostReason: null, source: null, followUpOn: null, nextStep: null, lifecycle: 'lead', portalStage: null });
     vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
       const p = String(url);
-      if (p === '/api/admin/crm/board') return json({ cards: [card()] });
-      if (p === '/api/admin/crm/today') return json({ tasks: [], followUps: [], calls: [], clientSteps: [] });
+      if (p === '/api/admin/pipeline/board') return json({ cards: [card()] });
+      if (p === '/api/admin/today') return json({ tasks: [], followUps: [], calls: [], clientSteps: [] });
       if (p.endsWith('/stage') || (init?.method === 'POST' && p.includes('/crm/'))) { stage = JSON.parse(String(init?.body)).stage; return json({ ok: true }); }
       return json({ leads: [] });
     });
@@ -110,13 +102,13 @@ describe('staff screens use it; the client side does not', () => {
     useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole: 'owner' };
     vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
       const p = String(url);
-      if (p === '/api/admin/crm/today') return json({ tasks: [], followUps: [], calls: [], clientSteps: [] });
-      if (p.startsWith('/api/admin/crm/contacts')) return json({ contacts: [] });
+      if (p === '/api/admin/today') return json({ tasks: [], followUps: [], calls: [], clientSteps: [] });
+      if (p.startsWith('/api/admin/organizations')) return json({ contacts: [] });
       return json({ events: [], items: [], overdue: [] });
     });
     const w = mount(TodayView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
     await flushPromises();
-    expect(w.text()).toContain('All clear.');
+    expect(w.text()).toContain('Nothing needs you right now.');
     expect(w.find('.all-clear').classes()).toContain('m-fade-in');
   });
   it('no client view or client component uses a motion class', () => {

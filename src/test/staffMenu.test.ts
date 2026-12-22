@@ -15,31 +15,20 @@ const Empty = { template: '<div />' };
 describe('staff menu', () => {
   beforeEach(() => setActivePinia(createPinia()));
 
-  it('lists every planned item in the design order', async () => {
-    useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole: 'owner' };
-    const router = createRouter({
-      history: createMemoryHistory(),
-      routes: [...STAFF_MAIN.map((i) => i.name), ...STAFF_BOTTOM.map((i) => i.name), 'admin-more'].map((n) => ({ path: `/${n}`, name: n, component: Empty })),
-    });
-    await router.push('/admin-pipeline');
-    const w = mount(StaffLayout, { global: { plugins: [router] } });
-    // Links only: the sign-out button is also a nav item but is not a link.
-    const labels = w.findAll('.sidebar a.nav-item').map((a) => a.find('span').text());
-    expect(labels).toEqual([
-      'Today', 'Calendar', 'Pipeline', 'Funnel', 'Contacts', 'Marketing', 'All clients', 'All projects', 'Notifications', 'Invoices', 'Books', 'Reports', 'Messages', 'Email',
-      'Settings', 'Preview client view',
-    ]);
-    const headings = w.findAll('.sidebar .group-label').map((h) => h.text());
-    expect(headings).toEqual(['Sales', 'Clients', 'Finance', 'Team', 'Planned']);
-    // Unbuilt items are marked, in words, as not built yet.
-    expect(w.findAll('.sidebar a.nav-item.planned').map((a) => a.find('span').text())).toEqual(['Email']);
-    expect(w.find('.sidebar a.nav-item.planned').text()).toContain('Soon');
+  it('the phone bar holds Today, Pipeline, Contacts and Messages, with the rest under More', () => {
+    expect(STAFF_TABS.map((i) => i.label)).toEqual(['Today', 'Pipeline', 'Organizations', 'Messages']);
+    expect(STAFF_MORE.map((i) => i.label)).toContain('Settings');
   });
 
-  it('the phone bar holds Today, Pipeline, Contacts and Messages, with the rest under More', () => {
-    expect(STAFF_TABS.map((i) => i.label)).toEqual(['Today', 'Pipeline', 'Contacts', 'Messages']);
-    expect(STAFF_MORE.map((i) => i.label)).toContain('All clients');
-    expect(STAFF_MORE.map((i) => i.label)).toContain('Settings');
+  it('the sidebar groups read Growth, Clients, Communication, then Finance, with Productivity (Today, Tasks, Calendar, Ask Claude) on top', () => {
+    const groups = STAFF_MAIN.map((i) => i.group).filter((g, n, all) => all.indexOf(g) === n);
+    expect(groups).toEqual(['Productivity', 'Growth', 'Clients', 'Communication', 'Finance']);
+    expect(STAFF_MAIN.filter((i) => i.group === 'Productivity').map((i) => i.label)).toEqual(['Today', 'Tasks', 'Calendar', 'Ask Claude']);
+    expect(STAFF_MAIN.filter((i) => i.group === 'Communication').map((i) => i.label)).toEqual(['Messages', 'Email']);
+    expect(STAFF_MAIN.some((i) => i.planned)).toBe(false);
+    expect(STAFF_MAIN.some((i) => i.name === 'admin-quick')).toBe(false); // folded into the Tasks page
+    expect(STAFF_MAIN.find((i) => i.name === 'admin-tasks')!.icon).toBe('tasks');
+    expect(STAFF_MAIN.filter((i) => i.group === 'Clients').map((i) => i.label)).toEqual(['Organizations', 'Projects']);
   });
 
   it('every menu item has a route', () => {
@@ -61,7 +50,7 @@ describe('settings', () => {
     const shell = (await import('../views/admin/SettingsShell.vue')).default;
     const w = mount(shell, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' }, RouterView: { template: '<div />' } }, provide: { [routeLocationKey as symbol]: { name: 'admin-team' } } } });
     expect(w.get('h1').text()).toBe('Settings');
-    expect(w.findAll('.section-link').map((a) => a.text())).toEqual(['Default onboarding steps', 'Team and roles', 'Sign-in security', 'Follow-up timing', 'Automations', 'Coming later']);
+    expect(w.findAll('.section-link').map((a) => a.text())).toEqual(['Templates', 'Team and roles', 'Sign-in security', 'Follow-up timing', 'Automations', 'Claude', 'Coming later']);
     const later = (await import('../views/admin/SettingsView.vue')).default;
     const l = mount(later, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
     expect(l.findAll('h2').map((h) => h.text())).toEqual(['Coming later']);
@@ -71,6 +60,6 @@ describe('settings', () => {
       expect(raw).not.toContain('Back to settings');
     }
     const router = (await import('../router.ts?raw')).default as string;
-    expect(router).toContain("path: '/admin/steps', redirect: { name: 'admin-steps' }");
+    expect(router).toContain("path: '/admin/steps', redirect: { name: 'admin-templates', query: { section: 'onboarding' } }");
   });
 });

@@ -15,8 +15,12 @@ import { useRoute, useRouter } from 'vue-router';
 import AuthenticatorConfirm from '../../components/AuthenticatorConfirm.vue';
 import DeleteClientPanel from '../../components/DeleteClientPanel.vue';
 import StepsPanel from '../../components/StepsPanel.vue';
+import AddStepForm from '../../components/AddStepForm.vue';
+import IntakeAnswers from '../../components/IntakeAnswers.vue';
+import StageWindowsEditor from '../../components/StageWindowsEditor.vue';
 import FilesPanel from '../../components/FilesPanel.vue';
-import ConversationPanel from '../../components/ConversationPanel.vue';
+import InboxThread from '../../components/InboxThread.vue';
+import { useTeamUnread } from '../../stores/teamUnread';
 import DeliverablesPanel from '../../components/DeliverablesPanel.vue';
 import RequirementsPanel from '../../components/RequirementsPanel.vue';
 import ReminderSettings from '../../components/ReminderSettings.vue';
@@ -47,6 +51,7 @@ const refreshRecord = inject<(() => Promise<void>) | null>('refreshRecord', null
 const portalStatus = inject<Ref<{ label: string; tone: string } | null> | null>('portalStatus', null);
 const props = defineProps<{ id: string }>();
 const session = useSession();
+const team = useTeamUnread();
 const router = useRouter();
 const route = useRoute();
 const filesApi = computed(() => adminFiles(props.id));
@@ -81,6 +86,7 @@ const project = computed(() => page.value?.projects[0] ?? null);
 // Close the project by hand, then archive the client. Both ask first; archiving ends their access at once.
 const archived = computed(() => !!sales.value?.organization.archivedAt);
 const closing = ref<'' | 'project' | 'archive'>('');
+const wrapOpen = reactive({ close: false, archive: false });
 async function closeProject() {
   if (!project.value) return;
   busy.value = true;
@@ -110,36 +116,27 @@ async function archiveClient() {
     busy.value = false;
   }
 }
-/** The project conversation without the client messages I deleted from my own view. My notification list holds the
- *  client messages I still have (it reaches back 60 days), so a recent client message missing from it was deleted.
- *  Older ones, or a full list, are shown as they are. The client always keeps every message. */
-async function loadConversation() {
-  const r = await adminApi.projectComments(project.value!.id);
-  const list = await adminApi.clientItems().catch(() => null);
-  if (!list || list.items.length >= 200) return r;
-  const mine = new Set(list.items.map((i) => i.id));
-  const cutoff = Date.now() - 55 * 86_400_000;
-  return { ...r, comments: r.comments.filter((c) => c.authorKind !== 'client' || mine.has(c.id) || Date.parse(c.createdAt) < cutoff) };
-}
-// ---- tabs: one client's page split into seven, each with its own address (?tab=). Only the open tab loads its panels.
+// ---- tabs: one client's page split into five, each with its own address (?tab=). Only the open tab loads its panels.
+// Overview holds everything about the client's stages (steps, project work) and, at the bottom, the settings.
 const TABS = [
   { key: 'overview', label: 'Overview', needsProject: false },
-  { key: 'start', label: 'Getting started', needsProject: true },
-  { key: 'project', label: 'Project', needsProject: true },
-  { key: 'requirements', label: 'Requirements', needsProject: true },
+  { key: 'people', label: 'People', needsProject: false },
   { key: 'messages', label: 'Messages', needsProject: true },
+  { key: 'requirements', label: 'Requirements', needsProject: true },
   { key: 'files', label: 'Files and invoices', needsProject: false },
-  { key: 'settings', label: 'People and settings', needsProject: false },
 ] as const;
+/** Old addresses (bookmarks, notifications) from when Getting started, Project and Settings were tabs of their own. */
+const OLD_TABS: Record<string, string> = { start: 'overview', project: 'overview', settings: 'overview' };
 type TabKey = (typeof TABS)[number]['key'];
 const visibleTabs = computed(() => TABS.filter((t) => !t.needsProject || !!project.value));
 const tab = computed<TabKey>(() => {
-  const asked = String(route.query.tab ?? (route.hash === '#steps-heading' ? 'start' : 'overview'));
+  const raw = String(route.query.tab ?? 'overview');
+  const asked = OLD_TABS[raw] ?? raw;
   return visibleTabs.value.find((t) => t.key === asked)?.key ?? 'overview';
 });
 /** "What needs you" beside a tab label, only above zero, from data the page already holds. */
 const tabCount = (key: TabKey): { n: number; words: string } | null => {
-  if (key === 'start') {
+  if (key === 'overview') {
     const n = project.value?.steps.filter((s) => s.status === 'open' && s.state === 'waiting_on_owner').length ?? 0;
     return n > 0 ? { n, words: 'steps waiting on you' } : null;
   }
@@ -151,7 +148,9 @@ const focusOf = (kind: 'step' | 'deliverable' | 'requirement') => {
   const v = route.query[kind];
   return typeof v === 'string' && v ? v : undefined;
 };
-const tabTo = (key: TabKey) => ({ name: 'admin-client', params: { id: props.id }, query: key === 'overview' ? {} : { tab: key } });
+/** A notification that points at a step or a part of the work opens the stage it belongs to. */
+const focusStage = computed(() => (focusOf('step') ? 'onboarding' : focusOf('deliverable') ? 'project' : null));
+const tabTo = (key: TabKey) => ({ name: 'organization-project', params: { id: props.id }, query: key === 'overview' ? {} : { tab: key } });
 
 const noOpenProject = computed(() => !project.value || project.value.phase === 'closed');
 const canStartProject = computed(() => !archived.value && noOpenProject.value && session.isOwner);
@@ -163,6 +162,18 @@ const progress = computed(() => clientProgress({
 watch(() => (page.value ? progress.value : null), (p) => { if (portalStatus && p) portalStatus.value = { label: p.label, tone: p.tone }; }, { immediate: true });
 onBeforeUnmount(() => { if (portalStatus) portalStatus.value = null; });
 /** The client's next open step and what it waits on, from the steps the page already holds. */
+/** Deliverables approved, for the progress line once the project is under way. */
+const parts = ref({ done: 0, total: 0 });
+async function loadParts() {
+  if (!project.value || project.value.phase === 'onboarding') return;
+  try {
+    const r = await adminApi.deliverables(project.value.id);
+    parts.value = { done: r.deliverables.filter((d) => d.state === 'approved').length, total: r.deliverables.length };
+  } catch {
+    parts.value = { done: 0, total: 0 };
+  }
+}
+watch(() => project.value?.id + ':' + project.value?.phase, loadParts, { immediate: true });
 const nextStep = computed(() => {
   const st = project.value?.steps.find((x) => x.status === 'open' && x.type !== 'info');
   return st ? { title: st.title, waits: stepBadge(st).word } : null;
@@ -255,7 +266,7 @@ const addOpen = ref(false);
 
 // Every section folds, like the onboarding steps. Quiet ones start closed;
 // starting an edit, or jumping from the index, opens the section it belongs to.
-const fold = reactive({ notes: false, activity: false });
+const fold = reactive({ notes: false, activity: false, settings: false, details: false });
 type FoldKey = keyof typeof fold;
 function onFold(key: FoldKey, e: Event) { fold[key] = (e.target as HTMLDetailsElement).open; }
 const newPerson = ref({ displayName: '', email: '', send: true });
@@ -387,8 +398,6 @@ watch(editing, (v) => { if (v) fold.notes = true; });
         </div>
         <p v-if="check.missingFor('rename')" class="problem" role="alert">{{ check.missingFor('rename') }}</p>
       </form>
-      <ClientStageMirror v-if="project" :organization-id="props.id" :steps-done="project.steps.filter((s) => s.status !== 'open').length" :steps-total="project.steps.length" />
-
       <SectionBar :items="visibleTabs.map((t) => ({ key: t.key, label: t.label, to: tabTo(t.key), count: tabCount(t.key) }))" :current="tab" label="Client sections" />
 
       <template v-if="tab === 'overview'">
@@ -396,12 +405,79 @@ watch(editing, (v) => { if (v) fold.notes = true; });
         <h2 id="next-step-heading">Next step</h2>
         <p v-if="nextStep"><strong>{{ nextStep.title }}</strong>. {{ nextStep.waits }}.</p>
         <p v-else>Nothing is waiting.</p>
-        <p><router-link :to="tabTo('start')">Open Getting started</router-link></p>
       </section>
+      <ClientStageMirror v-if="project" :key="project.id" :organization-id="props.id" :phase="project.phase" :focus-stage="focusStage"
+        :steps-done="project.steps.filter((s) => s.status !== 'open').length" :steps-total="project.steps.length"
+        :parts-done="parts.done" :parts-total="parts.total">
+        <template #onboarding>
+          <StepsPanel :organization-id="props.id" :project="project" :focus="focusOf('step')" :activity="page.activity" @changed="stepsChanged" />
+          <AddStepForm v-if="project.phase !== 'closed'" :project-id="project.id" @added="stepsChanged" />
+        </template>
+        <template #project>
+          <section v-if="project.phase !== 'closed'" aria-labelledby="deliverables-heading">
+            <DeliverablesPanel :key="project.id + project.phase" :organization-id="props.id" :project-id="project.id" :focus="focusOf('deliverable')" @changed="loadParts" />
+          </section>
+          <p v-else class="hint">The project is closed.</p>
+          <section v-if="session.isOwner" aria-labelledby="approvals-heading">
+            <h3 id="approvals-heading">Approval record</h3>
+            <p class="hint">One file with this client's approvals (who, what, when, round, the exact link or file shown, their note), the change requests with the impact note they saw, and the activity log. Each download is itself logged.</p>
+            <p><a class="button-link secondary" :href="`/api/admin/organizations/${props.id}/approvals.csv`" download title="Download a record of every approval for this project"><PortalIcon name="download" />Approval record (CSV)</a></p>
+          </section>
+        </template>
+        <template #closed>
+          <ol class="step-rows" aria-label="Wrap-up">
+            <li class="step-row" :class="{ 'is-done': project.phase === 'closed', 'is-open': wrapOpen.close }">
+              <button type="button" class="step-row-head" :aria-expanded="wrapOpen.close" aria-controls="wrap-close" @click="wrapOpen.close = !wrapOpen.close">
+                <span class="step-check" aria-hidden="true"><PortalIcon v-if="project.phase === 'closed'" name="check" /></span>
+                <span class="step-row-main"><strong class="step-row-title">Close the project</strong><span class="hint">When the work is finished</span></span>
+                <span class="badge" :class="project.phase === 'closed' ? 'tag-done' : ''">{{ project.phase === 'closed' ? 'Closed' : 'Open' }}</span>
+                <PortalIcon class="row-chev" :class="{ 'is-open': wrapOpen.close }" name="chevron" />
+              </button>
+              <div v-if="wrapOpen.close" id="wrap-close" class="row-body">
+                <p v-if="project.phase === 'closed'">The project is closed. The client keeps portal access. Their files for this project are removed 6 months after closing.</p>
+                <template v-else>
+                  <p class="hint">The client keeps portal access. Their files for this project are removed 6 months after the day you close it.</p>
+                  <BaseButton v-if="!archived && session.isOwner && closing !== 'project'" type="button" variant="caution" @click="closing = 'project'" icon="close" icon-only title="Close project">Close project</BaseButton>
+                  <div v-if="closing === 'project' && session.isOwner" class="confirm" role="group" aria-label="Close this project">
+                    <p>Close “{{ project.name }}”? The client keeps portal access. Their files for this project are removed 6 months after today.</p>
+                    <div class="row-actions">
+                      <BaseButton type="button" variant="caution" :disabled="busy" @click="closeProject" icon="check">Yes, close the project</BaseButton>
+                      <BaseButton type="button" variant="secondary" @click="closing = ''" icon="close">Cancel</BaseButton>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </li>
+            <li class="step-row" :class="{ 'is-done': archived, 'is-open': wrapOpen.archive }">
+              <button type="button" class="step-row-head" :aria-expanded="wrapOpen.archive" aria-controls="wrap-archive" @click="wrapOpen.archive = !wrapOpen.archive">
+                <span class="step-check" aria-hidden="true"><PortalIcon v-if="archived" name="check" /></span>
+                <span class="step-row-main"><strong class="step-row-title">Archive the client</strong><span class="hint">Ends portal access and keeps everything</span></span>
+                <span class="badge" :class="archived ? 'tag-done' : ''">{{ archived ? 'Archived' : 'Active' }}</span>
+                <PortalIcon class="row-chev" :class="{ 'is-open': wrapOpen.archive }" name="chevron" />
+              </button>
+              <div v-if="wrapOpen.archive" id="wrap-archive" class="row-body">
+                <p v-if="archived">Archived. Their portal access has ended. Restore them from Contacts, Past clients; access does not come back with it, so invite them again afterwards.</p>
+                <template v-else>
+                  <p class="hint">Archiving makes them a past client and ends portal access right away. Nothing is deleted.</p>
+                  <p v-if="project.phase !== 'closed'" class="hint">Their project is still open. Close it first if the work is finished.</p>
+                  <BaseButton v-if="session.isOwner && closing !== 'archive'" type="button" variant="caution" @click="closing = 'archive'" icon="archive">Archive client</BaseButton>
+                  <div v-if="closing === 'archive' && session.isOwner" class="confirm" role="group" aria-label="Archive this client">
+                    <p>Archive {{ page.organization.name }}? They become a past client and <strong>lose portal access right away</strong>, including anyone signed in now. Nothing is deleted. You can restore them from Contacts, Past clients; access does not come back with it, so you would invite them again.</p>
+                    <div class="row-actions">
+                      <BaseButton type="button" variant="caution" :disabled="busy" @click="archiveClient" icon="archive">Yes, archive and end access</BaseButton>
+                      <BaseButton type="button" variant="secondary" @click="closing = ''" icon="close">Cancel</BaseButton>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </li>
+          </ol>
+        </template>
+      </ClientStageMirror>
       <section v-if="canStartProject" class="card" aria-labelledby="start-heading">
         <h2 id="start-heading">No open project</h2>
         <p>{{ page.organization.name }} has no project in progress. Start one to give them a checklist and open file uploads.</p>
-        <router-link class="button-link" :to="{ name: 'admin-start-project', params: { id: props.id } }"><PortalIcon name="flag" />Start project</router-link>
+        <router-link class="button-link" :to="{ name: 'organization-start-project', params: { id: props.id } }"><PortalIcon name="flag" />Start project</router-link>
       </section>
       <p v-if="archived" class="hint">Archived. Their portal access has ended. Restore them from Contacts, Past clients; restoring does not turn access back on, so invite them again afterwards.</p>
       <div v-if="notInvited.length > 0 && session.isOwner" class="note">
@@ -409,8 +485,13 @@ watch(editing, (v) => { if (v) fold.notes = true; });
           {{ notInvited.length }} {{ notInvited.length === 1 ? 'person has' : 'people have' }} not been invited yet,
           so they cannot sign in.
         </p>
-        <BaseButton type="button" :disabled="busy" @click="sendInvitations" icon="send">Send invitations</BaseButton>
+        <BaseButton type="button" :disabled="busy" @click="sendInvitations" icon="send" icon-only title="Send invitations">Send invitations</BaseButton>
       </div>
+      <details v-if="project" class="card fold" id="fold-details" :open="fold.details" @toggle="onFold('details', $event)">
+      <summary id="details-heading"><h2>Project details</h2></summary>
+      <IntakeAnswers :organization-id="props.id" bare />
+      <StageWindowsEditor v-if="project.phase !== 'closed'" :key="project.id" :project-id="project.id" />
+      </details>
       <details class="card fold" id="fold-notes" :open="fold.notes" @toggle="onFold('notes', $event)">
       <summary id="notes-heading">Private notes <span class="hint">{{ page.notes.length }}</span></summary>
       <p class="hint">Only you and your assistant see these. They are never shown to the client.</p>
@@ -426,7 +507,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
             <label :for="`note-${n.id}`">Edit note</label>
             <BaseTextarea :id="`note-${n.id}`" v-model="editing.body" rows="3" maxlength="10000" />
             <div class="row-actions">
-              <BaseButton type="submit" :disabled="busy" icon="check">Save</BaseButton>
+              <BaseButton type="submit" :disabled="busy" icon="check">Save changes</BaseButton>
               <BaseButton type="button" variant="secondary" @click="(editing = null), check.clear('edit-note')" icon="close">Cancel</BaseButton>
             </div>
             <p v-if="check.missingFor('edit-note')" class="problem" role="alert">{{ check.missingFor('edit-note') }}</p>
@@ -449,30 +530,24 @@ watch(editing, (v) => { if (v) fold.notes = true; });
         <li v-for="(a, i) in page.activity" :key="i">{{ formatDateTime(a.at) }}: {{ activityText(a) }}</li>
       </ul>
       </details>
+      <details class="card fold" id="fold-settings" :open="fold.settings" @toggle="onFold('settings', $event)">
+      <summary id="settings-heading"><h2>Settings</h2></summary>
+      <section v-if="project" aria-labelledby="reminders-heading">
+        <h2 id="reminders-heading">Reminders</h2>
+        <p class="hint">Each item with a due date can send the person one gentle email before it is due (9:00 to 17:00 Eastern, weekdays). Choose Off for an item that needs none. Nothing is emailed to the client when something is late: it moves to your list on Today.</p>
+        <ReminderSettings :key="project.id" :organization-id="props.id" :can-write="session.isOwner" />
+      </section>
+      <section class="closing-card" aria-labelledby="closing-heading">
+        <h2 id="closing-heading">Danger zone</h2>
+        <p class="hint">Delete removes the client for good. Closing the project and archiving the client are under Wrap-up.</p>
+        <DeleteClientPanel v-if="session.isOwner" :organization-id="props.id" :name="page.organization.name"
+          @deleted="router.push({ name: 'organizations' })" />
+      </section>
+      </details>
       <p class="hint tab-pointer">
         Deals, sales contacts and sales notes are on the
-        <router-link :to="{ name: 'admin-contact', params: { id: props.id } }">Sales tab</router-link>.
+        <router-link :to="{ name: 'organization', params: { id: props.id } }">Sales tab</router-link>.
       </p>
-      </template>
-      <template v-if="tab === 'start'">
-      <section v-if="project" class="card">
-        <StepsPanel :organization-id="props.id" :project="project" :focus="focusOf('step')" @changed="stepsChanged" />
-      </section>
-      </template>
-      <template v-if="tab === 'project'">
-      <section v-if="project && project.phase !== 'closed'" class="card" aria-labelledby="deliverables-heading">
-        <DeliverablesPanel :key="project.id + project.phase" :organization-id="props.id" :project-id="project.id" :focus="focusOf('deliverable')" />
-      </section>
-      <section v-if="project" class="card" aria-labelledby="weekly-heading">
-        <h2 id="weekly-heading">This week</h2>
-        <p class="hint">A short note you write yourself. The client sees the newest on Home and the earlier ones in a list. A note cannot be edited: a correction is a new note.</p>
-        <WeeklyUpdatePanel :key="project.id" :project-id="project.id" :can-write="session.isOwner && project.phase !== 'closed'" />
-      </section>
-      <section v-if="project && session.isOwner" class="card" aria-labelledby="approvals-heading">
-        <h2 id="approvals-heading">Approval record</h2>
-        <p class="hint">One file with this client's approvals (who, what, when, round, the exact link or file shown, their note), the change requests with the impact note they saw, and the activity log. Each download is itself logged.</p>
-        <p><a class="button-link secondary" :href="`/api/admin/clients/${props.id}/approvals.csv`" download title="Download a record of every approval for this project"><PortalIcon name="download" />Approval record (CSV)</a></p>
-      </section>
       </template>
       <template v-if="tab === 'requirements'">
       <section v-if="project" class="card" aria-labelledby="requirements-heading">
@@ -482,19 +557,15 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       </section>
       </template>
       <template v-if="tab === 'messages'">
+      <section v-if="project" class="card" aria-labelledby="weekly-heading">
+        <h2 id="weekly-heading">This week</h2>
+        <p class="hint">A short note you write yourself. The client sees the newest on Home and the earlier ones in a list. A note cannot be edited: a correction is a new note.</p>
+        <WeeklyUpdatePanel :key="project.id" :project-id="project.id" :can-write="session.isOwner && project.phase !== 'closed'" />
+      </section>
       <section v-if="project && project.phase !== 'closed'" class="card" aria-labelledby="conversation-heading">
         <h2 id="conversation-heading">Project conversation</h2>
-        <p class="hint">What the client team wrote to you and what you answered. Comments on a step, a part or a requirement are on that tab.</p>
-        <ConversationPanel
-          :key="project.id"
-          :load="loadConversation"
-          :remove="(id: string) => adminApi.clientItemsDelete([id])"
-          :post="(body: string) => adminApi.addProjectComment(project!.id, body)"
-          :owner-name="site.ownerFirstName"
-          :initial="site.ownerFirstName[0]!.toUpperCase()"
-          :can-write="session.isOwner"
-          label="Project conversation"
-        />
+        <p class="hint">Everything the client team wrote to you, including comments on steps, parts and requirements, and what you answered. It opens at the newest message, with a line where the unread ones start.</p>
+        <InboxThread :key="project.id" :project-id="project.id" :can-write="session.isOwner" bare @changed="team.load()" />
       </section>
       <p v-if="project && project.phase === 'closed'" class="hint">This project is closed, so there is no open conversation.</p>
       </template>
@@ -526,7 +597,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
         <InvoicesPanel :key="project.id" :organization-id="props.id" :projects="[{ id: project.id, name: project.name }]" :can-write="session.isOwner" />
       </section>
       </template>
-      <template v-if="tab === 'settings'">
+      <template v-if="tab === 'people'">
       <section class="card" aria-labelledby="people-heading">
       <h2 id="people-heading">People <span class="hint">{{ activePeople.length }} of {{ page.organization.peopleLimit }}<template v-if="notInvited.length"> · {{ notInvited.length }} not invited</template></span></h2>
       <div class="table-wrap">
@@ -653,36 +724,6 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       </div>
       <p v-if="session.isOwner" class="hint">Removing access, changing the approver and changing the limit ask for your authenticator code again.</p>
       </section>
-      <section v-if="project" class="card" aria-labelledby="reminders-heading">
-        <h2 id="reminders-heading">Reminders</h2>
-        <p class="hint">Each item with a due date can send the person one gentle email before it is due (9:00 to 17:00 Eastern, weekdays). Choose Off for an item that needs none. Nothing is emailed to the client when something is late: it moves to your list on Today.</p>
-        <ReminderSettings :key="project.id" :organization-id="props.id" :can-write="session.isOwner" />
-      </section>
-      <section class="card closing-card" aria-labelledby="closing-heading">
-        <h2 id="closing-heading">Danger zone</h2>
-        <p class="hint">Close the project when the work is finished. Archive ends portal access and keeps everything. Delete removes the client for good.</p>
-        <div v-if="!archived && session.isOwner" class="row-actions">
-          <BaseButton v-if="project && project.phase !== 'closed'" type="button" variant="caution" @click="closing = 'project'" icon="close">Close project</BaseButton>
-          <BaseButton type="button" variant="caution" @click="closing = 'archive'" icon="archive">Archive client</BaseButton>
-        </div>
-        <div v-if="closing === 'project' && session.isOwner" class="confirm" role="group" aria-label="Close this project">
-          <p>Close “{{ project?.name }}”? The client keeps portal access. Their files for this project are removed 6 months after today.</p>
-          <div class="row-actions">
-            <BaseButton type="button" variant="caution" :disabled="busy" @click="closeProject" icon="check">Yes, close the project</BaseButton>
-            <BaseButton type="button" variant="secondary" @click="closing = ''" icon="close">Cancel</BaseButton>
-          </div>
-        </div>
-        <div v-if="closing === 'archive' && session.isOwner" class="confirm" role="group" aria-label="Archive this client">
-          <p>Archive {{ page.organization.name }}? They become a past client and <strong>lose portal access right away</strong>, including anyone signed in now. Nothing is deleted. You can restore them from Contacts, Past clients; access does not come back with it, so you would invite them again.</p>
-          <p v-if="project && project.phase !== 'closed'" class="hint">Their project is still open. Close it first if the work is finished.</p>
-          <div class="row-actions">
-            <BaseButton type="button" variant="caution" :disabled="busy" @click="archiveClient" icon="archive">Yes, archive and end access</BaseButton>
-            <BaseButton type="button" variant="secondary" @click="closing = ''" icon="close">Cancel</BaseButton>
-          </div>
-        </div>
-        <DeleteClientPanel v-if="session.isOwner" :organization-id="props.id" :name="page.organization.name"
-          @deleted="router.push({ name: 'admin-contacts' })" />
-      </section>
       </template>
 
       
@@ -702,4 +743,22 @@ watch(editing, (v) => { if (v) fold.notes = true; });
 .client-tools { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0 0; }
 .client-tools .button-link { margin: 0; }
 .note-body { white-space: pre-wrap; margin: 0; }
+/* Wrap-up rows: same look as the onboarding steps and deliverables. */
+.step-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.step-row { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-panel); }
+.step-row-head { all: unset; box-sizing: border-box; width: 100%; min-height: 56px; cursor: pointer; display: flex; align-items: center; gap: .875rem; padding: .75rem 1.25rem; color: var(--navy); }
+button.step-row-head:hover:not(:disabled) { background: none; color: var(--navy); }
+.step-row-head:focus-visible { outline: 3px solid var(--navy); outline-offset: -3px; border-radius: var(--radius-panel); }
+.step-row-main { display: flex; flex-direction: column; gap: .125rem; flex: 1; min-width: 0; }
+.step-row-title { font-family: var(--font-serif); font-weight: 600; font-size: var(--text-subtitle); }
+.step-row.is-done .step-row-title { color: var(--muted); }
+.step-check { flex: none; display: inline-grid; place-content: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; border: 2px solid var(--pebble); background: var(--white); color: var(--white); }
+.step-check :deep(.icon) { width: 1rem; height: 1rem; stroke-width: 3; }
+.step-row.is-done .step-check { background: var(--done-fg); border-color: var(--done-fg); }
+.step-row .badge { border-radius: 999px; padding: 0 .6rem; }
+.row-chev { flex: none; transition: transform var(--motion-fast, .15s) var(--ease-out, ease-out); }
+.row-chev.is-open { transform: rotate(180deg); }
+.row-body { padding: .25rem 1.25rem 1rem calc(1.25rem + 1.75rem + .875rem); border-top: 1px solid var(--row-line); }
+@media (max-width: 47.99rem) { .step-row-head { padding: .75rem 1rem; } .row-body { padding: .25rem 1rem 1rem; } }
+@media (prefers-reduced-motion: reduce) { .row-chev { transition: none; } }
 </style>

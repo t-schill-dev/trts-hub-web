@@ -23,7 +23,7 @@ beforeEach(() => {
       calls.push(`${path} ${init.body}`);
       return deleteStatus === 200 ? json(200, { ok: true }) : json(409, { error: 'name_mismatch' });
     }
-    if (path === '/api/admin/crm/contacts') return json(200, { contacts: [] });
+    if (path === '/api/admin/organizations') return json(200, { contacts: [] });
     return json(404, { error: 'not_found' });
   });
 });
@@ -43,7 +43,7 @@ describe('delete a client for good', () => {
     await code.setValue('123456');
     await w.find('form').trigger('submit');
     await flushPromises();
-    expect(calls).toEqual([`/api/admin/clients/${ORG}/delete {"name":"harbor health","totpCode":"123456"}`]);
+    expect(calls).toEqual([`/api/admin/organizations/${ORG}/delete {"name":"harbor health","totpCode":"123456"}`]);
     expect(w.emitted('deleted')).toHaveLength(1);
   });
 
@@ -68,7 +68,7 @@ describe('add contact', () => {
     vi.spyOn(session, 'isOwner', 'get').mockReturnValue(true);
     const w = mount(CrmContactsView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
     await flushPromises();
-    await w.findAll('button').find((b) => b.text() === 'Add contact')!.trigger('click');
+    await w.findAll('button').find((b) => b.text() === 'Add organization')!.trigger('click');
     expect(w.text()).toContain('Save');
   });
 });

@@ -3,7 +3,7 @@ import PortalIcon from '../../components/PortalIcon.vue';
 import BaseInput from '../../ui/BaseInput.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 import ToggleButton from '../../ui/ToggleButton.vue';
-import FilterBar from '../../components/FilterBar.vue';
+import FilterBoxes from '../../components/FilterBoxes.vue';
 import LivingFunnel from '../../components/LivingFunnel.vue';
 import CountUp from '../../components/CountUp.vue';
 import { useFormCheck } from '../../lib/formCheck';
@@ -16,10 +16,13 @@ import { ApiError } from '../../lib/api';
 import type { CrmStage, FunnelRow, overdueItem, QuietLead, TrackedLink } from '../../contract';
 import type { z } from 'zod';
 import { CATEGORY_LABEL, ORIGIN_LABEL, STAGE_CATEGORY, STAGE_LABEL, type Category } from '../../lib/crm';
-import { formatCalendarDate, formatMoney } from '../../lib/format';
+import { formatCalendarDate, formatDateTime, formatMoney } from '../../lib/format';
 import { downloadReport, periodDates } from '../../lib/reportDownload';
 import type { ReportName } from '../../contract';
 import { site } from '../../config/site';
+import SortTh from '../../components/SortTh.vue';
+import { compareValues, useColumnSort } from '../../lib/useColumnSort';
+import FilterMenu from '../../components/FilterMenu.vue';
 import { useSession } from '../../stores/session';
 import '../../preview/preview.css';
 
@@ -29,6 +32,13 @@ const session = useSession();
 type Funnel = Awaited<ReturnType<typeof adminApi.crmFunnel>>;
 const data = ref<Funnel | null>(null);
 const links = ref<TrackedLink[]>([]);
+const linkSort = useColumnSort<'label' | 'visits' | 'last' | 'leads'>();
+const sortedLinks = computed(() => {
+  const k = linkSort.key.value;
+  if (!k) return links.value;
+  const val = (l: TrackedLink) => (k === 'label' ? l.label : k === 'visits' ? l.visits : k === 'last' ? (l.lastVisitAt ? Date.parse(l.lastVisitAt) : null) : l.leads);
+  return links.value.map((l, i) => ({ l, i })).sort((a, b) => compareValues(val(a.l), val(b.l), linkSort.dir.value) || a.i - b.i).map((x) => x.l);
+});
 const quiet = ref<QuietLead[]>([]);
 const late = ref<z.infer<typeof overdueItem>[]>([]);
 const loading = ref(true);
@@ -191,7 +201,7 @@ function contactsLink(opts: { source?: string | null; stages?: string[] } = {}) 
   if (stages.length && stages.length < ALL_STAGES.length) query.stage = stages.join(',');
   if (year.value) query.year = String(year.value);
   if (month.value) query.month = String(month.value);
-  return { name: 'admin-contacts', query };
+  return { name: 'organizations', query };
 }
 
 const origins = computed(() => (['inbound', 'outbound', 'unknown'] as const).map((o) => ({ origin: o, n: sumBy(forSource.value.filter((c) => c.origin === o), (c) => c.count) })).filter((o) => o.n > 0));
@@ -217,10 +227,12 @@ void rate;
   <p v-if="loading" role="status">Loading the funnel…</p>
 
   <template v-else-if="data">
-    <p id="f-year" class="filter-label">Year</p>
-    <FilterBar label="Year" :items="yearItems" :selected="(k) => year === k" @pick="pickYear" />
-    <p id="f-month" class="filter-label">Month</p>
-    <FilterBar label="Month" :items="monthItems" :selected="(k) => month === k" @pick="pickMonth" />
+    <FilterMenu :active="(year !== thisYear ? 1 : 0) + (month !== null ? 1 : 0)">
+      <div class="fm-group"><span id="f-year" class="fm-label">Year</span>
+        <FilterBoxes label="Year" :items="yearItems" :selected="(k) => year === k" @pick="pickYear" /></div>
+      <div class="fm-group"><span id="f-month" class="fm-label">Month</span>
+        <FilterBoxes label="Month" :items="monthItems" :selected="(k) => month === k" @pick="pickMonth" /></div>
+    </FilterMenu>
     <p v-if="source" class="hint">Showing only <strong>{{ source }}</strong>. <BaseButton type="button" variant="secondary" @click="source = null">Show all sources</BaseButton></p>
 
     <p class="open-contacts"><router-link class="button-link" :to="contactsLink()">See these {{ total }} {{ total === 1 ? 'contact' : 'contacts' }}</router-link>
@@ -307,7 +319,7 @@ void rate;
         <ul v-else class="row-list">
           <li v-for="q in quiet" :key="q.dealId">
             <span class="row-main">
-              <router-link class="row-title" :to="{ name: 'admin-contact', params: { id: q.organizationId } }"><strong>{{ q.organizationName }}</strong></router-link>
+              <router-link class="row-title" :to="{ name: 'organization', params: { id: q.organizationId } }"><strong>{{ q.organizationName }}</strong></router-link>
               <span class="row-sub">{{ STAGE_LABEL[q.stage] }}{{ q.contactName ? ` · ${q.contactName}` : '' }}</span>
             </span>
             <span class="row-end"><span class="tag tag-waiting">{{ q.daysQuiet }} days quiet</span></span>
@@ -321,7 +333,7 @@ void rate;
         <ul v-else class="row-list">
           <li v-for="o in late" :key="o.kind + o.targetId">
             <span class="row-main">
-              <router-link class="row-title" :to="{ name: 'admin-client', params: { id: o.organizationId } }"><strong>{{ o.title }}</strong></router-link>
+              <router-link class="row-title" :to="{ name: 'organization-project', params: { id: o.organizationId } }"><strong>{{ o.title }}</strong></router-link>
               <span class="row-sub">{{ o.organizationName }} · due {{ formatCalendarDate(o.dueOn) }}</span>
             </span>
             <span class="row-end"><span class="tag tag-overdue">{{ o.businessDaysOverdue }} business days late</span></span>
@@ -343,18 +355,22 @@ void rate;
       <section class="panel" aria-labelledby="tl">
         <h2 id="tl">Tracked links for social posts</h2>
         <p v-if="!links.length" class="note">No tracked links yet.{{ session.isOwner ? ' Name one below, then paste its link into your post.' : '' }}</p>
-        <ul v-else class="row-list">
-          <li v-for="l in links" :key="l.id">
-            <span class="row-main">
-              <strong>{{ l.label }}</strong>
-              <code class="row-sub">{{ urlFor(l) }}</code>
-            </span>
-            <span class="row-actions">
-              <span>{{ l.leads }} {{ l.leads === 1 ? 'lead' : 'leads' }}</span>
-              <BaseButton type="button" variant="secondary" @click="copy(l)" icon="link">{{ copied === l.id ? 'Copied' : 'Copy link' }}<span class="sr-only"> for {{ l.label }}</span></BaseButton>
-            </span>
-          </li>
-        </ul>
+        <div v-else class="data-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><SortTh label="Link" :sorted="linkSort.ariaSort('label')" @sort="linkSort.click('label')" /><SortTh class="num" label="Visits" :sorted="linkSort.ariaSort('visits')" @sort="linkSort.click('visits', 'desc')" /><SortTh label="Last visit" :sorted="linkSort.ariaSort('last')" @sort="linkSort.click('last', 'desc')" /><SortTh class="num" label="Leads" :sorted="linkSort.ariaSort('leads')" @sort="linkSort.click('leads', 'desc')" /><th scope="col" class="shrink"><span class="sr-only">Copy</span></th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="l in sortedLinks" :key="l.id">
+                <th scope="row"><strong>{{ l.label }}</strong> <code class="cell-sub">{{ urlFor(l) }}</code></th>
+                <td class="num">{{ l.visits }}</td>
+                <td>{{ l.lastVisitAt ? formatDateTime(l.lastVisitAt) : 'None yet' }}</td>
+                <td class="num">{{ l.leads }}</td>
+                <td class="shrink"><BaseButton type="button" variant="secondary" @click="copy(l)" icon="link">{{ copied === l.id ? 'Copied' : 'Copy link' }}<span class="sr-only"> for {{ l.label }}</span></BaseButton></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
         <form v-if="session.isOwner" @submit.prevent="check.need('link', !!label.trim(), 'Name the link first.', 'link-label') && addLink()">
           <label for="link-label">Name this link (for example LinkedIn post: accessibility)</label>
           <BaseInput id="link-label" v-model="label" maxlength="60" />
@@ -362,6 +378,7 @@ void rate;
           <p v-if="check.missingFor('link')" class="problem" role="alert">{{ check.missingFor('link') }}</p>
         </form>
         <p class="hint">
+          Visits are counted when the website reports the link's name; until it does, the count stays at 0.
           A Cal.com booking that came through a link is labeled with the link's name. For a lead you add by hand,
           type the link's name as the source and it is counted here.
         </p>
@@ -375,7 +392,7 @@ void rate;
 .filter-label { font-weight: 700; margin: .5rem 0 0; }
 .funnel-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem; margin: 1rem 0; }
 .funnel-tiles .card { margin: 0; display: grid; gap: .1rem; }
-.big { font-family: var(--font-display, Georgia, serif); font-size: 1.9rem; line-height: 1.2; }
+.big { font-family: var(--font-display, Georgia, serif); font-size: var(--text-headline); line-height: 1.2; }
 .funnel-tiles span { color: var(--muted); }
 .rate { margin-left: .6rem; font-family: var(--font-body); font-size: var(--text-subtitle); font-weight: 700; color: var(--muted); }
 .funnel-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; }
@@ -392,19 +409,19 @@ void rate;
 .slice { cursor: pointer; transition: opacity .2s; }
 .slice.off { opacity: .25; }
 .donut-n { font-size: 26px; font-weight: 700; fill: var(--navy); }
-.donut-s { font-size: 10px; fill: var(--muted); }
+.donut-s { font-size: var(--text-micro); fill: var(--muted); }
 .legend { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: .25rem; }
-.source-row { display: grid; grid-template-columns: 1rem 1fr auto; gap: .6rem; align-items: center; width: 100%; min-height: 44px; margin: 0; padding: .25rem .5rem; background: none; border: 1px solid transparent; border-radius: 8px; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.source-row { display: grid; grid-template-columns: 1rem 1fr auto; gap: .6rem; align-items: center; width: 100%; min-height: 44px; margin: 0; padding: .25rem .5rem; background: none; border: 1px solid transparent; border-radius: var(--radius-input); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .source-row:hover { background: var(--sea-soft); }
 .source-row[aria-pressed='true'] { border-color: var(--navy); background: var(--sea-soft); font-weight: 700; }
-.swatch { width: 1rem; height: 1rem; border-radius: 3px; display: inline-block; }
-.io-bar { display: flex; height: 22px; border-radius: 6px; overflow: hidden; margin: .25rem 0 .75rem; }
+.swatch { width: 1rem; height: 1rem; border-radius: var(--radius-input); display: inline-block; }
+.io-bar { display: flex; height: 22px; border-radius: var(--radius-input); overflow: hidden; margin: .25rem 0 .75rem; }
 .io-item { margin-right: 1.5rem; }
 .trend { list-style: none; margin: 0 0 1.6rem; padding: 0; display: flex; align-items: flex-end; gap: 6px; height: 110px; }
 .trend li { flex: 1; height: 100%; display: flex; align-items: flex-end; position: relative; }
-.trend-bar { display: block; width: 100%; background: var(--sea); border-radius: 4px 4px 0 0; }
+.trend-bar { display: block; width: 100%; background: var(--sea); border-radius: var(--radius-input) var(--radius-input) 0 0; }
 .trend li.picked .trend-bar { background: var(--navy); }
-.trend-name { position: absolute; bottom: -1.5rem; left: 50%; transform: translateX(-50%); font-size: .75rem; color: var(--muted); }
+.trend-name { position: absolute; bottom: -1.5rem; left: 50%; transform: translateX(-50%); font-size: var(--text-micro); color: var(--muted); }
 .funnel-grid.even { grid-template-columns: 1fr 1fr; margin: 1rem 0; }
 @media (max-width: 859px) { .funnel-grid.even { grid-template-columns: 1fr; } }
 .export-row { display: flex; flex-wrap: wrap; gap: .5rem; }
