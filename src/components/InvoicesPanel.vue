@@ -18,7 +18,7 @@ import type { invoiceRecord, paymentSuggestion } from '../contract';
 type Invoice = z.infer<typeof invoiceRecord>;
 type Suggestion = z.infer<typeof paymentSuggestion>;
 type Project = { id: string; name: string };
-const props = defineProps<{ organizationId?: string; projects?: Project[]; canWrite: boolean; filter?: 'all' | 'unpaid' | 'paid' | 'draft'; /** Lower-cased search text (the list's ?q=): matches client, project, label. */ needle?: string }>();
+const props = defineProps<{ organizationId?: string; projects?: Project[]; canWrite: boolean; /** Staff who do the accounting may confirm a found payment; only the owner may say Not a match. */ canConfirm?: boolean; filter?: 'all' | 'unpaid' | 'paid' | 'draft'; /** Lower-cased search text (the list's ?q=): matches client, project, label. */ needle?: string }>();
 
 const invoices = ref<Invoice[] | null>(null);
 const problem = ref('');
@@ -26,7 +26,7 @@ const busy = ref(false);
 const adding = ref(false);
 const form = ref({ label: '', amount: '', currency: 'USD' as 'USD' | 'CAD', link: '', followUpOn: '' });
 const formProblem = ref('');
-// Deposits in Books that probably paid an unpaid invoice. All staff see them; only the owner confirms or dismisses.
+// Deposits in Books that probably paid an unpaid invoice. All staff see them; staff who do the accounting confirm, only the owner dismisses.
 const suggestions = ref<Suggestion[]>([]);
 const checkNote = ref('');
 const suggestionFor = (i: Invoice) => suggestions.value.find((s) => s.invoiceId === i.id);
@@ -160,9 +160,9 @@ async function add() {
                 <strong>{{ suggestionFor(i)!.strength === 'strong' ? 'Payment found:' : 'Possible payment:' }}</strong>
                 {{ formatInvoiceAmount(suggestionFor(i)!.amountCents, i.currency) }} on {{ formatCalendarDate(suggestionFor(i)!.txnDate) }}<template v-if="suggestionFor(i)!.payee">, {{ suggestionFor(i)!.payee }}</template>.
                 <span class="cell-sub">{{ suggestionFor(i)!.reasons.join('. ') }}.</span>
-                <span v-if="canWrite" class="button-row">
+                <span v-if="canWrite || canConfirm" class="button-row">
                   <BaseButton type="button" variant="secondary" :disabled="busy" @click="decide(suggestionFor(i)!, 'confirm')" icon="check">Confirm paid on that date</BaseButton>
-                  <BaseButton type="button" variant="secondary" :disabled="busy" @click="decide(suggestionFor(i)!, 'dismiss')" icon="close">Not a match</BaseButton>
+                  <BaseButton v-if="canWrite" type="button" variant="secondary" :disabled="busy" @click="decide(suggestionFor(i)!, 'dismiss')" icon="close">Not a match</BaseButton>
                 </span>
               </p>
             </td>

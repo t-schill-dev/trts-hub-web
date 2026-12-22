@@ -594,7 +594,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       <section v-if="project" class="card" aria-labelledby="invoices-heading">
         <h2 id="invoices-heading">Invoices</h2>
         <p class="hint">The client sees an invoice once you mark it sent, and sees whether it is paid. Each invoice keeps its own currency.</p>
-        <InvoicesPanel :key="project.id" :organization-id="props.id" :projects="[{ id: project.id, name: project.name }]" :can-write="session.isOwner" />
+        <InvoicesPanel :key="project.id" :organization-id="props.id" :projects="[{ id: project.id, name: project.name }]" :can-write="session.isOwner" can-confirm />
       </section>
       </template>
       <template v-if="tab === 'people'">
