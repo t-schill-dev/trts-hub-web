@@ -15,23 +15,25 @@ export type StaffItem = {
   group: string;
   /** Not built yet: listed last under Planned, muted, with a "Soon" note. */
   planned?: boolean;
+  /** Only the owner can use it. The assistant still sees the item, greyed out, with an "Owner only" note. */
+  ownerOnly?: boolean;
 };
 
 export const STAFF_MAIN: StaffItem[] = [
   { name: 'admin-today', label: 'Today', icon: 'sun', current: ['admin-today'], group: 'Productivity' },
   { name: 'admin-tasks', label: 'Tasks', icon: 'tasks', current: ['admin-tasks'], group: 'Productivity' },
   { name: 'admin-calendar', label: 'Calendar', icon: 'calendar', current: ['admin-calendar'], group: 'Productivity' },
-  { name: 'admin-ask', label: 'Ask Claude', icon: 'bulb', current: ['admin-ask'], group: 'Productivity' },
+  { name: 'admin-ask', label: 'Ask Claude', icon: 'bulb', current: ['admin-ask'], group: 'Productivity', ownerOnly: true },
   { name: 'admin-marketing', label: 'Marketing', icon: 'flag', current: ['admin-marketing'], group: 'Growth' },
   { name: 'admin-funnel', label: 'Funnel', icon: 'funnel', current: ['admin-funnel'], group: 'Growth' },
   { name: 'admin-pipeline', label: 'Pipeline', icon: 'board', current: ['admin-pipeline'], group: 'Growth' },
   { name: 'organizations', label: 'Organizations', icon: 'users', current: ['admin', 'organizations', 'organization', 'organization-project', 'organization-invite', 'organization-new', 'organization-start-project'], group: 'Clients' },
   { name: 'admin-projects', label: 'Projects', icon: 'folder', current: ['admin-projects'], group: 'Clients' },
   { name: 'admin-messages', label: 'Messages', icon: 'message', current: ['admin-messages', 'admin-inbox', 'admin-notifications'], group: 'Communication' },
-  { name: 'admin-email', label: 'Email', icon: 'mail', current: ['admin-email'], group: 'Communication' },
+  { name: 'admin-email', label: 'Email', icon: 'mail', current: ['admin-email'], group: 'Communication', ownerOnly: true },
   { name: 'admin-accounting-invoices', label: 'Invoices', icon: 'receipt', current: ['admin-accounting', 'admin-accounting-invoices'], group: 'Finance' },
   { name: 'admin-accounting-books', label: 'Books', icon: 'folder', current: ['admin-accounting-books'], group: 'Finance' },
-  { name: 'admin-reports', label: 'Reports', icon: 'chart', current: ['admin-reports'], group: 'Finance' },
+  { name: 'admin-reports', label: 'Reports', icon: 'chart', current: ['admin-reports'], group: 'Finance', ownerOnly: true },
 ];
 
 export const STAFF_BOTTOM: StaffItem[] = [

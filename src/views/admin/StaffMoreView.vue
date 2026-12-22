@@ -37,7 +37,8 @@ async function signOut() {
     <h2 :id="`more-${g.heading}`" class="more-heading">{{ g.heading }}</h2>
     <ul class="more-list">
       <li v-for="i in g.items" :key="i.name">
-        <router-link :to="{ name: i.name }"><PortalIcon :name="i.icon" /> {{ i.label }}</router-link>
+        <span v-if="i.ownerOnly && !session.isOwner" class="more-disabled" aria-disabled="true"><PortalIcon :name="i.icon" /> {{ i.label }} <span class="nav-note">Owner only</span></span>
+        <router-link v-else :to="{ name: i.name }"><PortalIcon :name="i.icon" /> {{ i.label }}</router-link>
       </li>
     </ul>
   </section>

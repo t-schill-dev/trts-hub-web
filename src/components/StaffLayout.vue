@@ -80,7 +80,12 @@ async function signOut() {
             <p v-if="s.label" class="group-label">{{ s.label }}</p>
             <ul class="nav-list">
               <li v-for="i in s.items" :key="i.name">
-                <router-link :to="{ name: i.name }" class="nav-item" :class="{ planned: i.planned }"
+                <span v-if="i.ownerOnly && !session.isOwner" class="nav-item disabled" aria-disabled="true">
+                  <PortalIcon :name="i.icon" />
+                  <span>{{ i.label }}</span>
+                  <span class="nav-note">Owner only</span>
+                </span>
+                <router-link v-else :to="{ name: i.name }" class="nav-item" :class="{ planned: i.planned }"
                   :aria-current="isCurrent(i) ? 'page' : undefined">
                   <PortalIcon :name="i.icon" />
                   <span>{{ i.label }}</span>
