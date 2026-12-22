@@ -41,6 +41,8 @@ const noting = ref(false);
 const dividerId = ref<string | null>(null);
 const listEnd = ref<HTMLElement | null>(null);
 const root = ref<HTMLElement | null>(null);
+// Set once you mark a single message unread: stops opening/polling from marking it read again.
+const holdRead = ref(false);
 const uid = Math.random().toString(36).slice(2, 8);
 
 const items = computed<Item[]>(() => (thread.value?.items ?? []).filter((i) => (!props.onlyMessages || i.area === 'message' || i.area === 'note') && (!props.onlyComments || (i.area !== 'message' && i.area !== 'note'))));
@@ -54,7 +56,7 @@ async function load(first = false) {
     failed.value = false;
     const unread = t.items.filter((i) => i.kind === 'client' && !i.read);
     if (!dividerId.value && unread.length) dividerId.value = unread[0]!.id;
-    if (unread.length && !document.hidden && props.autoRead !== false) {
+    if (unread.length && !document.hidden && props.autoRead !== false && !holdRead.value) {
       // Reading it here is what marks it read. The divider stays where it was when the page opened.
       await adminApi.inboxRead(props.projectId, true).catch(() => undefined);
       emit('changed');
@@ -72,6 +74,7 @@ onMounted(() => load(true));
 usePolling(() => (busy.value ? undefined : load()));
 watch(() => props.projectId, () => {
   thread.value = null;
+  holdRead.value = false;
   dividerId.value = null;
   draft.value = noteDraft.value = problem.value = '';
   noting.value = false;
@@ -150,6 +153,14 @@ async function markAllRead() {
     emit('changed');
   }
 }
+async function toggleRead(i: Item) {
+  const read = !i.read;
+  holdRead.value = !read || holdRead.value;
+  if (await run(() => adminApi.inboxItemState(i.id, { read }), 'That did not save. Please try again.')) {
+    await load();
+    emit('changed');
+  }
+}
 async function markUnread() {
   if (await run(() => adminApi.inboxRead(props.projectId, false), 'That did not save. Please try again.')) {
     // Leave the page showing; the next open counts it as unread again.
@@ -201,9 +212,10 @@ async function markUnread() {
             <BaseButton type="button" variant="secondary" :disabled="busy" @click="startNote(i)" icon="pencil" icon-only title="Edit private note">Edit<span class="sr-only"> private note</span></BaseButton>
             <BaseButton type="button" variant="danger" icon="trash" :disabled="busy" @click="deleteNote(i)">Delete<span class="sr-only"> private note</span></BaseButton>
           </p>
-          <p v-if="i.kind === 'client' && canWrite" class="entry-actions">
-            <router-link v-if="i.taskId" :to="{ name: 'admin-today' }" class="task-link">Task is on Today</router-link>
-            <BaseButton v-else type="button" variant="secondary" icon="plus" :disabled="busy" title="Add a task to Today that leads back to this message" @click="makeTask(i)">Create task<span class="sr-only"> from this message</span></BaseButton>
+          <p v-if="i.kind === 'client'" class="entry-actions">
+            <BaseButton type="button" variant="secondary" icon="bell" :disabled="busy" @click="toggleRead(i)">{{ i.read ? 'Mark unread' : 'Mark read' }}<span class="sr-only"> this {{ i.area === 'message' ? 'message' : 'comment' }}</span></BaseButton>
+            <template v-if="canWrite"><router-link v-if="i.taskId" :to="{ name: 'admin-today' }" class="task-link">Task is on Today</router-link>
+            <BaseButton v-else type="button" variant="secondary" icon="plus" :disabled="busy" title="Add a task to Today that leads back to this message" @click="makeTask(i)">Create task<span class="sr-only"> from this message</span></BaseButton></template>
           </p>
         </li>
       </template>

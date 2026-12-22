@@ -26,6 +26,7 @@ beforeEach(() => {
     if (p === '/api/admin/tasks') return json({ tasks: list });
     if (p === '/api/admin/today') return json({ tasks: list.filter((t: any) => !t.done), followUps: [], calls: [], clientSteps: [] });
     if (p === '/api/admin/inbox/task-links') return json({ links: [] });
+    if (p.startsWith('/api/admin/inbox/items')) return json({ tabs: { all: 1, comments: 0, messages: 1, tasks: 0 }, filters: { open: 1, unread: 1, waiting: 1, done: 0 }, items: [{ id: 'm1', kind: 'message', projectId: 'p1', organizationId: O, organizationName: 'Harbor Health', projectName: 'Course', area: 'message', context: null, body: 'Can we move the call?', createdAt: '2026-12-21T15:00:00Z', authorName: 'Dana', read: false, done: false, waiting: true, taskId: null, dueOn: null }] });
     if (p.startsWith('/api/admin/organizations')) return json({ contacts: [] });
     if (p === '/api/admin/today/picks') return json({ limit: 5, addedToday: 0, items: [] });
     return json({ events: [], items: [], overdue: [] });
@@ -114,6 +115,18 @@ describe('Today shows only the most urgent tasks', () => {
     expect(sec.findAll('input[type="checkbox"]')).toHaveLength(7);
     expect(w.find('form.task-add').exists()).toBe(false); // tasks are added on the Tasks page, not on Today
     expect(w.find('section[aria-labelledby="health-h"]').exists()).toBe(true);
+    w.unmount();
+  });
+
+  it('lists the newest unread client messages and links to all unread', async () => {
+    as('owner');
+    const w = mount(TodayView, { global: { stubs }, attachTo: document.body });
+    await flushPromises();
+    const card = w.get('section[aria-labelledby="new-h"]');
+    expect(card.text()).toContain('New from clients');
+    expect(card.text()).toContain('Harbor Health');
+    expect(card.text()).toContain('Can we move the call?');
+    expect(card.text()).toContain('Open all unread');
     w.unmount();
   });
 });

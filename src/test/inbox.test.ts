@@ -59,6 +59,7 @@ function makeRouter() {
     history: createMemoryHistory(),
     routes: [
       { path: '/admin/inbox', name: 'admin-inbox', component: InboxView },
+      { path: '/admin/messages', name: 'admin-messages', component: { template: '<p>m</p>' } },
       { path: '/admin/projects', name: 'admin-projects', component: { template: '<p>p</p>' } },
       { path: '/admin/clients', name: 'admin', component: { template: '<p>c</p>' } },
       { path: '/admin/today', name: 'admin-today', component: { template: '<p>today</p>' } },
@@ -243,6 +244,15 @@ describe('reading and replying on the same page', () => {
     await w.findAll('button').find((b) => b.text() === 'Mark unread')!.trigger('click');
     await flushPromises();
     expect(calls.filter((c) => c.path === `/api/admin/inbox/${P1}/read`).at(-1)!.body).toEqual({ read: false });
+  });
+
+  it('marks one message unread from its own button', async () => {
+    const { w } = await open(`?thread=${P1}`);
+    const id = threadItems.find((x) => x.kind === 'client')!.id;
+    handlers[`POST /api/admin/inbox/items/${id}/state`] = () => json(200, { ok: true });
+    await w.findAll('.entry button').find((b) => b.text().startsWith('Mark unread'))!.trigger('click');
+    await flushPromises();
+    expect(calls.find((c) => c.path === `/api/admin/inbox/items/${id}/state`)!.body).toEqual({ read: false });
   });
 
   it('adds a private note, shown with words that say only the team sees it', async () => {
