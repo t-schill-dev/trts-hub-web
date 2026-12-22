@@ -1,0 +1,22 @@
+{
+  "name": "Training Solutions Hub",
+  "short_name": "Hub",
+  "description": "Private workspace for the Trauma Responsive Training Solutions team.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F6F3EE",
+  "theme_color": "#1F3345",
+  "icons": [
+    {
+      "src": "/favicon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
