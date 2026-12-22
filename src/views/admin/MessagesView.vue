@@ -189,7 +189,7 @@ const archive = () => run(async () => {
   <div class="record">
     <header class="page-head">
       <div>
-        <h1>Messages</h1>
+        <h1>Team messages</h1>
         <p class="lead-line">Team messages are only for you and your assistant. Clients never see them.</p>
       </div>
     </header>
@@ -300,7 +300,7 @@ const archive = () => run(async () => {
           </div>
           <span class="project-actions">
             <BaseButton type="button" variant="secondary" icon="bell" title="A muted project stays here but stops counting in the menu and the bell" @click="toggleMute('project', selectedProject.projectId)">{{ isMuted('project', selectedProject.projectId) ? 'Unmute' : 'Mute' }}</BaseButton>
-            <router-link class="name-link" :to="{ name: 'admin-client', params: { id: selectedProject.organizationId } }">Open client page</router-link>
+            <router-link class="name-link" :to="{ name: 'organization-project', params: { id: selectedProject.organizationId } }">Open client page</router-link>
           </span>
         </div>
         <div class="proj-tabs" role="tablist" aria-label="This project">
@@ -344,7 +344,7 @@ const archive = () => run(async () => {
           <thead><tr><th scope="col">Contact</th><th scope="col" class="num">Unread</th></tr></thead>
           <tbody>
             <tr v-for="r in unread.summary.records" :key="r.organizationId">
-              <th scope="row"><router-link class="name-link" :to="{ name: 'admin-contact', params: { id: r.organizationId } }">{{ r.organizationName }}</router-link></th>
+              <th scope="row"><router-link class="name-link" :to="{ name: 'organization', params: { id: r.organizationId } }">{{ r.organizationName }}</router-link></th>
               <td class="num"><span class="tag tag-today">{{ r.unread }} unread</span></td>
             </tr>
           </tbody>
@@ -363,11 +363,11 @@ const archive = () => run(async () => {
 }
 .channel-list, .channel-main { border: 0; border-radius: 0; margin: 0; box-shadow: none; }
 .channel-list { background: var(--navy-deep); color: var(--white); padding: 16px 12px; }
-.channel-list h2 { margin: 0 8px 8px; font-family: var(--font-body); font-size: var(--text-micro); letter-spacing: 0.06em; text-transform: uppercase; color: var(--on-navy-muted); }
+.channel-list h2 { margin: 0 8px 8px; font-family: var(--font-body); font-size: var(--text-micro); letter-spacing: 0.06em; color: var(--on-navy-muted); }
 .channel-nav { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 2px; }
 .channel-btn {
   width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left;
-  background: transparent; color: var(--on-navy-muted); border: 0; border-radius: 8px; padding: 6px 10px; min-height: 40px; font-weight: 400;
+  background: transparent; color: var(--on-navy-muted); border: 0; border-radius: var(--radius-input); padding: 6px 10px; min-height: 40px; font-weight: 400;
 }
 .channel-btn:hover:not([aria-current='true']) { background: var(--navy-hover); color: var(--white); }
 .channel-btn.has-unread { color: var(--white); font-weight: 700; }
@@ -386,7 +386,7 @@ const archive = () => run(async () => {
 .channel-more:hover { background: var(--navy-hover); color: var(--white); }
 @media (hover: none) { .channel-more { opacity: 1; } }
 .channel-item { position: relative; }
-.channel-menu { display: grid; gap: 4px; margin: 2px 0 6px 10px; padding: 6px; background: var(--white); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.25); }
+.channel-menu { display: grid; gap: 4px; margin: 2px 0 6px 10px; padding: 6px; background: var(--white); border-radius: 10px;  border: 1px solid var(--line); }
 .channel-menu button { justify-content: flex-start; min-height: 40px; }
 .count { background: var(--accent); color: var(--white); border-radius: 999px; padding: 0 8px; font-size: var(--text-caption); font-weight: 700; min-width: 24px; text-align: center; }
 .channel-list .secondary { background: transparent; color: var(--white); border-color: var(--navy-line); width: 100%; }

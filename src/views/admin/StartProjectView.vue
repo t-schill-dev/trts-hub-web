@@ -76,7 +76,7 @@ async function submit() {
       kickoffDate: kickoffDate.value || undefined,
       steps: steps.value.map((s) => ({ ...s, title: s.title.trim(), link: s.link?.trim() || null })),
     });
-    router.push({ name: 'admin-client', params: { id: props.id } });
+    router.push({ name: 'organization-project', params: { id: props.id } });
   } catch (e) {
     problem.value = e instanceof ApiError ? explain(e.code, e.field) : explain('unknown');
   } finally {
@@ -87,7 +87,7 @@ async function submit() {
 
 <template>
   <div class="record">
-    <BaseBreadcrumb :items="[{ label: 'Clients', to: { name: 'admin' } }, { label: page?.organization.name ?? 'Client', to: { name: 'admin-client', params: { id: props.id } } }, { label: 'Start project' }]" />
+    <BaseBreadcrumb :items="[{ label: 'Clients', to: { name: 'admin' } }, { label: page?.organization.name ?? 'Client', to: { name: 'organization-project', params: { id: props.id } } }, { label: 'Start project' }]" />
     <h1>Start project<template v-if="page"> for {{ page.organization.name }}</template></h1>
     <p v-if="!page && !problem" role="status">Loading…</p>
     <form v-if="page" class="card" novalidate @submit.prevent="submit">
@@ -125,7 +125,7 @@ async function submit() {
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
       <div class="row-actions">
         <BaseButton type="submit" :disabled="busy" icon="arrowRight">{{ busy ? 'Starting…' : 'Start project' }}</BaseButton>
-        <router-link class="button-link secondary" :to="{ name: 'admin-client', params: { id: props.id } }">Cancel</router-link>
+        <router-link class="button-link secondary" :to="{ name: 'organization-project', params: { id: props.id } }">Cancel</router-link>
       </div>
     </form>
     <p v-else-if="problem" class="problem" role="alert">{{ problem }}</p>

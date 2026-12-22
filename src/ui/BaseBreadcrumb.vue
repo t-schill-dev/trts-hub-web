@@ -37,7 +37,7 @@ const parentIndex = computed(() => {
 .breadcrumb { margin: 0 0 1rem; font-size: var(--text-ui); }
 ol { display: flex; flex-wrap: wrap; align-items: center; gap: .125rem .375rem; list-style: none; margin: 0; padding: 0; }
 li { display: inline-flex; align-items: center; gap: .375rem; min-width: 0; }
-a { display: inline-flex; align-items: center; gap: .375rem; min-height: 32px; padding: 0 .5rem; margin: 0 -.5rem; border-radius: 8px; color: var(--navy); text-decoration: none; }
+a { display: inline-flex; align-items: center; gap: .375rem; min-height: 32px; padding: 0 .5rem; margin: 0 -.5rem; border-radius: var(--radius-input); color: var(--navy); text-decoration: none; }
 a:hover { background: var(--sea-soft); }
 a .crumb-text { text-decoration: underline; text-decoration-color: var(--sea); text-underline-offset: 3px; text-decoration-thickness: 1px; }
 a:hover .crumb-text { text-decoration-color: var(--navy); }

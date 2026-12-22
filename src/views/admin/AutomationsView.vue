@@ -206,7 +206,7 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
         <form class="row-actions" novalidate @submit.prevent="saveLostDays">
           <label for="lost-days">Days on the board</label>
           <BaseInput id="lost-days" type="number" min="1" max="365" step="1" inputmode="numeric" :model-value="lostDays ?? data.lostKeepDays" :disabled="!canEdit || busy" @update:model-value="(v: string | number | undefined) => (lostDays = typeof v === 'number' ? v : Number(v))" />
-          <BaseButton v-if="canEdit" type="submit" variant="secondary" :disabled="busy">Save</BaseButton>
+          <BaseButton v-if="canEdit" type="submit" variant="secondary" :disabled="busy">Save days</BaseButton>
         </form>
       </section>
 
@@ -329,7 +329,7 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
               <tr v-for="l in sortedLog" :key="l.id">
                 <td>{{ formatDateTime(l.at) }}</td>
                 <td>{{ l.ruleName }}</td>
-                <td><router-link :to="{ name: 'admin-contact', params: { id: l.organizationId } }">{{ l.contact }}</router-link></td>
+                <td><router-link :to="{ name: 'organization', params: { id: l.organizationId } }">{{ l.contact }}</router-link></td>
                 <td><span class="tag" :class="l.result === 'failed' ? 'tag-overdue' : l.result === 'skipped' ? 'tag-later' : 'tag-done'">{{ rowResult(l) }}</span></td>
               </tr>
             </tbody>
@@ -362,7 +362,7 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
 .auto-rule-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
 .auto-sentence { margin: .4rem 0; }
 .auto-switch { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; min-width: 44px; font-weight: 700; }
-.auto-body { white-space: pre-wrap; font: inherit; background: var(--sand-bg); padding: .75rem 1rem; border-radius: 6px; margin: .5rem 0; }
+.auto-body { white-space: pre-wrap; font: inherit; background: var(--sand-bg); padding: .75rem 1rem; border-radius: var(--radius-input); margin: .5rem 0; }
 .auto-form { margin: 1rem 0; }
 .auto-form textarea, .auto-form input { width: 100%; }
 .auto-flash { position: sticky; top: 0; z-index: 2; }

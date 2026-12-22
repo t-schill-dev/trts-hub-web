@@ -5,6 +5,8 @@
   --navy: #1f3345;
   --navy-deep: #16283a;
   --navy-hover: #2b4459;
+  --scrim: rgba(31, 45, 61, .45); /* modal backdrop */
+  --hover-tint: rgba(31, 45, 61, .07); /* neutral hover fill on white and linen */
   --navy-line: #36506a;
   --on-navy-muted: #b3c6c7;
 

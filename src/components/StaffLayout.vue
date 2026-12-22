@@ -37,7 +37,7 @@ usePolling(() => team.load(session.isOwner), 30_000);
 const badge = (i: StaffItem) => (i.name === 'admin-messages' ? team.teamTotal + team.notificationsTotal : i.name === 'admin-email' ? team.emailTotal : 0);
 
 /** On a favorite client's page the favorite row is the current item, so Clients is not also filled. */
-const onFavorite = computed(() => route.name === 'admin-client' && favorites.shown.some((f) => f.id === String(route.params.id)));
+const onFavorite = computed(() => route.name === 'organization-project' && favorites.shown.some((f) => f.id === String(route.params.id)));
 const isCurrent = (i: StaffItem) => i.current.includes(String(route.name)) && !(i.name === 'admin' && onFavorite.value);
 
 const isMore = computed(() => route.name === 'admin-more' || STAFF_MORE.some(isCurrent));

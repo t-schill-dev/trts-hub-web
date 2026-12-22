@@ -19,7 +19,7 @@ const stubs = { RouterLink: { template: '<a><slot /></a>' } };
 beforeEach(() => {
   setActivePinia(createPinia());
   vi.spyOn(globalThis, 'fetch').mockImplementation((url) =>
-    String(url) === '/api/admin/crm/today' ? json(200, data) : json(404, { error: 'not_found' }));
+    String(url) === '/api/admin/today' ? json(200, data) : json(404, { error: 'not_found' }));
 });
 afterEach(() => vi.restoreAllMocks());
 const as = (role: 'owner' | 'assistant') => {
@@ -27,7 +27,7 @@ const as = (role: 'owner' | 'assistant') => {
 };
 
 describe('Today', () => {
-  it('shows follow-ups and calls with links; the only controls are the owner\'s task form and Done buttons', async () => {
+  it('shows follow-ups and calls with links; the only controls are the task checkboxes', async () => {
     as('owner');
     const w = mount(TodayView, { global: { stubs } });
     await flushPromises();
@@ -37,10 +37,12 @@ describe('Today', () => {
     // A call three days away is not today: Today only links to it, and the Calendar's Upcoming list shows it.
     expect(w.text()).not.toContain('Discovery call');
     expect(w.text()).toContain('1 more item coming up');
-    expect(w.text()).toContain('Call Jordan'); // the title is the one link to the record
-    // Contacts holds the follow-up and the call; open tasks are under Tasks (see tasksPanel.test.ts); nothing else can be changed.
-    expect(w.get('section[aria-labelledby="own-tasks-h"]').text()).toContain('Send the proposal');
-    expect(w.findAll('input, button, form, select, textarea').every((e) => e.element.closest('section[aria-labelledby="own-tasks-h"]'))).toBe(true);
+    // Open tasks sit in the same list and can be checked off there; task creation lives on the Tasks page.
+    const next = w.get('section[aria-labelledby="next-h"]');
+    expect(next.text()).toContain('Send the proposal');
+    expect(next.find('input[type="checkbox"]').exists()).toBe(true);
+    expect(w.findAll('form')).toHaveLength(0);
+    expect(w.findAll('input, button, select, textarea').every((e) => e.element.closest('section[aria-labelledby="next-h"]'))).toBe(true);
   });
 
   it('the assistant sees the same page read only, tasks included', async () => {
@@ -49,7 +51,7 @@ describe('Today', () => {
     await flushPromises();
     expect(w.text()).toContain('Call Jordan');
     expect(w.findAll('input, button:not(.th-sort), form')).toHaveLength(0);
-    expect(w.get('section[aria-labelledby="own-tasks-h"]').text()).toContain('Send the proposal');
+    expect(w.get('section[aria-labelledby="next-h"]').text()).toContain('Send the proposal');
   });
 });
 
@@ -68,7 +70,8 @@ describe('Today with client steps', () => {
     await flushPromises();
     // One row per client, showing only its next step, so three steps for one client are one client.
     expect(w.text()).toContain('1 client waiting on you');
-    expect(w.get('section[aria-labelledby="clients-h"]').findAll('.ranked > li')).toHaveLength(1);
+    const moves = w.findAll('section[aria-labelledby="next-h"] .today-list > li').filter((li) => li.find('.kind').text() === 'Your move');
+    expect(moves).toHaveLength(1);
     expect(w.text()).toContain('Add the signing link');
     expect(w.text()).not.toContain('Pay the deposit invoice');
     expect(w.text()).not.toContain('Upload your documents');
@@ -98,7 +101,7 @@ describe('Today ranking', () => {
     as('owner');
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
     vi.mocked(fetch).mockImplementation((url) => {
-      if (String(url) === '/api/admin/crm/contacts') {
+      if (String(url) === '/api/admin/organizations') {
         return json(200, { contacts: [
           { organizationId: ORG, name: 'Harbor Health', lifecycle: 'lead', tags: [], source: 'Contact form', origin: 'inbound', contactName: 'Casey M.',
             stage: 'to_contact', followUpOn: null, lastActivityAt: null, portalStage: null, active: true, emails: [], people: [], possibleDuplicateOf: null },
@@ -106,7 +109,7 @@ describe('Today ranking', () => {
             stage: 'contacted', followUpOn: null, lastActivityAt: null, portalStage: null, active: true, emails: [], people: [], possibleDuplicateOf: null },
         ] });
       }
-      if (String(url) !== '/api/admin/crm/today') return json(404, { error: 'not_found' });
+      if (String(url) !== '/api/admin/today') return json(404, { error: 'not_found' });
       return json(200, {
         calls: [],
         tasks: [{ id: 't2', title: 'Plan the week', dueOn: null, done: false, organizationId: null, organizationName: null }],
@@ -119,13 +122,41 @@ describe('Today ranking', () => {
     });
     const w = mount(TodayView, { global: { stubs } });
     await flushPromises();
-    const clients = w.get('section[aria-labelledby="clients-h"]');
-    const contacts = w.get('section[aria-labelledby="contacts-h"]');
-    expect(clients.findAll('.ranked > li strong').map((x) => x.text())).toEqual(['Add the signing link']);
-    // Contacts: overdue first, then due today, then new leads nobody has contacted.
-    expect(contacts.findAll('.ranked > li strong').map((x) => x.text())).toEqual(['Long overdue', 'Due today', 'Harbor Health']);
-    expect(contacts.text()).toContain('Casey M. · Contact form');
-    expect(contacts.text()).not.toContain('Old lead');
+    const next = w.get('section[aria-labelledby="next-h"]');
+    // One ranked list: overdue first, then due today, then undated client steps and new leads, then undated tasks.
+    expect(next.findAll('.today-list > li strong').map((x) => x.text())).toEqual(['Long overdue', 'Due today', 'Add the signing link', 'Harbor Health', 'Plan the week']);
+    expect(next.text()).toContain('Casey M. · Contact form');
+    expect(next.text()).not.toContain('Old lead');
     expect(w.text()).toContain('Good');
+  });
+});
+
+describe('Today Do next', () => {
+  it('ranks clients and pipeline items in one list, marks the top item, and tags its urgency', async () => {
+    as('owner');
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+    vi.mocked(fetch).mockImplementation((url) => {
+      if (String(url) === '/api/admin/organizations') {
+        return json(200, { contacts: [
+          { organizationId: ORG, name: 'Harbor Health', lifecycle: 'lead', tags: [], source: 'Contact form', origin: 'inbound', contactName: 'Casey M.',
+            stage: 'to_contact', followUpOn: null, lastActivityAt: null, portalStage: null, active: true, emails: [], people: [], possibleDuplicateOf: null },
+        ] });
+      }
+      if (String(url) !== '/api/admin/today') return json(404, { error: 'not_found' });
+      return json(200, {
+        calls: [],
+        tasks: [],
+        clientSteps: [{ stepId: 's1', title: 'Add the signing link', dueAt: null, organizationId: ORG, organizationName: 'Harbor Health' }],
+        followUps: [
+          { dealId: 'd2', organizationId: ORG, organizationName: 'Camp', stage: 'contacted', followUpOn: today, nextStep: 'Due today' },
+          { dealId: 'd1', organizationId: ORG, organizationName: 'Camp', stage: 'contacted', followUpOn: '2020-01-01', nextStep: 'Long overdue' },
+        ],
+      });
+    });
+    const w = mount(TodayView, { global: { stubs } });
+    await flushPromises();
+    const items = w.findAll('section[aria-labelledby="next-h"] .today-list > li');
+    expect(items.map((li) => li.find('.row-title strong').text())).toEqual(['Long overdue', 'Due today', 'Add the signing link', 'Harbor Health']);
+    expect(items[0]!.classes()).toContain('tone-overdue');
   });
 });

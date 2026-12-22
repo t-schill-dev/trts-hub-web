@@ -39,16 +39,16 @@ const org = computed(() => record.value?.organization ?? null);
 const portal = computed(() => record.value?.portal ?? null);
 const category = computed(() => (record.value ? categoryOf(record.value.organization.lifecycle, record.value.deals[0]?.stage ?? null) : 'lead'));
 const deal = computed(() => record.value?.deals[0] ?? null);
-const onPortal = computed(() => route.name === 'admin-client');
+const onPortal = computed(() => route.name === 'organization-project');
 /** Leads have no portal yet; the tab appears once they are invited. */
 // Every organization has a client page, leads included, so it is not a
 // signal. A portal exists once the record has one or the lead was invited.
 const hasPortal = computed(() => !!portal.value || (!!org.value && org.value.lifecycle !== 'lead') || onPortal.value);
-/** Clients come from All clients; leads and past contacts come from Contacts. */
+/** The Project tab shows for a client, or for anyone with a project. An onboarding project counts, so an invited lead has one. */
+const hasProject = computed(() => org.value?.lifecycle === 'client' || !!portal.value || onPortal.value);
+/** Every organization, leads and clients alike, comes from the one Organizations list. */
 const crumbs = computed(() => [
-  hasPortal.value || org.value?.lifecycle === 'client'
-    ? { label: 'Clients', to: { name: 'admin' } }
-    : { label: 'Contacts', to: { name: 'admin-contacts' } },
+  { label: 'Organizations', to: { name: 'organizations' } },
   { label: org.value?.name ?? 'Record' },
 ]);
 const portalLine = computed(() => {
@@ -69,7 +69,7 @@ const portalLine = computed(() => {
         <h1>{{ org.name }} <FavoriteStar v-if="hasPortal" :organization-id="props.id" :name="org.name" /></h1>
         <p class="record-sub">
           <span class="tag" :class="`tag-${category.replace('_', '-')}`">{{ CATEGORY_LABEL[category] }}</span>
-          <span v-if="deal"> · Sales: {{ STAGE_LABEL[deal.stage] }}</span>
+          <span v-if="deal"> · Stage: {{ STAGE_LABEL[deal.stage] }}</span>
           <span v-if="portalLine"> · {{ portalLine }}</span>
           <span v-if="onPortal && portalStatus"> · <span class="badge" :class="`stage-${portalStatus.tone}`">{{ portalStatus.label }}</span></span>
           <span v-if="org.source"> · {{ org.source }}</span>
@@ -86,9 +86,9 @@ const portalLine = computed(() => {
     </header>
     <h1 v-else-if="failed" class="sr-only">Record</h1>
 
-    <SectionBar v-if="hasPortal" label="Parts of this record" :current="onPortal ? 'portal' : 'sales'" :items="[
-      { key: 'sales', label: 'Sales', to: { name: 'admin-contact', params: { id: props.id } } },
-      { key: 'portal', label: 'Client portal', to: { name: 'admin-client', params: { id: props.id } } },
+    <SectionBar v-if="hasProject" label="Parts of this record" :current="onPortal ? 'project' : 'contact'" :items="[
+      { key: 'contact', label: 'Contact', to: { name: 'organization', params: { id: props.id } } },
+      { key: 'project', label: 'Project', to: { name: 'organization-project', params: { id: props.id } } },
     ]" />
 
     <router-view :key="String(route.name)" />

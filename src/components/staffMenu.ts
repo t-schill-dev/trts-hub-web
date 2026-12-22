@@ -2,7 +2,8 @@
 // on the desktop sidebar (Productivity, Growth, Clients, Communication, Finance, Planned), in this order. Unbuilt
 // items sit together under Planned so the working ones read first. Every planned item is always shown;
 // items not built yet open a "Not built yet" page. Within a group, items keep their order.
-// Phone bottom bar: Today, Pipeline, Contacts, Messages and More (everything else).
+// Phone bottom bar: Today, Pipeline, Organizations, Messages and More (everything else).
+// Organizations is one list for contacts and clients; a client's Project tab sits inside it.
 import type { PATHS } from './PortalIcon.vue';
 
 export type StaffItem = {
@@ -24,8 +25,7 @@ export const STAFF_MAIN: StaffItem[] = [
   { name: 'admin-marketing', label: 'Marketing', icon: 'flag', current: ['admin-marketing'], group: 'Growth' },
   { name: 'admin-funnel', label: 'Funnel', icon: 'funnel', current: ['admin-funnel'], group: 'Growth' },
   { name: 'admin-pipeline', label: 'Pipeline', icon: 'board', current: ['admin-pipeline'], group: 'Growth' },
-  { name: 'admin-contacts', label: 'Contacts', icon: 'users', current: ['admin-contacts', 'admin-contact', 'admin-invite'], group: 'Clients' },
-  { name: 'admin', label: 'Clients', icon: 'list', current: ['admin', 'admin-client', 'admin-new-client', 'admin-start-project'], group: 'Clients' },
+  { name: 'organizations', label: 'Organizations', icon: 'users', current: ['admin', 'organizations', 'organization', 'organization-project', 'organization-invite', 'organization-new', 'organization-start-project'], group: 'Clients' },
   { name: 'admin-projects', label: 'Projects', icon: 'folder', current: ['admin-projects'], group: 'Clients' },
   { name: 'admin-messages', label: 'Messages', icon: 'message', current: ['admin-messages', 'admin-inbox', 'admin-notifications'], group: 'Communication' },
   { name: 'admin-email', label: 'Email', icon: 'mail', current: ['admin-email'], group: 'Communication' },
@@ -40,7 +40,7 @@ export const STAFF_BOTTOM: StaffItem[] = [
 ];
 
 /** Phone bottom bar: four main items plus More. */
-const TAB_NAMES = ['admin-today', 'admin-pipeline', 'admin-contacts', 'admin-messages'];
+const TAB_NAMES = ['admin-today', 'admin-pipeline', 'organizations', 'admin-messages'];
 export const STAFF_TABS = STAFF_MAIN.filter((i) => TAB_NAMES.includes(i.name));
 export const STAFF_MORE = [...STAFF_MAIN.filter((i) => !TAB_NAMES.includes(i.name)), ...STAFF_BOTTOM];
 
@@ -48,7 +48,7 @@ export const STAFF_MORE = [...STAFF_MAIN.filter((i) => !TAB_NAMES.includes(i.nam
 const MORE_GROUPS: { heading: string; names: string[] }[] = [
   { heading: 'Productivity', names: ['admin-tasks', 'admin-calendar', 'admin-ask'] },
   { heading: 'Growth', names: ['admin-marketing', 'admin-funnel'] },
-  { heading: 'Clients', names: ['admin', 'admin-projects'] },
+  { heading: 'Clients', names: ['organizations', 'admin-projects'] },
   { heading: 'Communication', names: ['admin-email'] },
   { heading: 'Finance', names: ['admin-accounting-invoices', 'admin-accounting-books', 'admin-reports'] },
   { heading: 'Account', names: STAFF_BOTTOM.map((i) => i.name) },

@@ -289,7 +289,7 @@ async function moveQuiet() {
       <p class="lead-line">Lead, then Opportunity, then Client. Each move is logged on the record.</p>
     </div>
     <div v-if="session.isOwner" class="head-actions">
-      <router-link class="button-link" :to="{ name: 'admin-contacts' }" title="Pick contacts that are not on the board yet and add them"><PortalIcon name="plus" />Add from Contacts</router-link>
+      <router-link class="button-link" :to="{ name: 'organizations' }" title="Pick contacts that are not on the board yet and add them"><PortalIcon name="plus" />Add from Contacts</router-link>
     </div>
   </div>
   <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
@@ -351,7 +351,7 @@ async function moveQuiet() {
         <article v-for="d in visibleCards(col.stage, col.cards)" :key="d.dealId" class="deal m-card m-settle-in"
           :class="[{ dragging: dragging?.dealId === d.dealId }, arrivalClass(d)]" :draggable="session.isOwner" tabindex="0"
           @click="openCard(d, $event)" @keydown.enter.self="openCard(d, $event)" @dragstart="startDrag(d, $event)" @dragend="endDrag">
-          <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
+          <router-link draggable="false" :to="{ name: 'organization', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
           <span class="row-sub">{{ [d.contactName && d.contactName !== d.organizationName ? d.contactName : d.contactName ? '' : 'No contact', d.source].filter(Boolean).join(' · ') }}</span>
           <span v-if="d.valueEstimate !== null || d.followUpOn" class="row-sub deal-meta">{{ [d.valueEstimate !== null ? formatMoney(d.valueEstimate) : '', d.followUpOn ? formatCalendarShort(d.followUpOn) : ''].filter(Boolean).join(' · ') }}</span>
           <span v-if="nextCall[d.organizationId] && !d.followUpOn" class="row-sub booked-call">Call booked: {{ formatDateTime(nextCall[d.organizationId] ?? null) }}</span>
@@ -381,10 +381,10 @@ async function moveQuiet() {
           <article v-for="d in closedWon" :key="d.dealId" class="deal deal-compact m-settle-in"
             :class="[{ dragging: dragging?.dealId === d.dealId }, arrivalClass(d)]" :draggable="session.isOwner" tabindex="0"
             @click="openCard(d, $event)" @keydown.enter.self="openCard(d, $event)" @dragstart="startDrag(d, $event)" @dragend="endDrag">
-            <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
+            <router-link draggable="false" :to="{ name: 'organization', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
             <span v-if="d.valueEstimate !== null" class="row-sub">{{ formatMoney(d.valueEstimate) }}</span>
             <router-link v-if="session.isOwner && d.lifecycle === 'lead'" draggable="false" class="button-link"
-              :to="{ name: 'admin-invite', params: { leadId: d.organizationId } }" title="Invite to portal: set up this client's portal and email them an invitation"><PortalIcon name="send" />Invite<span class="sr-only"> for {{ d.organizationName }}</span></router-link>
+              :to="{ name: 'organization-invite', params: { leadId: d.organizationId } }" title="Invite to portal: set up this client's portal and email them an invitation"><PortalIcon name="send" />Invite<span class="sr-only"> for {{ d.organizationName }}</span></router-link>
             <MoveStage v-if="session.isOwner" :id="d.dealId" :stage="d.stage" :name="d.organizationName" :is-rfp="d.isRfp" @move="(s, r) => move(d, s, r)" />
           </article>
           <p v-if="!closedWon.length" class="empty-note">Nothing here.</p>
@@ -403,7 +403,7 @@ async function moveQuiet() {
           <article v-for="d in closedLost" :key="d.dealId" class="deal deal-compact m-settle-in"
             :class="[{ dragging: dragging?.dealId === d.dealId }, arrivalClass(d)]" :draggable="session.isOwner" tabindex="0"
             @click="openCard(d, $event)" @keydown.enter.self="openCard(d, $event)" @dragstart="startDrag(d, $event)" @dragend="endDrag">
-            <router-link draggable="false" :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
+            <router-link draggable="false" :to="{ name: 'organization', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
             <span class="row-sub">{{ d.lostReason ?? 'No reason noted' }}{{ d.valueEstimate !== null ? ` · ${formatMoney(d.valueEstimate)}` : '' }}</span>
             <MoveStage v-if="session.isOwner" :id="d.dealId" :stage="d.stage" :name="d.organizationName" :is-rfp="d.isRfp" @move="(s, r) => move(d, s, r)" />
           </article>
@@ -428,7 +428,7 @@ async function moveQuiet() {
           </form>
           <article v-for="d in col.cards" :key="d.dealId" class="deal deal-compact" :class="{ dragging: dragging?.dealId === d.dealId }" :draggable="session.isOwner" tabindex="0"
             @click="openCard(d, $event)" @keydown.enter.self="openCard(d, $event)" @dragstart="startDrag(d, $event)" @dragend="endDrag">
-            <router-link :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
+            <router-link :to="{ name: 'organization', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
             <span class="row-sub">{{ [d.contactName && d.contactName !== d.organizationName ? d.contactName : '', d.source].filter(Boolean).join(' · ') }}</span>
             <span v-if="d.stage === 'lost'" class="row-sub">{{ d.lostReason ?? 'No reason noted' }}</span>
             <span v-if="d.valueEstimate !== null" class="row-sub">{{ formatMoney(d.valueEstimate) }}</span>
@@ -442,15 +442,15 @@ async function moveQuiet() {
       <h2 id="side-title">{{ STAGE_LABEL[sideCol.stage] }}: all {{ sideCol.cards.length }}</h2>
       <ul>
         <li v-for="d in sideCol.cards" :key="d.dealId">
-          <router-link :to="{ name: 'admin-contact', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
+          <router-link :to="{ name: 'organization', params: { id: d.organizationId } }">{{ d.organizationName }}</router-link>
           <span class="row-sub">{{ [d.contactName, d.source].filter(Boolean).join(' · ') }}</span>
           <MoveStage v-if="session.isOwner" :id="`side-${d.dealId}`" :stage="d.stage" :name="d.organizationName" :is-rfp="d.isRfp" @move="(s, r) => move(d, s, r)" />
         </li>
       </ul>
-      <BaseButton type="button" variant="secondary" @click="sideList = null" icon="close">Close</BaseButton>
+      <BaseButton type="button" variant="secondary" @click="sideList = null" icon="close" icon-only title="Close">Close</BaseButton>
     </section>
     <aside v-if="detail" class="side-list card-detail" role="dialog" aria-modal="false" aria-labelledby="detail-title" @keydown.esc="detail = null">
-      <h2 id="detail-title"><router-link :to="{ name: 'admin-contact', params: { id: detail.organizationId } }" title="Open this contact in Contacts">{{ detail.organizationName }}</router-link></h2>
+      <h2 id="detail-title"><router-link :to="{ name: 'organization', params: { id: detail.organizationId } }" title="Open this contact in Contacts">{{ detail.organizationName }}</router-link></h2>
       <p class="hint">Click the name to open the full contact in Contacts.</p>
       <dl class="detail-list">
         <div><dt>Stage</dt><dd>{{ STAGE_LABEL[detail.stage] }}</dd></div>
@@ -466,8 +466,8 @@ async function moveQuiet() {
         <div v-if="detail.isRfp"><dt>Label</dt><dd>RFP</dd></div>
       </dl>
       <div class="row-actions">
-        <router-link class="button-link" :to="{ name: 'admin-contact', params: { id: detail.organizationId } }"><PortalIcon name="user" />Open contact</router-link>
-        <BaseButton type="button" variant="secondary" @click="detail = null" icon="close">Close</BaseButton>
+        <router-link class="button-link" :to="{ name: 'organization', params: { id: detail.organizationId } }"><PortalIcon name="user" />Open contact</router-link>
+        <BaseButton type="button" variant="secondary" @click="detail = null" icon="close" icon-only title="Close">Close</BaseButton>
       </div>
     </aside>
     <div v-if="nurtureCard" class="nurture-pop" role="dialog" aria-modal="false" aria-labelledby="nurture-title" @keydown.esc="nurtureCard = null">
@@ -489,7 +489,7 @@ async function moveQuiet() {
         <BaseButton v-if="nurtureCard.stage !== 'lost' && nurtureCard.stage !== 'nurture'" type="button" variant="secondary" @click="undoNurture" icon="undo">
           Undo, move back to {{ STAGE_LABEL[nurtureCard.stage] }}
         </BaseButton>
-        <BaseButton type="button" variant="secondary" @click="nurtureCard = null" icon="close">Close</BaseButton>
+        <BaseButton type="button" variant="secondary" @click="nurtureCard = null" icon="close" icon-only title="Close">Close</BaseButton>
       </div>
     </div>
     <p class="hint board-hint">Drag a card to move it, click a card for details, or use its Move to menu, which works on every device.</p>
@@ -498,19 +498,19 @@ async function moveQuiet() {
 </template>
 
 <style scoped>
-.quiet-prompt { border: 1px solid var(--sand-edge); background: var(--sand-bg); border-radius: 8px; padding: 1rem; margin: 0 0 1rem; }
+.quiet-prompt { border: 1px solid var(--sand-edge); background: var(--sand-bg); border-radius: var(--radius-input); padding: 1rem; margin: 0 0 1rem; }
 .quiet-prompt h2 { margin-top: 0; }
 .quiet-list { list-style: none; margin: 0.5rem 0; padding: 0; max-height: 18rem; overflow: auto; }
 .quiet-list li { display: flex; gap: 0.5rem; align-items: center; min-height: 2.75rem; }
 .quiet-list input { width: 1.5rem; height: 1.5rem; min-height: 0; }
-.over-limit { color: var(--danger, #8a1c1c); font-weight: 600; }
+.over-limit { color: var(--danger-fg); font-weight: 600; }
 .show-more { margin-top: 0.5rem; }
 .detail-list { margin: 0 0 1rem; display: grid; gap: 0.5rem; }
 .detail-list div { display: grid; gap: 2px; }
 .detail-list dt { font-size: var(--text-caption); color: var(--muted); font-weight: 700; }
 .detail-list dd { margin: 0; overflow-wrap: anywhere; }
 .card-detail h2 a { text-decoration: underline; }
-.side-list { position: fixed; inset: 0 0 0 auto; width: min(26rem, 100%); background: #fff; border-left: 1px solid var(--sand-edge); padding: 1rem; overflow: auto; z-index: 20; box-shadow: -4px 0 16px rgba(0, 0, 0, 0.12); }
+.side-list { position: fixed; inset: 0 0 0 auto; width: min(26rem, 100%); background: #fff; border-left: 1px solid var(--sand-edge); padding: 1rem; overflow: auto; z-index: 20; }
 .side-list ul { list-style: none; margin: 0 0 1rem; padding: 0; }
 .side-list li { display: flex; flex-direction: column; gap: 2px; padding: 0.5rem 0; border-bottom: 1px solid var(--sand-edge); }
 .phone-stages, .phone-hint { display: none; }
@@ -529,6 +529,6 @@ async function moveQuiet() {
 
 .rfp-board { margin-top: var(--space-6, 2rem); }
 .rfp-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-3, 1rem); align-items: start; }
-.rfp-cols .drop-hot { outline: 2px dashed var(--accent, #1f2a44); outline-offset: 2px; }
+.rfp-cols .drop-hot { outline: 2px dashed var(--accent); outline-offset: 2px; }
 .rfp-cols h3 { display: flex; justify-content: space-between; }
 </style>

@@ -43,13 +43,21 @@ const bottom: Item[] = [
 ];
 const tabs: Item[] = [
   { name: 'home', label: 'Home', icon: 'home' },
-  { name: 'project', label: 'Project', icon: 'layers' },
+  { name: 'getting-started', label: 'Steps', icon: 'flag' },
   { name: 'messages', label: 'Messages', icon: 'message' },
   { name: 'files', label: 'Files', icon: 'folder' },
   { name: 'more', label: 'More', icon: 'more' },
 ];
 /** Items reached through "More" on phones count as "More" being current. */
 const inMore = computed(() => !tabs.some((t) => t.name === route.name));
+
+/** The main menu in three small groups of related items (at most three each). The order never changes: groups only separate. */
+const MAIN_GROUPS: string[][] = [
+  ['home', 'getting-started', 'project'],
+  ['actions', 'messages', 'files'],
+  ['requirements', 'invoices'],
+];
+const mainGroups = MAIN_GROUPS.map((names) => names.map((n) => main.find((i) => i.name === n)!));
 
 const project = computed(() => overview.data?.project ?? null);
 const onboardingDone = computed(() => !!project.value && project.value.phase !== 'onboarding');
@@ -70,8 +78,8 @@ const onboardingDone = computed(() => !!project.value && project.value.phase !==
         <span class="project-org">{{ project.organizationName }}</span>
         <span class="project-name">{{ project.name }}</span>
       </div>
-      <ul class="nav-list">
-        <li v-for="i in main" :key="i.name">
+      <ul v-for="(group, g) in mainGroups" :key="g" class="nav-list nav-group">
+        <li v-for="i in group" :key="i.name">
           <router-link :to="{ name: i.name }" class="nav-item">
             <PortalIcon :name="i.icon" />
             <span>{{ i.label }}</span>

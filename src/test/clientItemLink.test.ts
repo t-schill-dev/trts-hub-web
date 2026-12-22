@@ -5,7 +5,7 @@ const base = { id: 'c1', organizationId: 'org-1', organizationName: 'Harbor Heal
 
 describe('where a notification opens', () => {
   it('a project message opens the client\'s Messages tab', () => {
-    expect(itemLink({ ...base, area: 'message', targetId: null })).toEqual({ name: 'admin-client', params: { id: 'org-1' }, query: { tab: 'messages' } });
+    expect(itemLink({ ...base, area: 'message', targetId: null })).toEqual({ name: 'organization-project', params: { id: 'org-1' }, query: { tab: 'messages' } });
   });
   it('a step comment opens that step; a part and a requirement open theirs', () => {
     expect((itemLink({ ...base, area: 'step', targetId: 's1' }) as { query: unknown }).query).toEqual({ tab: 'overview', step: 's1' });

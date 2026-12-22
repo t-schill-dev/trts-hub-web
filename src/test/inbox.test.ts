@@ -49,7 +49,7 @@ function mockApi() {
     if (key === 'GET /api/admin/inbox/task-links') return json(200, { links: [] });
     if (key.startsWith('POST /api/admin/inbox/') && key.endsWith('/read')) return json(200, { ok: true });
     if (key === 'GET /api/admin/team/summary') return json(200, { teamUnread: 0, mentionsUnread: 0, totalUnread: 0, channels: [], records: [], staff: [] });
-    if (key === 'GET /api/admin/client-notifications') return json(200, { unread: 0, items: [] });
+    if (key === 'GET /api/admin/notifications') return json(200, { unread: 0, items: [] });
     return json(404, { error: 'not_found' });
   });
 }
@@ -67,7 +67,7 @@ function makeRouter() {
       { path: '/admin/tasks', name: 'admin-tasks', component: { template: '<p>tasks</p>' } },
       { path: '/admin/accounting/invoices', name: 'admin-accounting-invoices', component: { template: '<p>invoices</p>' } },
       { path: '/admin/email', name: 'admin-email', component: { template: '<p>email</p>' } },
-      { path: '/admin/contacts/:id', name: 'admin-contact', component: { template: '<p>contact</p>' } },
+      { path: '/admin/contacts/:id', name: 'organization', component: { template: '<p>contact</p>' } },
     ],
   });
 }
@@ -189,19 +189,21 @@ describe('a client\'s Messages tab', () => {
 });
 
 describe('Today and the menu', () => {
-  it('lists a task made from a message with a link back to it, and nothing else about tasks', async () => {
+  it('lists a task made from a message with a link back to it; the other task has no such link', async () => {
     const T1 = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
     const T2 = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
     const task = (id: string, title: string) => ({ id, title, dueOn: null, done: false, organizationId: O1, organizationName: 'Harbor Health' });
-    handlers['GET /api/admin/crm/today'] = () => json(200, { tasks: [task(T1, 'Reply to Harbor Health: Can we move the call?'), task(T2, 'Unrelated task')], followUps: [], calls: [], clientSteps: [] });
+    handlers['GET /api/admin/today'] = () => json(200, { tasks: [task(T1, 'Reply to Harbor Health: Can we move the call?'), task(T2, 'Unrelated task')], followUps: [], calls: [], clientSteps: [] });
     handlers['GET /api/admin/inbox/task-links'] = () => json(200, { links: [{ taskId: T1, projectId: P1, commentId: M2 }] });
     const router = makeRouter();
     const w = mount(TodayView, { global: { plugins: [router] } });
     await flushPromises();
-    const sec = w.get('[aria-labelledby="tasks-h"]');
+    const sec = w.get('section[aria-labelledby="next-h"]');
     expect(sec.text()).toContain('Reply to Harbor Health: Can we move the call?');
-    expect(sec.text()).not.toContain('Unrelated task');
-    expect(sec.get('a').attributes('href')).toBe(`/admin/inbox?thread=${P1}`);
+    expect(sec.text()).toContain('Unrelated task');
+    const message = sec.findAll('a').find((a) => a.text().includes('Reply to Harbor Health'))!;
+    expect(message.attributes('href')).toBe(`/admin/inbox?thread=${P1}`);
+    expect(sec.findAll('a').filter((a) => a.text().includes('Unrelated task')).every((a) => !a.attributes('href')?.includes('thread='))).toBe(true);
   });
 
   it('has no Client inbox menu item; old inbox and Notifications addresses land in Messages', async () => {

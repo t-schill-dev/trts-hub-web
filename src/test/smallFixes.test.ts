@@ -30,10 +30,10 @@ function makeRouter() {
     history: createMemoryHistory(),
     routes: [
       { path: '/admin', name: 'admin', component: Empty },
-      { path: '/admin/clients/new', name: 'admin-new-client', component: Empty },
-      { path: '/admin/contacts', name: 'admin-contacts', component: Empty },
-      { path: '/admin/clients/:id', name: 'admin-client', component: Empty },
-      { path: '/admin/records/:id', name: 'admin-contact', component: Empty },
+      { path: '/admin/clients/new', name: 'organization-new', component: Empty },
+      { path: '/admin/contacts', name: 'organizations', component: Empty },
+      { path: '/admin/clients/:id', name: 'organization-project', component: Empty },
+      { path: '/admin/records/:id', name: 'organization', component: Empty },
       { path: '/admin/preview-client', name: 'admin-preview-client', component: Empty },
       { path: '/admin/steps', name: 'admin-steps', component: Empty },
     ],
@@ -56,7 +56,7 @@ describe('late items in the Clients view', () => {
   const overdue = { items: [late('o2', 'a'), late('o2', 'b'), late('o3', 'c')] };
 
   it('shows the late count per client in words, and none for a client with nothing late', async () => {
-    mockApi({ 'GET /api/admin/clients': () => json(200, { clients: list }), 'GET /api/admin/overdue': () => json(200, overdue) });
+    mockApi({ 'GET /api/admin/projects': () => json(200, { clients: list }), 'GET /api/admin/overdue': () => json(200, overdue) });
     const w = mount(ClientList, { global: { plugins: [makeRouter()] } });
     await flushPromises();
     const rows = w.findAll('.client-row');
@@ -67,7 +67,7 @@ describe('late items in the Clients view', () => {
 
   it('puts clients with late items first by default, most late first, keeping the list order for ties', async () => {
     const four = [...list, client('o4', 'Bay Food Bank')];
-    mockApi({ 'GET /api/admin/clients': () => json(200, { clients: four }), 'GET /api/admin/overdue': () => json(200, { items: [late('o4', 'x'), ...overdue.items] }) });
+    mockApi({ 'GET /api/admin/projects': () => json(200, { clients: four }), 'GET /api/admin/overdue': () => json(200, { items: [late('o4', 'x'), ...overdue.items] }) });
     const w = mount(ClientList, { global: { plugins: [makeRouter()] } });
     await flushPromises();
     const names = () => w.findAll('.client-row .name-link').map((a) => a.text());
@@ -78,14 +78,14 @@ describe('late items in the Clients view', () => {
   });
 
   it('keeps the list order when no client is late', async () => {
-    mockApi({ 'GET /api/admin/clients': () => json(200, { clients: list }), 'GET /api/admin/overdue': () => json(200, { items: [] }) });
+    mockApi({ 'GET /api/admin/projects': () => json(200, { clients: list }), 'GET /api/admin/overdue': () => json(200, { items: [] }) });
     const w = mount(ClientList, { global: { plugins: [makeRouter()] } });
     await flushPromises();
     expect(w.findAll('.client-row .name-link').map((a) => a.text())).toEqual(['Harbor Health', 'Pine Camp', 'Lake School']);
   });
 
   it('can show only the clients with late items, and sort the most late first (keeping the list order for ties)', async () => {
-    mockApi({ 'GET /api/admin/clients': () => json(200, { clients: list }), 'GET /api/admin/overdue': () => json(200, overdue) });
+    mockApi({ 'GET /api/admin/projects': () => json(200, { clients: list }), 'GET /api/admin/overdue': () => json(200, overdue) });
     const w = mount(ClientList, { global: { plugins: [makeRouter()] } });
     await flushPromises();
     expect(w.findAll('.client-row .name-link').map((a) => a.text())).toEqual(['Pine Camp', 'Lake School', 'Harbor Health']);
@@ -95,14 +95,14 @@ describe('late items in the Clients view', () => {
   });
 
   it('says so when no client is late, and still lists clients when the overdue list cannot be read', async () => {
-    mockApi({ 'GET /api/admin/clients': () => json(200, { clients: list }), 'GET /api/admin/overdue': () => json(200, { items: [] }) });
+    mockApi({ 'GET /api/admin/projects': () => json(200, { clients: list }), 'GET /api/admin/overdue': () => json(200, { items: [] }) });
     const w = mount(ClientList, { global: { plugins: [makeRouter()] } });
     await flushPromises();
     await w.findAll('button').find((b) => b.text() === 'Late items')!.trigger('click');
     await flushPromises();
     expect(w.text()).toContain('No client has late items right now.');
     const w2 = mount(ClientList, { global: { plugins: [makeRouter()] } });
-    mockApi({ 'GET /api/admin/clients': () => json(200, { clients: list }) });
+    mockApi({ 'GET /api/admin/projects': () => json(200, { clients: list }) });
     await flushPromises();
     expect(w2.text()).toContain('Harbor Health');
   });
@@ -128,7 +128,7 @@ async function mountClient() {
 describe('"what needs you" counts on the client page tabs', () => {
   it('shows a count in words beside Overview and Requirements only when above zero', async () => {
     mockApi({
-      'GET /api/admin/clients/org-1': () => json(200, pageWith([step('1', 'waiting_on_owner'), step('2', 'waiting_on_owner'), step('3', 'in_progress'), step('4', 'done', 'done')])),
+      'GET /api/admin/organizations/org-1/project': () => json(200, pageWith([step('1', 'waiting_on_owner'), step('2', 'waiting_on_owner'), step('3', 'in_progress'), step('4', 'done', 'done')])),
       'GET /api/admin/requirements?organizationId=org-1': () => json(200, { requirements: [req('r1', true), req('r2', false)] }),
     });
     const w = await mountClient();
@@ -144,7 +144,7 @@ describe('"what needs you" counts on the client page tabs', () => {
   });
 
   it('shows no count when nothing is waiting, or when the requirements cannot be read', async () => {
-    mockApi({ 'GET /api/admin/clients/org-1': () => json(200, pageWith([step('1', 'in_progress'), step('2', 'done', 'done')])) });
+    mockApi({ 'GET /api/admin/organizations/org-1/project': () => json(200, pageWith([step('1', 'in_progress'), step('2', 'done', 'done')])) });
     const w = await mountClient();
     await flushPromises();
     expect(w.findAll('.section-count')).toHaveLength(0);
@@ -203,7 +203,7 @@ describe('reminder switch and the optional intake form step', () => {
   it('the wizard leaves the intake form out, and adds it with its Tally link and reminder Off when ticked', async () => {
     mockApi({
       'GET /api/admin/templates/default': () => json(200, template),
-      'POST /api/admin/clients': () => json(201, { organizationId: 'o', projectId: 'p', status: 'draft', invitations: [] }),
+      'POST /api/admin/projects': () => json(201, { organizationId: 'o', projectId: 'p', status: 'draft', invitations: [] }),
     });
     const w = mount(AddClientView, { global: { plugins: [makeRouter()] }, attachTo: document.body });
     await flushPromises();
@@ -224,7 +224,7 @@ describe('reminder switch and the optional intake form step', () => {
   it('without ticking, the client starts with the standard steps only', async () => {
     mockApi({
       'GET /api/admin/templates/default': () => json(200, template),
-      'POST /api/admin/clients': () => json(201, { organizationId: 'o', projectId: 'p', status: 'draft', invitations: [] }),
+      'POST /api/admin/projects': () => json(201, { organizationId: 'o', projectId: 'p', status: 'draft', invitations: [] }),
     });
     const w = mount(AddClientView, { global: { plugins: [makeRouter()] }, attachTo: document.body });
     await flushPromises();

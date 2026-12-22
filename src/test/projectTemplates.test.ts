@@ -199,7 +199,7 @@ describe('Client stage strip', () => {
 describe('Intake answers (staff)', () => {
   it('shows saved answers as plain text, and nothing when there are none', async () => {
     mockApi({
-      'GET /api/admin/clients/org1/intake-answers': () =>
+      'GET /api/admin/organizations/org1/intake-answers': () =>
         json(200, { submissions: [{ id: 's1', createdAt: '2026-12-01T10:00:00Z', answers: [{ label: 'What is your project about?', value: '<b>Safe</b> lifting' }] }] }),
     });
     const w = mount(IntakeAnswers, { props: { organizationId: 'org1' } });
@@ -208,7 +208,7 @@ describe('Intake answers (staff)', () => {
     expect(w.get('dd').text()).toBe('<b>Safe</b> lifting');
     expect(w.find('dd b').exists()).toBe(false);
     vi.restoreAllMocks();
-    mockApi({ 'GET /api/admin/clients/org1/intake-answers': () => json(200, { submissions: [] }) });
+    mockApi({ 'GET /api/admin/organizations/org1/intake-answers': () => json(200, { submissions: [] }) });
     const none = mount(IntakeAnswers, { props: { organizationId: 'org1' } });
     await flushPromises();
     expect(none.find('section').exists()).toBe(true);

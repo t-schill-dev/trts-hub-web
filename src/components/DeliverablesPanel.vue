@@ -307,7 +307,7 @@ async function approve(d: Item) {
             <div class="composer-body">
               <label :for="`rc-${openRoundOf(d)!.id}`" class="sr-only">Comment on round {{ openRoundOf(d)!.roundNo }}</label>
               <BaseTextarea :id="`rc-${openRoundOf(d)!.id}`" v-model="reply[openRoundOf(d)!.id]" rows="2" maxlength="4000" placeholder="Add a comment…"></BaseTextarea>
-              <div class="row-actions"><BaseButton type="submit" variant="secondary" :disabled="busy || !(reply[openRoundOf(d)!.id] ?? '').trim()" icon="send">Send comment<span class="sr-only"> on {{ d.title }}</span></BaseButton></div>
+              <div class="row-actions"><BaseButton type="submit" variant="secondary" :disabled="busy || !(reply[openRoundOf(d)!.id] ?? '').trim()" icon="send" icon-only :title="`Send comment on ${d.title}`">Send comment<span class="sr-only"> on {{ d.title }}</span></BaseButton></div>
             </div>
           </form>
           <p v-else-if="session.isOwner" class="hint">You can add a comment while a round is with the client.</p>
@@ -341,7 +341,7 @@ async function approve(d: Item) {
           <label v-if="d.kind !== 'design_document'" class="check"><input v-model="edit.isFinal" type="checkbox" /> This is the final delivery</label>
           <p v-if="missing" class="problem" role="alert">{{ missing }}</p>
           <div class="row-actions">
-            <BaseButton type="submit" :disabled="busy" icon="check">Save</BaseButton>
+            <BaseButton type="submit" :disabled="busy" icon="check">Save deliverable</BaseButton>
             <BaseButton type="button" variant="secondary" @click="(editing = null), (missing = '')" icon="close">Cancel</BaseButton>
           </div>
         </form>

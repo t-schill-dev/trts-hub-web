@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createMemoryHistory, createRouter } from 'vue-router';
 import AdminView from '../views/AdminView.vue';
 import { useSession } from '../stores/session';
 
@@ -10,10 +11,20 @@ const json = (status: number, body: unknown) =>
 beforeEach(() => setActivePinia(createPinia()));
 afterEach(() => vi.restoreAllMocks());
 
-function mountAdmin(needsSecondStep: boolean) {
+function adminRouter() {
+  const Empty = { template: '<div />' };
+  return createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/admin', name: 'admin', component: Empty },
+      { path: '/admin/contacts', name: 'organizations', component: Empty },
+    ],
+  });
+}
+function mountAdmin(needsSecondStep: boolean, router = adminRouter()) {
   const session = useSession();
   session.me = { role: 'admin', email: 'owner@trts.example', needsSecondStep };
-  return mount(AdminView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
+  return mount(AdminView, { global: { plugins: [router], stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
 }
 
 describe('admin second step', () => {
@@ -25,7 +36,7 @@ describe('admin second step', () => {
       if (path === '/api/admin/mfa') return json(200, { enrolled: false, secondStepDone: false, fresh: false });
       if (path === '/api/admin/mfa/enroll') return json(200, { factorId: 'f1', qrCode: 'data:image/svg+xml;utf8,qr', secret: 'KEY123' });
       if (path === '/api/admin/mfa/verify') return json(200, { ok: true });
-      if (path === '/api/admin/clients') return json(200, { clients: [] });
+      if (path === '/api/admin/projects') return json(200, { clients: [] });
       return json(200, { role: 'admin', email: 'owner@trts.example', needsSecondStep: false, staffRole: 'owner' });
     });
     const w = mountAdmin(true);
@@ -41,7 +52,7 @@ describe('admin second step', () => {
     await w.get('form').trigger('submit');
     await flushPromises();
     expect(calls).toContain('POST /api/admin/mfa/verify');
-    expect(w.text()).toContain('Clients');
+    expect(w.text()).toContain('Opening Organizations');
   });
 
   it('only asks for the code when an authenticator is already set up', async () => {
@@ -65,13 +76,12 @@ describe('admin second step', () => {
     expect((w.get('#mfa-code').element as HTMLInputElement).value).toBe('000000');
   });
 
-  it('shows the finished state straight away at aal2', async () => {
-    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(200, { clients: [] }));
-    const w = mountAdmin(false);
+  it('goes straight to the one Organizations list at aal2, with no second list on the home page', async () => {
+    const router = adminRouter();
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(200, { clients: [] }));
+    mountAdmin(false, router);
     await flushPromises();
-    expect(w.text()).toContain('Clients');
-    expect(w.text()).toContain('No clients yet');
-    expect(spy.mock.calls.map((c) => String(c[0])).sort()).toEqual(['/api/admin/clients', '/api/admin/crm/board', '/api/admin/overdue']);
+    expect(router.currentRoute.value.name).toBe('organizations');
   });
 });
 

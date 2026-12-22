@@ -111,6 +111,8 @@ Repository: [trts-hub-service](https://github.com/t-schill-dev/trts-hub-service)
 
 ### API endpoints
 
+The list below covers the main flows. Every route, with who may call it and the old names that still answer, is in `trts-client-portal-service/docs/api-routes.md`, generated from the code.
+
 All under `/api`. Everything except health and sign-in needs a signed-in session, and admin routes need an admin session. Routes marked (code again) ask for the authenticator code again.
 
 | **Area** | **Method and path** | **Purpose** |
@@ -124,17 +126,17 @@ All under `/api`. Everything except health and sign-in needs a signed-in session
 |  | POST /api/admin/mfa/enroll | Set-up QR code and secret. |
 |  | POST /api/admin/mfa/verify | Checks the code and raises the session to the second step. |
 |  | GET /api/admin/ping | Needs the second step; used as a check. |
-| **Clients** | GET /api/admin/clients | List. |
-|  | GET /api/admin/clients/:id | One client page. |
-|  | POST /api/admin/clients | Add client wizard. |
-|  | PATCH /api/admin/clients/:id | Rename. |
-| **Invitations and people** | POST /api/admin/clients/:id/invitations | Send to everyone not yet invited. |
-|  | POST /api/admin/clients/:id/people | Add a person, optionally invite. |
-|  | POST /api/admin/clients/:id/people-limit | Change the limit. (code again) |
+| **Clients** | GET /api/admin/projects | List. |
+|  | GET /api/admin/organizations/:id/project | One client page. |
+|  | POST /api/admin/projects | Add client wizard. |
+|  | PATCH /api/admin/organizations/:id | Rename. |
+| **Invitations and people** | POST /api/admin/organizations/:id/invitations | Send to everyone not yet invited. |
+|  | POST /api/admin/organizations/:id/project/people | Add a person, optionally invite. |
+|  | POST /api/admin/organizations/:id/people-limit | Change the limit. (code again) |
 |  | POST /api/admin/people/:id/invitation | Resend. |
 |  | POST /api/admin/people/:id/remove | Remove access. (code again) |
 | **Approver** | POST /api/admin/projects/:id/approver | Change the named approver. (code again) |
-| **Notes** | POST /api/admin/clients/:id/notes | Add. |
+| **Notes** | POST /api/admin/organizations/:id/project/notes | Add. |
 |  | PATCH /api/admin/notes/:id | Edit. |
 |  | DELETE /api/admin/notes/:id | Delete. |
 | **Default steps** | GET /api/admin/templates/default | Read the default onboarding steps. |
@@ -239,7 +241,7 @@ The service repository's default branch is uat, so its scheduled workflows run. 
 *Figure 5 (Invitation flow) was a picture in the Google Doc; the text version is in section 14.*
 
 1. The admin fills in the wizard. The web app checks each section, and the whole form, before sending.
-1. `POST /api/admin/clients`: the API checks the body against the contract, then calls portal.admin_create_client. The database creates the client, project, people, links and steps in one transaction.
+1. `POST /api/admin/projects`: the API checks the body against the contract, then calls portal.admin_create_client. The database creates the client, project, people, links and steps in one transaction.
 1. The API makes sure each invited person has a sign-in account (Supabase Auth admin call).
 1. A welcome email goes to each person through Resend, with an idempotency key. If sending fails, the client is still saved as a draft and the page says so.
 1. Each invited person signs in with a code (section 10).
@@ -296,7 +298,7 @@ Owner and assistant: authenticator code before staff screens; asked again for ri
 ### Invitation
 
 ```text
-Add client wizard → POST /api/admin/clients → checked against the contract
+Add client wizard → POST /api/admin/projects → checked against the contract
 → portal.admin_create_client (one transaction)
 → Supabase Auth account per invited person → Resend welcome email per person
 ```
@@ -327,7 +329,7 @@ Added November 17, 2026. Scope, screens and the exit test are in phase-3-plan-20
 - GET /api/me/steps (client team): steps grouped for Getting started, with status words and upload item lists.
 - POST /api/me/steps/:id/acknowledge (client team): only for acknowledge steps that are open; saves person and time.
 - PATCH /api/admin/steps/:id (admin): status done, skipped or open; link and signing provider.
-- GET /api/admin/clients/:id/signing-counter (admin): agreements sent this month per provider and the suggested provider.
+- GET /api/admin/organizations/:id/signing-counter (admin): agreements sent this month per provider and the suggested provider.
 - PUT /api/admin/steps/:id/upload-items and POST /api/admin/upload-items/:id/received (admin).
 - POST /api/admin/projects/:id/phase (admin, authenticator re-check not needed): onboarding to project, only when no step is open.
 
@@ -419,7 +421,7 @@ Admin routes need an admin session at the second step. Owner only is marked.
 | **Area** | **Method and path** | **Purpose** |
 |---|---|---|
 | **Projects** | GET /api/admin/projects/overview | Overview table (`activeOnly=1\|0`). |
-| **Files** | GET /api/me/files, GET /api/admin/clients/:id/files | Now also return `outstanding` and `forStep`. |
+| **Files** | GET /api/me/files, GET /api/admin/organizations/:id/files | Now also return `outstanding` and `forStep`. |
 | **Inbox** | GET /api/admin/inbox | Conversation list (tabs, search). |
 |  | GET /api/admin/inbox/:id | One conversation with notes and task links. |
 |  | POST /api/admin/inbox/:id/read, /done, /notes | Mark read or unread, done, add a private note (note and reply: owner only). |
@@ -430,7 +432,7 @@ Admin routes need an admin session at the second step. Owner only is marked.
 | **Stages** | GET /api/admin/projects/:id/stage-windows, PUT .../stage-windows/:phase | Staff set the expected window. |
 |  | GET /api/me/stage-plan, GET and PUT /api/me/stage-email | The client's stage strip and email choice. |
 | **Intake** | POST /api/webhooks/tally | Signed webhook (HMAC-SHA256, `Tally-Signature`), replay-safe by event id. |
-|  | GET /api/admin/clients/:id/intake-answers | Saved answers for staff. |
+|  | GET /api/admin/organizations/:id/intake-answers | Saved answers for staff. |
 | **Daily brief** | GET and POST /api/admin/daily-brief | Read (all staff); switch on or off (owner). |
 
 ### 19.3 Service pieces
@@ -483,7 +485,7 @@ Plan items A4 (also Q9), A2 and A10 of the automation list in `docs/business-hub
 
 ### 19.9 Your tasks on Today (branch `feature/plan-next`, 12 December 2026)
 
-Web only, no migration and no service change. The owner's quick "add task" button from the 12 December plan item is built on Today, using the endpoints that already existed (`POST /api/admin/crm/tasks`, `POST /api/admin/crm/tasks/:id/done`, both owner only; `GET /api/admin/crm/today` already returns every open task).
+Web only, no migration and no service change. The owner's quick "add task" button from the 12 December plan item is built on Today, using the endpoints that already existed (`POST /api/admin/tasks`, `POST /api/admin/tasks/:id/done`, both owner only; `GET /api/admin/today` already returns every open task).
 
 - `components/TasksPanel.vue`: section "Your tasks" as a compact table (task, contact, due, Done) and a form (title, optional due date, optional contact). Tasks made from a client message stay in "Messages to answer"; every other open task, including those the automations create, is listed here. The assistant sees the list with no form and no buttons; with no tasks the panel is hidden from the assistant.
 - `TodayView.vue` reads the contact list it already loads for "New from your website" to fill the contact choice, and re-reads the task lists after an add or a Done.

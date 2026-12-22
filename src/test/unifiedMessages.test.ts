@@ -57,7 +57,7 @@ async function mountView() {
   useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole: 'owner' };
   const router = createRouter({ history: createMemoryHistory(), routes: [
     { path: '/admin/messages', name: 'admin-messages', component: MessagesView },
-    { path: '/admin/records/:id/portal', name: 'admin-client', component: { template: '<div />' } },
+    { path: '/admin/records/:id/portal', name: 'organization-project', component: { template: '<div />' } },
   ] });
   await router.push('/admin/messages');
   await router.isReady();

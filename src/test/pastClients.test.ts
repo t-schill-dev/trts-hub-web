@@ -17,7 +17,7 @@ beforeEach(() => {
   posted = [];
   vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
     const path = String(url);
-    if (path === '/api/admin/crm/contacts') return json(200, { contacts: [row({}), row({ organizationId: '22222222-2222-4222-8222-222222222222', name: 'Pine Camp', emails: ['sam@pine.example'], people: [], possibleDuplicateOf: null, contactName: 'Sam' })] });
+    if (path === '/api/admin/organizations') return json(200, { contacts: [row({}), row({ organizationId: '22222222-2222-4222-8222-222222222222', name: 'Pine Camp', emails: ['sam@pine.example'], people: [], possibleDuplicateOf: null, contactName: 'Sam' })] });
     if (path.endsWith('/archive') && init?.method === 'POST') {
       posted.push(`${path} ${init.body}`);
       return json(200, { ok: true });
@@ -39,7 +39,7 @@ describe('past clients', () => {
     expect(w.text()).not.toContain('Harbor Health');
     await w.findAll('button').find((b) => b.text().startsWith('Restore'))!.trigger('click');
     await flushPromises();
-    expect(posted).toEqual(['/api/admin/clients/22222222-2222-4222-8222-222222222222/archive {"archived":false}']);
+    expect(posted).toEqual(['/api/admin/organizations/22222222-2222-4222-8222-222222222222/archive {"archived":false}']);
     expect(w.text()).toContain('is a client again');
   });
 });

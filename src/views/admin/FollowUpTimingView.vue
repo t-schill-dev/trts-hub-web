@@ -149,7 +149,7 @@ function resetAll() {
             <thead><tr><th scope="col">Contact</th><th scope="col">Moment</th><th scope="col">Their timing</th><th scope="col">Default</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
             <tbody>
               <tr v-for="o in data.overrides" :key="`${o.organizationId}-${o.key}`">
-                <th scope="row" data-label="Contact"><router-link :to="{ name: 'admin-contact', params: { id: o.organizationId } }">{{ o.contact }}</router-link></th>
+                <th scope="row" data-label="Contact"><router-link :to="{ name: 'organization', params: { id: o.organizationId } }">{{ o.contact }}</router-link></th>
                 <td data-label="Moment">{{ o.label }}</td>
                 <td data-label="Their timing">{{ o.days === null ? 'No follow-up' : dayWords(o.days) }}</td>
                 <td data-label="Default">{{ dayWords(o.defaultDays) }}</td>

@@ -29,16 +29,16 @@ onMounted(async () => {
     };
     for (const f of r.followUps) {
       add({ key: `f-${f.dealId}`, title: f.nextStep || 'Follow up', sub: `Follow-up · ${f.organizationName} · ${STAGE_LABEL[f.stage]}`,
-        when: followUp(f.followUpOn).text, sort: f.followUpOn, to: { name: 'admin-contact', params: { id: f.organizationId } } }, f.followUpOn);
+        when: followUp(f.followUpOn).text, sort: f.followUpOn, to: { name: 'organization', params: { id: f.organizationId } } }, f.followUpOn);
     }
     for (const k of r.calls) {
       add({ key: `c-${k.uid}`, title: k.title, sub: `Call · ${k.organizationName}`, when: callWhen(k.startsAt), sort: k.startsAt,
-        to: { name: 'admin-contact', params: { id: k.organizationId } } }, dayOf(k.startsAt));
+        to: { name: 'organization', params: { id: k.organizationId } } }, dayOf(k.startsAt));
     }
     for (const k of r.clientSteps) {
       if (!k.dueAt) continue;
       add({ key: `s-${k.stepId}`, title: k.title, sub: `Your move · ${k.organizationName}`, when: followUp(dayOf(k.dueAt)).text, sort: dayOf(k.dueAt),
-        to: { name: 'admin-client', params: { id: k.organizationId }, query: { step: k.stepId } } }, dayOf(k.dueAt));
+        to: { name: 'organization-project', params: { id: k.organizationId }, query: { step: k.stepId } } }, dayOf(k.dueAt));
     }
     rows.value = out;
   } catch (e) {

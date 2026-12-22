@@ -139,10 +139,10 @@ async function add() {
               <template v-if="i.document">{{ i.document.name }}</template>
             </td>
             <td v-if="canWrite" class="invoice-actions">
-              <BaseButton v-if="i.status === 'draft'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'sent')" icon="send">Mark sent</BaseButton>
-              <BaseButton v-if="i.status === 'sent'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'paid')" icon="check">Mark paid</BaseButton>
-              <BaseButton v-if="i.status === 'paid'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'sent')" icon="undo">Mark unpaid</BaseButton>
-              <BaseButton v-if="i.status === 'draft'" type="button" variant="secondary" :disabled="busy" @click="remove(i)" icon="trash">Remove draft</BaseButton>
+              <BaseButton v-if="i.status === 'draft'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'sent')" icon="send" icon-only title="Mark sent">Mark sent</BaseButton>
+              <BaseButton v-if="i.status === 'sent'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'paid')" icon="check" icon-only title="Mark paid">Mark paid</BaseButton>
+              <BaseButton v-if="i.status === 'paid'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'sent')" icon="undo" icon-only title="Mark unpaid">Mark unpaid</BaseButton>
+              <BaseButton v-if="i.status === 'draft'" type="button" variant="secondary" :disabled="busy" @click="remove(i)" icon="trash" icon-only title="Remove draft">Remove draft</BaseButton>
             </td>
           </tr>
         </tbody>
