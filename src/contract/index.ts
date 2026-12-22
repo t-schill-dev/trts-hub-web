@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 0269ac9bb559d1a6ea924a1528264fc1a9e179715d1e074d0e96e51ffc10db9d
+// Do not edit here: change the API's contract, then sync. sha256: a513289ff4e4b540111e9ed252246dfb2c6383aa0f8e2cbe560c7e4a0d3ab823
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -453,6 +453,11 @@ export const createClientResponse = z.object({
 export const inviteLeadRequest = createClientRequest;
 
 export const okResponse = ok;
+
+/** GET /admin/team/mutes: the channels and projects I muted (migration 0118). */
+export const mutesResponse = z.object({ channels: z.array(z.string().uuid()), projects: z.array(z.string().uuid()) });
+/** PUT /admin/team/mutes: mute or unmute one channel or project, for me only. */
+export const setMuteRequest = z.object({ kind: z.enum(['channel', 'project']), targetId: z.string().uuid(), muted: z.boolean() });
 
 /** Comments on a step (optional per step). Replies to the client and the owner read the same list. */
 export const stepComment = z.object({

@@ -68,14 +68,14 @@ async function loadUnread() {
   try {
     const r = await adminApi.inboxItems('all', view.value ?? 'unread', search.value.trim());
     unreadCounts.value = { unread: r.filters.unread, waiting: r.filters.waiting, done: r.filters.done };
-    unreadItems.value = r.items.filter((i) => i.kind !== 'task');
+    unreadItems.value = r.items.filter((i) => i.kind !== 'task' && (view.value === 'done' || !unread.mutedProjects.includes(i.projectId)));
   } catch {
     /* The list stays as it was. */
   } finally {
     unreadLoaded.value = true;
   }
 }
-const teamUnreadChannels = computed(() => channels.value.filter((c) => c.unread > 0));
+const teamUnreadChannels = computed(() => channels.value.filter((c) => c.unread > 0 && !unread.mutedChannels.includes(c.id)));
 function showUnread(v: ViewKey) {
   view.value = v;
   selProject.value = null;
@@ -133,8 +133,16 @@ function open(id: string) {
 /** The channel whose Rename / Remove menu is open (right-click, or the ⋯ button that shows on hover). */
 const menuFor = ref<string | null>(null);
 function openMenu(id: string) {
-  if (!session.isOwner) return;
   menuFor.value = menuFor.value === id ? null : id;
+}
+const isMuted = (kind: 'channel' | 'project', id: string) => (kind === 'channel' ? unread.mutedChannels : unread.mutedProjects).includes(id);
+async function toggleMute(kind: 'channel' | 'project', id: string) {
+  menuFor.value = null;
+  try {
+    await unread.setMute(kind, id, !isMuted(kind, id));
+  } catch {
+    /* Nothing changed. */
+  }
 }
 function pick(id: string, m: 'rename' | 'archive') {
   open(id);
@@ -201,14 +209,15 @@ const archive = () => run(async () => {
           <li v-for="c in channels" :key="c.id" class="channel-item" @contextmenu.prevent="openMenu(c.id)">
             <div class="channel-row">
               <BaseButton type="button" class="channel-btn" :class="{ 'has-unread': c.unread > 0 }" :aria-current="showingChannel && c.id === current?.id ? 'true' : undefined" @click="open(c.id)">
-                <span class="channel-name"># {{ c.name }}</span>
+                <span class="channel-name"># {{ c.name }}<span v-if="isMuted('channel', c.id)" class="hint"> (muted)</span></span>
                 <span v-if="c.unread" class="count"><span class="sr-only">Unread: </span>{{ c.unread }}</span>
               </BaseButton>
-              <BaseButton v-if="session.isOwner" type="button" variant="secondary" class="channel-more" icon-only icon="more" title="Rename or remove this channel" :aria-expanded="menuFor === c.id" @click.stop="openMenu(c.id)">Channel options</BaseButton>
+              <BaseButton type="button" variant="secondary" class="channel-more" icon-only icon="more" title="Mute, rename or remove this channel" :aria-expanded="menuFor === c.id" @click.stop="openMenu(c.id)">Channel options</BaseButton>
             </div>
             <div v-if="menuFor === c.id" class="channel-menu" role="menu">
-              <BaseButton type="button" variant="secondary" icon="pencil" role="menuitem" @click="pick(c.id, 'rename')">Rename</BaseButton>
-              <BaseButton v-if="!c.isGeneral" type="button" variant="secondary" icon="trash" role="menuitem" title="Remove this channel from the list. Its messages are kept." @click="pick(c.id, 'archive')">Remove</BaseButton>
+              <BaseButton type="button" variant="secondary" icon="bell" role="menuitem" title="A muted channel stays here but stops counting in the menu and the bell" @click="toggleMute('channel', c.id)">{{ isMuted('channel', c.id) ? 'Unmute' : 'Mute' }}</BaseButton>
+              <BaseButton v-if="session.isOwner" type="button" variant="secondary" icon="pencil" role="menuitem" @click="pick(c.id, 'rename')">Rename</BaseButton>
+              <BaseButton v-if="session.isOwner && !c.isGeneral" type="button" variant="secondary" icon="trash" role="menuitem" title="Remove this channel from the list. Its messages are kept." @click="pick(c.id, 'archive')">Remove</BaseButton>
             </div>
           </li>
         </ul>
@@ -232,7 +241,7 @@ const archive = () => run(async () => {
               <ul class="channel-nav">
                 <li v-for="p in g.projects" :key="p.projectId">
                   <BaseButton type="button" class="channel-btn" :class="{ 'has-unread': p.unread > 0 }" :aria-current="selProject === p.projectId ? 'true' : undefined" @click="openProject(p.projectId)">
-                    <span class="channel-name">{{ p.projectName }}</span>
+                    <span class="channel-name">{{ p.projectName }}<span v-if="isMuted('project', p.projectId)" class="hint"> (muted)</span></span>
                     <span v-if="p.unread" class="count"><span class="sr-only">Unread: </span>{{ p.unread }}</span>
                   </BaseButton>
                 </li>
@@ -289,7 +298,10 @@ const archive = () => run(async () => {
             <p class="hint crumb">{{ selectedProject.org }}</p>
             <h2 id="proj">{{ selectedProject.projectName }}</h2>
           </div>
-          <router-link class="name-link" :to="{ name: 'organization-project', params: { id: selectedProject.organizationId } }">Open client page</router-link>
+          <span class="project-actions">
+            <BaseButton type="button" variant="secondary" icon="bell" title="A muted project stays here but stops counting in the menu and the bell" @click="toggleMute('project', selectedProject.projectId)">{{ isMuted('project', selectedProject.projectId) ? 'Unmute' : 'Mute' }}</BaseButton>
+            <router-link class="name-link" :to="{ name: 'organization-project', params: { id: selectedProject.organizationId } }">Open client page</router-link>
+          </span>
         </div>
         <div class="proj-tabs" role="tablist" aria-label="This project">
           <BaseButton type="button" variant="secondary" role="tab" class="proj-tab" :aria-selected="projectTab === 'messages'" @click="projectTab = 'messages'">Messages</BaseButton>
@@ -389,6 +401,8 @@ const archive = () => run(async () => {
 .clients-head { margin-top: 16px; }
 .all-unread-nav { margin-bottom: 8px; }
 .filter-tabs { border: 0; padding: 0; }
+.project-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.project-actions button { margin: 0; }
 .unread-search input { min-width: 14rem; margin: 0; }
 .unread-item { display: flex; gap: 8px; align-items: flex-start; }
 .unread-item .unread-row { flex: 1; }
