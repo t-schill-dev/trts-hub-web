@@ -98,6 +98,10 @@ export const adminApi = {
     api(`/admin/invoices/${id}`, json('PATCH', requestBody(c.updateInvoiceRequest, body)), c.invoiceRecord),
   setInvoiceStatus: (id: string, status: 'sent' | 'paid') =>
     api(`/admin/invoices/${id}/status`, json('POST', requestBody(c.setInvoiceStatusRequest, { status })), c.invoiceRecord),
+  paymentSuggestions: () => api('/admin/payment-suggestions', {}, c.paymentSuggestionsResponse),
+  decidePaymentSuggestion: (id: string, decision: 'confirm' | 'dismiss') =>
+    api(`/admin/payment-suggestions/${id}`, json('POST', requestBody(c.decidePaymentSuggestionRequest, { decision })), c.invoiceRecord),
+  checkPayments: () => api('/admin/invoices/check-payments', json('POST', {}), c.checkPaymentsResponse),
   removeInvoice: (id: string) => api(`/admin/invoices/${id}`, json('DELETE', {}), c.okResponse),
   requirements: (organizationId?: string) =>
     api(`/admin/requirements${organizationId ? `?organizationId=${encodeURIComponent(organizationId)}` : ''}`, {}, c.adminRequirementsResponse),

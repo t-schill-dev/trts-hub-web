@@ -6,7 +6,8 @@ import PortalIcon from '../../components/PortalIcon.vue';
 // passes the numbers on. The app's address is a public setting (VITE_LEDGERLINE_URL).
 import { api, ApiError } from '../../lib/api';
 import { site } from '../../config/site';
-import { formatDate } from '../../lib/format';
+import { adminApi } from '../../lib/adminApi';
+import { formatDate, formatInvoiceAmount } from '../../lib/format';
 
 interface Summary {
   from: string;
@@ -24,6 +25,24 @@ interface Txn {
   payee_name: string | null;
   description_raw: string | null;
 }
+
+// One line about the hub's invoices. Amounts stay in their own currency. Left out when the invoices cannot be read.
+const invoiceLine = ref('');
+async function loadInvoiceLine() {
+  try {
+    const [inv, sug] = await Promise.all([adminApi.invoices(), adminApi.paymentSuggestions().catch(() => ({ suggestions: [] }))]);
+    const unpaid = inv.invoices.filter((i) => i.status === 'sent');
+    if (!unpaid.length) return void (invoiceLine.value = 'No unpaid invoices.');
+    const totals = new Map<string, number>();
+    for (const i of unpaid) totals.set(i.currency, (totals.get(i.currency) ?? 0) + i.amountCents);
+    const sums = [...totals].map(([cur, cents]) => formatInvoiceAmount(cents, cur)).join(' and ');
+    const found = sug.suggestions.length;
+    invoiceLine.value = `${unpaid.length} unpaid ${unpaid.length === 1 ? 'invoice' : 'invoices'}, ${sums}.` + (found ? ` ${found} possible ${found === 1 ? 'payment' : 'payments'} found in Books to review.` : '');
+  } catch {
+    invoiceLine.value = '';
+  }
+}
+void loadInvoiceLine();
 
 const loading = ref(true);
 const problem = ref('');
@@ -117,8 +136,9 @@ onMounted(async () => {
     </template>
 
     <section class="card" aria-label="Invoices">
-      <h2>Where invoices fit</h2>
-      <p>Invoices you send to clients are tracked on the <router-link :to="{ name: 'admin-accounting-invoices' }">Invoices</router-link> tab, with Unpaid and Paid. Ledgerline records money that has already moved; matching a paid invoice to a deposit is still done by hand.</p>
+      <h2>Invoices</h2>
+      <p v-if="invoiceLine">{{ invoiceLine }} <router-link :to="{ name: 'admin-accounting-invoices' }">See invoices</router-link></p>
+      <p v-else>Invoices you send to clients are tracked on the <router-link :to="{ name: 'admin-accounting-invoices' }">Invoices</router-link> tab, where possible payments found in Books are confirmed.</p>
     </section>
   </div>
 </template>
