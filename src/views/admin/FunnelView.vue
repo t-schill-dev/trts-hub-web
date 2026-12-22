@@ -201,7 +201,7 @@ function contactsLink(opts: { source?: string | null; stages?: string[] } = {}) 
   if (stages.length && stages.length < ALL_STAGES.length) query.stage = stages.join(',');
   if (year.value) query.year = String(year.value);
   if (month.value) query.month = String(month.value);
-  return { name: 'admin-contacts', query };
+  return { name: 'organizations', query };
 }
 
 const origins = computed(() => (['inbound', 'outbound', 'unknown'] as const).map((o) => ({ origin: o, n: sumBy(forSource.value.filter((c) => c.origin === o), (c) => c.count) })).filter((o) => o.n > 0));
@@ -319,7 +319,7 @@ void rate;
         <ul v-else class="row-list">
           <li v-for="q in quiet" :key="q.dealId">
             <span class="row-main">
-              <router-link class="row-title" :to="{ name: 'admin-contact', params: { id: q.organizationId } }"><strong>{{ q.organizationName }}</strong></router-link>
+              <router-link class="row-title" :to="{ name: 'organization', params: { id: q.organizationId } }"><strong>{{ q.organizationName }}</strong></router-link>
               <span class="row-sub">{{ STAGE_LABEL[q.stage] }}{{ q.contactName ? ` · ${q.contactName}` : '' }}</span>
             </span>
             <span class="row-end"><span class="tag tag-waiting">{{ q.daysQuiet }} days quiet</span></span>
@@ -333,7 +333,7 @@ void rate;
         <ul v-else class="row-list">
           <li v-for="o in late" :key="o.kind + o.targetId">
             <span class="row-main">
-              <router-link class="row-title" :to="{ name: 'admin-client', params: { id: o.organizationId } }"><strong>{{ o.title }}</strong></router-link>
+              <router-link class="row-title" :to="{ name: 'organization-project', params: { id: o.organizationId } }"><strong>{{ o.title }}</strong></router-link>
               <span class="row-sub">{{ o.organizationName }} · due {{ formatCalendarDate(o.dueOn) }}</span>
             </span>
             <span class="row-end"><span class="tag tag-overdue">{{ o.businessDaysOverdue }} business days late</span></span>
@@ -392,7 +392,7 @@ void rate;
 .filter-label { font-weight: 700; margin: .5rem 0 0; }
 .funnel-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem; margin: 1rem 0; }
 .funnel-tiles .card { margin: 0; display: grid; gap: .1rem; }
-.big { font-family: var(--font-display, Georgia, serif); font-size: 1.9rem; line-height: 1.2; }
+.big { font-family: var(--font-display, Georgia, serif); font-size: var(--text-headline); line-height: 1.2; }
 .funnel-tiles span { color: var(--muted); }
 .rate { margin-left: .6rem; font-family: var(--font-body); font-size: var(--text-subtitle); font-weight: 700; color: var(--muted); }
 .funnel-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; }
@@ -409,19 +409,19 @@ void rate;
 .slice { cursor: pointer; transition: opacity .2s; }
 .slice.off { opacity: .25; }
 .donut-n { font-size: 26px; font-weight: 700; fill: var(--navy); }
-.donut-s { font-size: 10px; fill: var(--muted); }
+.donut-s { font-size: var(--text-micro); fill: var(--muted); }
 .legend { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: .25rem; }
-.source-row { display: grid; grid-template-columns: 1rem 1fr auto; gap: .6rem; align-items: center; width: 100%; min-height: 44px; margin: 0; padding: .25rem .5rem; background: none; border: 1px solid transparent; border-radius: 8px; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.source-row { display: grid; grid-template-columns: 1rem 1fr auto; gap: .6rem; align-items: center; width: 100%; min-height: 44px; margin: 0; padding: .25rem .5rem; background: none; border: 1px solid transparent; border-radius: var(--radius-input); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .source-row:hover { background: var(--sea-soft); }
 .source-row[aria-pressed='true'] { border-color: var(--navy); background: var(--sea-soft); font-weight: 700; }
-.swatch { width: 1rem; height: 1rem; border-radius: 3px; display: inline-block; }
-.io-bar { display: flex; height: 22px; border-radius: 6px; overflow: hidden; margin: .25rem 0 .75rem; }
+.swatch { width: 1rem; height: 1rem; border-radius: var(--radius-input); display: inline-block; }
+.io-bar { display: flex; height: 22px; border-radius: var(--radius-input); overflow: hidden; margin: .25rem 0 .75rem; }
 .io-item { margin-right: 1.5rem; }
 .trend { list-style: none; margin: 0 0 1.6rem; padding: 0; display: flex; align-items: flex-end; gap: 6px; height: 110px; }
 .trend li { flex: 1; height: 100%; display: flex; align-items: flex-end; position: relative; }
-.trend-bar { display: block; width: 100%; background: var(--sea); border-radius: 4px 4px 0 0; }
+.trend-bar { display: block; width: 100%; background: var(--sea); border-radius: var(--radius-input) var(--radius-input) 0 0; }
 .trend li.picked .trend-bar { background: var(--navy); }
-.trend-name { position: absolute; bottom: -1.5rem; left: 50%; transform: translateX(-50%); font-size: .75rem; color: var(--muted); }
+.trend-name { position: absolute; bottom: -1.5rem; left: 50%; transform: translateX(-50%); font-size: var(--text-micro); color: var(--muted); }
 .funnel-grid.even { grid-template-columns: 1fr 1fr; margin: 1rem 0; }
 @media (max-width: 859px) { .funnel-grid.even { grid-template-columns: 1fr; } }
 .export-row { display: flex; flex-wrap: wrap; gap: .5rem; }

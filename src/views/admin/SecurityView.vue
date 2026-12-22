@@ -200,7 +200,7 @@ async function remove(id: string) {
         <label for="step-code">6-digit code</label>
         <BaseInput id="step-code" v-model="stepCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" :disabled="busy" />
         <p v-if="stepProblem" class="problem" role="alert">{{ stepProblem }}</p>
-        <div class="form-actions"><BaseButton type="submit" :disabled="busy" icon="check">Confirm</BaseButton></div>
+        <div class="form-actions"><BaseButton type="submit" :disabled="busy" icon="check">Check code</BaseButton></div>
       </form>
     </section>
 
@@ -260,7 +260,7 @@ async function remove(id: string) {
         <BaseInput id="sec-code" ref="codeInput" v-model="code" inputmode="numeric" autocomplete="one-time-code"
           maxlength="6" pattern="[0-9]{6}" required />
         <div class="row-actions">
-          <BaseButton type="submit" :disabled="busy" icon="check">Confirm</BaseButton>
+          <BaseButton type="submit" :disabled="busy" icon="check">Confirm new app</BaseButton>
           <BaseButton type="button" variant="secondary" @click="cancelAdd" icon="close">Cancel</BaseButton>
         </div>
       </form>

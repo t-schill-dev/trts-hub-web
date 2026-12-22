@@ -35,5 +35,5 @@ const setAction = (e: Event) => emit('patch', { linkSlot: ACTIONS.find((a) => a.
 </template>
 
 <style scoped>
-.kind-preview { margin: .5rem 0 0; padding: .5rem .75rem; background: var(--sand, #f4efe6); border-radius: var(--radius-panel); }
+.kind-preview { margin: .5rem 0 0; padding: .5rem .75rem; background: var(--warm-soft); border-radius: var(--radius-panel); }
 </style>

@@ -27,8 +27,8 @@ beforeEach(() => {
   setActivePinia(createPinia());
   vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
     const path = String(url);
-    if (path === '/api/admin/crm/board') return json(200, { cards: [card] });
-    if (path.startsWith('/api/admin/crm/contacts/')) return json(200, record);
+    if (path === '/api/admin/pipeline/board') return json(200, { cards: [card] });
+    if (path.startsWith('/api/admin/organizations/')) return json(200, record);
     return json(404, { error: 'not_found' });
   });
 });
@@ -75,7 +75,7 @@ describe('CRM screens by role', () => {
         calls.push({ url: path, body: JSON.parse(String(init.body)) });
         return json(200, { proposalSentAt: '2026-12-03T19:00:00Z' });
       }
-      if (path === '/api/admin/crm/board') return json(200, { cards: [{ ...card, stage: 'proposal_sent' }] });
+      if (path === '/api/admin/pipeline/board') return json(200, { cards: [{ ...card, stage: 'proposal_sent' }] });
       return json(404, { error: 'not_found' });
     });
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
@@ -92,7 +92,7 @@ describe('CRM screens by role', () => {
     const yes = board.findAll('button').find((b) => b.text() === 'Yes, sent')!;
     await yes.trigger('click');
     await flushPromises();
-    expect(calls).toEqual([{ url: `/api/admin/crm/deals/${DEAL}/proposal-sent`, body: { sent: true } }]);
+    expect(calls).toEqual([{ url: `/api/admin/deals/${DEAL}/proposal-sent`, body: { sent: true } }]);
   });
 
   it('shows the stage words and categories; Lost asks for a reason before it saves', async () => {
@@ -104,7 +104,7 @@ describe('CRM screens by role', () => {
         calls.push({ url: path, body: JSON.parse(String(init.body)) });
         return json(200, { ok: true });
       }
-      if (path === '/api/admin/crm/board') return json(200, { cards: [card] });
+      if (path === '/api/admin/pipeline/board') return json(200, { cards: [card] });
       return json(404, { error: 'not_found' });
     });
     const board = mount(CrmPipelineView, { global: { stubs } });
@@ -118,7 +118,7 @@ describe('CRM screens by role', () => {
     await board.find(`#lr-${DEAL}`).setValue('Not a fit');
     await board.find('form.lost-reason').trigger('submit');
     await flushPromises();
-    expect(calls[0]).toEqual({ url: `/api/admin/crm/deals/${DEAL}/stage`, body: { stage: 'lost', lostReason: 'Not a fit' } });
+    expect(calls[0]).toEqual({ url: `/api/admin/deals/${DEAL}/stage`, body: { stage: 'lost', lostReason: 'Not a fit' } });
   });
 
   it('the assistant reads everything and sees no change controls', async () => {
@@ -161,9 +161,9 @@ describe('CRM screens by role', () => {
     const portalStage = { status: 'active', phase: 'onboarding', waitingOn: 'client', openSteps: 2, overdueSteps: 0 };
     (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: unknown) => {
       const path = String(url);
-      if (path === '/api/admin/crm/board') return json(200, { cards: [{ ...card, stage: 'won', lifecycle: 'client', portalStage }] });
-      if (path.startsWith(`/api/admin/clients/${ORG}/preview`)) return json(200, preview);
-      if (path.startsWith('/api/admin/crm/contacts/')) return json(200, {
+      if (path === '/api/admin/pipeline/board') return json(200, { cards: [{ ...card, stage: 'won', lifecycle: 'client', portalStage }] });
+      if (path.startsWith(`/api/admin/organizations/${ORG}/preview`)) return json(200, preview);
+      if (path.startsWith('/api/admin/organizations/')) return json(200, {
         ...record,
         organization: { ...record.organization, lifecycle: 'client' },
         deals: [{ ...record.deals[0], stage: 'won' }],
@@ -179,8 +179,8 @@ describe('CRM screens by role', () => {
 
     const rec = mount(CrmContactView, { props: { id: ORG }, global: { stubs } });
     await flushPromises();
-    expect(rec.text()).toContain('Client portal tab');
-    // The stage the client sees is shown on the Client portal tab.
+    expect(rec.text()).toContain('Project tab');
+    // The stage the client sees is shown on the Project tab.
     const mirror = mount(ClientStageMirror, {
       props: { organizationId: ORG, phase: 'onboarding', stepsDone: 1, stepsTotal: 3 },
       slots: { onboarding: '<p>Onboarding steps go here</p>', project: '<p>Project work goes here</p>' },

@@ -67,7 +67,7 @@ const doneText = (m: ProjectOverviewRow['milestones'][number]) =>
   <div class="record">
     <header class="page-head">
       <div>
-        <h1>All projects</h1>
+        <h1>Projects</h1>
         <p class="lead-line">One row per client project: where it is, who has the next move, and the five milestones. Open a client to change steps; this page and their portal follow.</p>
       </div>
     </header>
@@ -103,7 +103,7 @@ const doneText = (m: ProjectOverviewRow['milestones'][number]) =>
           <tbody>
             <tr v-for="r in shown" :key="r.projectId">
               <th scope="row" class="client-cell" data-label="Client">
-                <router-link class="name-link" :to="{ name: 'admin-client', params: { id: r.organizationId } }">{{ r.clientName }}</router-link>
+                <router-link class="name-link" :to="{ name: 'organization-project', params: { id: r.organizationId } }">{{ r.clientName }}</router-link>
                 <span class="cell-sub"> · {{ r.projectName }}</span>
               </th>
               <td data-label="Phase">{{ phaseLabel(r.phase) }}</td>
@@ -131,5 +131,5 @@ const doneText = (m: ProjectOverviewRow['milestones'][number]) =>
 .ms-cell { color: var(--muted); font-size: var(--text-caption); }
 .ms-done { color: var(--done-fg); font-weight: 700; }
 .wait-mark { display: inline-flex; align-items: center; gap: .4rem; color: var(--waiting-fg); font-weight: 700; }
-.dot { width: .7rem; height: .7rem; border-radius: 50%; background: #d89a4a; flex: none; }
+.dot { width: .7rem; height: .7rem; border-radius: 50%; background: var(--sand-edge); flex: none; }
 </style>

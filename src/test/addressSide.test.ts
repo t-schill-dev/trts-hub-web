@@ -112,9 +112,9 @@ describe('each address shows only its own side', () => {
 });
 
 describe('the browser tab name', () => {
-  it('says Client Portal on the client side and TRTS Hub everywhere else', async () => {
+  it('says Client portal on the client side and TRTS Hub everywhere else', async () => {
     const { tabTitleFor } = await import('../lib/addressSide');
-    expect(tabTitleFor('client')).toBe('Client Portal');
+    expect(tabTitleFor('client')).toBe('Client portal');
     expect(tabTitleFor('staff')).toBe('TRTS Hub');
     expect(tabTitleFor('both')).toBe('TRTS Hub');
   });

@@ -18,9 +18,9 @@ beforeEach(() => {
   setActivePinia(createPinia());
   vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
     const p = String(url);
-    if (p === '/api/admin/crm/board') return json(200, { cards });
-    if (p === '/api/admin/clients') return json(200, { clients: [] });
-    if (p === '/api/admin/crm/today') return json(200, { tasks: [], calls: [], clientSteps: [], events: [] });
+    if (p === '/api/admin/pipeline/board') return json(200, { cards });
+    if (p === '/api/admin/projects') return json(200, { clients: [] });
+    if (p === '/api/admin/today') return json(200, { tasks: [], calls: [], clientSteps: [], events: [] });
     return json(404, { error: 'not_found' });
   });
 });
@@ -30,22 +30,22 @@ const as = (role: 'owner' | 'assistant') => {
 };
 
 describe('Won contacts and the Clients tab', () => {
-  it('Won leads wait on top of Clients with Add client; added clients are not listed there', async () => {
+  it('Won leads wait on top of Clients with Invite to portal; added clients are not listed there', async () => {
     as('owner');
     const w = mount(ClientList, { global: { stubs } });
     await flushPromises();
     const box = w.find('.pending-clients');
     expect(box.text()).toContain('Won Not Added');
-    expect(box.text()).toContain('Add client');
+    expect(box.text()).toContain('Invite to portal');
     expect(box.text()).not.toContain('Already Client');
     expect(box.text()).not.toContain('Still Talking');
   });
 
-  it('the assistant sees them pending but has no Add client button', async () => {
+  it('the assistant sees them pending but has no Invite to portal button', async () => {
     as('assistant');
     const w = mount(ClientList, { global: { stubs } });
     await flushPromises();
-    expect(w.find('.pending-clients').text()).toContain('Pending: owner adds client');
+    expect(w.find('.pending-clients').text()).toContain('Pending: owner invites');
     expect(w.find('.pending-clients a.button-link').exists()).toBe(false);
   });
 

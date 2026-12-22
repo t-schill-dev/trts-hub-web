@@ -40,7 +40,7 @@ onMounted(check);
    the track and is bold. Hover only tints. Items stay 44px tall so they are easy to hit. */
 .section-bar {
   display: flex; flex-wrap: wrap; gap: 2px; margin: 0 0 1.25rem; max-width: 100%; width: fit-content; padding: 5px;
-  border-radius: 26px;
+  border-radius: 999px;
   background: color-mix(in srgb, var(--white) 55%, transparent);
   -webkit-backdrop-filter: blur(14px) saturate(1.15); backdrop-filter: blur(14px) saturate(1.15);
   box-shadow: 0 1px 2px rgba(31, 51, 69, .06), 0 8px 24px rgba(31, 51, 69, .06);
@@ -59,7 +59,7 @@ onMounted(check);
 @media (max-width: 767px) {
   .section-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; width: auto; }
   .section-bar::-webkit-scrollbar { display: none; }
-  .section-bar.has-more { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); }
+  .section-bar.has-more { -webkit-mask-image: linear-gradient(to right, currentColor calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to right, currentColor calc(100% - 2.5rem), transparent); }
   .section-link { flex: none; }
 }
 @media (prefers-reduced-motion: reduce) { .section-link { transition: none; } }

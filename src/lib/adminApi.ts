@@ -30,19 +30,19 @@ export type {
 const json = (method: string, body: unknown) => ({ method, body });
 
 export const adminApi = {
-  listClients: () => api('/admin/clients', {}, c.listClientsResponse).then((r) => r.clients),
+  listClients: () => api('/admin/projects', {}, c.listClientsResponse).then((r) => r.clients),
   /** Every client project in one read, with milestones. Active only unless told otherwise. */
   projectsOverview: (activeOnly = true) => api(`/admin/projects/overview?activeOnly=${activeOnly ? 1 : 0}`, {}, c.projectsOverviewResponse).then((r) => r.projects),
-  getClient: (id: string) => api(`/admin/clients/${id}`, {}, c.clientPageResponse),
+  getClient: (id: string) => api(`/admin/organizations/${id}/project`, {}, c.clientPageResponse),
   createClient: (body: NewClient) =>
-    api('/admin/clients', json('POST', requestBody(c.createClientRequest, body)), c.createClientResponse),
+    api('/admin/projects', json('POST', requestBody(c.createClientRequest, body)), c.createClientResponse),
   rename: (id: string, name: string) =>
-    api(`/admin/clients/${id}`, json('PATCH', requestBody(c.renameClientRequest, { name })), c.okResponse),
+    api(`/admin/organizations/${id}`, json('PATCH', requestBody(c.renameClientRequest, { name })), c.okResponse),
   sendInvitations: (id: string) =>
-    api(`/admin/clients/${id}/invitations`, json('POST', {}), c.invitationsResponse),
+    api(`/admin/organizations/${id}/invitations`, json('POST', {}), c.invitationsResponse),
   addPerson: (id: string, displayName: string, email: string, sendInvitation: boolean) =>
     api(
-      `/admin/clients/${id}/people`,
+      `/admin/organizations/${id}/project/people`,
       json('POST', requestBody(c.addPersonRequest, { displayName, email, sendInvitation })),
       c.addPersonResponse,
     ),
@@ -61,25 +61,25 @@ export const adminApi = {
       c.okResponse,
     ),
   closeProject: (projectId: string) => api(`/admin/projects/${projectId}/close`, json('POST', {}), c.okResponse),
-  deleteSummary: (id: string) => api(`/admin/clients/${id}/delete-summary`, {}, c.deleteSummaryResponse),
+  deleteSummary: (id: string) => api(`/admin/organizations/${id}/delete-summary`, {}, c.deleteSummaryResponse),
   deleteClient: (id: string, name: string, totpCode: string) =>
-    api(`/admin/clients/${id}/delete`, json('POST', requestBody(c.deleteClientRequest, { name, totpCode })), c.okResponse),
+    api(`/admin/organizations/${id}/delete`, json('POST', requestBody(c.deleteClientRequest, { name, totpCode })), c.okResponse),
   startProject: (id: string, body: z.input<typeof c.startProjectRequest>) =>
-    api(`/admin/clients/${id}/start-project`, json('POST', requestBody(c.startProjectRequest, body)), c.startProjectResponse),
+    api(`/admin/organizations/${id}/start-project`, json('POST', requestBody(c.startProjectRequest, body)), c.startProjectResponse),
   crmAddPerson: (organizationId: string, body: z.input<typeof c.crmContactPersonRequest>) =>
-    api(`/admin/crm/contacts/${organizationId}/people`, json('POST', requestBody(c.crmContactPersonRequest, body)), c.okResponse),
+    api(`/admin/organizations/${organizationId}/people`, json('POST', requestBody(c.crmContactPersonRequest, body)), c.okResponse),
   crmUpdatePerson: (organizationId: string, personId: string, body: z.input<typeof c.crmContactPersonRequest>) =>
-    api(`/admin/crm/contacts/${organizationId}/people/${personId}`, json('POST', requestBody(c.crmContactPersonRequest, body)), c.okResponse),
+    api(`/admin/organizations/${organizationId}/people/${personId}`, json('POST', requestBody(c.crmContactPersonRequest, body)), c.okResponse),
   /** Edit a portal person from the Client portal tab: portal name plus their sales contact details. */
   crmEditPortalPerson: (organizationId: string, personId: string, body: z.input<typeof c.crmPortalPersonRequest>) =>
-    api(`/admin/crm/contacts/${organizationId}/portal-people/${personId}`, json('POST', requestBody(c.crmPortalPersonRequest, body)), c.okResponse),
+    api(`/admin/organizations/${organizationId}/portal-people/${personId}`, json('POST', requestBody(c.crmPortalPersonRequest, body)), c.okResponse),
   crmUpdateOrganization: (organizationId: string, body: z.input<typeof c.updateOrganizationRequest>) =>
-    api(`/admin/crm/contacts/${organizationId}/organization`, json('POST', requestBody(c.updateOrganizationRequest, body)), c.okResponse),
+    api(`/admin/organizations/${organizationId}/organization`, json('POST', requestBody(c.updateOrganizationRequest, body)), c.okResponse),
   crmRemovePerson: (organizationId: string, personId: string) =>
-    api(`/admin/crm/contacts/${organizationId}/people/${personId}/remove`, json('POST', {}), c.okResponse),
-  actions: (organizationId: string) => api(`/admin/clients/${organizationId}/actions`, {}, c.actionsResponse),
+    api(`/admin/organizations/${organizationId}/people/${personId}/remove`, json('POST', {}), c.okResponse),
+  actions: (organizationId: string) => api(`/admin/organizations/${organizationId}/actions`, {}, c.actionsResponse),
   sendAction: (organizationId: string, body: z.input<typeof c.createActionRequest>) =>
-    api(`/admin/clients/${organizationId}/actions`, json('POST', requestBody(c.createActionRequest, body)), c.actionRecord),
+    api(`/admin/organizations/${organizationId}/actions`, json('POST', requestBody(c.createActionRequest, body)), c.actionRecord),
   /** Send an onboarding step to the client as an action (one open action per step). */
   sendStepAction: (stepId: string, documentId?: string) =>
     api(`/admin/steps/${stepId}/action`, json('POST', requestBody(c.sendStepActionRequest, documentId ? { documentId } : {})), c.actionRecord),
@@ -98,6 +98,10 @@ export const adminApi = {
     api(`/admin/invoices/${id}`, json('PATCH', requestBody(c.updateInvoiceRequest, body)), c.invoiceRecord),
   setInvoiceStatus: (id: string, status: 'sent' | 'paid') =>
     api(`/admin/invoices/${id}/status`, json('POST', requestBody(c.setInvoiceStatusRequest, { status })), c.invoiceRecord),
+  paymentSuggestions: () => api('/admin/payment-suggestions', {}, c.paymentSuggestionsResponse),
+  decidePaymentSuggestion: (id: string, decision: 'confirm' | 'dismiss') =>
+    api(`/admin/payment-suggestions/${id}`, json('POST', requestBody(c.decidePaymentSuggestionRequest, { decision })), c.invoiceRecord),
+  checkPayments: () => api('/admin/invoices/check-payments', json('POST', {}), c.checkPaymentsResponse),
   removeInvoice: (id: string) => api(`/admin/invoices/${id}`, json('DELETE', {}), c.okResponse),
   requirements: (organizationId?: string) =>
     api(`/admin/requirements${organizationId ? `?organizationId=${encodeURIComponent(organizationId)}` : ''}`, {}, c.adminRequirementsResponse),
@@ -124,8 +128,50 @@ export const adminApi = {
   setDailyBrief: (emailOn: boolean) => api('/admin/daily-brief', json('POST', requestBody(c.setDailyBriefRequest, { emailOn })), c.dailyBriefResponse),
   // Staff drafts (Won welcome, weekly update): text for the owner to review and send by hand. Nothing is sent from here.
   staffDrafts: () => api('/admin/drafts', {}, c.staffDraftsResponse),
+  /** The owner's read-only copy of the Workspace mailbox (inbox or sent), newest conversation first. */
+  mailThreads: (folder: string, q = '') => api(`/admin/email/threads?folder=${folder}&q=${encodeURIComponent(q)}`, {}, c.mailThreadsResponse),
+  /** Star, read, unread, Trash or restore one conversation: changed in Gmail first, then in the hub's copy. */
+  mailAction: (id: string, action: c.MailAction) => api(`/admin/email/threads/${encodeURIComponent(id)}/action`, json('POST', requestBody(c.mailActionRequest, { action }))),
+  /** Folders are Gmail labels; filters are hub rules run on new mail. */
+  mailLabels: () => api('/admin/email/labels', {}, c.mailLabelsResponse).then((r) => r.items),
+  mailCreateLabel: (name: string) => api('/admin/email/labels', json('POST', requestBody(c.mailCreateLabelRequest, { name }))),
+  mailDeleteLabel: (id: string) => api(`/admin/email/labels/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  mailThreadLabel: (id: string, labelId: string, on: boolean) =>
+    api(`/admin/email/threads/${encodeURIComponent(id)}/label`, json('POST', requestBody(c.mailThreadLabelRequest, { labelId, on }))),
+  mailRules: () => api('/admin/email/rules', {}, c.mailRulesResponse).then((r) => r.items),
+  mailSaveRule: (rule: c.MailRuleRequest) => api('/admin/email/rules', json('POST', requestBody(c.mailRuleRequest, rule))),
+  mailDeleteRule: (id: string) => api(`/admin/email/rules/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  mailThread: (id: string) => api(`/admin/email/threads/${encodeURIComponent(id)}`, {}, c.mailThreadResponse),
+  /** Lead check: senders of new mail who are not contacts yet ('pending' waits for you, 'decided' is the rest). */
+  mailLeads: (state: 'pending' | 'decided') => api(`/admin/email/leads?state=${state}`, {}, c.mailLeadsResponse),
+  mailLeadDecide: (body: c.MailLeadDecideRequest) => api('/admin/email/leads/decide', json('POST', requestBody(c.mailLeadDecideRequest, body)), c.mailLeadDecideResponse),
+  /** Unread inbox conversations, for the number beside Email in the menu (owner only). */
+  mailUnread: () => api('/admin/email/unread', {}, c.mailUnreadResponse),
+  /** "Check now": the same read the schedule runs. */
+  mailSync: () => api('/admin/email/sync', { method: 'POST', body: {} }),
+  /** Send a message from the mailbox, or reply in a conversation. The owner has always pressed Send. */
+  mailSend: (body: c.MailSendRequest) => api('/admin/email/send', json('POST', requestBody(c.mailSendRequest, body)), c.mailSendResponse),
+  /** The HTML of each message in a conversation, read live from Gmail (never stored). Sanitize before showing. */
+  mailThreadHtml: (id: string) => api(`/admin/email/threads/${encodeURIComponent(id)}/html`, {}, c.mailThreadHtmlResponse),
+  /** Templates kept in the hub (Gmail has no templates API). */
+  mailSignatures: () => api('/admin/email/signatures', {}, c.mailSignaturesResponse).then((r) => r.signatures),
+  mailTemplates: () => api('/admin/email/templates', {}, c.mailTemplatesResponse).then((r) => r.templates),
+  mailSaveTemplate: (body: c.SaveMailTemplateRequest, id?: string) =>
+    api(id ? `/admin/email/templates/${id}` : '/admin/email/templates', json(id ? 'PUT' : 'POST', requestBody(c.saveMailTemplateRequest, body)), c.saveMailTemplateResponse),
+  mailDeleteTemplate: (id: string) => api(`/admin/email/templates/${id}`, json('DELETE', {})),
+  /** Save the owner's edits to a draft. Nothing is sent. */
+  updateDraft: (id: string, body: c.UpdateDraftRequest) => api(`/admin/drafts/${id}`, json('PUT', requestBody(c.updateDraftRequest, body))),
+  /** A reworded version of the text (a suggestion only; nothing is saved or sent). */
+  refineDraft: (id: string, body: c.RefineDraftRequest) => api(`/admin/drafts/${id}/refine`, json('POST', requestBody(c.refineDraftRequest, body)), c.refineDraftResponse),
   resolveDraft: (id: string, status: 'draft' | 'sent' | 'discarded') =>
     api(`/admin/drafts/${id}`, json('POST', requestBody(c.resolveDraftRequest, { status })), c.resolveDraftResponse),
+  // AI start page: preview first (sends nothing), then send only after the owner approves the exact text.
+  aiStart: () => api('/admin/ai', {}, c.aiStartResponse),
+  aiPreview: (text: string, organizationId: string | null) =>
+    api('/admin/ai/preview', json('POST', requestBody(c.aiPreviewRequest, { text, organizationId })), c.aiPreviewResponse),
+  aiSend: (body: { outgoing: string; restore: Record<string, string>; model: (typeof c.AI_MODELS)[number]; organizationId: string | null }) =>
+    api('/admin/ai/send', json('POST', requestBody(c.aiSendRequest, { ...body, approved: true })), c.aiSendResponse),
+  aiDiscard: (id: string) => api(`/admin/ai/drafts/${id}/discard`, json('POST', {}), c.aiDiscardResponse),
   // Cold outreach: pick leads from not contacted, approve, get drafts. Nothing is sent from here.
   outreach: () => api('/admin/outreach', {}, c.outreachOverviewResponse),
   setOutreach: (body: { paused?: boolean; dailyCap?: number }) =>
@@ -146,9 +192,9 @@ export const adminApi = {
   jobFlags: () => api('/admin/job-flags', {}, c.jobFlagsResponse),
   ackJobFlag: (job: string) => api(`/admin/job-flags/${job}/ack`, json('POST', {}), c.jobFlagsResponse),
   setJobAlertEmail: (emailOn: boolean) => api('/admin/job-flags/email', json('POST', requestBody(c.setJobAlertEmailRequest, { emailOn })), c.jobFlagsResponse),
-  doNotContact: (organizationId: string) => api(`/admin/clients/${organizationId}/do-not-contact`, {}, c.doNotContactResponse),
+  doNotContact: (organizationId: string) => api(`/admin/organizations/${organizationId}/do-not-contact`, {}, c.doNotContactResponse),
   setDoNotContact: (organizationId: string, value: boolean) =>
-    api(`/admin/clients/${organizationId}/do-not-contact`, json('POST', requestBody(c.setDoNotContactRequest, { value })), c.doNotContactResponse),
+    api(`/admin/organizations/${organizationId}/do-not-contact`, json('POST', requestBody(c.setDoNotContactRequest, { value })), c.doNotContactResponse),
   // Follow-up timing: everyone on staff reads, only the owner changes.
   followUpTiming: () => api('/admin/follow-up-timing', {}, c.followUpScreenResponse),
   setFollowUpDefault: (key: string, days: number) =>
@@ -158,12 +204,12 @@ export const adminApi = {
   deleteFollowUpTiming: (key: string) => api(`/admin/follow-up-timing/${key}`, json('DELETE', {}), c.followUpScreenResponse),
   resetFollowUpDefault: (key: string) => api(`/admin/follow-up-timing/${key}/reset`, json('POST', {}), c.followUpScreenResponse),
   resetAllContactFollowUp: () => api('/admin/follow-up-timing/reset-all-contacts', json('POST', {}), c.followUpScreenResponse),
-  contactFollowUp: (organizationId: string) => api(`/admin/clients/${organizationId}/follow-up`, {}, c.contactFollowUpCard),
+  contactFollowUp: (organizationId: string) => api(`/admin/organizations/${organizationId}/follow-up`, {}, c.contactFollowUpCard),
   setContactFollowUp: (organizationId: string, key: string, body: z.input<typeof c.setContactFollowUpRequest>) =>
-    api(`/admin/clients/${organizationId}/follow-up/${key}`, json('PUT', requestBody(c.setContactFollowUpRequest, body)), c.contactFollowUpCard),
+    api(`/admin/organizations/${organizationId}/follow-up/${key}`, json('PUT', requestBody(c.setContactFollowUpRequest, body)), c.contactFollowUpCard),
   resetContactFollowUp: (organizationId: string, key?: string) =>
-    api(`/admin/clients/${organizationId}/follow-up${key ? `/${key}` : ''}`, json('DELETE', {}), c.contactFollowUpCard),
-  markCallMissed: (organizationId: string) => api(`/admin/clients/${organizationId}/call-missed`, json('POST', {}), c.callMissedResponse),
+    api(`/admin/organizations/${organizationId}/follow-up${key ? `/${key}` : ''}`, json('DELETE', {}), c.contactFollowUpCard),
+  markCallMissed: (organizationId: string) => api(`/admin/organizations/${organizationId}/call-missed`, json('POST', {}), c.callMissedResponse),
   /** Items 3 or more business days overdue, most overdue first. */
   overdue: () => api('/admin/overdue', {}, c.overdueResponse),
   reminderSettings: (organizationId: string) => api(`/admin/reminders?organizationId=${encodeURIComponent(organizationId)}`, {}, c.reminderSettingsResponse),
@@ -184,7 +230,7 @@ export const adminApi = {
   approveDeliverable: (id: string) => api(`/admin/deliverables/${id}/approve`, json('POST', {}), c.deliverablesResponse),
   removeDeliverable: (id: string) => api(`/admin/deliverables/${id}`, json('DELETE', {}), c.deliverablesResponse),
   archiveClient: (id: string, archived: boolean) =>
-    api(`/admin/clients/${id}/archive`, json('POST', requestBody(c.archiveClientRequest, { archived })), c.okResponse),
+    api(`/admin/organizations/${id}/archive`, json('POST', requestBody(c.archiveClientRequest, { archived })), c.okResponse),
   setApprover: (projectId: string, personId: string, totpCode: string) =>
     api(
       `/admin/projects/${projectId}/approver`,
@@ -193,12 +239,12 @@ export const adminApi = {
     ),
   setPeopleLimit: (id: string, peopleLimit: number, totpCode: string) =>
     api(
-      `/admin/clients/${id}/people-limit`,
+      `/admin/organizations/${id}/people-limit`,
       json('POST', requestBody(c.setPeopleLimitRequest, { peopleLimit, totpCode })),
       c.okResponse,
     ),
   addNote: (id: string, body: string) =>
-    api(`/admin/clients/${id}/notes`, json('POST', requestBody(c.noteRequest, { body })), c.addNoteResponse),
+    api(`/admin/organizations/${id}/project/notes`, json('POST', requestBody(c.noteRequest, { body })), c.addNoteResponse),
   updateNote: (noteId: string, body: string) =>
     api(`/admin/notes/${noteId}`, json('PATCH', requestBody(c.noteRequest, { body })), c.okResponse),
   deleteNote: (noteId: string) => api(`/admin/notes/${noteId}`, json('DELETE', {}), c.okResponse),
@@ -220,7 +266,7 @@ export const adminApi = {
   stageWindows: (projectId: string) => api(`/admin/projects/${projectId}/stage-windows`, {}, c.stageWindowsResponse).then((r) => r.windows),
   setStageWindow: (projectId: string, phase: (typeof c.STAGE_KEYS)[number], text: string) =>
     api(`/admin/projects/${projectId}/stage-windows/${phase}`, json('PUT', requestBody(c.setStageWindowRequest, { text })), c.stageWindowsResponse).then((r) => r.windows),
-  intakeAnswers: (organizationId: string) => api(`/admin/clients/${organizationId}/intake-answers`, {}, c.intakeAnswersResponse).then((r) => r.submissions),
+  intakeAnswers: (organizationId: string) => api(`/admin/organizations/${organizationId}/intake-answers`, {}, c.intakeAnswersResponse).then((r) => r.submissions),
   // Phase 3: step controls
   updateStep: (stepId: string, body: z.input<typeof c.updateStepRequest>) =>
     api(`/admin/steps/${stepId}`, json('PATCH', requestBody(c.updateStepRequest, body)), c.okResponse),
@@ -231,7 +277,7 @@ export const adminApi = {
   removeStep: (stepId: string, force = false) =>
     api(`/admin/steps/${stepId}/remove`, json('POST', requestBody(c.removeStepRequest, { force })), c.okResponse),
   signingCounter: (organizationId?: string) =>
-    api(organizationId ? `/admin/clients/${organizationId}/signing-counter` : '/admin/signing-counter', {}, c.signingCounterResponse),
+    api(organizationId ? `/admin/organizations/${organizationId}/signing-counter` : '/admin/signing-counter', {}, c.signingCounterResponse),
   saveUploadItems: (stepId: string, items: { id?: string; label: string }[]) =>
     api(`/admin/steps/${stepId}/upload-items`, json('PUT', requestBody(c.saveUploadItemsRequest, { items })), c.uploadItemsResponse),
   stepComments: (stepId: string) =>
@@ -243,66 +289,66 @@ export const adminApi = {
   markItemReceived: (itemId: string, received: boolean) =>
     api(`/admin/upload-items/${itemId}/received`, json('POST', requestBody(c.itemReceivedRequest, { received })), c.okResponse),
   // CRM Phase 1: leads, contacts and the pipeline
-  crmBoard: () => api('/admin/crm/board', {}, c.crmBoardResponse).then((r) => r.cards),
-  crmContacts: () => api('/admin/crm/contacts', {}, c.crmContactsResponse).then((r) => r.contacts),
-  crmRecord: (organizationId: string) => api(`/admin/crm/contacts/${organizationId}`, {}, c.crmRecordResponse),
+  crmBoard: () => api('/admin/pipeline/board', {}, c.crmBoardResponse).then((r) => r.cards),
+  crmContacts: () => api('/admin/organizations', {}, c.crmContactsResponse).then((r) => r.contacts),
+  crmRecord: (organizationId: string) => api(`/admin/organizations/${organizationId}`, {}, c.crmRecordResponse),
   crmAddLead: (body: z.input<typeof c.createLeadRequest>) =>
-    api('/admin/crm/leads', json('POST', requestBody(c.createLeadRequest, body)), c.createLeadResponse),
+    api('/admin/organizations', json('POST', requestBody(c.createLeadRequest, body)), c.createLeadResponse),
   // Contacts import: check (dry run), import, past imports, undo
   crmImport: (body: z.input<typeof c.importContactsRequest>) =>
-    api('/admin/crm/imports', json('POST', requestBody(c.importContactsRequest, body)), c.importContactsResponse),
-  crmImports: () => api('/admin/crm/imports', {}, c.importBatchesResponse),
-  crmUndoImport: (batchId: string) => api(`/admin/crm/imports/${batchId}/undo`, json('POST', {}), c.undoImportResponse),
+    api('/admin/organizations/imports', json('POST', requestBody(c.importContactsRequest, body)), c.importContactsResponse),
+  crmImports: () => api('/admin/organizations/imports', {}, c.importBatchesResponse),
+  crmUndoImport: (batchId: string) => api(`/admin/organizations/imports/${batchId}/undo`, json('POST', {}), c.undoImportResponse),
   // Today's few: suggestions only; one click adds one person to New
-  crmTodaysFew: () => api('/admin/crm/todays-few', {}, c.todaysFewResponse),
+  crmTodaysFew: () => api('/admin/today/picks', {}, c.todaysFewResponse),
   crmAddTodaysFew: (organizationId: string, force = false) =>
-    api('/admin/crm/todays-few/add', json('POST', requestBody(c.addTodaysFewRequest, { organizationId, force })), c.addToPipelineResponse),
+    api('/admin/today/picks/add', json('POST', requestBody(c.addTodaysFewRequest, { organizationId, force })), c.addToPipelineResponse),
   // Marketing, Stage A: the list of social accounts (no platform calls)
   marketingAccounts: () => api('/admin/marketing/accounts', {}, c.marketingAccountsResponse).then((r) => r.accounts),
   marketingSaveAccount: (id: string | null, body: z.input<typeof c.saveMarketingAccountRequest>) =>
     api(id ? `/admin/marketing/accounts/${id}` : '/admin/marketing/accounts', json(id ? 'PUT' : 'POST', requestBody(c.saveMarketingAccountRequest, body)), c.marketingAccount),
   marketingRemoveAccount: (id: string) => api(`/admin/marketing/accounts/${id}`, json('DELETE', {}), c.okResponse),
   // Pipeline intake and limits: settings, add contacts to the board, quiet leads, batch stage move
-  crmPipelineSettings: () => api('/admin/crm/pipeline-settings', {}, c.pipelineSettingsResponse),
+  crmPipelineSettings: () => api('/admin/pipeline/settings', {}, c.pipelineSettingsResponse),
   crmAddToPipeline: (body: z.input<typeof c.addToPipelineRequest>) =>
-    api('/admin/crm/pipeline/add', json('POST', requestBody(c.addToPipelineRequest, body)), c.addToPipelineResponse),
-  crmQuietLeads: () => api('/admin/crm/quiet-leads', {}, c.quietLeadsResponse).then((r) => r.leads),
+    api('/admin/pipeline/add', json('POST', requestBody(c.addToPipelineRequest, body)), c.addToPipelineResponse),
+  crmQuietLeads: () => api('/admin/quiet-leads', {}, c.quietLeadsResponse).then((r) => r.leads),
   crmMoveStages: (body: z.input<typeof c.moveStagesRequest>) =>
-    api('/admin/crm/pipeline/move', json('POST', requestBody(c.moveStagesRequest, body)), c.moveStagesResponse),
+    api('/admin/pipeline/move', json('POST', requestBody(c.moveStagesRequest, body)), c.moveStagesResponse),
   crmInviteLead: (organizationId: string, body: NewClient) =>
-    api(`/admin/crm/contacts/${organizationId}/invite`, json('POST', requestBody(c.inviteLeadRequest, body)), c.createClientResponse),
+    api(`/admin/organizations/${organizationId}/invite`, json('POST', requestBody(c.inviteLeadRequest, body)), c.createClientResponse),
   crmSetRfp: (organizationId: string, value: boolean) =>
-    api(`/admin/crm/contacts/${organizationId}/rfp`, json('POST', requestBody(c.setRfpRequest, { value })), c.setRfpResponse),
+    api(`/admin/organizations/${organizationId}/rfp`, json('POST', requestBody(c.setRfpRequest, { value })), c.setRfpResponse),
   crmMoveStage: (dealId: string, stage: c.CrmStage, lostReason?: string) =>
-    api(`/admin/crm/deals/${dealId}/stage`, json('POST', requestBody(c.moveStageRequest, { stage, lostReason })), c.okResponse),
+    api(`/admin/deals/${dealId}/stage`, json('POST', requestBody(c.moveStageRequest, { stage, lostReason })), c.okResponse),
   crmMarkProposalSent: (dealId: string, sent: boolean) =>
-    api(`/admin/crm/deals/${dealId}/proposal-sent`, json('POST', requestBody(c.proposalSentRequest, { sent })), c.proposalSentResponse),
+    api(`/admin/deals/${dealId}/proposal-sent`, json('POST', requestBody(c.proposalSentRequest, { sent })), c.proposalSentResponse),
   crmSetProposal: (dealId: string, value: number | null, url: string | null) =>
-    api(`/admin/crm/deals/${dealId}/proposal`, json('POST', requestBody(c.setProposalRequest, { value, url })), c.setProposalResponse),
-  crmRevenue: () => api('/admin/crm/revenue', {}, c.crmRevenueResponse),
+    api(`/admin/deals/${dealId}/proposal`, json('POST', requestBody(c.setProposalRequest, { value, url })), c.setProposalResponse),
+  crmRevenue: () => api('/admin/revenue', {}, c.crmRevenueResponse),
   crmSetFollowUp: (dealId: string, followUpOn: string | null, nextStep: string) =>
-    api(`/admin/crm/deals/${dealId}/follow-up`, json('POST', requestBody(c.setFollowUpRequest, { followUpOn, nextStep })), c.okResponse),
+    api(`/admin/deals/${dealId}/follow-up`, json('POST', requestBody(c.setFollowUpRequest, { followUpOn, nextStep })), c.okResponse),
   quickActions: () => api('/admin/quick-actions', {}, c.quickActionsResponse),
   quickActionSave: (body: z.input<typeof c.quickActionSaveRequest>) =>
     api('/admin/quick-actions', json('POST', requestBody(c.quickActionSaveRequest, body)), c.quickActionSaveResponse),
   quickActionDelete: (id: string) => api(`/admin/quick-actions/${id}`, json('DELETE', {}), c.quickActionDeleteResponse),
   crmAddNote: (organizationId: string, body: string) =>
-    api(`/admin/crm/contacts/${organizationId}/notes`, json('POST', requestBody(c.addCrmNoteRequest, { body })), c.okResponse),
+    api(`/admin/organizations/${organizationId}/notes`, json('POST', requestBody(c.addCrmNoteRequest, { body })), c.okResponse),
   clientPreview: (organizationId: string, personId?: string) =>
-    api(`/admin/clients/${organizationId}/preview${personId ? `?personId=${encodeURIComponent(personId)}` : ''}`, {}, c.clientPreviewResponse),
+    api(`/admin/organizations/${organizationId}/preview${personId ? `?personId=${encodeURIComponent(personId)}` : ''}`, {}, c.clientPreviewResponse),
   staffList: () => api('/admin/staff', {}, c.staffListResponse),
   staffAddAssistant: (email: string, totpCode: string) =>
     api('/admin/staff', json('POST', requestBody(c.addAssistantRequest, { email, totpCode })), c.addAssistantResponse),
   staffRemove: (id: string, totpCode: string) =>
     api(`/admin/staff/${id}/remove`, json('POST', requestBody(c.removeStaffRequest, { totpCode })), c.removePersonResponse),
-  crmTasks: () => api('/admin/crm/tasks', {}, c.crmTasksOverviewResponse),
-  crmToday: () => api('/admin/crm/today', {}, c.crmTodayResponse),
+  crmTasks: () => api('/admin/tasks', {}, c.crmTasksOverviewResponse),
+  crmToday: () => api('/admin/today', {}, c.crmTodayResponse),
   crmAddTask: (body: z.input<typeof c.addTaskRequest>) =>
-    api('/admin/crm/tasks', json('POST', requestBody(c.addTaskRequest, body)), c.addTaskResponse),
+    api('/admin/tasks', json('POST', requestBody(c.addTaskRequest, body)), c.addTaskResponse),
   crmUpdateTask: (id: string, body: z.input<typeof c.updateTaskRequest>) =>
-    api(`/admin/crm/tasks/${id}`, json('PATCH', body), c.okResponse),
+    api(`/admin/tasks/${id}`, json('PATCH', body), c.okResponse),
   crmSetTaskDone: (id: string, done: boolean) =>
-    api(`/admin/crm/tasks/${id}/done`, json('POST', requestBody(c.setTaskDoneRequest, { done })), c.okResponse),
+    api(`/admin/tasks/${id}/done`, json('POST', requestBody(c.setTaskDoneRequest, { done })), c.okResponse),
   /** The Inbox: one row per client conversation. status = all | unread | waiting, q = search text. */
   inbox: (status: 'all' | 'unread' | 'waiting' = 'all', q = '') =>
     api(`/admin/inbox?${new URLSearchParams({ status, ...(q ? { q } : {}) })}`, {}, c.inboxListResponse),
@@ -323,10 +369,12 @@ export const adminApi = {
   inboxMakeTask: (commentId: string, dueOn: string | null = null) =>
     api(`/admin/inbox/messages/${commentId}/task`, json('POST', { dueOn }), c.inboxTaskResponse),
   inboxTaskLinks: () => api('/admin/inbox/task-links', {}, c.inboxTaskLinksResponse),
-  clientItems: () => api('/admin/client-notifications', {}, c.clientItemsResponse),
-  clientItemsMark: (ids: string[], read: boolean) => api('/admin/client-notifications/read', json('POST', { ids, read }), c.okResponse),
-  clientItemsDelete: (ids: string[]) => api('/admin/client-notifications/delete', json('POST', { ids }), c.okResponse),
+  clientItems: () => api('/admin/notifications', {}, c.clientItemsResponse),
+  clientItemsMark: (ids: string[], read: boolean) => api('/admin/notifications/read', json('POST', { ids, read }), c.okResponse),
+  clientItemsDelete: (ids: string[]) => api('/admin/notifications/delete', json('POST', { ids }), c.okResponse),
   teamSummary: () => api('/admin/team/summary', {}, c.teamSummaryResponse),
+  mutes: () => api('/admin/team/mutes', {}, c.mutesResponse),
+  setMute: (kind: 'channel' | 'project', targetId: string, muted: boolean) => api('/admin/team/mutes', json('PUT', { kind, targetId, muted }), c.okResponse),
   /** A contact's comments (organizationId), a channel (channelId) or, with neither, General. */
   teamMessages: (organizationId?: string, channelId?: string) => {
     const q = organizationId ? `?organizationId=${encodeURIComponent(organizationId)}` : channelId ? `?channelId=${encodeURIComponent(channelId)}` : '';
@@ -346,7 +394,7 @@ export const adminApi = {
     const q = new URLSearchParams();
     if (period.year) q.set('year', String(period.year));
     if (period.month) q.set('month', String(period.month));
-    return api(`/admin/crm/funnel${q.size ? `?${q}` : ''}`, {}, c.crmFunnelResponse);
+    return api(`/admin/funnel${q.size ? `?${q}` : ''}`, {}, c.crmFunnelResponse);
   },
 
   // Calendar (hub plan step 1b): each person's own iCal links, plus Cal.com calls.
@@ -358,7 +406,7 @@ export const adminApi = {
     api(`/admin/calendar/links/${id}`, json('PATCH', requestBody(c.updateCalendarLinkRequest, body)), c.calendarLink),
   calendarRemoveLink: (id: string) => api(`/admin/calendar/links/${id}`, json('DELETE', {}), c.okResponse),
   crmAddLink: (label: string) =>
-    api('/admin/crm/links', json('POST', requestBody(c.addLinkRequest, { label })), c.addLinkResponse),
+    api('/admin/links', json('POST', requestBody(c.addLinkRequest, { label })), c.addLinkResponse),
   moveToProjectPhase: (projectId: string) =>
     api(`/admin/projects/${projectId}/phase`, json('POST', requestBody(c.movePhaseRequest, { to: 'project' })), c.okResponse),
 };
@@ -366,6 +414,10 @@ export const adminApi = {
 /** Plain-language messages for the API's error codes. Never alarming, always a way forward. */
 export function explain(code: string, field?: string): string {
   switch (code) {
+    case 'ai_unavailable':
+      return 'Claude did not answer. Nothing was saved and nothing was changed. Please try again in a minute.';
+    case 'ai_refused':
+      return 'Claude declined to answer this one. Try rewording the question.';
     case 'already_undone':
       return 'That import was already undone.';
     case 'undo_expired':

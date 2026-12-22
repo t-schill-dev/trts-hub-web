@@ -90,7 +90,7 @@ describe('channels', () => {
   it('opens another channel and posts into it', async () => {
     const w = mount(MessagesView, { global: { stubs } });
     await flushPromises();
-    await w.findAll('.channel-btn')[1]!.trigger('click');
+    await w.findAll('.channel-btn').find((b) => b.text().includes('Proposals'))!.trigger('click');
     await flushPromises();
     expect(requests()).toContain(`GET /api/admin/team/messages?channelId=${PROPOSALS}`);
     await w.find('textarea').setValue('Draft is ready');
@@ -110,14 +110,14 @@ describe('channels', () => {
     w.unmount();
   });
 
-  it('the assistant cannot create, rename or archive channels', async () => {
+  it('the assistant cannot create, rename or archive channels, but can mute one', async () => {
     asRole('assistant');
     const w = mount(MessagesView, { global: { stubs } });
     await flushPromises();
     expect(w.text()).not.toContain('New channel');
-    expect(w.find('.channel-more').exists()).toBe(false);
     await w.findAll('.channel-item')[1]!.trigger('contextmenu');
-    expect(w.find('.channel-menu').exists()).toBe(false);
+    // The assistant's menu only has Mute: no Rename or Remove.
+    expect(w.findAll('.channel-menu button').map((b) => b.text())).toEqual(['Mute']);
   });
 
   it('the owner makes a channel, renames one, and archives one after confirming; General cannot be archived', async () => {
@@ -218,6 +218,16 @@ describe('team messages', () => {
     expect(w.find('textarea').element.value).toBe('Do not lose me');
   });
 
+  it('counts unread email for the owner only, and adds it to the menu total', async () => {
+    const s = useTeamUnread();
+    const real = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation((url, init) => (String(url) === '/api/admin/email/unread' ? json(200, { unread: 4 }) : real(url, init)));
+    await s.load();
+    expect(s.emailTotal).toBe(0);
+    await s.load(true);
+    expect(s.emailTotal).toBe(4);
+    expect(s.total).toBe(7);
+  });
   it('the unread store keeps its last count when a check fails', async () => {
     const s = useTeamUnread();
     await s.load();

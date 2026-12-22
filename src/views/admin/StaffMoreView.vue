@@ -26,7 +26,7 @@ async function signOut() {
     <h2 id="more-favorites" class="more-heading">Favorite clients</h2>
     <ul class="more-list">
       <li v-for="f in favorites.shown" :key="f.id">
-        <router-link :to="{ name: 'admin-client', params: { id: f.id } }">
+        <router-link :to="{ name: 'organization-project', params: { id: f.id } }">
           <PortalIcon name="star" /> {{ f.name }}
           <span v-if="team.byClient[f.id]" class="nav-badge">{{ team.byClient[f.id] }}<span class="sr-only"> unread</span></span>
         </router-link>
@@ -37,7 +37,8 @@ async function signOut() {
     <h2 :id="`more-${g.heading}`" class="more-heading">{{ g.heading }}</h2>
     <ul class="more-list">
       <li v-for="i in g.items" :key="i.name">
-        <router-link :to="{ name: i.name }"><PortalIcon :name="i.icon" /> {{ i.label }}</router-link>
+        <span v-if="i.ownerOnly && !session.isOwner" class="more-disabled" aria-disabled="true"><PortalIcon :name="i.icon" /> {{ i.label }} <span class="nav-note">Owner only</span></span>
+        <router-link v-else :to="{ name: i.name }"><PortalIcon :name="i.icon" /> {{ i.label }}</router-link>
       </li>
     </ul>
   </section>

@@ -285,7 +285,7 @@ const eventText = (a: NonNullable<typeof props.activity>[number]) => {
   const label = ACTIVITY_LABEL[a.event] ?? a.event.replace(/_/g, ' ');
   return typeof a.details.label === 'string' ? `${label}: ${a.details.label}` : label;
 };
-const filesTo = { name: 'admin-client', params: { id: props.organizationId }, query: { tab: 'files' } };
+const filesTo = { name: 'organization-project', params: { id: props.organizationId }, query: { tab: 'files' } };
 /** The "Your proposal" step of the default list. The proposal file is shown inside it; the file itself is in the Files tab. */
 const isProposalStep = (s: Step) => s.type === 'info' && /proposal/i.test(s.title);
 const hasReceivedFile = (s: Step) => s.type === 'upload_request' && s.items.some((i) => i.status === 'received');
@@ -370,8 +370,8 @@ const suggestionText = computed(() => {
         <ProposalFile v-if="isProposalStep(s)" :organization-id="organizationId" />
 
         <div v-if="s.changesRequested && s.status === 'open' && session.isOwner" class="confirm">
-          <p><strong>The client asked for changes.</strong> Their note is in <router-link :to="{ name: 'admin-client', params: { id: organizationId }, query: { tab: 'messages' } }">Messages</router-link>. Update what they review, then send it again.</p>
-          <BaseButton type="button" :disabled="busy" icon="send" @click="run(() => adminApi.resubmitStep(s.id), 'Sent for review again.')">Send for review again<span class="sr-only">: {{ s.title }}</span></BaseButton>
+          <p><strong>The client asked for changes.</strong> Their note is in <router-link :to="{ name: 'organization-project', params: { id: organizationId }, query: { tab: 'messages' } }">Messages</router-link>. Update what they review, then send it again.</p>
+          <BaseButton type="button" :disabled="busy" @click="run(() => adminApi.resubmitStep(s.id), 'Sent for review again.')" icon="send" icon-only :title="`Send for review again: ${s.title}`">Send for review again<span class="sr-only">: {{ s.title }}</span></BaseButton>
         </div>
 
         <template v-if="s.type === 'external_link' || s.type === 'info' || s.type === 'approval'">
@@ -433,7 +433,7 @@ const suggestionText = computed(() => {
         <p v-if="s.linkSlot === 'deposit_invoice' && sent[s.id]?.fileName" class="row-actions">
           <span>Invoice file: <strong>{{ sent[s.id]!.fileName }}</strong> (in Files, Invoices)</span>
           <BaseButton type="button" variant="secondary" @click="openInvoiceFile(sent[s.id]!.documentId!)" icon="download">Download<span class="sr-only"> {{ sent[s.id]!.fileName }}</span></BaseButton>
-          <BaseButton v-if="session.isOwner" type="button" variant="link" :disabled="busy" @click="removeInvoiceFile(s, sent[s.id]!.documentId!)">Remove<span class="sr-only"> {{ sent[s.id]!.fileName }}</span></BaseButton>
+          <BaseButton v-if="session.isOwner" type="button" variant="link" :disabled="busy" @click="removeInvoiceFile(s, sent[s.id]!.documentId!)">Remove file<span class="sr-only"> {{ sent[s.id]!.fileName }}</span></BaseButton>
         </p>
         <fieldset v-if="needsInvoiceChoice(s) && session.isOwner" class="invoice-how">
           <legend>How does the client get this invoice?</legend>
@@ -461,7 +461,7 @@ const suggestionText = computed(() => {
               <span class="badge">Sent to the client as an action</span>
               <BaseButton type="button" variant="link" :disabled="busy" @click="cancelAction(s)">Cancel action<span class="sr-only">: {{ s.title }}</span></BaseButton>
             </template>
-            <BaseButton v-else-if="!needsInvoiceChoice(s)" type="button" variant="secondary" :disabled="busy || (s.type === 'external_link' && !s.link && !sent[s.id]?.fileName)" @click="sendToClient(s)" icon="send">
+            <BaseButton v-else-if="!needsInvoiceChoice(s)" type="button" variant="secondary" :disabled="busy || (s.type === 'external_link' && !s.link && !sent[s.id]?.fileName)" @click="sendToClient(s)" icon="send" icon-only :title="`Send to client as action: ${s.title}`">
               Send to client as action<span class="sr-only">: {{ s.title }}</span>
             </BaseButton>
           </template>
@@ -484,7 +484,7 @@ const suggestionText = computed(() => {
         </template>
 
         <p v-if="s.type !== 'info'" class="step-messages">
-          <router-link :to="{ name: 'admin-client', params: { id: organizationId }, query: { tab: 'messages' } }">Messages from the client<span class="sr-only"> about {{ s.title }}</span></router-link>
+          <router-link :to="{ name: 'organization-project', params: { id: organizationId }, query: { tab: 'messages' } }">Messages from the client<span class="sr-only"> about {{ s.title }}</span></router-link>
           <span class="hint"> Comments on a step now arrive in Messages.</span>
         </p>
         </div>

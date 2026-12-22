@@ -34,9 +34,9 @@ beforeEach(() => {
       if (p.endsWith('/lost-keep-days')) return json(200, { paused: false, lostKeepDays: 9, rules: [], templates: [], log: [] });
       return json(200, { ok: true });
     }
-    if (p === '/api/admin/crm/board') return json(200, { cards: cardsOverride ?? cards });
-    if (p.startsWith('/api/admin/crm/contacts/') && recordOverride) return json(200, recordOverride);
-    if (p === '/api/admin/crm/today') return json(200, { tasks: [], calls: [], clientSteps: [], events: [], followUps: [] });
+    if (p === '/api/admin/pipeline/board') return json(200, { cards: cardsOverride ?? cards });
+    if (p.startsWith('/api/admin/organizations/') && recordOverride) return json(200, recordOverride);
+    if (p === '/api/admin/today') return json(200, { tasks: [], calls: [], clientSteps: [], events: [], followUps: [] });
     if (p === '/api/admin/automations') return json(200, { paused: false, lostKeepDays: 5, rules: [], templates: [], log: [] });
     return json(404, { error: 'not_found' });
   });
@@ -74,7 +74,7 @@ describe('RFP stages on the pipeline', () => {
     await flushPromises();
     await w.get('.rfp-board select').setValue('rfp_expired');
     await flushPromises();
-    expect(posts[0]).toEqual({ url: '/api/admin/crm/deals/a1/stage', body: { stage: 'rfp_expired', lostReason: '' } });
+    expect(posts[0]).toEqual({ url: '/api/admin/deals/a1/stage', body: { stage: 'rfp_expired', lostReason: '' } });
   });
 });
 
@@ -85,7 +85,7 @@ describe('Lost cards setting on the Automations screen', () => {
     const input = w.get('#lost-days');
     expect((input.element as HTMLInputElement).value).toBe('5');
     await input.setValue('9');
-    await w.get('#auto-lost-h').element.closest('section')!.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await w.get('#lost-days').element.closest('form')!.dispatchEvent(new Event('submit'));
     await flushPromises();
     expect(posts).toEqual([{ url: '/api/admin/automations/lost-keep-days', body: { days: 9 } }]);
     expect(w.text()).toContain('Lost cards now stay on the board for 9 days.');
@@ -95,7 +95,7 @@ describe('Lost cards setting on the Automations screen', () => {
     const w = mount(AutomationsView, { global: { stubs } });
     await flushPromises();
     await w.get('#lost-days').setValue('400');
-    await w.get('#auto-lost-h').element.closest('section')!.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await w.get('#lost-days').element.closest('form')!.dispatchEvent(new Event('submit'));
     await flushPromises();
     expect(posts).toHaveLength(0);
     expect(w.text()).toContain('from 1 to 365');
@@ -132,7 +132,7 @@ describe('RFP checkbox, one card per contact, people first', () => {
     await cols()[1]!.trigger('dragover', { dataTransfer: dt });
     await cols()[1]!.trigger('drop', { dataTransfer: dt });
     await flushPromises();
-    expect(posts[0]).toMatchObject({ url: '/api/admin/crm/deals/a1/stage', body: { stage: 'rfp_expired' } });
+    expect(posts[0]).toMatchObject({ url: '/api/admin/deals/a1/stage', body: { stage: 'rfp_expired' } });
     await cols()[0]!.get('article').trigger('dragstart', { dataTransfer: dt });
     await cols()[3]!.trigger('dragover', { dataTransfer: dt });
     await cols()[3]!.trigger('drop', { dataTransfer: dt });
@@ -152,6 +152,6 @@ describe('RFP checkbox, one card per contact, people first', () => {
     expect(heads.indexOf('People')).toBeLessThan(heads.indexOf('Stage'));
     await w.get('.rfp-check input').setValue(false);
     await flushPromises();
-    expect(posts.at(-1)).toMatchObject({ url: '/api/admin/crm/contacts/o1/rfp', body: { value: false } });
+    expect(posts.at(-1)).toMatchObject({ url: '/api/admin/organizations/o1/rfp', body: { value: false } });
   });
 });

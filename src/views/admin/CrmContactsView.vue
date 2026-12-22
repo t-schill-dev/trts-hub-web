@@ -14,6 +14,7 @@ import { formatDateShort } from '../../lib/format';
 import AddLeadForm from '../../components/AddLeadForm.vue';
 import FilterMenu from '../../components/FilterMenu.vue';
 import ContactQuickEdit from '../../components/ContactQuickEdit.vue';
+import ChoiceTabs from '../../components/ChoiceTabs.vue';
 import { site } from '../../config/site';
 import { useSession } from '../../stores/session';
 import '../../preview/preview.css';
@@ -223,12 +224,12 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
 <template>
   <div class="page-head">
     <div>
-      <h1>Contacts</h1>
-      <p class="lead-line">Everyone in one list: leads, opportunities, clients and past clients.</p>
+      <h1>Organizations</h1>
+      <p class="lead-line">Every organization in one list. Filter by stage: leads, opportunities, clients and past clients.</p>
     </div>
     <div v-if="session.isOwner" class="head-actions">
-      <BaseButton type="button" @click="adding = !adding" :icon="adding ? 'close' : 'plus'">{{ adding ? 'Close' : 'Add contact' }}</BaseButton>
-      <router-link class="button-link secondary" :to="{ name: 'admin-import' }" title="Add many contacts at once from a spreadsheet (CSV)"><PortalIcon name="download" />Import contacts</router-link>
+      <BaseButton type="button" @click="adding = !adding" :icon="adding ? 'close' : 'plus'">{{ adding ? 'Close' : 'Add organization' }}</BaseButton>
+      <router-link class="button-link secondary" :to="{ name: 'organizations-import' }" title="Add many contacts at once from a spreadsheet (CSV)"><PortalIcon name="download" />Import contacts</router-link>
     </div>
   </div>
   <AddLeadForm v-if="adding" @saved="added" @cancel="adding = false" />
@@ -236,10 +237,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
   <p v-if="restored" class="ok" role="status">{{ restored }}</p>
   <p v-if="loading" role="status">Loading contacts…</p>
   <template v-else>
-    <div class="seg glass-track" role="group" aria-label="Show">
-      <BaseButton v-for="t in tabs" :key="t.key" type="button" class="chip" :aria-pressed="tab === t.key"
-        @click="tab = t.key">{{ t.label }} <span class="count">{{ count(t.key) }}</span></BaseButton>
-    </div>
+    <ChoiceTabs :model-value="tab" class="seg" @update:model-value="(k) => (tab = k as typeof tab)" label="Show" :items="tabs.map((t) => ({ key: t.key, label: t.label, count: count(t.key) }))" />
     <p v-if="fromFunnel" class="hint">Opened from the Funnel with its filters. Change any of them below.</p>
     <FilterMenu :active="activeCount" :start-open="fromFunnel">
       <template #lead>
@@ -344,7 +342,7 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
                 </template>
               </td>
               <td data-label="Organization">
-                <router-link class="name-link" :to="{ name: 'admin-contact', params: { id: r.organizationId } }">{{ r.name }}</router-link>
+                <router-link class="name-link" :to="{ name: 'organization', params: { id: r.organizationId } }">{{ r.name }}</router-link>
                 <span v-if="r.tags.length" class="cell-sub">&ensp;<span v-if="isRfpRow(r)" class="tag tag-waiting">RFP</span> {{ r.tags.filter((t) => t.trim().toLowerCase() !== 'rfp').join(' · ') }}</span>
               </td>
               <td class="hide-phone" data-label="Main contact"><template v-if="r.contactName">{{ r.contactName }}</template><span v-else class="hint">Not chosen</span></td>
@@ -394,7 +392,7 @@ tr.editing > td { border-bottom: 0; }
 .pick-col { width: 1%; }
 .pick-col input[type='checkbox'] { width: 1.25rem; height: 1.25rem; min-height: 0; }
 
-.select-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.75rem; margin: 0 0 0.75rem; background: var(--sand-bg); border: 1px solid var(--sand-edge); border-radius: 8px; }
+.select-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.75rem; margin: 0 0 0.75rem; background: var(--sand-bg); border: 1px solid var(--sand-edge); border-radius: var(--radius-input); }
 .select-bar select { width: auto; }
 .confirm-limit { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
 .confirm-limit p { margin: 0; flex-basis: 100%; }

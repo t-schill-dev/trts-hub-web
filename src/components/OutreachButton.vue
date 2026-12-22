@@ -168,7 +168,7 @@ async function approve() {
       <div class="row-actions">
         <BaseButton type="button" :disabled="busy || ov.paused || !chosen.length" icon="pencil" @click="approve">Make {{ chosen.length }} {{ chosen.length === 1 ? 'draft' : 'drafts' }}</BaseButton>
         <BaseButton type="button" variant="secondary" :disabled="busy || ov.paused || !chosen.length" icon="link" title="Reserve these leads and copy a prompt for your Claude chat. Claude saves the drafts in Gmail" @click="forClaude">Copy for Claude</BaseButton>
-        <BaseButton type="button" variant="secondary" icon="close" @click="open = false">Close</BaseButton>
+        <BaseButton type="button" variant="secondary" @click="open = false" icon="close" icon-only title="Close">Close</BaseButton>
       </div>
       <section class="report-box" aria-labelledby="report-h">
         <h3 id="report-h">Claude's report</h3>
@@ -187,7 +187,7 @@ async function approve() {
 </template>
 
 <style scoped>
-.outreach-pop { position: fixed; inset: 0 0 0 auto; width: min(32rem, 100%); background: #fff; border-left: 1px solid var(--line); padding: 1rem; overflow: auto; z-index: 30; box-shadow: -4px 0 16px rgba(0, 0, 0, 0.12); display: grid; gap: .75rem; align-content: start; }
+.outreach-pop { position: fixed; inset: 0 0 0 auto; width: min(32rem, 100%); background: #fff; border-left: 1px solid var(--line); padding: 1rem; overflow: auto; z-index: 30; display: grid; gap: .75rem; align-content: start; }
 .outreach-switches { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .outreach-switches input { width: 5rem; }
 .report-box { display: grid; gap: .5rem; border-top: 1px solid var(--line); padding-top: .75rem; }

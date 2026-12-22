@@ -125,7 +125,7 @@ describe('staff requirements', () => {
     mockApi({ 'GET /api/admin/requirements?organizationId=o1': () => json(200, { requirements: [req({ organizationName: 'Harbor Co' })] }) });
     const w = mount(RequirementsPanel, { props: { mode: 'staff', organizationId: 'o1', canWrite: true }, attachTo: document.body });
     await flushPromises();
-    const save = () => w.findAll('.triage button').find((b) => b.text() === 'Save')!;
+    const save = () => w.findAll('.triage button').find((b) => b.text() === 'Save changes')!;
     expect(w.find('.triage textarea').exists()).toBe(false);
     expect(w.text()).not.toContain('named approver reads this');
     expect(save().attributes('disabled')).toBeDefined();
@@ -145,7 +145,7 @@ describe('staff requirements', () => {
     await flushPromises();
     await w.find('.triage select').setValue('change_request');
     await w.find('.triage textarea').setValue('6 extra hours, USD 900');
-    await w.findAll('.triage button').find((b) => b.text() === 'Save')!.trigger('click');
+    await w.findAll('.triage button').find((b) => b.text() === 'Save changes')!.trigger('click');
     await flushPromises();
     expect(calls.find((c) => c.method === 'POST')!.body).toEqual({ status: 'change_request', impactNote: '6 extra hours, USD 900' });
     expect(w.text()).toContain('CR-1');

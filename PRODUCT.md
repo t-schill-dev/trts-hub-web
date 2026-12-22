@@ -56,6 +56,19 @@ Two things a shared sales tool cannot do well here:
 - **Not built, and not planned:** texting or calls, a website or funnel builder, memberships or courses, review widgets, an app marketplace, a native app, payments inside the app, live chat with clients, signing or payments inside the portal, AI that writes to clients without a person pressing send, cold outreach email (Resend's rules forbid it), Google or Microsoft sign-in, daily summary emails, engagement scores.
 - **Newsletter:** opt-in only, sent through Resend, one-click unsubscribe, consent record kept. Built even though no email marketing tool is in use yet (owner decision, 24 November 2026).
 - **Build rule:** each feature must retire a tool or a manual step Saige uses today. Exception: the newsletter, by owner choice.
+- **Ask Claude (new, 21 December 2026; owner only):** a staff page under Productivity (route `/admin/ask`) for asking Claude a question, or for a summary of one contact. The owner types the question and may pick one contact, then presses "Show what will be sent". The page shows the exact text that would leave the hub, with emails and phone numbers masked, and the owner may edit it. "Send to Claude" is enabled only after the owner ticks the approval; Claude's answer is saved as a draft under "Drafts from Claude", which the owner can discard. Private notes are never included. The page shows this month's question count and an estimated cost, and says the Anthropic Console shows the real bill. Claude cannot send email, change a stage or edit a contact from this page, so it is consistent with "AI that writes to clients without a person pressing send" staying out of scope. Assistant and client accounts cannot open it.
+
+## Terms
+
+One meaning per word, used the same way on every screen. The menu, page headings and buttons follow this list.
+
+- **Contacts:** every record in sales, with tabs All, Leads, Clients and Past. The place to find any organization.
+- **Lead:** a record not yet won. **Pipeline:** the board of leads and opportunities by stage.
+- **Client:** a won record, with a portal invitation or project. **Clients** (menu): the won records and their portal projects.
+- **Past client:** a client whose work has ended. Shown in Contacts, not in Clients.
+- **Projects:** every client project and its phase.
+- **Client inbox:** messages and requests from clients, in the portal.
+- **Team messages:** chat between the owner and the assistant. Clients never see them.
 
 ## Brand Commitments
 

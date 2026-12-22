@@ -16,18 +16,19 @@ describe('staff menu', () => {
   beforeEach(() => setActivePinia(createPinia()));
 
   it('the phone bar holds Today, Pipeline, Contacts and Messages, with the rest under More', () => {
-    expect(STAFF_TABS.map((i) => i.label)).toEqual(['Today', 'Pipeline', 'Contacts', 'Messages']);
-    expect(STAFF_MORE.map((i) => i.label)).toContain('All clients');
+    expect(STAFF_TABS.map((i) => i.label)).toEqual(['Today', 'Pipeline', 'Organizations', 'Messages']);
     expect(STAFF_MORE.map((i) => i.label)).toContain('Settings');
   });
 
-  it('the sidebar groups read Pipeline and contacts, then Clients, then Finance, with Productivity (Today, Tasks, Calendar) on top', () => {
+  it('the sidebar groups read Growth, Clients, Communication, then Finance, with Productivity (Today, Tasks, Calendar, Ask Claude) on top', () => {
     const groups = STAFF_MAIN.map((i) => i.group).filter((g, n, all) => all.indexOf(g) === n);
-    expect(groups).toEqual(['Productivity', 'Pipeline and contacts', 'Clients', 'Finance', 'Team', 'Planned']);
-    expect(STAFF_MAIN.filter((i) => i.group === 'Productivity').map((i) => i.label)).toEqual(['Today', 'Tasks', 'Calendar']);
+    expect(groups).toEqual(['Productivity', 'Growth', 'Clients', 'Communication', 'Finance']);
+    expect(STAFF_MAIN.filter((i) => i.group === 'Productivity').map((i) => i.label)).toEqual(['Today', 'Tasks', 'Calendar', 'Ask Claude']);
+    expect(STAFF_MAIN.filter((i) => i.group === 'Communication').map((i) => i.label)).toEqual(['Messages', 'Email']);
+    expect(STAFF_MAIN.some((i) => i.planned)).toBe(false);
     expect(STAFF_MAIN.some((i) => i.name === 'admin-quick')).toBe(false); // folded into the Tasks page
     expect(STAFF_MAIN.find((i) => i.name === 'admin-tasks')!.icon).toBe('tasks');
-    expect(STAFF_MAIN.filter((i) => i.group === 'Clients').map((i) => i.label)).toEqual(['All clients', 'All projects', 'Inbox']);
+    expect(STAFF_MAIN.filter((i) => i.group === 'Clients').map((i) => i.label)).toEqual(['Organizations', 'Projects']);
   });
 
   it('every menu item has a route', () => {
@@ -60,5 +61,49 @@ describe('settings', () => {
     }
     const router = (await import('../router.ts?raw')).default as string;
     expect(router).toContain("path: '/admin/steps', redirect: { name: 'admin-templates', query: { section: 'onboarding' } }");
+  });
+});
+
+describe('items the assistant cannot use are greyed out, not hidden', () => {
+  const asRole = (staffRole: 'owner' | 'assistant') => {
+    useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole };
+  };
+  const mountMore = async () => {
+    const more = (await import('../views/admin/StaffMoreView.vue')).default;
+    return mount(more, { global: { stubs: { RouterLink: { props: ['to'], template: '<a class="rl"><slot /></a>' } } } });
+  };
+
+  it('marks exactly the screens the service refuses to the assistant', () => {
+    expect(STAFF_MAIN.filter((i) => i.ownerOnly).map((i) => i.label)).toEqual(['Ask Claude', 'Email', 'Reports']);
+  });
+
+  it('on the phone More page the assistant sees them greyed with the reason, and no link', async () => {
+    setActivePinia(createPinia());
+    asRole('assistant');
+    const w = await mountMore();
+    const off = w.findAll('.more-disabled');
+    expect(off.map((e) => e.text())).toEqual(['Ask Claude Owner only', 'Email Owner only', 'Reports Owner only']);
+    off.forEach((e) => expect(e.attributes('aria-disabled')).toBe('true'));
+    expect(w.findAll('a.rl').some((a) => ['Ask Claude', 'Email', 'Reports'].includes(a.text()))).toBe(false);
+    expect(w.findAll('a.rl').some((a) => a.text() === 'Invoices')).toBe(true);
+  });
+
+  it('the owner gets plain links for the same items', async () => {
+    setActivePinia(createPinia());
+    asRole('owner');
+    const w = await mountMore();
+    expect(w.findAll('.more-disabled')).toHaveLength(0);
+    expect(w.findAll('a.rl').map((a) => a.text())).toEqual(expect.arrayContaining(['Ask Claude', 'Email', 'Reports']));
+  });
+});
+
+describe('assistant sees owner-only buttons greyed out on the client page', () => {
+  it('the source greys them out with a reason instead of removing them', async () => {
+    const client = (await import('../views/admin/ClientView.vue?raw')).default as string;
+    const contact = (await import('../views/admin/CrmContactView.vue?raw')).default as string;
+    expect(client).toMatch(/disabled>Rename client \(owner only\)/);
+    expect(client).toMatch(/disabled title="Only the owner can close a project"/);
+    expect(client).toMatch(/disabled>Archive client<\/BaseButton>/);
+    expect(contact).toMatch(/disabled title="Only the owner can add a person"/);
   });
 });

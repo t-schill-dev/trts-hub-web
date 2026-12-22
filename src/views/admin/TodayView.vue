@@ -1,15 +1,12 @@
 <script setup lang="ts">
 import PortalIcon from '../../components/PortalIcon.vue';
 import JobFlagsCard from '../../components/JobFlagsCard.vue';
-import TasksPanel from '../../components/TasksPanel.vue';
 import BusinessHealth from '../../components/BusinessHealth.vue';
-import { sortByUrgency } from '../../lib/taskStats';
 import BaseButton from '../../ui/BaseButton.vue';
-// Today: what needs the owner now, read only. Every row links to the record
-// where the change is made. Follow-ups come from the pipeline (open deals with
-// a follow-up date); client steps, calls and calendar events are listed too.
-// A task made from a client message in the Inbox is listed under "Messages to answer" with a link back to the
-// message. Every other open task is listed under "Your tasks", where the owner can also add one.
+// Today: one ranked list of everything that needs the owner, read mostly. Each row links to the record where the
+// change is made; owner tasks and message tasks can be checked off right here. Follow-ups come from the pipeline
+// (open deals with a follow-up date); client steps, calls, calendar events and messages are listed too.
+// Bands: Late, Today, Coming up, No date. Tasks made from a client message link back to the message.
 import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
@@ -27,11 +24,10 @@ const session = useSession();
 const followUps = ref<CrmFollowUp[]>([]);
 const calls = ref<CrmCall[]>([]);
 const clientSteps = ref<CrmClientStep[]>([]);
+/** Open tasks that came from a client message (task id to the conversation it leads back to), and every other open task. */
 const tasks = ref<CrmTask[]>([]);
-/** Open tasks that did not come from a message, and the contacts the owner can attach one to. */
 const ownTasks = ref<CrmTask[]>([]);
 const taskContacts = ref<{ id: string; name: string }[]>([]);
-/** Open tasks that came from a client message: task id to the conversation it leads back to. */
 const taskLinks = ref<Record<string, string>>({});
 const agenda = ref<CalendarEvent[]>([]);
 const websiteLeads = ref<CrmContactRow[]>([]);
@@ -74,7 +70,7 @@ async function load() {
       ownTasks.value = r.tasks.filter((t) => !t.done);
     }
     // Linked calendars are a bonus here: if they cannot be read, Today still loads.
-    // Booked Cal.com calls already have their own list below, so only calendar events show.
+    // Booked Cal.com calls already have their own rows, so only calendar events show.
     try {
       const day = Date.now();
       const cal = await adminApi.calendarEvents(new Date(day - 12 * 3600_000).toISOString(), new Date(day + 36 * 3600_000).toISOString());
@@ -108,23 +104,15 @@ async function load() {
   }
 }
 onMounted(load);
-/** After a task is added or finished: read the task lists again. */
-async function reloadTasks() {
+/** The owner checked a task off: save it, then drop the row. A failed save unticks the box and says why. */
+async function finishRow(r: Row, event: Event) {
+  if (!r.taskId) return;
   try {
-    const r = await adminApi.crmToday();
-    const links = taskLinks.value;
-    tasks.value = r.tasks.filter((t) => !t.done && links[t.id]);
-    ownTasks.value = r.tasks.filter((t) => !t.done && !links[t.id]);
-    await loadOverview();
-  } catch {
-    /* the list stays as it was */
-  }
-}
-async function finishTask(t: CrmTask) {
-  try {
-    await adminApi.crmSetTaskDone(t.id, true);
-    tasks.value = tasks.value.filter((x) => x.id !== t.id);
+    await adminApi.crmSetTaskDone(r.taskId, true);
+    tasks.value = tasks.value.filter((x) => x.id !== r.taskId);
+    ownTasks.value = ownTasks.value.filter((x) => x.id !== r.taskId);
   } catch (e) {
+    (event.target as HTMLInputElement).checked = false;
     problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
   }
 }
@@ -145,6 +133,23 @@ async function loadFew() {
   }
 }
 onMounted(loadFew);
+
+// Waiting on you: the newest unread client messages and comments, each opening its project in Messages.
+type NewItem = Awaited<ReturnType<typeof adminApi.inboxItems>>['items'][number];
+const newItems = ref<NewItem[]>([]);
+const newCount = ref(0);
+onMounted(async () => {
+  try {
+    const r = await adminApi.inboxItems('all', 'unread');
+    newItems.value = r.items.filter((i) => i.kind !== 'task').slice(0, 5);
+    newCount.value = r.filters.unread;
+  } catch {
+    newItems.value = [];
+    newCount.value = 0;
+  }
+});
+const newLink = (i: NewItem) => ({ name: 'admin-messages', query: { project: i.projectId, ...(i.kind === 'comment' ? { tab: 'comments' } : {}) } });
+const newSnippet = (t: string) => (t.length > 90 ? `${t.slice(0, 90)}…` : t);
 
 // Drafts live in Email, Drafts. Today only says how many wait.
 const drafts = ref<StaffDraft[]>([]);
@@ -190,7 +195,6 @@ async function addFew(i: TodaysFewItem, force = false) {
   }
 }
 
-
 /** What the owner has to do on a client's step, so the row never reads as the client's own task. */
 const OWNER_MOVE: Record<CrmClientStep['reason'], (title: string) => string> = {
   add_link: (t) => `Add the link: ${t}`,
@@ -218,21 +222,10 @@ const summary = computed(() => {
 const dayOf = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: site.timeZone }).format(new Date(iso));
 const callTime = (iso: string) =>
   new Intl.DateTimeFormat('en-US', { timeZone: site.timeZone, hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
-const callDay = (iso: string) =>
-  new Intl.DateTimeFormat('en-US', { timeZone: site.timeZone, weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(iso));
 const todayKey = () => new Intl.DateTimeFormat('en-CA', { timeZone: site.timeZone }).format(new Date());
 const todaysCalls = computed(() => calls.value.filter((k) => dayOf(k.startsAt) === todayKey()));
 const laterCalls = computed(() => calls.value.filter((k) => dayOf(k.startsAt) > todayKey()));
 const tone = (on: string | null) => { const t = followUp(on).tone; return t === 'none' ? 'soon' : t; };
-
-/** Today shows only the most urgent few of each kind; the full lists are one link away. */
-const CAP = 4;
-const clientsShown = computed(() => clientRows.value.slice(0, CAP));
-const pipelineShown = computed(() => contactRows.value.slice(0, CAP));
-const messageTasksShown = computed(() => sortByUrgency(tasks.value, todayKey()).slice(0, CAP));
-const ownTasksShown = computed(() => sortByUrgency(ownTasks.value, todayKey()).slice(0, CAP));
-const tasksTotal = computed(() => tasks.value.length + ownTasks.value.length);
-const tasksShownCount = computed(() => messageTasksShown.value.length + ownTasksShown.value.length);
 
 const hello = computed(() => greeting(new Date(), session.isOwner ? site.ownerFirstName : session.me?.displayName));
 const dateLine = new Intl.DateTimeFormat('en-US', { timeZone: site.timeZone, weekday: 'long', month: 'long', day: 'numeric' }).format(new Date());
@@ -241,9 +234,13 @@ type Row = {
   key: string; kind: string; title: string; sub: string; when: string;
   tone: 'overdue' | 'today' | 'soon' | 'waiting'; rank: number; sort: string;
   to: RouteLocationRaw; orgId: string;
+  /** Set on tasks: the owner can check the row off here. */
+  taskId?: string;
 };
 const byUrgency = (a: Row, b: Row) => a.rank - b.rank || a.sort.localeCompare(b.sort);
-const bucket = (on: string) => (followUp(on).tone === 'overdue' ? 0 : 2);
+/** The band a row sits in: 0 Late, 1 Today, 2 Coming up (dated later), 3 No date. */
+const bandOf = (t: Row['tone'], dated: boolean) => (t === 'overdue' ? 0 : t === 'today' ? 1 : dated ? 2 : 3);
+const BAND_LABELS = ['Late', 'Today', 'Coming up', 'No date'];
 
 /**
  * Clients: one row per client that is waiting on the owner, showing only its next step. A client whose items are
@@ -258,37 +255,69 @@ const clientRows = computed<Row[]>(() => {
   for (const k of clientSteps.value) {
     const on = k.dueAt ? dayOf(k.dueAt) : null;
     if (on && on > todayKey()) continue; // dated after today: listed in the Calendar's Upcoming
+    const t = on ? tone(on) : 'waiting';
     keep({ key: `s-${k.stepId}`, kind: 'Your move', title: (OWNER_MOVE[k.reason] ?? OWNER_MOVE.owner_step)(k.title), sub: k.organizationName,
-      when: on ? followUp(on).text : 'No date', tone: on ? tone(on) : 'waiting', rank: on ? bucket(on) : 3, sort: on ?? '',
-      to: { name: 'admin-client', params: { id: k.organizationId }, query: { step: k.stepId } }, orgId: k.organizationId });
+      when: on ? followUp(on).text : 'No date', tone: t, rank: bandOf(t, !!on), sort: on ?? '',
+      to: { name: 'organization-project', params: { id: k.organizationId }, query: { step: k.stepId } }, orgId: k.organizationId });
   }
   for (const o of overdue.value) {
     if (best.has(o.organizationId)) continue;
     const query = o.kind === 'step' ? { step: o.targetId } : o.kind === 'round' ? { deliverable: o.targetId } : {};
     keep({ key: `late-${o.kind}-${o.targetId}`, kind: 'With the client', title: o.title, sub: `${o.organizationName} · due ${formatCalendarDate(o.dueOn)}`,
       when: `${o.businessDaysOverdue} business days late`, tone: 'overdue', rank: 0, sort: o.dueOn,
-      to: { name: 'admin-client', params: { id: o.organizationId }, query }, orgId: o.organizationId });
+      to: { name: 'organization-project', params: { id: o.organizationId }, query }, orgId: o.organizationId });
   }
-  return [...best.values()].sort(byUrgency);
+  return [...best.values()];
 });
-/** Contacts: follow-ups due, today's calls and new website leads, most urgent first. */
+/** Pipeline: follow-ups, today's calls and new website leads. */
 const contactRows = computed<Row[]>(() => {
   const rows: Row[] = [];
   for (const f of due.value) {
+    const t = tone(f.followUpOn);
     rows.push({ key: `f-${f.dealId}`, kind: 'Follow-up', title: f.nextStep || 'Follow up', sub: `${f.organizationName} · ${STAGE_LABEL[f.stage]}`,
-      when: followUp(f.followUpOn).text, tone: tone(f.followUpOn), rank: bucket(f.followUpOn), sort: f.followUpOn,
-      to: { name: 'admin-contact', params: { id: f.organizationId } }, orgId: f.organizationId });
+      when: followUp(f.followUpOn).text, tone: t, rank: bandOf(t, true), sort: f.followUpOn,
+      to: { name: 'organization', params: { id: f.organizationId } }, orgId: f.organizationId });
   }
   for (const k of todaysCalls.value) {
     rows.push({ key: `c-${k.uid}`, kind: 'Call', title: k.title, sub: k.organizationName, when: callTime(k.startsAt), tone: 'today',
-      rank: 1, sort: k.startsAt, to: { name: 'admin-contact', params: { id: k.organizationId } }, orgId: k.organizationId });
+      rank: 1, sort: k.startsAt, to: { name: 'organization', params: { id: k.organizationId } }, orgId: k.organizationId });
   }
   for (const c of websiteLeads.value) {
     rows.push({ key: `lead-${c.organizationId}`, kind: 'New lead', title: c.name,
       sub: [c.contactName !== c.name ? c.contactName : null, c.source].filter(Boolean).join(' · ') || 'Inbound lead', when: 'Not contacted yet', tone: 'waiting',
-      rank: 3, sort: '', to: { name: 'admin-contact', params: { id: c.organizationId } }, orgId: c.organizationId });
+      rank: 3, sort: '', to: { name: 'organization', params: { id: c.organizationId } }, orgId: c.organizationId });
   }
-  return rows.sort(byUrgency);
+  return rows;
+});
+/** Calendar events for today, by time. */
+const calendarRows = computed<Row[]>(() => agenda.value.map((e) => ({
+  key: `e-${e.id}`, kind: "Calendar", title: e.title, sub: e.calendarName ?? "",
+  when: e.allDay ? 'All day' : callTime(e.startsAt), tone: 'today', rank: 1, sort: e.allDay ? '' : e.startsAt,
+  to: { name: 'admin-calendar' }, orgId: '',
+})));
+/** Tasks made from a client message: checked off here, and the title opens the message. */
+const messageRows = computed<Row[]>(() => tasks.value.map((t) => {
+  const on = t.dueOn ?? null;
+  const tn = on ? tone(on) : 'waiting';
+  return { key: `m-${t.id}`, kind: 'Message', title: t.title, sub: t.organizationName ?? 'Client message',
+    when: on ? followUp(on).text : 'No due date', tone: tn, rank: bandOf(tn, !!on), sort: on ?? '',
+    to: { name: 'admin-inbox', query: { thread: taskLinks.value[t.id] } }, orgId: '', taskId: t.id };
+}));
+/** The owner's own open tasks, checked off here too. */
+const ownRows = computed<Row[]>(() => ownTasks.value.map((t) => {
+  const on = t.dueOn ?? null;
+  const tn = on ? tone(on) : 'waiting';
+  return { key: `t-${t.id}`, kind: 'Task', title: t.title, sub: t.organizationName ?? 'No contact',
+    when: on ? followUp(on).text : 'No due date', tone: tn, rank: bandOf(tn, !!on), sort: on ?? '',
+    to: { name: 'admin-tasks' }, orgId: '', taskId: t.id };
+}));
+
+const rows = computed<Row[]>(() => [...clientRows.value, ...contactRows.value, ...calendarRows.value, ...messageRows.value, ...ownRows.value].sort(byUrgency));
+const bands = computed(() => BAND_LABELS.map((label, rank) => ({ label, rank, rows: rows.value.filter((r) => r.rank === rank) })).filter((b) => b.rows.length));
+const countsLine = computed(() => {
+  const n = (rank: number) => rows.value.filter((r) => r.rank === rank).length;
+  const parts = [`${n(0)} late`, `${n(1)} today`, `${n(2)} coming up`, `${n(3)} with no date`].filter((p) => !p.startsWith('0 '));
+  return parts.length ? parts.join(' · ') : 'Nothing waiting';
 });
 /** What is scheduled after today (the Calendar's Upcoming list shows it), for the small link at the bottom. */
 const upcomingCount = computed(() => later.value.length + laterCalls.value.length + clientSteps.value.filter((k) => k.dueAt && dayOf(k.dueAt) > todayKey()).length);
@@ -306,98 +335,66 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
   <template v-if="!loading">
     <JobFlagsCard v-if="jobFlags.length" :flags="jobFlags" :busy="jobBusy" @ack="ackJob" />
 
-    <section v-if="agenda.length" class="panel" aria-labelledby="ag">
-      <h2 id="ag">On my calendar today</h2>
-      <ul class="row-list">
-        <li v-for="e in agenda" :key="e.id">
-          <span class="row-main">
-            <strong>{{ e.title }}</strong>
-            <span class="row-sub">{{ e.calendarName }}</span>
+    <BusinessHealth class="today-health" :projects="healthProjects" :contacts="healthContacts" :invoices="healthInvoices" :today="todayKey()" :day-of="dayOf" />
+
+    <section v-if='newItems.length' class='panel' aria-labelledby='new-h'>
+      <h2 id='new-h'>New from clients <span class='group-count'>{{ newCount }}</span></h2>
+      <ul class='row-list'>
+        <li v-for='i in newItems' :key='i.id'>
+          <span class='row-main'>
+            <router-link class='row-title' :to='newLink(i)'><PortalIcon name='message' /><strong>{{ i.organizationName }}</strong></router-link>
+            <span class='row-sub'>{{ i.projectName }} · {{ i.kind === 'comment' ? 'Comment' : 'Message' }}: {{ newSnippet(i.body) }}</span>
           </span>
-          <span class="tag tag-today">{{ e.allDay ? 'All day' : callTime(e.startsAt) }}</span>
         </li>
       </ul>
+      <p class='see-all'><router-link :to="{ name: 'admin-messages', query: { view: 'unread' } }">Open all unread</router-link></p>
     </section>
 
-    <BusinessHealth :projects="healthProjects" :contacts="healthContacts" :invoices="healthInvoices" :today="todayKey()" :day-of="dayOf" />
-
-    <section class="attention" aria-labelledby="attn-h">
-    <h2 id="attn-h">These tasks need your attention</h2>
-    <div class="today-cols">
-    <section class="today-col" aria-labelledby="clients-h">
-      <h3 id="clients-h" class="group-h">Clients <span class="group-count">{{ clientRows.length }}</span></h3>
-      <p v-if="!clientRows.length" class="note all-clear m-fade-in">No client is waiting on you.</p>
-      <ol v-else class="row-list ranked">
-        <li v-for="r in clientsShown" :key="r.key">
-          <span class="row-main">
-            <span class="kind-line"><span class="kind">{{ r.kind }}</span><span class="tag" :class="`tag-${r.tone}`">{{ r.when }}</span></span>
-            <router-link class="row-title" :to="r.to"><strong>{{ r.title }}</strong></router-link>
-            <span v-if="r.sub" class="row-sub">{{ r.sub }}</span>
-          </span>
-        </li>
-      </ol>
-      <p v-if="clientRows.length > clientsShown.length" class="see-all"><router-link :to="{ name: 'admin-projects', query: { status: 'you', sort: 'waiting' } }">See all {{ clientRows.length }} clients waiting on you</router-link></p>
-    </section>
-
-    <section class="today-col" aria-labelledby="contacts-h">
-      <h3 id="contacts-h" class="group-h">Pipeline <span class="group-count">{{ contactRows.length }}</span></h3>
-      <p v-if="!contactRows.length" class="note all-clear m-fade-in">No follow-ups, calls or new leads are due in the pipeline.</p>
-      <ol v-else class="row-list ranked">
-        <li v-for="r in pipelineShown" :key="r.key">
-          <span class="row-main">
-            <span class="kind-line"><span class="kind">{{ r.kind }}</span><span class="tag" :class="`tag-${r.tone}`">{{ r.when }}</span></span>
-            <router-link class="row-title" :to="r.to"><strong>{{ r.title }}</strong></router-link>
-            <span v-if="r.sub" class="row-sub">{{ r.sub }}</span>
-          </span>
-        </li>
-      </ol>
-      <p v-if="contactRows.length > pipelineShown.length" class="see-all"><router-link :to="{ name: 'admin-pipeline' }">Open the pipeline ({{ contactRows.length }} items)</router-link></p>
-    </section>
-
-    <section class="today-col" aria-labelledby="tasks-group-h">
-      <h3 id="tasks-group-h" class="group-h"><router-link class="group-link" :to="{ name: 'admin-tasks' }">Tasks</router-link> <span class="group-count">{{ tasksTotal }}</span></h3>
-      <div v-if="tasks.length" class="msg-tasks" aria-labelledby="tasks-h" role="group">
-        <h4 id="tasks-h">Messages to answer</h4>
-        <ul class="row-list">
-          <li v-for="t in messageTasksShown" :key="t.id">
+    <section class="today panel" aria-labelledby="next-h">
+      <div class="today-head">
+        <h2 id="next-h">Do next</h2>
+        <p class="today-counts">{{ countsLine }}</p>
+      </div>
+      <p v-if="!rows.length" class="note all-clear m-fade-in">Nothing is waiting on you in Clients, the pipeline, calendar or messages.</p>
+      <div v-for="b in bands" :key="b.rank" class="band">
+        <h3 class="band-h" :class="`band-${b.rank}`">{{ b.label }} <span class="group-count">{{ b.rows.length }}</span></h3>
+        <ul class="today-list">
+          <li v-for="r in b.rows" :key="r.key" :class="`tone-${r.tone}`">
+            <input v-if="r.taskId && session.isOwner" type="checkbox" class="done-box" :aria-label="`Mark done: ${r.title}`" @change="finishRow(r, $event)" />
+            <span v-else class="done-gap" aria-hidden="true"></span>
+            <span class="kind">{{ r.kind }}</span>
             <span class="row-main">
-              <router-link class="row-title" :to="{ name: 'admin-inbox', query: { thread: taskLinks[t.id] } }"><PortalIcon name="mail" /><strong>{{ t.title }}</strong></router-link>
-              <span class="row-sub">
-                <template v-if="t.dueOn">Due {{ formatCalendarDate(t.dueOn) }}</template><template v-else>No due date</template>
-                <template v-if="t.organizationName"> · {{ t.organizationName }}</template>
-              </span>
+              <router-link class="row-title" :to="r.to"><PortalIcon v-if="r.kind === 'Message'" name="mail" /><strong>{{ r.title }}</strong></router-link>
+              <span v-if="r.sub" class="row-sub">{{ r.sub }}</span>
             </span>
+            <span class="tag" :class="`tag-${r.tone}`">{{ r.when }}</span>
           </li>
         </ul>
       </div>
-      <p v-if="tasksTotal > tasksShownCount" class="see-all"><router-link :to="{ name: 'admin-tasks' }">See all {{ tasksTotal }} tasks</router-link></p>
-      <TasksPanel compact :tasks="ownTasksShown" :contacts="taskContacts" :can-edit="session.isOwner" @changed="reloadTasks" />
-    </section>
-    </div>
     </section>
 
-      <section v-if="few.length || fewNote" class="panel few" aria-labelledby="few-h" role="group">
-        <h2 id="few-h">Today's few</h2>
-        <p class="hint">Up to 5 people from Contacts who are not on the pipeline, best fit first, then the oldest import. Nobody is added unless you choose. Anyone marked do not contact is left out.</p>
-        <p v-if="fewNote" class="ok" role="status">{{ fewNote }}</p>
-        <ul class="row-list">
-          <li v-for="i in few" :key="i.organizationId">
-            <span class="row-main">
-              <span class="kind-line"><span v-if="i.fit" class="tag tag-soon">{{ i.fit }}</span></span>
-              <router-link class="row-title" :to="{ name: 'admin-contact', params: { id: i.organizationId } }"><strong>{{ i.name }}</strong></router-link>
-              <span class="row-sub">{{ [i.contactName, i.source].filter(Boolean).join(' · ') }}</span>
-            </span>
-            <span v-if="session.isOwner" class="row-end flat-actions">
-              <BaseButton type="button" variant="secondary" :disabled="fewBusy === i.organizationId" @click="addFew(i)" icon="plus">Add to New<span class="sr-only">: {{ i.name }}</span></BaseButton>
-            </span>
-          </li>
-        </ul>
-        <div v-if="fewConfirm" class="confirm-limit" role="alertdialog" aria-labelledby="few-limit" @keydown.esc="fewConfirm = null">
-          <p id="few-limit"><strong>New already holds {{ fewConfirm.current }} and the limit is {{ fewConfirm.limit }}.</strong> Add {{ fewConfirm.name }} anyway?</p>
-          <BaseButton type="button" @click="addFew(few.find((x) => x.organizationId === fewConfirm!.id)!, true)" icon="plus">Add anyway</BaseButton>
-          <BaseButton type="button" variant="secondary" @click="fewConfirm = null" icon="close">Cancel</BaseButton>
-        </div>
-      </section>
+    <section v-if="few.length || fewNote" class="panel few" aria-labelledby="few-h" role="group">
+      <h2 id="few-h">Today's few</h2>
+      <p class="hint">Up to 5 people from Contacts who are not on the pipeline, best fit first, then the oldest import. Nobody is added unless you choose. Anyone marked do not contact is left out.</p>
+      <p v-if="fewNote" class="ok" role="status">{{ fewNote }}</p>
+      <ul class="row-list">
+        <li v-for="i in few" :key="i.organizationId">
+          <span class="row-main">
+            <span class="kind-line"><span v-if="i.fit" class="tag tag-soon">{{ i.fit }}</span></span>
+            <router-link class="row-title" :to="{ name: 'organization', params: { id: i.organizationId } }"><strong>{{ i.name }}</strong></router-link>
+            <span class="row-sub">{{ [i.contactName, i.source].filter(Boolean).join(' · ') }}</span>
+          </span>
+          <span v-if="session.isOwner" class="row-end flat-actions">
+            <BaseButton type="button" variant="secondary" :disabled="fewBusy === i.organizationId" @click="addFew(i)" icon="plus" icon-only :title="`Add to New: ${i.name}`">Add to New<span class="sr-only">: {{ i.name }}</span></BaseButton>
+          </span>
+        </li>
+      </ul>
+      <div v-if="fewConfirm" class="confirm-limit" role="alertdialog" aria-labelledby="few-limit" @keydown.esc="fewConfirm = null">
+        <p id="few-limit"><strong>New already holds {{ fewConfirm.current }} and the limit is {{ fewConfirm.limit }}.</strong> Add {{ fewConfirm.name }} anyway?</p>
+        <BaseButton type="button" @click="addFew(few.find((x) => x.organizationId === fewConfirm!.id)!, true)" icon="plus">Add anyway</BaseButton>
+        <BaseButton type="button" variant="secondary" @click="fewConfirm = null" icon="close">Cancel</BaseButton>
+      </div>
+    </section>
 
     <p v-if="drafts.length" class="note upcoming-link">
       <router-link :to="{ name: 'admin-email', query: { tab: 'drafts' } }">{{ drafts.length }} {{ drafts.length === 1 ? 'draft' : 'drafts' }} to review</router-link> in Email.
@@ -409,26 +406,35 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
 </template>
 
 <style scoped>
-.today-cols { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); align-items: start; margin-bottom: 24px; }
-.today-col { margin: 0; min-width: 0; }
-.msg-tasks { margin-bottom: 1rem; }
-.attention { margin-bottom: 24px; }
-.attention .today-cols { margin-bottom: 0; }
-.see-all { margin: .75rem 0 0; }
-.msg-tasks h4 { margin: 0 0 .5rem; font-size: var(--text-ui); color: var(--muted); }
-.group-link { color: inherit; text-decoration: none; }
-.group-link:hover { text-decoration: underline; }
-.group-h { display: flex; align-items: center; gap: .5rem; }
+.today-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; }
+.today-head h2 { margin: 0; }
+.today-counts { margin: 0; font-size: var(--text-caption); color: var(--muted); }
+.band { margin-top: 1rem; }
+.band-h { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: var(--text-caption); font-weight: 700; color: var(--muted); }
+.band-0 { color: var(--overdue-fg); }
 .group-count { font-size: var(--text-caption); font-weight: 700; color: var(--muted); background: var(--ground); border: 1px solid var(--line); border-radius: 999px; padding: 0 .6rem; }
+/* One dense list per band: a row is one line, with the type word, the title, the detail and the date or time. */
+.today-list { margin: .25rem 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.today-list > li { display: grid; grid-template-columns: 1.5rem 6.5rem minmax(0, 1fr) auto; align-items: center; gap: .25rem .75rem; min-height: 44px; padding: .375rem 0; border-bottom: 1px solid var(--line); }
+.today-list .done-box { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--navy); cursor: pointer; }
+.today-list .done-gap { display: block; }
+.today-list .kind { font-size: var(--text-caption); font-weight: 700; color: var(--muted); }
+.today-list > li.tone-overdue .kind { color: var(--overdue-fg); }
+.today-list .row-main { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .5rem; }
+.today-list .row-title { display: inline-flex; align-items: center; min-height: 44px; min-width: 0; }
+.today-list .row-sub { font-size: var(--text-caption); color: var(--muted); }
+.today-list .tag { justify-self: end; white-space: nowrap; }
+.today-health { margin-bottom: 1rem; }
 .few { margin-top: 1rem; }
 .upcoming-link { margin: 0 0 24px; }
-.today-col .row-list, .today-col :deep(.tasks-compact .row-list) { display: grid; gap: .625rem; margin: 0; padding: 0; list-style: none; }
-.today-col :deep(.task-add) { margin-top: .625rem; }
-/* Each item is its own rounded tile, so it reads apart from the next one. */
-.today-col .row-list > li, .today-col :deep(.tasks-compact .row-list > li), .today-col :deep(.task-add) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-panel); padding: .75rem 1rem; }
-.today-col .row-main { flex: 1 1 10rem; min-width: 0; }
-.kind { font-size: var(--text-caption); font-weight: 700; color: var(--muted); text-transform: none; }
 .kind-line { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; }
-.row-title { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; }
 .row-end { display: inline-flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: center; justify-content: flex-end; }
+@media (max-width: 40rem) {
+  .today-list > li { grid-template-columns: 1.5rem minmax(0, 1fr) auto; }
+  /* Row one: the type word and the date tag. Row two: the title. The checkbox sits beside both. */
+  .today-list .done-box, .today-list .done-gap { grid-column: 1; grid-row: 1 / span 2; align-self: start; margin-top: .75rem; }
+  .today-list .kind { grid-column: 2; grid-row: 1; }
+  .today-list .tag { grid-column: 3; grid-row: 1; }
+  .today-list .row-main { grid-column: 2 / 4; grid-row: 2; }
+}
 </style>

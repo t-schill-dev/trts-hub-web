@@ -13,6 +13,7 @@ defineEmits<{ ack: [job: string] }>();
 const JOB_LABEL: Record<string, string> = {
   team_alerts: 'Team message alerts',
   file_expiry: 'File expiry',
+  payment_match: 'Payment matching',
   notification_emails: 'Event emails',
   reminders: 'Reminders',
   automations: 'Automations',

@@ -13,11 +13,12 @@ import SortTh from './SortTh.vue';
 import { compareValues, useColumnSort } from '../lib/useColumnSort';
 import { formatCalendarDate, formatInvoiceAmount, parseAmountCents } from '../lib/format';
 import type { z } from 'zod';
-import type { invoiceRecord } from '../contract';
+import type { invoiceRecord, paymentSuggestion } from '../contract';
 
 type Invoice = z.infer<typeof invoiceRecord>;
+type Suggestion = z.infer<typeof paymentSuggestion>;
 type Project = { id: string; name: string };
-const props = defineProps<{ organizationId?: string; projects?: Project[]; canWrite: boolean; filter?: 'all' | 'unpaid' | 'paid' | 'draft'; /** Lower-cased search text (the list's ?q=): matches client, project, label. */ needle?: string }>();
+const props = defineProps<{ organizationId?: string; projects?: Project[]; canWrite: boolean; /** Staff who do the accounting may confirm a found payment; only the owner may say Not a match. */ canConfirm?: boolean; filter?: 'all' | 'unpaid' | 'paid' | 'draft'; /** Lower-cased search text (the list's ?q=): matches client, project, label. */ needle?: string }>();
 
 const invoices = ref<Invoice[] | null>(null);
 const problem = ref('');
@@ -25,11 +26,17 @@ const busy = ref(false);
 const adding = ref(false);
 const form = ref({ label: '', amount: '', currency: 'USD' as 'USD' | 'CAD', link: '', followUpOn: '' });
 const formProblem = ref('');
+// Deposits in Books that probably paid an unpaid invoice. All staff see them; staff who do the accounting confirm, only the owner dismisses.
+const suggestions = ref<Suggestion[]>([]);
+const checkNote = ref('');
+const suggestionFor = (i: Invoice) => suggestions.value.find((s) => s.invoiceId === i.id);
 
 async function load() {
   problem.value = '';
   try {
     invoices.value = (await adminApi.invoices(props.organizationId)).invoices;
+    // A suggestion is a bonus: the list still works when it cannot be read.
+    suggestions.value = await adminApi.paymentSuggestions().then((r) => r.suggestions, () => []);
   } catch (e) {
     problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not load the invoices. Please reload.';
   }
@@ -67,6 +74,18 @@ async function run(action: () => Promise<unknown>) {
   }
 }
 const setStatus = (i: Invoice, status: 'sent' | 'paid') => run(() => adminApi.setInvoiceStatus(i.id, status));
+const decide = (s: Suggestion, decision: 'confirm' | 'dismiss') => run(() => adminApi.decidePaymentSuggestion(s.id, decision));
+async function checkNow() {
+  checkNote.value = '';
+  await run(async () => {
+    try {
+      const r = await adminApi.checkPayments();
+      checkNote.value = r.suggested ? `Found ${r.suggested} possible payment${r.suggested === 1 ? '' : 's'}.` : 'No new matching payments in Books.';
+    } catch (e) {
+      checkNote.value = e instanceof ApiError && e.code === 'nothing_to_check' ? 'No unpaid invoices to check.' : 'Books could not be reached. Try again later.';
+    }
+  });
+}
 const remove = (i: Invoice) => run(() => adminApi.removeInvoice(i.id));
 const setFollowUp = (i: Invoice, value: string) =>
   run(() => adminApi.updateInvoice(i.id, { label: i.label, amountCents: i.amountCents, currency: i.currency, deliverableId: i.deliverableId, documentId: i.document?.id ?? null, link: i.link, followUpOn: value || null }));
@@ -137,18 +156,31 @@ async function add() {
               <a v-if="i.link" :href="i.link" target="_blank" rel="noopener noreferrer">Payment link</a>
               <template v-if="i.link && i.document"> · </template>
               <template v-if="i.document">{{ i.document.name }}</template>
+              <p v-if="suggestionFor(i)" class="payment-suggestion" :data-strength="suggestionFor(i)!.strength">
+                <strong>{{ suggestionFor(i)!.strength === 'strong' ? 'Payment found:' : 'Possible payment:' }}</strong>
+                {{ formatInvoiceAmount(suggestionFor(i)!.amountCents, i.currency) }} on {{ formatCalendarDate(suggestionFor(i)!.txnDate) }}<template v-if="suggestionFor(i)!.payee">, {{ suggestionFor(i)!.payee }}</template>.
+                <span class="cell-sub">{{ suggestionFor(i)!.reasons.join('. ') }}.</span>
+                <span v-if="canWrite || canConfirm" class="button-row">
+                  <BaseButton type="button" variant="secondary" :disabled="busy" @click="decide(suggestionFor(i)!, 'confirm')" icon="check">Confirm paid on that date</BaseButton>
+                  <BaseButton v-if="canWrite" type="button" variant="secondary" :disabled="busy" @click="decide(suggestionFor(i)!, 'dismiss')" icon="close">Not a match</BaseButton>
+                </span>
+              </p>
             </td>
             <td v-if="canWrite" class="invoice-actions">
-              <BaseButton v-if="i.status === 'draft'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'sent')" icon="send">Mark sent</BaseButton>
-              <BaseButton v-if="i.status === 'sent'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'paid')" icon="check">Mark paid</BaseButton>
-              <BaseButton v-if="i.status === 'paid'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'sent')" icon="undo">Mark unpaid</BaseButton>
-              <BaseButton v-if="i.status === 'draft'" type="button" variant="secondary" :disabled="busy" @click="remove(i)" icon="trash">Remove draft</BaseButton>
+              <BaseButton v-if="i.status === 'draft'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'sent')" icon="send" icon-only title="Mark sent">Mark sent</BaseButton>
+              <BaseButton v-if="i.status === 'sent'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'paid')" icon="check" icon-only title="Mark paid">Mark paid</BaseButton>
+              <BaseButton v-if="i.status === 'paid'" type="button" variant="secondary" :disabled="busy" @click="setStatus(i, 'sent')" icon="undo" icon-only title="Mark unpaid">Mark unpaid</BaseButton>
+              <BaseButton v-if="i.status === 'draft'" type="button" variant="secondary" :disabled="busy" @click="remove(i)" icon="trash" icon-only title="Remove draft">Remove draft</BaseButton>
             </td>
           </tr>
         </tbody>
       </table>
     </div>
 
+    <div v-if="canWrite && !organizationId" class="button-row">
+      <BaseButton type="button" variant="secondary" :disabled="busy" @click="checkNow" icon="refresh">Check Books for payments</BaseButton>
+      <span v-if="checkNote" role="status" class="hint">{{ checkNote }}</span>
+    </div>
     <template v-if="canWrite && project">
       <BaseButton v-if="!adding" type="button" variant="secondary" @click="adding = true" icon="plus">Add invoice</BaseButton>
       <form v-else class="invoice-form" novalidate @submit.prevent="add">
@@ -173,6 +205,9 @@ async function add() {
 </template>
 
 <style scoped>
+.payment-suggestion { margin: .5rem 0 0; padding: .5rem .75rem; border-left: 3px solid var(--color-border, #bbb); }
+.payment-suggestion[data-strength='strong'] { border-left-color: var(--color-success, #2a7a4b); }
+.payment-suggestion .button-row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .4rem; }
 .invoice-actions { display: flex; gap: .5rem; align-items: center; }
 .inline-field { display: inline-flex; align-items: center; margin: 0; }
 .inline-field input { min-height: 32px; padding: 0 .5rem; }

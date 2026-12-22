@@ -7,6 +7,7 @@ import { computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import PortalIcon from './PortalIcon.vue';
 import FavoriteNavRow from './FavoriteNavRow.vue';
+import NotificationBell from './NotificationBell.vue';
 import { STAFF_BOTTOM, STAFF_MAIN, STAFF_MORE, STAFF_TABS, type StaffItem } from './staffMenu';
 import { site } from '../config/site';
 import { useSession } from '../stores/session';
@@ -27,16 +28,16 @@ const favorites = useFavorites();
 /** The favorites can be dragged into a new order. */
 const favReorder = useDragReorder({ ids: () => favorites.shown.map((f) => f.id), onMove: (id, to) => favorites.moveTo(id, to) });
 onMounted(() => {
-  team.load();
+  team.load(session.isOwner);
   // My favorite clients: loaded for this account, then checked against the client list so archived ones drop out.
   favorites.start(session.me?.email ?? 'staff');
   adminApi.listClients().then((r) => favorites.reconcile(r)).catch(() => undefined);
 });
-usePolling(() => team.load(), 30_000);
-const badge = (i: StaffItem) => (i.name === 'admin-messages' ? team.teamTotal : i.name === 'admin-inbox' ? team.notificationsTotal : 0);
+usePolling(() => team.load(session.isOwner), 30_000);
+const badge = (i: StaffItem) => (i.name === 'admin-messages' ? team.teamTotal + team.notificationsTotal : i.name === 'admin-email' ? team.emailTotal : 0);
 
 /** On a favorite client's page the favorite row is the current item, so Clients is not also filled. */
-const onFavorite = computed(() => route.name === 'admin-client' && favorites.shown.some((f) => f.id === String(route.params.id)));
+const onFavorite = computed(() => route.name === 'organization-project' && favorites.shown.some((f) => f.id === String(route.params.id)));
 const isCurrent = (i: StaffItem) => i.current.includes(String(route.name)) && !(i.name === 'admin' && onFavorite.value);
 
 const isMore = computed(() => route.name === 'admin-more' || STAFF_MORE.some(isCurrent));
@@ -79,14 +80,19 @@ async function signOut() {
             <p v-if="s.label" class="group-label">{{ s.label }}</p>
             <ul class="nav-list">
               <li v-for="i in s.items" :key="i.name">
-                <router-link :to="{ name: i.name }" class="nav-item" :class="{ planned: i.planned }"
+                <span v-if="i.ownerOnly && !session.isOwner" class="nav-item disabled" aria-disabled="true">
+                  <PortalIcon :name="i.icon" />
+                  <span>{{ i.label }}</span>
+                  <span class="nav-note">Owner only</span>
+                </span>
+                <router-link v-else :to="{ name: i.name }" class="nav-item" :class="{ planned: i.planned }"
                   :aria-current="isCurrent(i) ? 'page' : undefined">
                   <PortalIcon :name="i.icon" />
                   <span>{{ i.label }}</span>
                   <span v-if="badge(i)" class="nav-badge">{{ badge(i) }}<span class="sr-only"> unread</span></span>
                   <span v-else-if="i.planned" class="nav-note">Soon<span class="sr-only">, not built yet</span></span>
                 </router-link>
-                <!-- The owner's own list, directly under All clients (decision D7): at most 5, in the order they chose. -->
+                <!-- The owner's own list, directly under Clients (decision D7): at most 5, in the order they chose. -->
                 <ul v-if="i.name === 'admin' && favorites.shown.length" class="fav-list" aria-label="Favorite clients">
                   <FavoriteNavRow v-for="(f, n) in favorites.shown" :key="f.id" :id="f.id" :name="f.name" :unread="team.byClient[f.id] ?? 0"
                     :class="favReorder.rowClass(n, f.id)" @dragstart="favReorder.start($event, f.id)" @dragend="favReorder.end()"
@@ -128,6 +134,7 @@ async function signOut() {
           <span>Staff</span>
         </router-link>
       </header>
+      <div class="staff-bar"><NotificationBell /></div>
       <main id="main" tabindex="-1" class="portal-main staff-main">
         <slot />
       </main>
@@ -146,7 +153,7 @@ async function signOut() {
             :aria-current="isMore ? 'page' : undefined">
             <PortalIcon name="more" />
             <span>More</span>
-            <span v-if="team.teamTotal + team.notificationsTotal" class="nav-badge">{{ team.teamTotal + team.notificationsTotal }}<span class="sr-only"> unread</span></span>
+            <span v-if="team.total" class="nav-badge">{{ team.total }}<span class="sr-only"> unread</span></span>
           </router-link>
         </li>
       </ul>
@@ -155,4 +162,5 @@ async function signOut() {
 </template>
 
 <style scoped>
+.staff-bar { display: flex; justify-content: flex-end; padding: 8px 16px 0; }
 </style>

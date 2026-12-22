@@ -3,6 +3,7 @@ import { createPinia } from 'pinia';
 import App from './App.vue';
 import { router } from './router';
 import { currentSide, tabTitleFor } from './lib/addressSide';
+import { watchTables } from './lib/stackTables';
 import { isStaleFileError, reloadForDeploy } from './lib/staleTab';
 import '@fontsource/atkinson-hyperlegible/400.css';
 import '@fontsource/atkinson-hyperlegible/700.css';
@@ -27,3 +28,4 @@ router.onError((error) => {
 });
 
 createApp(App).use(createPinia()).use(router).mount('#app');
+watchTables();

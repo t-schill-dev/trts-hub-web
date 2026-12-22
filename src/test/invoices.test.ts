@@ -30,6 +30,7 @@ const clientInv = (o: Record<string, unknown> = {}) => {
   const { organizationId: _a, organizationName: _b, projectId: _c, followUpOn: _d, overdue: _e, ...rest } = inv(o) as any;
   return rest;
 };
+const suggestionRow = { id: 's1', invoiceId: 'i1', txnDate: '2026-12-10', amountCents: 125000, payee: 'HARBOR CO', description: 'ACH', strength: 'strong', reasons: ['Same amount'] };
 afterEach(() => vi.restoreAllMocks());
 
 describe('money helpers', () => {
@@ -179,6 +180,20 @@ describe('accounting', () => {
     vi.unstubAllGlobals();
   });
 
+  it('Books shows one line about unpaid invoices, each currency apart, and the payments waiting to be confirmed', async () => {
+    vi.stubGlobal('fetch', async (u: string) => {
+      if (u === '/api/admin/invoices') return new Response(JSON.stringify({ invoices: [inv(), inv({ id: 'i2', amountCents: 50000, currency: 'CAD' }), inv({ id: 'i3', status: 'paid', paidOn: '2026-12-10' })] }), { status: 200 });
+      if (u === '/api/admin/payment-suggestions') return new Response(JSON.stringify({ suggestions: [suggestionRow] }), { status: 200 });
+      return new Response(JSON.stringify({ count: 0, transactions: [], from: '2026-12-01', to: '2026-12-12', transactions_: 0, money_in: '0', money_out: '0', net: '0', by_category: [] }), { status: 200 });
+    });
+    const Books = (await import('../views/admin/AccountingBooksView.vue')).default;
+    const w = mount(Books, { global: { stubs: { 'router-link': true } } });
+    await flushPromises();
+    expect(w.text()).toContain('2 unpaid invoices, USD 1,250.00 and CAD 500.00.');
+    expect(w.text()).toContain('1 possible payment found in Books to review.');
+    vi.unstubAllGlobals();
+  });
+
   it('Books says plainly when the hub is not connected yet', async () => {
     vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ error: 'not_configured' }), { status: 503 }));
     const Books = (await import('../views/admin/AccountingBooksView.vue')).default;
@@ -192,5 +207,59 @@ describe('accounting', () => {
     const Soon = (await import('../views/admin/StaffComingSoonView.vue')).default;
     const w = mount(Soon, { props: { area: 'email' }, global: { stubs: { 'router-link': true } } });
     expect(w.findAll('.shell-tab').map((t) => t.text())).toEqual(['Inbox Soon', 'Sent Soon', 'Templates Soon']);
+  });
+});
+
+describe('payment suggestions', () => {
+  beforeEach(() => setActivePinia(createPinia()));
+  const suggestion = { id: 's1', invoiceId: 'i1', txnDate: '2026-12-10', amountCents: 125000, payee: 'HARBOR CO', description: 'ACH', strength: 'strong', reasons: ['Same amount', 'Payer text mentions "harbor"'] };
+
+  it('shows a found payment on the unpaid invoice and confirms it only when the owner presses the button', async () => {
+    let list: any[] = [inv()];
+    let open: any[] = [suggestion];
+    mockApi({
+      'GET /api/admin/invoices': () => json(200, { invoices: list }),
+      'GET /api/admin/payment-suggestions': () => json(200, { suggestions: open }),
+      'POST /api/admin/payment-suggestions/s1': (b) => {
+        expect(b).toEqual({ decision: 'confirm' });
+        list = [inv({ status: 'paid', paidOn: '2026-12-10' })];
+        open = [];
+        return json(200, list[0]);
+      },
+    });
+    const w = mount(InvoicesPanel, { props: { canWrite: true } });
+    await flushPromises();
+    expect(w.text()).toContain('Payment found:');
+    expect(w.text()).toContain('HARBOR CO');
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+    await w.findAll('button').find((b) => b.text().includes('Confirm paid'))!.trigger('click');
+    await flushPromises();
+    expect(w.text()).not.toContain('Payment found:');
+    expect(w.text()).toContain('Paid');
+  });
+
+  it('the assistant can confirm a found payment but cannot say Not a match', async () => {
+    mockApi({ 'GET /api/admin/invoices': () => json(200, { invoices: [inv()] }), 'GET /api/admin/payment-suggestions': () => json(200, { suggestions: [suggestion] }) });
+    const w = mount(InvoicesPanel, { props: { canWrite: false, canConfirm: true } });
+    await flushPromises();
+    expect(w.text()).toContain('Confirm paid');
+    expect(w.text()).not.toContain('Not a match');
+  });
+
+  it('a reader with no accounting role sees a found payment but has no buttons', async () => {
+    mockApi({ 'GET /api/admin/invoices': () => json(200, { invoices: [inv()] }), 'GET /api/admin/payment-suggestions': () => json(200, { suggestions: [suggestion] }) });
+    const w = mount(InvoicesPanel, { props: { canWrite: false } });
+    await flushPromises();
+    expect(w.text()).toContain('Payment found:');
+    expect(w.text()).not.toContain('Confirm paid');
+    expect(w.text()).not.toContain('Not a match');
+  });
+
+  it('a failed suggestions call leaves the invoice list working', async () => {
+    mockApi({ 'GET /api/admin/invoices': () => json(200, { invoices: [inv()] }), 'GET /api/admin/payment-suggestions': () => json(500, { error: 'x' }) });
+    const w = mount(InvoicesPanel, { props: { canWrite: true } });
+    await flushPromises();
+    expect(w.text()).toContain('Deposit (25%)');
+    expect(w.text()).not.toContain('Possible payment');
   });
 });

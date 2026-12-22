@@ -37,8 +37,9 @@ const formFor = ref<'none' | 'new' | string>('none'); // a rule id when editing
 const editingRule = computed<AutomationRule | null>(() => data.value?.rules.find((r) => r.id === formFor.value) ?? null);
 const tpl = ref<{ id: string | null; name: string; subject: string; body: string } | null>(null);
 const tplProblem = ref('');
-const emailsOpen = ref(false);
-const logOpen = ref(false);
+const TABS = ['rules', 'emails', 'settings', 'log'] as const;
+type Tab = (typeof TABS)[number];
+const tab = ref<Tab>('rules');
 const logSort = useColumnSort<'when' | 'rule' | 'who' | 'result'>();
 const sortedLog = computed(() => {
   const log = data.value?.log ?? [];
@@ -100,7 +101,7 @@ async function focusForm(id: string) {
   h?.focus();
   h?.scrollIntoView?.({ block: 'start' });
 }
-const openRuleForm = (which: 'new' | string, from: Recipe | null = null) => { recipe.value = from; formFor.value = which; void focusForm('auto-rule-form-h'); };
+const openRuleForm = (which: 'new' | string, from: Recipe | null = null) => { tab.value = 'rules'; recipe.value = from; formFor.value = which; void focusForm('auto-rule-form-h'); };
 const closeRuleForm = () => { formFor.value = 'none'; recipe.value = null; };
 async function toggleJobEmail() {
   busy.value = true; problem.value = ''; notice.value = '';
@@ -159,7 +160,7 @@ const removeRule = (r: AutomationRule) => {
 
 function editTemplate(t: Screen['templates'][number] | null) {
   tplProblem.value = '';
-  emailsOpen.value = true;
+  tab.value = 'emails';
   tpl.value = t ? { id: t.id, name: t.name, subject: t.subject, body: t.body } : { id: null, name: '', subject: '', body: '' };
   void focusForm('auto-tpl-form-h');
 }
@@ -177,13 +178,20 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
 
 <template>
   <div class="record">
-    <h2>Automations</h2>
-    <p class="record-sub">
-      A rule reads like a sentence: when something happens, wait if you like, then do one thing. Every new rule starts Off.
-      Emails go only to clients, and to leads who reached out or booked a call. Each email ends with a line that lets people ask you to stop.
-    </p>
-    <p class="hint">How long each follow-up waits is set in <router-link :to="{ name: 'admin-follow-up-timing' }">Follow-up timing</router-link>.</p>
-    <p v-if="!canEdit && data" class="hint">You can read everything here. Only the owner can change it.</p>
+    <div class="auto-top">
+      <div>
+        <h2>Automations</h2>
+        <p class="record-sub">
+          When something happens, wait if you like, then do one thing. Every new rule starts Off. Emails go only to clients and to leads who reached out or booked a call, and each ends with a line that lets people ask you to stop.
+          Waits are set in <router-link :to="{ name: 'admin-follow-up-timing' }">Follow-up timing</router-link>.
+        </p>
+        <p v-if="!canEdit && data" class="hint">You can read everything here. Only the owner can change it.</p>
+      </div>
+      <div v-if="data" class="auto-pause" id="auto-pause-h">
+        <span class="tag" :class="data.paused ? 'tag-waiting' : 'tag-done'" :title="data.paused ? 'Nothing is sent or created. What happens while paused is not made up for later.' : 'Rules that are On run on weekdays between 9:00 and 17:00 Eastern.'">{{ data.paused ? 'Paused' : 'Running' }}</span>
+        <BaseButton v-if="canEdit" type="button" variant="secondary" :disabled="busy" @click="togglePause">{{ data.paused ? 'Resume' : 'Pause all' }}</BaseButton>
+      </div>
+    </div>
     <div class="auto-flash">
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
       <p v-if="notice" class="notice" role="status">{{ notice }}</p>
@@ -191,92 +199,95 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
     <p v-if="!data && !problem" role="status">Loading automations…</p>
 
     <template v-if="data">
-      <section class="card auto-pause" aria-labelledby="auto-pause-h">
-        <h2 id="auto-pause-h">Pause all automations</h2>
-        <p>
-          <span class="tag" :class="data.paused ? 'tag-waiting' : 'tag-done'">{{ data.paused ? 'Paused' : 'Running' }}</span>
-          {{ data.paused ? 'Nothing is sent or created. What happens while paused is not made up for later.' : 'Rules that are On will run on weekdays between 9:00 and 17:00 Eastern.' }}
-        </p>
-        <BaseButton v-if="canEdit" type="button" variant="secondary" :disabled="busy" @click="togglePause">{{ data.paused ? 'Resume' : 'Pause all' }}</BaseButton>
-      </section>
+      <div class="auto-tabs" role="tablist" aria-label="Automations">
+        <BaseButton type="button" variant="secondary" role="tab" class="auto-tab" :aria-selected="tab === 'rules'" @click="tab = 'rules'">Rules {{ data.rules.length }}</BaseButton>
+        <BaseButton type="button" variant="secondary" role="tab" class="auto-tab" :aria-selected="tab === 'emails'" @click="tab = 'emails'">Emails {{ data.templates.length }}</BaseButton>
+        <BaseButton type="button" variant="secondary" role="tab" class="auto-tab" :aria-selected="tab === 'settings'" @click="tab = 'settings'">Settings</BaseButton>
+        <BaseButton type="button" variant="secondary" role="tab" class="auto-tab" :aria-selected="tab === 'log'" @click="tab = 'log'">Run log</BaseButton>
+      </div>
 
-      <section class="card" aria-labelledby="auto-lost-h">
-        <h2 id="auto-lost-h">Lost cards on the board</h2>
-        <p class="hint">Lost and RFP expired cards leave the pipeline board after this many days. The contact keeps its history.</p>
-        <form class="row-actions" novalidate @submit.prevent="saveLostDays">
-          <label for="lost-days">Days on the board</label>
-          <BaseInput id="lost-days" type="number" min="1" max="365" step="1" inputmode="numeric" :model-value="lostDays ?? data.lostKeepDays" :disabled="!canEdit || busy" @update:model-value="(v: string | number | undefined) => (lostDays = typeof v === 'number' ? v : Number(v))" />
-          <BaseButton v-if="canEdit" type="submit" variant="secondary" :disabled="busy">Save</BaseButton>
-        </form>
-      </section>
-
-      <section v-if="briefEmail !== null" class="card" aria-labelledby="auto-brief-h">
-        <h2 id="auto-brief-h">Daily brief email</h2>
-        <p class="hint">One email to you on weekday mornings (from 7:00 Eastern): what is waiting on you, what is waiting on clients, and what is coming up. It only reads your portal and never emails anyone else. The same brief is always on Today.</p>
-        <label v-if="canEdit" class="auto-switch" :class="{ 'is-on': briefEmail }" for="auto-brief-on">
-          <input id="auto-brief-on" type="checkbox" role="switch" :checked="briefEmail" :disabled="busy" @change="toggleBrief" />
-          <span>{{ briefEmail ? 'On' : 'Off' }}<span class="sr-only"> daily brief email</span></span>
-        </label>
-        <span v-else class="tag" :class="briefEmail ? 'tag-done' : 'tag-later'">{{ briefEmail ? 'On' : 'Off' }}</span>
-      </section>
-
-      <section v-if="jobEmail !== null" class="card" aria-labelledby="auto-jobs-h">
-        <h2 id="auto-jobs-h">Failed job email</h2>
-        <p class="hint">If one of the hub's scheduled jobs fails (reminders, automations, the daily brief, keep-awake and the others), it shows on Today. This also sends you one email a day for each failed job. It goes to you only, never to a client.</p>
-        <label v-if="canEdit" class="auto-switch" :class="{ 'is-on': jobEmail }" for="auto-jobs-on">
-          <input id="auto-jobs-on" type="checkbox" role="switch" :checked="jobEmail" :disabled="busy" @change="toggleJobEmail" />
-          <span>{{ jobEmail ? 'On' : 'Off' }}<span class="sr-only"> failed job email</span></span>
-        </label>
-        <span v-else class="tag" :class="jobEmail ? 'tag-done' : 'tag-later'">{{ jobEmail ? 'On' : 'Off' }}</span>
-      </section>
-
-      <section v-if="canEdit && formFor === 'none'" class="card" aria-labelledby="auto-recipes-h">
-        <h2 id="auto-recipes-h">Start from a recipe</h2>
-        <p class="hint">Choose one to fill in a new rule. Nothing is saved until you press Save, and it starts Off.</p>
-        <ul class="recipe-row">
-          <li v-for="r in RECIPES" :key="r.id" class="recipe-card">
-            <h3>{{ r.title }}</h3>
-            <p>{{ r.about }}</p>
-            <BaseButton type="button" variant="secondary" :disabled="busy" @click="openRuleForm('new', r)">Use this recipe<span class="sr-only">: {{ r.title }}</span></BaseButton>
-          </li>
-        </ul>
-      </section>
-
-      <section class="card" aria-labelledby="auto-rules-h">
-        <div class="page-head">
-          <h2 id="auto-rules-h">Rules</h2>
-          <BaseButton v-if="canEdit && formFor === 'none'" type="button" @click="openRuleForm('new')" icon="plus">New rule</BaseButton>
+      <div v-show="tab === 'settings'" class="card auto-settings" role="tabpanel" aria-label="Settings">
+        <div class="set-row">
+          <div class="set-text"><strong>Days lost cards stay on the board</strong><span class="hint">Lost and RFP expired cards leave the pipeline board after this many days. The contact keeps its history.</span></div>
+          <form class="set-control" novalidate @submit.prevent="saveLostDays">
+            <label for="lost-days" class="sr-only">Days on the board</label>
+            <BaseInput id="lost-days" class="set-days" type="number" min="1" max="365" step="1" inputmode="numeric" :model-value="lostDays ?? data.lostKeepDays" :disabled="!canEdit || busy" @update:model-value="(v: string | number | undefined) => (lostDays = typeof v === 'number' ? v : Number(v))" />
+            <BaseButton v-if="canEdit" type="submit" variant="secondary" :disabled="busy">Save days</BaseButton>
+          </form>
         </div>
-        <AutomationRuleForm v-if="formFor === 'new' || editingRule" :key="`${formFor}-${recipe?.id ?? ''}`" :rule="editingRule" :recipe="recipe" :templates="data.templates" :step-lists="data.stepLists" :timings="ruleTimings" :busy="busy" @save="saveRule" @cancel="closeRuleForm" />
-        <p v-if="data.rules.length === 0 && formFor === 'none'">No rules yet. {{ canEdit ? 'Choose New rule to add the first one.' : '' }}</p>
-        <ul v-if="data.rules.length" class="auto-rules">
-          <li v-for="r in data.rules" :key="r.id" class="auto-rule">
-            <div class="auto-rule-head">
-              <h3 class="auto-name">{{ r.name }}</h3>
-              <div class="auto-actions">
-                <template v-if="canEdit">
-                  <label class="auto-switch" :class="{ 'is-on': r.enabled }" :for="`auto-on-${r.id}`">
-                    <input :id="`auto-on-${r.id}`" type="checkbox" role="switch" :checked="r.enabled" :disabled="busy" @change="toggleRule(r, $event)" />
-                    <span>{{ r.enabled ? 'On' : 'Off' }}<span class="sr-only"> {{ r.name }}</span></span>
-                  </label>
-                  <RowMenu :label="`More for ${r.name}`" :disabled="busy" :actions="[{ label: 'Edit', run: () => openRuleForm(r.id) }, { label: 'Delete', danger: true, run: () => removeRule(r) }]" />
-                </template>
-                <span v-else class="tag" :class="r.enabled ? 'tag-done' : 'tag-later'">{{ r.enabled ? 'On' : 'Off' }}</span>
-              </div>
-            </div>
-            <p class="auto-sentence">{{ ruleSentence(r) }}</p>
-            <p class="hint auto-meta">
-              <span v-if="r.timingKey">Timing: <router-link :to="{ name: 'admin-follow-up-timing' }">{{ timingLabel(r.timingKey) }}</router-link>. </span>
-              <span v-if="onlyIfWords(r)">Only if: {{ onlyIfWords(r) }}. </span>
-              <span>Last ran: {{ r.lastRunAt ? formatDateTime(r.lastRunAt) : 'not yet' }}.</span>
-            </p>
-          </li>
-        </ul>
-      </section>
+        <div v-if="briefEmail !== null" class="set-row" id="auto-brief-h">
+          <div class="set-text"><strong>Daily brief email</strong><span class="hint">One email to you on weekday mornings (from 7:00 Eastern): what waits on you, what waits on clients, what is coming up. It only reads your hub and never emails anyone else. The same brief is always on Today.</span></div>
+          <div class="set-control">
+            <label v-if="canEdit" class="auto-switch" :class="{ 'is-on': briefEmail }" for="auto-brief-on">
+              <input id="auto-brief-on" type="checkbox" role="switch" :checked="briefEmail" :disabled="busy" @change="toggleBrief" />
+              <span>{{ briefEmail ? 'On' : 'Off' }}<span class="sr-only"> daily brief email</span></span>
+            </label>
+            <span v-else class="tag" :class="briefEmail ? 'tag-done' : 'tag-later'">{{ briefEmail ? 'On' : 'Off' }}</span>
+          </div>
+        </div>
+        <div v-if="jobEmail !== null" class="set-row" id="auto-jobs-h">
+          <div class="set-text"><strong>Failed job email</strong><span class="hint">If a scheduled job fails (reminders, automations, the daily brief, keep-awake and others) it shows on Today. This also emails you once a day for each failed job. It goes to you only, never to a client.</span></div>
+          <div class="set-control">
+            <label v-if="canEdit" class="auto-switch" :class="{ 'is-on': jobEmail }" for="auto-jobs-on">
+              <input id="auto-jobs-on" type="checkbox" role="switch" :checked="jobEmail" :disabled="busy" @change="toggleJobEmail" />
+              <span>{{ jobEmail ? 'On' : 'Off' }}<span class="sr-only"> failed job email</span></span>
+            </label>
+            <span v-else class="tag" :class="jobEmail ? 'tag-done' : 'tag-later'">{{ jobEmail ? 'On' : 'Off' }}</span>
+          </div>
+        </div>
+      </div>
 
-      <details class="card fold" :open="emailsOpen" @toggle="emailsOpen = ($event.target as HTMLDetailsElement).open">
-        <summary><h2 id="auto-emails-h">Emails ({{ data.templates.length }})</h2></summary>
-        <div v-if="canEdit && !tpl" class="row-actions"><BaseButton type="button" variant="secondary" @click="editTemplate(null)" icon="plus">New email</BaseButton></div>
+      <div v-show="tab === 'rules'" role="tabpanel" aria-label="Rules">
+        <details v-if="canEdit && formFor === 'none'" class="card fold auto-recipes">
+          <summary><h2 id="auto-recipes-h">Start from a recipe</h2></summary>
+          <p class="hint">Choose one to fill in a new rule. Nothing is saved until you press Save, and it starts Off.</p>
+          <ul class="recipe-row">
+            <li v-for="r in RECIPES" :key="r.id" class="recipe-card">
+              <h3>{{ r.title }}</h3>
+              <p>{{ r.about }}</p>
+              <BaseButton type="button" variant="secondary" :disabled="busy" @click="openRuleForm('new', r)">Use this recipe<span class="sr-only">: {{ r.title }}</span></BaseButton>
+            </li>
+          </ul>
+        </details>
+
+        <section class="card" aria-labelledby="auto-rules-h">
+          <div class="auto-card-head">
+            <h2 id="auto-rules-h">Rules</h2>
+            <BaseButton v-if="canEdit && formFor === 'none'" type="button" @click="openRuleForm('new')" icon="plus">New rule</BaseButton>
+          </div>
+          <AutomationRuleForm v-if="formFor === 'new' || editingRule" :key="`${formFor}-${recipe?.id ?? ''}`" :rule="editingRule" :recipe="recipe" :templates="data.templates" :step-lists="data.stepLists" :timings="ruleTimings" :busy="busy" @save="saveRule" @cancel="closeRuleForm" />
+          <p v-if="data.rules.length === 0 && formFor === 'none'">No rules yet. {{ canEdit ? 'Choose New rule to add the first one.' : '' }}</p>
+          <ul v-if="data.rules.length" class="auto-rules">
+            <li v-for="r in data.rules" :key="r.id" class="auto-rule">
+              <div class="auto-rule-head">
+                <h3 class="auto-name">{{ r.name }}</h3>
+                <div class="auto-actions">
+                  <template v-if="canEdit">
+                    <label class="auto-switch" :class="{ 'is-on': r.enabled }" :for="`auto-on-${r.id}`">
+                      <input :id="`auto-on-${r.id}`" type="checkbox" role="switch" :checked="r.enabled" :disabled="busy" @change="toggleRule(r, $event)" />
+                      <span>{{ r.enabled ? 'On' : 'Off' }}<span class="sr-only"> {{ r.name }}</span></span>
+                    </label>
+                    <RowMenu :label="`More for ${r.name}`" :disabled="busy" :actions="[{ label: 'Edit', run: () => openRuleForm(r.id) }, { label: 'Delete', danger: true, run: () => removeRule(r) }]" />
+                  </template>
+                  <span v-else class="tag" :class="r.enabled ? 'tag-done' : 'tag-later'">{{ r.enabled ? 'On' : 'Off' }}</span>
+                </div>
+              </div>
+              <p class="auto-sentence">{{ ruleSentence(r) }}</p>
+              <p class="hint auto-meta">
+                <span v-if="r.timingKey">Timing: <router-link :to="{ name: 'admin-follow-up-timing' }">{{ timingLabel(r.timingKey) }}</router-link>. </span>
+                <span v-if="onlyIfWords(r)">Only if: {{ onlyIfWords(r) }}. </span>
+                <span>Last ran: {{ r.lastRunAt ? formatDateTime(r.lastRunAt) : 'not yet' }}.</span>
+              </p>
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      <section v-show="tab === 'emails'" class="card" role="tabpanel" aria-labelledby="auto-emails-h">
+        <div class="auto-card-head">
+          <h2 id="auto-emails-h">Emails</h2>
+          <BaseButton v-if="canEdit && !tpl" type="button" variant="secondary" @click="editTemplate(null)" icon="plus">New email</BaseButton>
+        </div>
         <p class="hint hint-key">Write in your own words. {firstName}, {organization} and {ownerName} are filled in for each person. Every email ends with a line that lets the person ask you to stop; you cannot remove it.</p>
         <form v-if="tpl" class="auto-form" novalidate @submit.prevent="saveTemplate">
           <h3 id="auto-tpl-form-h" tabindex="-1">{{ tpl.id ? 'Edit email' : 'New email' }}</h3>
@@ -317,10 +328,10 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
             </tbody>
           </table>
         </div>
-      </details>
+      </section>
 
-      <details class="card fold" :open="logOpen" @toggle="logOpen = ($event.target as HTMLDetailsElement).open">
-        <summary><h2 id="auto-log-h">Run log</h2></summary>
+      <section v-show="tab === 'log'" class="card" role="tabpanel" aria-labelledby="auto-log-h">
+        <h2 id="auto-log-h">Run log</h2>
         <p v-if="data.log.length === 0">Nothing has run yet.</p>
         <div v-else class="table-wrap">
           <table class="stack-table">
@@ -329,14 +340,14 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
               <tr v-for="l in sortedLog" :key="l.id">
                 <td>{{ formatDateTime(l.at) }}</td>
                 <td>{{ l.ruleName }}</td>
-                <td><router-link :to="{ name: 'admin-contact', params: { id: l.organizationId } }">{{ l.contact }}</router-link></td>
+                <td><router-link :to="{ name: 'organization', params: { id: l.organizationId } }">{{ l.contact }}</router-link></td>
                 <td><span class="tag" :class="l.result === 'failed' ? 'tag-overdue' : l.result === 'skipped' ? 'tag-later' : 'tag-done'">{{ rowResult(l) }}</span></td>
               </tr>
             </tbody>
           </table>
         </div>
         <p class="hint">The newest 100 runs. The log keeps what happened, never the text of an email.</p>
-      </details>
+      </section>
     </template>
   </div>
 </template>
@@ -361,12 +372,40 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
 .auto-rule:first-child { border-top: 0; }
 .auto-rule-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
 .auto-sentence { margin: .4rem 0; }
-.auto-switch { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; min-width: 44px; font-weight: 700; }
-.auto-body { white-space: pre-wrap; font: inherit; background: var(--sand-bg); padding: .75rem 1rem; border-radius: 6px; margin: .5rem 0; }
+.auto-switch { display: inline-flex; align-items: center; gap: .5rem; min-height: 36px; min-width: 44px; font-weight: 700; margin: 0; }
+.auto-body { white-space: pre-wrap; font: inherit; background: var(--sand-bg); padding: .75rem 1rem; border-radius: var(--radius-input); margin: .5rem 0; }
 .auto-form { margin: 1rem 0; }
 .auto-form textarea, .auto-form input { width: 100%; }
 .auto-flash { position: sticky; top: 0; z-index: 2; }
 .auto-flash > p { margin: .5rem 0; box-shadow: 0 2px 6px color-mix(in srgb, var(--navy) 18%, transparent); }
 .auto-form h3:focus { outline: none; }
-.auto-pause p { margin: .25rem 0 .75rem; }
+/* Compact layout: header with the pause switch beside the title, sub tabs, settings as rows. */
+.auto-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .5rem 1.5rem; }
+.auto-top h2 { margin: 0 0 .15rem; }
+.auto-pause { display: flex; align-items: center; gap: .5rem; flex: none; }
+.auto-pause :deep(button) { margin: 0; min-height: 36px; }
+.auto-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: .5rem 0 .75rem; border-bottom: 1px solid var(--line); }
+.auto-tab { border-radius: 8px 8px 0 0; margin: 0; min-height: 36px; padding-block: 4px; }
+.auto-tab[aria-selected='true'] { background: var(--navy-deep); color: var(--white); font-weight: 700; }
+.auto-card-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem 1rem; flex-wrap: wrap; }
+.auto-card-head h2, .auto-recipes summary h2 { margin: 0; }
+.auto-card-head :deep(button) { margin: 0; min-height: 36px; }
+.auto-recipes { margin-bottom: .75rem; }
+.auto-recipes summary { cursor: pointer; }
+.auto-settings { padding-block: .25rem; }
+.set-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .25rem 1.5rem; padding: .6rem 0; border-top: 1px solid var(--row-line); }
+.set-row:first-child { border-top: 0; }
+.set-text { display: grid; gap: .1rem; }
+.set-text .hint { margin: 0; }
+.set-control { display: flex; align-items: center; gap: .5rem; margin: 0; }
+.set-control :deep(button) { margin: 0; min-height: 36px; }
+.set-days { width: 5.5rem; margin: 0; }
+.auto-switch { min-height: 36px; }
+.recipe-row { margin-top: .5rem; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+.recipe-card { padding: .6rem .75rem; gap: .25rem; }
+.recipe-card :deep(button) { margin: 0; min-height: 34px; align-self: flex-start; }
+.auto-rules { margin-top: .5rem; }
+.auto-rule { padding: .5rem 0; }
+.auto-sentence { margin: .15rem 0; }
+@media (max-width: 47.99rem) { .set-row { grid-template-columns: 1fr; } }
 </style>

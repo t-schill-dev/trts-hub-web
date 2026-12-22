@@ -23,7 +23,7 @@ const asFilter = (v: string) => (['unpaid', 'paid', 'draft', 'all'].includes(v) 
     <p class="lead-line lead-line-after">Every client's invoices. Add one on the client's page; mark it sent or paid here or there. Unpaid invoices with a follow-up date that has passed are listed first. Each shows its own currency; totals are never added across currencies.</p>
     <FilterBar :filters="filters" label="invoices" placeholder="Client, project or invoice" :status="{ label: 'Show', options: STATUS }" />
     <section aria-label="Invoices">
-      <InvoicesPanel :filter="asFilter(filters.values.status)" :needle="filters.needle.value" :can-write="session.isOwner" />
+      <InvoicesPanel :filter="asFilter(filters.values.status)" :needle="filters.needle.value" :can-write="session.isOwner" can-confirm />
     </section>
   </div>
 </template>
