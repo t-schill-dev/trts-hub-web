@@ -17,13 +17,24 @@ const GENERAL = '22222222-2222-4222-8222-222222222222';
 const summary = { teamUnread: 0, mentionsUnread: 0, totalUnread: 0, channels: [{ id: GENERAL, name: 'General', isGeneral: true, unread: 0, mentions: 0 }], records: [], staff: ['owner'] };
 const entry = (id: string, area: string, body: string) => ({ id, kind: 'client', area, context: area === 'message' ? null : 'Storyboard review', body, createdAt: '2026-12-21T15:00:00Z', authorName: 'Dana', read: true, taskId: null });
 let urls: string[];
+let muted: { channels: string[]; projects: string[] };
 
 beforeEach(() => {
   setActivePinia(createPinia());
   urls = [];
-  vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
+  muted = { channels: [], projects: [] };
+  vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
     const u = String(url);
     urls.push(u);
+    if (u === '/api/admin/team/mutes') {
+      if (init?.method === 'PUT') {
+        const b = JSON.parse(String(init.body));
+        const key = b.kind === 'channel' ? 'channels' : 'projects';
+        muted[key] = b.muted ? [...muted[key], b.targetId] : muted[key].filter((x) => x !== b.targetId);
+        return json(200, { ok: true });
+      }
+      return json(200, muted);
+    }
     if (u === '/api/admin/team/summary') return json(200, summary);
     if (u.startsWith('/api/admin/team/messages')) return json(200, { messages: [], previousReadAt: null });
     if (u.startsWith('/api/admin/projects/overview')) return json(200, { projects: [row({}), row({ projectId: 'p2', projectName: 'Pillar 3 proposal' }), row({ projectId: 'p3', organizationId: 'o2', clientName: 'Bay Food Bank', projectName: 'Audit' })] });
@@ -129,6 +140,18 @@ describe('Messages: client projects next to the team channels', () => {
     await flushPromises();
     expect(calls[0]).toContain('/api/admin/inbox/items/i1/state');
     expect(calls[0]).toContain('"read":true');
+    w.unmount();
+  });
+
+  it('mutes a project: it stays in the list, marked muted, and drops out of the unread count', async () => {
+    const w = await mountView();
+    await w.findAll('.channel-btn').find((b) => b.text().includes('Summer staff course'))!.trigger('click');
+    await flushPromises();
+    await w.findAll('button').find((b) => b.text() === 'Mute')!.trigger('click');
+    await flushPromises();
+    expect(muted.projects).toEqual(['p1']);
+    expect(w.text()).toContain('(muted)');
+    expect(w.findAll('button').some((b) => b.text() === 'Unmute')).toBe(true);
     w.unmount();
   });
 });

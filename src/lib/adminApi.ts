@@ -369,6 +369,8 @@ export const adminApi = {
   clientItemsMark: (ids: string[], read: boolean) => api('/admin/client-notifications/read', json('POST', { ids, read }), c.okResponse),
   clientItemsDelete: (ids: string[]) => api('/admin/client-notifications/delete', json('POST', { ids }), c.okResponse),
   teamSummary: () => api('/admin/team/summary', {}, c.teamSummaryResponse),
+  mutes: () => api('/admin/team/mutes', {}, c.mutesResponse),
+  setMute: (kind: 'channel' | 'project', targetId: string, muted: boolean) => api('/admin/team/mutes', json('PUT', { kind, targetId, muted }), c.okResponse),
   /** A contact's comments (organizationId), a channel (channelId) or, with neither, General. */
   teamMessages: (organizationId?: string, channelId?: string) => {
     const q = organizationId ? `?organizationId=${encodeURIComponent(organizationId)}` : channelId ? `?channelId=${encodeURIComponent(channelId)}` : '';

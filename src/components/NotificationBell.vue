@@ -16,7 +16,8 @@ const open = ref(false);
 const items = ref<Item[]>([]);
 const root = ref<HTMLElement | null>(null);
 const count = computed(() => team.teamTotal + team.notificationsTotal);
-const teamChannels = computed(() => (team.summary?.channels ?? []).filter((c) => c.unread > 0));
+const teamChannels = computed(() => (team.summary?.channels ?? []).filter((c) => c.unread > 0 && !team.mutedChannels.includes(c.id)));
+const shown = computed(() => items.value.filter((i) => !team.mutedProjects.includes(i.projectId)));
 
 async function load() {
   try {
@@ -47,12 +48,12 @@ const snippet = (t: string) => (t.length > 80 ? `${t.slice(0, 80)}…` : t);
       <span v-if="count" class="bell-count">{{ count }}<span class="sr-only"> unread</span></span>
     </button>
     <div v-if="open" class="bell-pop" role="group" aria-label="New messages and comments">
-      <p v-if="!items.length && !teamChannels.length" class="hint">Nothing new. You are all caught up.</p>
+      <p v-if="!shown.length && !teamChannels.length" class="hint">Nothing new. You are all caught up.</p>
       <ul class="bell-list">
         <li v-for="c in teamChannels" :key="c.id">
           <router-link :to="{ name: 'admin-messages', query: { channel: c.id } }"><strong># {{ c.name }}</strong><span class="hint">{{ c.unread }} new in the team channel</span></router-link>
         </li>
-        <li v-for="i in items" :key="i.id">
+        <li v-for="i in shown" :key="i.id">
           <router-link :to="link(i)">
             <strong>{{ i.organizationName }}</strong>
             <span class="hint">{{ i.projectName }} · {{ i.kind === 'comment' ? 'Comment' : 'Message' }} · {{ formatDateTime(i.createdAt) }}</span>
