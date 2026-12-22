@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: a513289ff4e4b540111e9ed252246dfb2c6383aa0f8e2cbe560c7e4a0d3ab823
+// Do not edit here: change the API's contract, then sync. sha256: c7fbf9d08a476c12abf8c929c3ca2ff70daf7014f57c5ddb84aa8d9d515e3f7d
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -1567,6 +1567,23 @@ export const addInvoiceRequest = z.object(invoiceFields);
 export const updateInvoiceRequest = z.object(invoiceFields);
 /** POST /admin/invoices/:id/status (owner only). */
 export const setInvoiceStatusRequest = z.object({ status: z.enum(['sent', 'paid']) });
+/** A Books deposit that probably paid a sent invoice. Staff only; the owner confirms or dismisses it. */
+export const paymentSuggestion = z.object({
+  id: z.string(),
+  invoiceId: z.string(),
+  txnDate: isoDate,
+  amountCents: z.number().int(),
+  payee: z.string().nullable(),
+  description: z.string().nullable(),
+  strength: z.enum(['strong', 'possible']),
+  reasons: z.array(z.string()),
+});
+export type PaymentSuggestion = z.output<typeof paymentSuggestion>;
+export const paymentSuggestionsResponse = z.object({ suggestions: z.array(paymentSuggestion) });
+/** POST /admin/payment-suggestions/:id (owner only). Confirm marks the invoice paid on the deposit date. */
+export const decidePaymentSuggestionRequest = z.object({ decision: z.enum(['confirm', 'dismiss']) });
+/** POST /admin/invoices/check-payments (owner only). books_not_set_up when Books is not connected here. */
+export const checkPaymentsResponse = z.object({ checked: z.number().int(), suggested: z.number().int() });
 
 // ------------------------------------------------------------------- requirements (Phase 6b)
 export const requirementStatus = z.enum(['new', 'small', 'in_scope', 'change_request', 'done']);

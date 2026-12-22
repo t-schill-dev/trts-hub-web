@@ -194,3 +194,47 @@ describe('accounting', () => {
     expect(w.findAll('.shell-tab').map((t) => t.text())).toEqual(['Inbox Soon', 'Sent Soon', 'Templates Soon']);
   });
 });
+
+describe('payment suggestions', () => {
+  beforeEach(() => setActivePinia(createPinia()));
+  const suggestion = { id: 's1', invoiceId: 'i1', txnDate: '2026-12-10', amountCents: 125000, payee: 'HARBOR CO', description: 'ACH', strength: 'strong', reasons: ['Same amount', 'Payer text mentions "harbor"'] };
+
+  it('shows a found payment on the unpaid invoice and confirms it only when the owner presses the button', async () => {
+    let list: any[] = [inv()];
+    let open: any[] = [suggestion];
+    mockApi({
+      'GET /api/admin/invoices': () => json(200, { invoices: list }),
+      'GET /api/admin/payment-suggestions': () => json(200, { suggestions: open }),
+      'POST /api/admin/payment-suggestions/s1': (b) => {
+        expect(b).toEqual({ decision: 'confirm' });
+        list = [inv({ status: 'paid', paidOn: '2026-12-10' })];
+        open = [];
+        return json(200, list[0]);
+      },
+    });
+    const w = mount(InvoicesPanel, { props: { canWrite: true } });
+    await flushPromises();
+    expect(w.text()).toContain('Payment found:');
+    expect(w.text()).toContain('HARBOR CO');
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+    await w.findAll('button').find((b) => b.text().includes('Confirm paid'))!.trigger('click');
+    await flushPromises();
+    expect(w.text()).not.toContain('Payment found:');
+    expect(w.text()).toContain('Paid');
+  });
+
+  it('does not ask for suggestions when the reader cannot write', async () => {
+    mockApi({ 'GET /api/admin/invoices': () => json(200, { invoices: [inv()] }) });
+    mount(InvoicesPanel, { props: { canWrite: false } });
+    await flushPromises();
+    expect(calls.map((c) => c.path)).toEqual(['/api/admin/invoices']);
+  });
+
+  it('a failed suggestions call leaves the invoice list working', async () => {
+    mockApi({ 'GET /api/admin/invoices': () => json(200, { invoices: [inv()] }), 'GET /api/admin/payment-suggestions': () => json(500, { error: 'x' }) });
+    const w = mount(InvoicesPanel, { props: { canWrite: true } });
+    await flushPromises();
+    expect(w.text()).toContain('Deposit (25%)');
+    expect(w.text()).not.toContain('Possible payment');
+  });
+});
