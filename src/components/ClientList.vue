@@ -16,7 +16,7 @@ import type { CrmBoardCard } from '../contract';
 
 const session = useSession();
 const clients = ref<ClientSummary[] | null>(null);
-/** Won leads not yet added as a client: they wait here, on top, until "Add client" is done. */
+/** Won leads not yet added as a client: they wait here, on top, until "Invite to portal" is done. */
 const pending = ref<CrmBoardCard[]>([]);
 const problem = ref('');
 const favorites = useFavorites();
@@ -119,16 +119,16 @@ onMounted(async () => {
   </nav>
   <div v-if="clients !== null && clients.length > 0" class="client-filters">
     <FilterBar :filters="filters" label="clients" placeholder="Name or project" :status="{ label: 'Show', options: STATUS }" :count="shownCount">
-      <router-link class="button-link secondary fm-end" :to="{ name: 'organization-new' }"><PortalIcon name="plus" />Add client</router-link>
+      <router-link class="button-link secondary fm-end" :to="{ name: 'organizations' }"><PortalIcon name="plus" />Add organization</router-link>
     </FilterBar>
   </div>
   <div v-else class="stage-bar" role="group" aria-label="Add">
     <span class="bar-spacer" />
-    <router-link class="button-link secondary" :to="{ name: 'organization-new' }"><PortalIcon name="plus" />Add client</router-link>
+    <router-link class="button-link secondary" :to="{ name: 'organizations' }"><PortalIcon name="plus" />Add organization</router-link>
   </div>
   <section v-if="pending.length" class="card pending-clients" aria-labelledby="pending-heading">
-    <h2 id="pending-heading">Won, waiting to be added as a client <span class="row-sub">{{ pending.length }}</span></h2>
-    <p class="hint">These contacts are in Won on the Pipeline. Once you add them as a client they leave the Pipeline and show in the list below.</p>
+    <h2 id="pending-heading">Won, waiting to be invited to the portal <span class="row-sub">{{ pending.length }}</span></h2>
+    <p class="hint">These contacts are in Won on the Pipeline. Once you invite them they leave the Pipeline and show in the list below.</p>
     <ul class="row-list">
       <li v-for="p in pending" :key="p.dealId">
         <span class="row-main">
@@ -136,14 +136,14 @@ onMounted(async () => {
           <span class="row-sub">{{ p.contactName ?? 'No contact' }}{{ p.source ? ` · ${p.source}` : '' }}</span>
         </span>
         <router-link v-if="session.isOwner" class="button-link" :to="{ name: 'organization-invite', params: { leadId: p.organizationId } }">
-          <PortalIcon name="plus" />Add client<span class="sr-only"> {{ p.organizationName }}</span>
+          <PortalIcon name="plus" />Invite to portal<span class="sr-only"> {{ p.organizationName }}</span>
         </router-link>
-        <span v-else class="tag tag-waiting">Pending: owner adds client</span>
+        <span v-else class="tag tag-waiting">Pending: owner invites</span>
       </li>
     </ul>
   </section>
   <p v-if="clients === null && !problem" role="status">Loading clients…</p>
-  <p v-else-if="clients !== null && clients.length === 0">No clients yet. Use <strong>Add client</strong> to set up the first one.</p>
+  <p v-else-if="clients !== null && clients.length === 0">No clients yet. Add an organization, then invite it to the portal.</p>
   <p v-else-if="clients !== null && visible.length === 0 && filters.values.status === 'late' && !filters.values.q">No client has late items right now.</p>
   <p v-else-if="clients !== null && visible.length === 0">No client matches these filters.</p>
   <template v-else-if="clients !== null">

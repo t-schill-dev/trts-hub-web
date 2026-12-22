@@ -243,8 +243,8 @@ async function submit(send: boolean) {
 
 <template>
   <div class="wizard">
-    <BaseBreadcrumb v-if="leadId" :items="[{ label: 'Contacts', to: { name: 'organizations' } }, { label: form.name || 'Contact', to: { name: 'organization', params: { id: leadId } } }, { label: 'Invite to portal' }]" />
-    <BaseBreadcrumb v-else :items="[{ label: 'Clients', to: { name: 'admin' } }, { label: 'Add client' }]" />
+    <BaseBreadcrumb v-if="leadId" :items="[{ label: 'Organizations', to: { name: 'organizations' } }, { label: form.name || 'Organization', to: { name: 'organization', params: { id: leadId } } }, { label: 'Invite to portal' }]" />
+    <BaseBreadcrumb v-else :items="[{ label: 'Organizations', to: { name: 'organizations' } }, { label: 'Invite to portal' }]" />
 
     <template v-if="result">
       <h1 ref="heading" tabindex="-1">{{ form.name }} is set up</h1>
@@ -255,7 +255,7 @@ async function submit(send: boolean) {
     </template>
 
     <template v-else>
-      <h1>{{ leadId ? 'Invite to portal' : 'Add client' }}</h1>
+      <h1>Invite to portal</h1>
       <nav aria-label="Wizard sections">
         <ol class="wizard-progress">
           <li v-for="(s, i) in sections" :key="s" :aria-current="i === current ? 'step' : undefined">
