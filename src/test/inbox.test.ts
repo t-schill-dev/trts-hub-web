@@ -312,8 +312,12 @@ describe('Today and the menu', () => {
     expect(sec.get('a').attributes('href')).toBe(`/admin/inbox?thread=${P1}`);
   });
 
-  it('calls the menu item Client inbox and keeps the old Notifications address working', async () => {
-    expect(STAFF_MAIN.find((i) => i.name === 'admin-inbox')!.label).toBe('Client inbox');
+  it('has no Client inbox menu item; old inbox and Notifications addresses land in Messages', async () => {
+    expect(STAFF_MAIN.some((i) => i.name === 'admin-inbox')).toBe(false);
+    const inbox = appRouter.getRoutes().find((r) => r.name === 'admin-inbox')!;
+    const go = inbox.redirect as (to: { query: Record<string, string> }) => unknown;
+    expect(go({ query: { thread: 'p1' } })).toEqual({ name: 'admin-messages', query: { project: 'p1' } });
+    expect(go({ query: {} })).toEqual({ name: 'admin-messages', query: {} });
     expect(STAFF_MAIN.some((i) => i.label === 'Notifications')).toBe(false);
     const old = appRouter.getRoutes().find((r) => r.name === 'admin-notifications')!;
     expect(old.path).toBe('/admin/notifications');

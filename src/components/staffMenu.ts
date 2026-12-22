@@ -27,8 +27,7 @@ export const STAFF_MAIN: StaffItem[] = [
   { name: 'admin-contacts', label: 'Contacts', icon: 'users', current: ['admin-contacts', 'admin-contact', 'admin-invite'], group: 'Clients' },
   { name: 'admin', label: 'Clients', icon: 'list', current: ['admin', 'admin-client', 'admin-new-client', 'admin-start-project'], group: 'Clients' },
   { name: 'admin-projects', label: 'Projects', icon: 'folder', current: ['admin-projects'], group: 'Clients' },
-  { name: 'admin-messages', label: 'Messages', icon: 'message', current: ['admin-messages'], group: 'Communication' },
-  { name: 'admin-inbox', label: 'Client inbox', icon: 'message', current: ['admin-inbox', 'admin-notifications'], group: 'Communication' },
+  { name: 'admin-messages', label: 'Messages', icon: 'message', current: ['admin-messages', 'admin-inbox', 'admin-notifications'], group: 'Communication' },
   { name: 'admin-email', label: 'Email', icon: 'mail', current: ['admin-email'], group: 'Communication' },
   { name: 'admin-accounting-invoices', label: 'Invoices', icon: 'receipt', current: ['admin-accounting', 'admin-accounting-invoices'], group: 'Finance' },
   { name: 'admin-accounting-books', label: 'Books', icon: 'folder', current: ['admin-accounting-books'], group: 'Finance' },
@@ -50,7 +49,7 @@ const MORE_GROUPS: { heading: string; names: string[] }[] = [
   { heading: 'Productivity', names: ['admin-tasks', 'admin-calendar', 'admin-ask'] },
   { heading: 'Growth', names: ['admin-marketing', 'admin-funnel'] },
   { heading: 'Clients', names: ['admin', 'admin-projects'] },
-  { heading: 'Communication', names: ['admin-inbox', 'admin-email'] },
+  { heading: 'Communication', names: ['admin-email'] },
   { heading: 'Finance', names: ['admin-accounting-invoices', 'admin-accounting-books', 'admin-reports'] },
   { heading: 'Account', names: STAFF_BOTTOM.map((i) => i.name) },
 ];
