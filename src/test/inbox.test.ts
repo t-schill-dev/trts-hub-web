@@ -50,7 +50,7 @@ function mockApi() {
     if (key === 'GET /api/admin/inbox/task-links') return json(200, { links: [] });
     if (key.startsWith('POST /api/admin/inbox/') && key.endsWith('/read')) return json(200, { ok: true });
     if (key === 'GET /api/admin/team/summary') return json(200, { teamUnread: 0, mentionsUnread: 0, totalUnread: 0, channels: [], records: [], staff: [] });
-    if (key === 'GET /api/admin/client-notifications') return json(200, { unread: 0, items: [] });
+    if (key === 'GET /api/admin/notifications') return json(200, { unread: 0, items: [] });
     return json(404, { error: 'not_found' });
   });
 }

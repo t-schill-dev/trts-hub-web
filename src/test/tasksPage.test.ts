@@ -25,7 +25,7 @@ beforeEach(() => {
     if (p === '/api/admin/today') return json({ tasks: list.filter((t: any) => !t.done), followUps: [], calls: [], clientSteps: [] });
     if (p === '/api/admin/inbox/task-links') return json({ links: [] });
     if (p.startsWith('/api/admin/organizations')) return json({ contacts: [] });
-    if (p === '/api/admin/todays-few') return json({ limit: 5, addedToday: 0, items: [] });
+    if (p === '/api/admin/today/picks') return json({ limit: 5, addedToday: 0, items: [] });
     return json({ events: [], items: [], overdue: [] });
   });
 });

@@ -41,7 +41,7 @@ describe('editing a contact', () => {
     await w.get(`#qe-${ORG}-on`).setValue('2026-12-20');
     await w.get('form.qe-follow').trigger('submit');
     await flushPromises();
-    expect(posts).toEqual([{ path: `/api/admin/crm/deals/${DEAL}/follow-up`, body: { followUpOn: '2026-12-20', nextStep: 'Call Jordan' } }]);
+    expect(posts).toEqual([{ path: `/api/admin/deals/${DEAL}/follow-up`, body: { followUpOn: '2026-12-20', nextStep: 'Call Jordan' } }]);
     expect(w.text()).toContain('Follow-up saved.');
     expect(w.emitted('changed')).toBeTruthy();
   });

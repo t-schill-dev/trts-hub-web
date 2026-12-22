@@ -20,8 +20,8 @@ beforeEach(() => {
   answer = { added: 1, stage: 'to_contact', skipped: [], needsConfirm: null };
   vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
     const p = String(url);
-    if (p === '/api/admin/todays-few' ) return json({ limit: 5, addedToday: 0, items });
-    if (p === '/api/admin/todays-few/add') { posts.push(JSON.parse(String(init!.body))); const a = posts.at(-1).force ? { ...answer, needsConfirm: null } : answer; items = items.slice(1); return json(a); }
+    if (p === '/api/admin/today/picks' ) return json({ limit: 5, addedToday: 0, items });
+    if (p === '/api/admin/today/picks/add') { posts.push(JSON.parse(String(init!.body))); const a = posts.at(-1).force ? { ...answer, needsConfirm: null } : answer; items = items.slice(1); return json(a); }
     if (p === '/api/admin/today') return json({ tasks: [], followUps: [], calls: [], clientSteps: [] });
     if (p.startsWith('/api/admin/organizations')) return json({ contacts: [] });
     return json({ events: [], items: [], overdue: [] });

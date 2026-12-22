@@ -92,7 +92,7 @@ describe('CRM screens by role', () => {
     const yes = board.findAll('button').find((b) => b.text() === 'Yes, sent')!;
     await yes.trigger('click');
     await flushPromises();
-    expect(calls).toEqual([{ url: `/api/admin/crm/deals/${DEAL}/proposal-sent`, body: { sent: true } }]);
+    expect(calls).toEqual([{ url: `/api/admin/deals/${DEAL}/proposal-sent`, body: { sent: true } }]);
   });
 
   it('shows the stage words and categories; Lost asks for a reason before it saves', async () => {
@@ -118,7 +118,7 @@ describe('CRM screens by role', () => {
     await board.find(`#lr-${DEAL}`).setValue('Not a fit');
     await board.find('form.lost-reason').trigger('submit');
     await flushPromises();
-    expect(calls[0]).toEqual({ url: `/api/admin/crm/deals/${DEAL}/stage`, body: { stage: 'lost', lostReason: 'Not a fit' } });
+    expect(calls[0]).toEqual({ url: `/api/admin/deals/${DEAL}/stage`, body: { stage: 'lost', lostReason: 'Not a fit' } });
   });
 
   it('the assistant reads everything and sees no change controls', async () => {

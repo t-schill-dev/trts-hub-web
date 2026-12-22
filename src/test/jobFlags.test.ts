@@ -25,7 +25,7 @@ beforeEach(() => {
       return json({ emailOn: true, flags: [flag({ job: 'keep_awake', kind: 'silent', reason: null, failuresInRow: 0, lastFailedAt: null, lastOkAt: '2026-12-05T09:01:00Z' })] });
     }
     if (p === '/api/admin/today') return json({ tasks: [], followUps: [], calls: [], clientSteps: [] });
-    if (p === '/api/admin/todays-few') return json({ limit: 5, addedToday: 0, items: [] });
+    if (p === '/api/admin/today/picks') return json({ limit: 5, addedToday: 0, items: [] });
     if (p.startsWith('/api/admin/organizations')) return json({ contacts: [] });
     return json({ events: [], items: [], overdue: [] });
   });

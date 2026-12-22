@@ -74,7 +74,7 @@ describe('RFP stages on the pipeline', () => {
     await flushPromises();
     await w.get('.rfp-board select').setValue('rfp_expired');
     await flushPromises();
-    expect(posts[0]).toEqual({ url: '/api/admin/crm/deals/a1/stage', body: { stage: 'rfp_expired', lostReason: '' } });
+    expect(posts[0]).toEqual({ url: '/api/admin/deals/a1/stage', body: { stage: 'rfp_expired', lostReason: '' } });
   });
 });
 
@@ -132,7 +132,7 @@ describe('RFP checkbox, one card per contact, people first', () => {
     await cols()[1]!.trigger('dragover', { dataTransfer: dt });
     await cols()[1]!.trigger('drop', { dataTransfer: dt });
     await flushPromises();
-    expect(posts[0]).toMatchObject({ url: '/api/admin/crm/deals/a1/stage', body: { stage: 'rfp_expired' } });
+    expect(posts[0]).toMatchObject({ url: '/api/admin/deals/a1/stage', body: { stage: 'rfp_expired' } });
     await cols()[0]!.get('article').trigger('dragstart', { dataTransfer: dt });
     await cols()[3]!.trigger('dragover', { dataTransfer: dt });
     await cols()[3]!.trigger('drop', { dataTransfer: dt });

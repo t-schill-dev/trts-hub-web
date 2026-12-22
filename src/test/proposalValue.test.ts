@@ -45,7 +45,7 @@ describe('Proposal value, Closed column and revenue', () => {
     await w.get('input[id="pv-d1"]').setValue('$4,200');
     await w.get('form').trigger('submit');
     await flushPromises();
-    expect(posts).toEqual([{ url: '/api/admin/crm/deals/d1/proposal', body: { value: 4200, url: 'https://drive.google.com/file/d/abc' } }]);
+    expect(posts).toEqual([{ url: '/api/admin/deals/d1/proposal', body: { value: 4200, url: 'https://drive.google.com/file/d/abc' } }]);
   });
 
   it('refuses a value that is not a number without calling the API', async () => {
@@ -123,6 +123,6 @@ describe('Nurture popup', () => {
     posts.length = 0;
     await w.findAll('.nurture-pop button').find((b) => b.text().startsWith('Undo'))!.trigger('click');
     await flushPromises();
-    expect(posts).toEqual([{ url: '/api/admin/crm/deals/n1/stage', body: { stage: 'contacted', lostReason: '' } }]);
+    expect(posts).toEqual([{ url: '/api/admin/deals/n1/stage', body: { stage: 'contacted', lostReason: '' } }]);
   });
 });

@@ -37,7 +37,7 @@ export const adminApi = {
   createClient: (body: NewClient) =>
     api('/admin/projects', json('POST', requestBody(c.createClientRequest, body)), c.createClientResponse),
   rename: (id: string, name: string) =>
-    api(`/admin/clients/${id}`, json('PATCH', requestBody(c.renameClientRequest, { name })), c.okResponse),
+    api(`/admin/organizations/${id}`, json('PATCH', requestBody(c.renameClientRequest, { name })), c.okResponse),
   sendInvitations: (id: string) =>
     api(`/admin/organizations/${id}/invitations`, json('POST', {}), c.invitationsResponse),
   addPerson: (id: string, displayName: string, email: string, sendInvitation: boolean) =>
@@ -296,9 +296,9 @@ export const adminApi = {
   crmImports: () => api('/admin/organizations/imports', {}, c.importBatchesResponse),
   crmUndoImport: (batchId: string) => api(`/admin/organizations/imports/${batchId}/undo`, json('POST', {}), c.undoImportResponse),
   // Today's few: suggestions only; one click adds one person to New
-  crmTodaysFew: () => api('/admin/todays-few', {}, c.todaysFewResponse),
+  crmTodaysFew: () => api('/admin/today/picks', {}, c.todaysFewResponse),
   crmAddTodaysFew: (organizationId: string, force = false) =>
-    api('/admin/todays-few/add', json('POST', requestBody(c.addTodaysFewRequest, { organizationId, force })), c.addToPipelineResponse),
+    api('/admin/today/picks/add', json('POST', requestBody(c.addTodaysFewRequest, { organizationId, force })), c.addToPipelineResponse),
   // Marketing, Stage A: the list of social accounts (no platform calls)
   marketingAccounts: () => api('/admin/marketing/accounts', {}, c.marketingAccountsResponse).then((r) => r.accounts),
   marketingSaveAccount: (id: string | null, body: z.input<typeof c.saveMarketingAccountRequest>) =>
@@ -316,14 +316,14 @@ export const adminApi = {
   crmSetRfp: (organizationId: string, value: boolean) =>
     api(`/admin/organizations/${organizationId}/rfp`, json('POST', requestBody(c.setRfpRequest, { value })), c.setRfpResponse),
   crmMoveStage: (dealId: string, stage: c.CrmStage, lostReason?: string) =>
-    api(`/admin/crm/deals/${dealId}/stage`, json('POST', requestBody(c.moveStageRequest, { stage, lostReason })), c.okResponse),
+    api(`/admin/deals/${dealId}/stage`, json('POST', requestBody(c.moveStageRequest, { stage, lostReason })), c.okResponse),
   crmMarkProposalSent: (dealId: string, sent: boolean) =>
-    api(`/admin/crm/deals/${dealId}/proposal-sent`, json('POST', requestBody(c.proposalSentRequest, { sent })), c.proposalSentResponse),
+    api(`/admin/deals/${dealId}/proposal-sent`, json('POST', requestBody(c.proposalSentRequest, { sent })), c.proposalSentResponse),
   crmSetProposal: (dealId: string, value: number | null, url: string | null) =>
-    api(`/admin/crm/deals/${dealId}/proposal`, json('POST', requestBody(c.setProposalRequest, { value, url })), c.setProposalResponse),
+    api(`/admin/deals/${dealId}/proposal`, json('POST', requestBody(c.setProposalRequest, { value, url })), c.setProposalResponse),
   crmRevenue: () => api('/admin/revenue', {}, c.crmRevenueResponse),
   crmSetFollowUp: (dealId: string, followUpOn: string | null, nextStep: string) =>
-    api(`/admin/crm/deals/${dealId}/follow-up`, json('POST', requestBody(c.setFollowUpRequest, { followUpOn, nextStep })), c.okResponse),
+    api(`/admin/deals/${dealId}/follow-up`, json('POST', requestBody(c.setFollowUpRequest, { followUpOn, nextStep })), c.okResponse),
   quickActions: () => api('/admin/quick-actions', {}, c.quickActionsResponse),
   quickActionSave: (body: z.input<typeof c.quickActionSaveRequest>) =>
     api('/admin/quick-actions', json('POST', requestBody(c.quickActionSaveRequest, body)), c.quickActionSaveResponse),
@@ -365,9 +365,9 @@ export const adminApi = {
   inboxMakeTask: (commentId: string, dueOn: string | null = null) =>
     api(`/admin/inbox/messages/${commentId}/task`, json('POST', { dueOn }), c.inboxTaskResponse),
   inboxTaskLinks: () => api('/admin/inbox/task-links', {}, c.inboxTaskLinksResponse),
-  clientItems: () => api('/admin/client-notifications', {}, c.clientItemsResponse),
-  clientItemsMark: (ids: string[], read: boolean) => api('/admin/client-notifications/read', json('POST', { ids, read }), c.okResponse),
-  clientItemsDelete: (ids: string[]) => api('/admin/client-notifications/delete', json('POST', { ids }), c.okResponse),
+  clientItems: () => api('/admin/notifications', {}, c.clientItemsResponse),
+  clientItemsMark: (ids: string[], read: boolean) => api('/admin/notifications/read', json('POST', { ids, read }), c.okResponse),
+  clientItemsDelete: (ids: string[]) => api('/admin/notifications/delete', json('POST', { ids }), c.okResponse),
   teamSummary: () => api('/admin/team/summary', {}, c.teamSummaryResponse),
   /** A contact's comments (organizationId), a channel (channelId) or, with neither, General. */
   teamMessages: (organizationId?: string, channelId?: string) => {
@@ -400,7 +400,7 @@ export const adminApi = {
     api(`/admin/calendar/links/${id}`, json('PATCH', requestBody(c.updateCalendarLinkRequest, body)), c.calendarLink),
   calendarRemoveLink: (id: string) => api(`/admin/calendar/links/${id}`, json('DELETE', {}), c.okResponse),
   crmAddLink: (label: string) =>
-    api('/admin/crm/links', json('POST', requestBody(c.addLinkRequest, { label })), c.addLinkResponse),
+    api('/admin/links', json('POST', requestBody(c.addLinkRequest, { label })), c.addLinkResponse),
   moveToProjectPhase: (projectId: string) =>
     api(`/admin/projects/${projectId}/phase`, json('POST', requestBody(c.movePhaseRequest, { to: 'project' })), c.okResponse),
 };
