@@ -155,3 +155,31 @@ describe('Messages: client projects next to the team channels', () => {
     w.unmount();
   });
 });
+
+describe('Messages on a phone: one pane at a time', () => {
+  it('opens on the list, shows the conversation with a Back button after you pick one, and Back returns to the list', async () => {
+    const w = await mountView();
+    const layout = w.get('.channels-layout');
+    expect(layout.classes()).toContain('list-mode');
+    await w.findAll('nav button').find((b) => b.text().includes('Summer staff course'))!.trigger('click');
+    await flushPromises();
+    expect(layout.classes()).toContain('thread-mode');
+    expect(layout.classes()).not.toContain('list-mode');
+    const back = w.findAll('button').find((b) => b.text() === 'Back to messages')!;
+    expect(back.exists()).toBe(true);
+    await back.trigger('click');
+    expect(layout.classes()).toContain('list-mode');
+    w.unmount();
+  });
+
+  it('a team channel and All unread also open the conversation pane', async () => {
+    const w = await mountView();
+    const layout = w.get('.channels-layout');
+    await w.findAll('nav button').find((b) => b.text().includes('General'))!.trigger('click');
+    expect(layout.classes()).toContain('thread-mode');
+    await w.findAll('button').find((b) => b.text() === 'Back to messages')!.trigger('click');
+    await w.findAll('nav button').find((b) => b.text().includes('All unread'))!.trigger('click');
+    expect(layout.classes()).toContain('thread-mode');
+    w.unmount();
+  });
+});
