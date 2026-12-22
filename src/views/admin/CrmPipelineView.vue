@@ -203,16 +203,24 @@ const columns = computed(() =>
   }))),
 );
 
-// Phones: the board does not fit, so one stage shows at a time, picked from a row of
-// stage buttons with counts (hidden from 48rem up, where the whole board shows).
-// It starts on the first stage that has cards.
-const phonePick = ref<CrmStage | null>(null);
+// Phones: stages are folding sections, one row per stage with its count; tap a row to open its cards. It starts with
+// the first stage that has cards open. From 48rem up the whole board shows, and a Stage dropdown narrows it to one stage.
+const phoneOpen = ref<Set<CrmStage> | null>(null);
 const phoneStages = computed(() => [
   ...columns.value.map((c) => ({ stage: c.stage, label: STAGE_LABEL[c.stage], count: c.cards.length })),
   { stage: 'won' as CrmStage, label: 'Won', count: closedWon.value.length },
   { stage: 'lost' as CrmStage, label: 'Lost', count: closedLost.value.length },
 ]);
-const phoneStage = computed<CrmStage>(() => phonePick.value ?? phoneStages.value.find((s) => s.count)?.stage ?? 'to_contact');
+const firstFilled = computed<CrmStage>(() => phoneStages.value.find((s) => s.count)?.stage ?? 'to_contact');
+const phoneIsOpen = (stage: CrmStage) => (phoneOpen.value ? phoneOpen.value.has(stage) : stage === firstFilled.value);
+function togglePhone(stage: CrmStage) {
+  const next = new Set<CrmStage>(phoneOpen.value ?? [firstFilled.value]);
+  if (next.has(stage)) next.delete(stage); else next.add(stage);
+  phoneOpen.value = next;
+}
+// Desktop: the Stage dropdown. Empty means every stage.
+const stageShown = ref<'' | CrmStage>('');
+const deskOff = (stage: CrmStage) => !!stageShown.value && stageShown.value !== stage;
 
 // Nurture popup: after a card lands in Nurture, set a follow-up or archive it with a reason.
 const nurtureCard = ref<CrmBoardCard | null>(null);
@@ -360,19 +368,18 @@ async function moveQuiet() {
         {{ showAllNurture ? 'Relevant only' : `Show all (${nurtureHidden} hidden)` }}
       </BaseButton>
     </p>
-    <nav class="phone-stages" aria-label="Show one stage">
-      <ul>
-        <li v-for="s in phoneStages" :key="s.stage">
-          <BaseButton type="button" class="chip" :aria-pressed="phoneStage === s.stage" @click="phonePick = s.stage">
-            {{ s.label }} <span class="count">{{ s.count }}</span>
-          </BaseButton>
-        </li>
-      </ul>
-    </nav>
+    <div class="stage-pick">
+      <label for="stage-pick">Stage</label>
+      <BaseSelect id="stage-pick" v-model="stageShown">
+        <option value="">All stages</option>
+        <option v-for="st in phoneStages" :key="st.stage" :value="st.stage">{{ st.label }} ({{ st.count }})</option>
+      </BaseSelect>
+    </div>
     <div class="board" role="group" aria-label="Pipeline stages">
-      <section v-for="col in columns" :key="col.stage" class="board-col m-column" :class="{ 'drop-hot': hoverStage === col.stage, 'phone-off': phoneStage !== col.stage }"
+      <section v-for="col in columns" :key="col.stage" class="board-col m-column" :class="{ 'drop-hot': hoverStage === col.stage, 'phone-off': !phoneIsOpen(col.stage), 'desk-off': deskOff(col.stage) }"
         @dragover="overColumn($event, col.stage)" @dragleave="hoverStage = null" @drop.prevent="dropOn(col.stage)">
         <p class="board-group" aria-hidden="true">{{ col.first ? col.group : '\u00a0' }}</p>
+        <button type="button" class="phone-head" :aria-expanded="phoneIsOpen(col.stage)" @click="togglePhone(col.stage)"><span>{{ STAGE_LABEL[col.stage] }}</span><span class="phone-count">{{ col.cards.length }}</span></button>
         <h2><span><span class="sr-only">{{ col.group }}: </span>{{ STAGE_LABEL[col.stage] }}</span><span>{{ col.cards.length }}<span v-if="LIMIT[col.stage]" :class="{ 'over-limit': overLimit(col.stage, col.cards.length) }"> / {{ LIMIT[col.stage] }}</span></span></h2>
         <p v-if="overLimit(col.stage, col.cards.length)" class="hint over-note">Over the limit of {{ LIMIT[col.stage] }}. Move some on, or to Nurture.</p>
         <article v-for="d in visibleCards(col.stage, col.cards)" :key="d.dealId" class="deal m-card m-settle-in"
@@ -400,10 +407,11 @@ async function moveQuiet() {
         </BaseButton>
         <p v-if="!col.cards.length" class="empty-note">Nothing here.</p>
       </section>
-      <section class="board-col closed-col" :class="{ 'phone-off': phoneStage !== 'won' && phoneStage !== 'lost' }" aria-label="Closed">
+      <section class="board-col closed-col" :class="{ 'desk-off': deskOff('won') && deskOff('lost') }" aria-label="Closed">
         <p class="board-group" aria-hidden="true">Closed</p>
-        <div class="closed-won" :class="{ 'drop-hot': hoverStage === 'won', 'phone-off': phoneStage === 'lost' }"
+        <div class="closed-won" :class="{ 'drop-hot': hoverStage === 'won', 'phone-off': !phoneIsOpen('won'), 'desk-off': deskOff('won') }"
           @dragover="overColumn($event, 'won')" @dragleave="hoverStage = null" @drop.prevent="dropOn('won')">
+          <button type="button" class="phone-head" :aria-expanded="phoneIsOpen('won')" @click="togglePhone('won')"><span>Won</span><span class="phone-count">{{ closedWon.length }}</span></button>
           <h2><span>Won</span><span>{{ closedWon.length }}</span></h2>
           <article v-for="d in closedWon" :key="d.dealId" class="deal deal-compact m-settle-in"
             :class="[{ dragging: dragging?.dealId === d.dealId }, arrivalClass(d)]" :draggable="session.isOwner" tabindex="0"
@@ -416,8 +424,9 @@ async function moveQuiet() {
           </article>
           <p v-if="!closedWon.length" class="empty-note">Nothing here.</p>
         </div>
-        <div class="closed-lost" :class="{ 'drop-hot': hoverStage === 'lost', 'phone-off': phoneStage === 'won' }"
+        <div class="closed-lost" :class="{ 'drop-hot': hoverStage === 'lost', 'phone-off': !phoneIsOpen('lost'), 'desk-off': deskOff('lost') }"
           @dragover="overLost" @dragleave="hoverStage = null" @drop.prevent="dropLost">
+          <button type="button" class="phone-head" :aria-expanded="phoneIsOpen('lost')" @click="togglePhone('lost')"><span>Lost</span><span class="phone-count">{{ closedLost.length }}</span></button>
           <h2><span>Lost</span><span>{{ closedLost.length }}</span></h2>
           <form v-if="lostCard && !lostCard.isRfp" class="lost-reason" @submit.prevent="confirmLost" @keydown.esc="lostCard = null">
             <label for="lost-pick">Why is {{ lostCard.organizationName }} lost?</label>
@@ -531,7 +540,7 @@ async function moveQuiet() {
       </div>
     </div>
     <p class="hint board-hint">Drag a card to move it, or click a card to edit its stage, value, follow-up and next step. The Move to menu works on every device.</p>
-    <p class="hint phone-hint">Pick a stage to see its cards. Tap a card to change its stage and details.</p>
+    <p class="hint phone-hint">Tap a stage to open its cards. Tap a card to change its stage and details.</p>
   </template>
 </template>
 
@@ -553,15 +562,27 @@ async function moveQuiet() {
 .side-list { position: fixed; inset: 0 0 0 auto; width: min(26rem, 100%); background: #fff; border-left: 1px solid var(--sand-edge); padding: 1rem; overflow: auto; z-index: 20; }
 .side-list ul { list-style: none; margin: 0 0 1rem; padding: 0; }
 .side-list li { display: flex; flex-direction: column; gap: 2px; padding: 0.5rem 0; border-bottom: 1px solid var(--sand-edge); }
-.phone-stages, .phone-hint { display: none; }
+.phone-head, .phone-hint { display: none; }
+.stage-pick { display: flex; gap: .5rem; align-items: center; margin: 0 0 1rem; }
+.stage-pick label { font-weight: 700; }
+.stage-pick select { width: auto; min-width: 14rem; margin: 0; }
+@media (min-width: 48rem) { .desk-off { display: none; } }
 @media (max-width: 47.99rem) {
-  .phone-stages { display: block; margin: 0 0 1rem; }
-  .phone-stages ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-  /* One stage at a time, full width: no sideways board on a phone. */
-  .board { display: block; overflow: visible; min-height: 0 !important; }
-  .board-col { min-height: 0 !important; }
-  .phone-off { display: none; }
-  .closed-lost { margin-top: 0; padding-top: 0; border-top: 0; }
+  .stage-pick { display: none; }
+  /* One stage at a time would hide the shape of the pipeline, so every stage is a folding row with its count. */
+  .board { display: block; overflow: visible; min-height: 0 !important; padding: 0; margin: 0; }
+  .board-col { min-height: 0 !important; margin: 0 0 .5rem; padding: 4px 12px; }
+  .board-col h2 { display: none; }
+  .phone-head { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: .5rem; min-height: 48px; margin: 0; padding: 0; background: none; border: 0; color: var(--navy); font-size: var(--text-body); font-weight: 700; text-align: left; }
+  .phone-head:hover:not(:disabled) { background: none; }
+  .phone-head::after { content: ''; width: .6rem; height: .6rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); margin: 0 .25rem 0 .5rem; transition: transform .18s ease-out; }
+  .phone-head[aria-expanded='true']::after { transform: rotate(-135deg); }
+  .phone-head > span:first-child { flex: 1; }
+  .phone-count { color: var(--muted); font-weight: 400; }
+  .phone-off > :not(.phone-head) { display: none; }
+  .closed-col { padding: 0; border: 0; background: none; }
+  .closed-col > div { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-panel); padding: 4px 12px; margin: 0 0 .5rem; }
+  .closed-lost { margin-top: 0; padding-top: 0; }
   .board-group { display: none; }
   .board-hint { display: none; }
   .phone-hint { display: block; }

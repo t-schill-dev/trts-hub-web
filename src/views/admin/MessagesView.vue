@@ -10,6 +10,7 @@ import '../../preview/preview.css';
 // channels; the assistant reads and posts in all of them. Clients never see any of this.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import ChoiceTabs from '../../components/ChoiceTabs.vue';
 import TeamThread from '../../components/TeamThread.vue';
 import InboxThread from '../../components/InboxThread.vue';
 import { usePolling } from '../../lib/usePolling';
@@ -262,11 +263,9 @@ const archive = () => run(async () => {
         <div class="channel-head">
           <BaseButton type="button" variant="link" class="phone-back" @click="backToList">Back to messages</BaseButton>
           <h2 id="allun">{{ view === 'done' ? 'Done' : 'All unread' }}</h2>
-          <div class="proj-tabs filter-tabs" role="group" aria-label="Show">
-            <BaseButton type="button" variant="secondary" class="proj-tab" :aria-pressed="view === 'unread'" @click="showUnread('unread')">Unread {{ unreadCounts.unread }}</BaseButton>
-            <BaseButton type="button" variant="secondary" class="proj-tab" :aria-pressed="view === 'waiting'" @click="showUnread('waiting')">Waiting on you {{ unreadCounts.waiting }}</BaseButton>
-            <BaseButton type="button" variant="secondary" class="proj-tab" :aria-pressed="view === 'done'" @click="showUnread('done')">Done {{ unreadCounts.done }}</BaseButton>
-          </div>
+          <ChoiceTabs class="filter-tabs" label="Show" :model-value="view ?? 'unread'"
+            :items="[{ key: 'unread', label: 'Unread', count: unreadCounts.unread }, { key: 'waiting', label: 'Waiting on you', count: unreadCounts.waiting }, { key: 'done', label: 'Done', count: unreadCounts.done }]"
+            @update:model-value="(k) => showUnread(k as ViewKey)" />
           <form class="unread-search" role="search" @submit.prevent="loadUnread">
             <label class="sr-only" for="unread-q">Search messages and comments</label>
             <input id="unread-q" v-model="search" type="search" placeholder="Search client, project or text" @input="loadUnread" />

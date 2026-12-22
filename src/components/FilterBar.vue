@@ -3,7 +3,7 @@ import { onBeforeUnmount, ref, watch } from 'vue';
 import BaseInput from '../ui/BaseInput.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
 import BaseButton from '../ui/BaseButton.vue';
-import ToggleButton from '../ui/ToggleButton.vue';
+import ChoiceTabs from './ChoiceTabs.vue';
 import FilterMenu from './FilterMenu.vue';
 import type { ListFilters } from '../lib/useListFilters';
 // The one filter row for staff lists: a search box, the list's main status choice, and any extra
@@ -62,9 +62,8 @@ const searchId = `filter-q-${Math.random().toString(36).slice(2, 8)}`;
       </template>
       <div v-if="status" class="fm-group" role="group" :aria-label="status.label">
         <span class="fm-label" aria-hidden="true">{{ status.label }}</span>
-        <div class="fb-choices glass-track">
-          <ToggleButton v-for="o in status.options" :key="o.value" type="button" class="glass-pill" :aria-pressed="filters.values.status === o.value" @click="filters.set('status', o.value)">{{ o.label }}</ToggleButton>
-        </div>
+        <ChoiceTabs class="fb-choices" :label="status.label" :model-value="filters.values.status ?? ''" :items="status.options.map((o) => ({ key: o.value, label: o.label }))"
+          @update:model-value="(k) => filters.set('status', k)" />
       </div>
       <div v-for="x in extras ?? []" :key="x.key" class="fm-group">
         <label class="fm-label" :for="`${searchId}-${x.key}`">{{ x.label }}</label>

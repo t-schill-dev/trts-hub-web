@@ -86,7 +86,7 @@ describe('FilterBar', () => {
     vi.advanceTimersByTime(300);
     await flushPromises();
     expect(s.router.currentRoute.value.query).toEqual({ status: 'waiting', q: 'harbor' });
-    await s.w.find('select').setValue('agreement');
+    await s.w.findAll('select').at(-1)!.setValue('agreement');
     await flushPromises();
     expect(s.router.currentRoute.value.query.step).toBe('agreement');
     await s.w.findAll('button').find((b) => b.text() === 'Clear filters')!.trigger('click');
