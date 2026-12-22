@@ -9,8 +9,10 @@ import '../../preview/preview.css';
 // so talk about a lead stays with the lead. The owner makes, renames and archives
 // channels; the assistant reads and posts in all of them. Clients never see any of this.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import TeamThread from '../../components/TeamThread.vue';
+import InboxThread from '../../components/InboxThread.vue';
+import { usePolling } from '../../lib/usePolling';
 import { adminApi, explain } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
 import { useSession } from '../../stores/session';
@@ -22,9 +24,51 @@ const unread = useTeamUnread();
 const session = useSession();
 const channels = computed(() => unread.summary?.channels ?? []);
 const route = useRoute() as ReturnType<typeof useRoute> | undefined;
+const router = useRouter() as ReturnType<typeof useRouter> | undefined;
+
+// Client projects sit under the team channels: one heading per client, one row per project, each with its own
+// unread count. A project opens its Messages tab (the client conversation) or its Comments tab (read only).
+type ProjectRow = { projectId: string; projectName: string; unread: number };
+const clientGroups = ref<{ organizationId: string; name: string; projects: ProjectRow[] }[]>([]);
+const selProject = ref<string | null>(typeof route?.query.project === 'string' ? route.query.project : null);
+const projectTab = ref<'messages' | 'comments'>(route?.query.tab === 'comments' ? 'comments' : 'messages');
+const selectedProject = computed(() => {
+  for (const g of clientGroups.value) {
+    const p = g.projects.find((x) => x.projectId === selProject.value);
+    if (p) return { org: g.name, organizationId: g.organizationId, ...p };
+  }
+  return null;
+});
+async function loadClients() {
+  try {
+    const [projects, inbox] = await Promise.all([adminApi.projectsOverview(true), adminApi.inbox('all')]);
+    const unreadOf = new Map(inbox.items.map((i) => [i.projectId, i.unread]));
+    const byOrg = new Map<string, { organizationId: string; name: string; projects: ProjectRow[] }>();
+    for (const p of projects) {
+      const g = byOrg.get(p.organizationId) ?? { organizationId: p.organizationId, name: p.clientName, projects: [] };
+      g.projects.push({ projectId: p.projectId, projectName: p.projectName, unread: unreadOf.get(p.projectId) ?? 0 });
+      byOrg.set(p.organizationId, g);
+    }
+    clientGroups.value = [...byOrg.values()].sort((a, b) => a.name.localeCompare(b.name));
+  } catch {
+    /* The list stays as it was; the team channels still work. */
+  }
+}
+function openProject(id: string) {
+  selProject.value = id;
+  projectTab.value = 'messages';
+  mode.value = 'none';
+  router?.replace({ query: { project: id } });
+}
+async function projectChanged() {
+  await Promise.all([loadClients(), unread.load()]);
+}
+onMounted(loadClients);
+usePolling(() => loadClients());
 /** A notification can open a channel with ?channel=<id>. */
 const chosen = ref<string | null>(typeof route?.query.channel === 'string' ? route.query.channel : null);
 const current = computed(() => channels.value.find((c) => c.id === chosen.value) ?? channels.value[0] ?? null);
+const showingChannel = computed(() => !selProject.value);
 
 const problem = ref('');
 const mode = ref<'none' | 'new' | 'rename' | 'archive'>('none');
@@ -34,6 +78,7 @@ const busy = ref(false);
 onMounted(() => unread.load());
 
 function open(id: string) {
+  selProject.value = null;
   chosen.value = id;
   mode.value = 'none';
   problem.value = '';
@@ -100,7 +145,7 @@ const archive = () => run(async () => {
         <ul class="channel-nav">
           <li v-for="c in channels" :key="c.id" class="channel-item" @contextmenu.prevent="openMenu(c.id)">
             <div class="channel-row">
-              <BaseButton type="button" class="channel-btn" :class="{ 'has-unread': c.unread > 0 }" :aria-current="c.id === current?.id ? 'true' : undefined" @click="open(c.id)">
+              <BaseButton type="button" class="channel-btn" :class="{ 'has-unread': c.unread > 0 }" :aria-current="showingChannel && c.id === current?.id ? 'true' : undefined" @click="open(c.id)">
                 <span class="channel-name"># {{ c.name }}</span>
                 <span v-if="c.unread" class="count"><span class="sr-only">Unread: </span>{{ c.unread }}</span>
               </BaseButton>
@@ -124,9 +169,41 @@ const archive = () => run(async () => {
             <p v-if="check.missingFor('new-channel')" class="problem" role="alert">{{ check.missingFor('new-channel') }}</p>
           </form>
         </template>
+        <template v-if="clientGroups.length">
+          <h2 class="clients-head">Clients</h2>
+          <ul class="channel-nav">
+            <li v-for="g in clientGroups" :key="g.organizationId" class="client-group">
+              <p class="client-name">{{ g.name }}</p>
+              <ul class="channel-nav">
+                <li v-for="p in g.projects" :key="p.projectId">
+                  <BaseButton type="button" class="channel-btn" :class="{ 'has-unread': p.unread > 0 }" :aria-current="selProject === p.projectId ? 'true' : undefined" @click="openProject(p.projectId)">
+                    <span class="channel-name">{{ p.projectName }}</span>
+                    <span v-if="p.unread" class="count"><span class="sr-only">Unread: </span>{{ p.unread }}</span>
+                  </BaseButton>
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </template>
       </nav>
 
-      <section class="panel channel-main" aria-labelledby="chat">
+      <section v-if="selectedProject" class="panel channel-main" aria-labelledby="proj">
+        <div class="channel-head project-head">
+          <div>
+            <p class="hint crumb">{{ selectedProject.org }}</p>
+            <h2 id="proj">{{ selectedProject.projectName }}</h2>
+          </div>
+          <router-link class="name-link" :to="{ name: 'admin-client', params: { id: selectedProject.organizationId } }">Open client page</router-link>
+        </div>
+        <div class="proj-tabs" role="tablist" aria-label="This project">
+          <BaseButton type="button" variant="secondary" role="tab" class="proj-tab" :aria-selected="projectTab === 'messages'" @click="projectTab = 'messages'">Messages</BaseButton>
+          <BaseButton type="button" variant="secondary" role="tab" class="proj-tab" :aria-selected="projectTab === 'comments'" @click="projectTab = 'comments'">Comments</BaseButton>
+        </div>
+        <InboxThread :key="`${selectedProject.projectId}-${projectTab}`" :project-id="selectedProject.projectId" :can-write="session.isOwner" bare fixed
+          :only-messages="projectTab === 'messages'" :only-comments="projectTab === 'comments'" :auto-read="projectTab === 'messages'" @changed="projectChanged" />
+      </section>
+
+      <section v-else class="panel channel-main" aria-labelledby="chat">
         <div class="channel-head">
           <h2 id="chat"># {{ current?.name ?? 'General' }}</h2>
         </div>
@@ -213,6 +290,15 @@ const archive = () => run(async () => {
 .channel-main :deep(.chat) { flex: 1; min-height: 0; max-height: none; overscroll-behavior: contain; }
 .channel-main :deep(.compose) { flex: none; }
 .channel-head { flex: none; }
+.clients-head { margin-top: 16px; }
+.client-name { margin: 8px 8px 2px; color: var(--white); font-weight: 700; overflow-wrap: anywhere; }
+.client-group .channel-nav { margin: 0; }
+.client-group { margin-bottom: 6px; }
+.project-head .crumb { margin: 0; color: var(--muted); }
+.proj-tabs { flex: none; display: flex; gap: 4px; padding: 6px 12px 0; border-bottom: 1px solid var(--line); }
+.proj-tab { border-radius: 8px 8px 0 0; margin: 0; }
+.proj-tab[aria-selected='true'] { background: var(--navy-deep); color: var(--white); font-weight: 700; }
+.channel-main :deep(.inbox-thread.fixed) { flex: 1; min-height: 0; height: auto; padding: 0 12px 12px; }
 .channel-list { overflow-y: auto; min-height: 0; }
 .channels-layout + .panel { margin-top: 1.5rem; }
 .channel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
