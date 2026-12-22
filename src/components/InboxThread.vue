@@ -199,6 +199,7 @@ async function markUnread() {
             <span v-else-if="i.area !== 'message'" class="where">{{ WHERE[i.area] }}<template v-if="i.context"> · {{ i.context }}</template></span>
             <time :datetime="i.createdAt">{{ formatDateTime(i.createdAt) }}</time>
           </p>
+          <div class="entry-body">
           <form v-if="i.kind === 'note' && editingNote === i.id" class="reply-box" novalidate @submit.prevent="saveNoteEdit(i)">
             <label :for="`ne-${i.id}`" class="sr-only">Change the private note</label>
             <BaseTextarea :id="`ne-${i.id}`" v-model="noteEdit" rows="2" maxlength="4000" :disabled="busy"></BaseTextarea>
@@ -214,9 +215,11 @@ async function markUnread() {
           </p>
           <p v-if="i.kind === 'client'" class="entry-actions">
             <BaseButton type="button" variant="secondary" icon="bell" :disabled="busy" @click="toggleRead(i)">{{ i.read ? 'Mark unread' : 'Mark read' }}<span class="sr-only"> this {{ i.area === 'message' ? 'message' : 'comment' }}</span></BaseButton>
-            <template v-if="canWrite"><router-link v-if="i.taskId" :to="{ name: 'admin-today' }" class="task-link">Task is on Today</router-link>
+            <router-link v-if="i.area !== 'message'" :to="{ name: 'organization-project', params: { id: thread.organizationId } }" class="task-link">Open in project<span class="sr-only"> where this comment was left</span></router-link>
+            <template v-else-if="canWrite"><router-link v-if="i.taskId" :to="{ name: 'admin-today' }" class="task-link">Task is on Today</router-link>
             <BaseButton v-else type="button" variant="secondary" icon="plus" :disabled="busy" title="Add a task to Today that leads back to this message" @click="makeTask(i)">Create task<span class="sr-only"> from this message</span></BaseButton></template>
           </p>
+          </div>
         </li>
       </template>
     </ol>
@@ -254,7 +257,10 @@ async function markUnread() {
 .thread-head .hint { margin: 2px 0 0; }
 .thread-actions, .row-actions, .entry-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
 .entries { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
-.entry { display: grid; justify-items: start; min-width: 0; max-width: min(100%, 42rem); }
+.entry { display: grid; justify-items: start; min-width: 0; max-width: min(100%, 60rem); }
+.entry-body { display: flex; align-items: center; gap: 4px 12px; min-width: 0; max-width: 100%; flex-wrap: wrap; }
+.entry-body > .text { flex: 0 1 42rem; min-width: min(100%, 12rem); }
+.entry-body > form { flex: 1 1 100%; }
 .entry.k-staff { justify-self: end; justify-items: end; }
 .entry-head { margin: 0 0 4px; padding: 0 6px; display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; font-size: var(--text-caption); color: var(--muted); }
 .entry-head strong { color: var(--ink); }
@@ -263,7 +269,8 @@ async function markUnread() {
 .text { margin: 0; padding: 10px 16px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); background: var(--ground); border-radius: var(--radius-card) var(--radius-card) var(--radius-card) var(--radius-input); }
 .k-staff .text { background: var(--sea-soft); border-radius: var(--radius-card) var(--radius-card) var(--radius-input) var(--radius-card); }
 .k-note .text { background: var(--waiting-bg); border-radius: var(--radius-card); }
-.entry-actions { margin: 4px 0 0; padding: 0 6px; }
+.entry-actions { margin: 0; padding: 0; flex: none; flex-direction: column; align-items: flex-start; gap: 2px; }
+.k-note .entry-actions { flex-direction: row; }
 .entry-actions :deep(button) { margin-top: 0; min-height: 36px; border-color: transparent; background: transparent; }
 .entry-actions :deep(button:hover:not(:disabled)) { background: var(--sea-soft); }
 .unread-divider { display: flex; align-items: center; gap: 12px; font-size: var(--text-caption); font-weight: 700; color: var(--waiting-fg); }
