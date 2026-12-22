@@ -28,6 +28,14 @@ beforeEach(() => {
     if (u.startsWith('/api/admin/team/messages')) return json(200, { messages: [], previousReadAt: null });
     if (u.startsWith('/api/admin/projects/overview')) return json(200, { projects: [row({}), row({ projectId: 'p2', projectName: 'Pillar 3 proposal' }), row({ projectId: 'p3', organizationId: 'o2', clientName: 'Bay Food Bank', projectName: 'Audit' })] });
     if (u.startsWith('/api/admin/inbox?')) return json(200, { counts: { all: 1, unread: 1, waiting: 0 }, items: [{ projectId: 'p1', organizationId: 'o1', organizationName: 'Harbor Health', projectName: 'Summer staff course', snippet: 'Hi', lastFromClient: true, lastAuthorName: 'Dana', lastArea: 'message', lastAt: '2026-12-21T15:00:00Z', unread: 3 }] });
+    if (u.startsWith('/api/admin/inbox/items')) {
+      const waiting = u.includes('filter=waiting');
+      const items = waiting ? [] : [
+        { id: 'i1', kind: 'message', projectId: 'p1', organizationId: 'o1', organizationName: 'Harbor Health', projectName: 'Summer staff course', area: 'message', context: null, body: 'Can we see module 2?', createdAt: '2026-12-21T15:00:00Z', authorName: 'Dana', read: false, done: false, waiting: true, taskId: null, dueOn: null },
+        { id: 'i2', kind: 'comment', projectId: 'p3', organizationId: 'o2', organizationName: 'Bay Food Bank', projectName: 'Audit', area: 'step', context: 'Storyboard review', body: 'Use a different example', createdAt: '2026-12-21T16:00:00Z', authorName: 'Marcus', read: false, done: false, waiting: false, taskId: null, dueOn: null },
+      ];
+      return json(200, { tabs: { all: items.length, comments: 1, messages: 1, tasks: 0 }, filters: { open: 2, unread: 2, waiting: 0, done: 0 }, items });
+    }
     if (u.startsWith('/api/admin/inbox/p1')) return json(200, { projectId: 'p1', projectName: 'Summer staff course', closed: false, organizationId: 'o1', organizationName: 'Harbor Health', done: false, items: [entry('a', 'message', 'Can we see module 2?'), entry('b', 'step', 'Use a different example')] });
     return json(404, { error: 'not_found' });
   });
@@ -74,6 +82,33 @@ describe('Messages: client projects next to the team channels', () => {
     expect(w.text()).not.toContain('Can we see module 2?');
     expect(w.find('textarea').exists()).toBe(false);
     expect(w.text()).toContain('To reply to a comment, open its step');
+    w.unmount();
+  });
+
+  it('All unread lists every unread client item and opens a comment on its Comments tab', async () => {
+    const w = await mountView();
+    await w.findAll('nav button').find((b) => b.text().includes('All unread'))!.trigger('click');
+    await flushPromises();
+    expect(w.get('#allun').text()).toBe('All unread');
+    expect(w.text()).toContain('Can we see module 2?');
+    expect(w.text()).toContain('Use a different example');
+    expect(w.text()).toContain('Unread 2');
+    expect(w.text()).toContain('Waiting on you 0');
+    await w.findAll('.unread-row').find((b) => b.text().includes('Use a different example'))!.trigger('click');
+    await flushPromises();
+    expect(w.find('#allun').exists()).toBe(false);
+    expect(w.get('#proj').text()).toBe('Audit');
+    expect(w.findAll('[role=tab]').find((b) => b.text() === 'Comments')!.attributes('aria-selected')).toBe('true');
+    w.unmount();
+  });
+
+  it('shows an all-clear when no client is waiting on a reply', async () => {
+    const w = await mountView();
+    await w.findAll('nav button').find((b) => b.text().includes('All unread'))!.trigger('click');
+    await flushPromises();
+    await w.findAll('.proj-tab').find((b) => b.text().startsWith('Waiting on you'))!.trigger('click');
+    await flushPromises();
+    expect(w.text()).toContain('No client is waiting on a reply from you.');
     w.unmount();
   });
 });

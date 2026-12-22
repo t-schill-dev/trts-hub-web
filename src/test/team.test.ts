@@ -90,7 +90,7 @@ describe('channels', () => {
   it('opens another channel and posts into it', async () => {
     const w = mount(MessagesView, { global: { stubs } });
     await flushPromises();
-    await w.findAll('.channel-btn')[1]!.trigger('click');
+    await w.findAll('.channel-btn').find((b) => b.text().includes('Proposals'))!.trigger('click');
     await flushPromises();
     expect(requests()).toContain(`GET /api/admin/team/messages?channelId=${PROPOSALS}`);
     await w.find('textarea').setValue('Draft is ready');
