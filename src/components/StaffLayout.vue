@@ -7,6 +7,7 @@ import { computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import PortalIcon from './PortalIcon.vue';
 import FavoriteNavRow from './FavoriteNavRow.vue';
+import NotificationBell from './NotificationBell.vue';
 import { STAFF_BOTTOM, STAFF_MAIN, STAFF_MORE, STAFF_TABS, type StaffItem } from './staffMenu';
 import { site } from '../config/site';
 import { useSession } from '../stores/session';
@@ -128,6 +129,7 @@ async function signOut() {
           <span>Staff</span>
         </router-link>
       </header>
+      <div class="staff-bar"><NotificationBell /></div>
       <main id="main" tabindex="-1" class="portal-main staff-main">
         <slot />
       </main>
@@ -155,4 +157,5 @@ async function signOut() {
 </template>
 
 <style scoped>
+.staff-bar { display: flex; justify-content: flex-end; padding: 8px 16px 0; }
 </style>
