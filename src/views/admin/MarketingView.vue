@@ -120,7 +120,7 @@ async function remove(a: MarketingAccount) {
           <label for="mk-note">Note</label>
           <BaseTextarea id="mk-note" v-model="f.note" maxlength="1000" rows="3" />
           <div class="row-actions">
-            <BaseButton type="submit" :disabled="busy" icon="check">{{ busy ? 'Saving…' : 'Save' }}</BaseButton>
+            <BaseButton type="submit" :disabled="busy" icon="check">{{ busy ? 'Saving…' : 'Save changes' }}</BaseButton>
             <BaseButton type="button" variant="secondary" @click="editing = ''" icon="close">Cancel</BaseButton>
           </div>
         </form>
@@ -152,7 +152,7 @@ async function remove(a: MarketingAccount) {
           <label for="mk-note">Note</label>
           <BaseTextarea id="mk-note" v-model="f.note" maxlength="1000" rows="3" />
           <div class="row-actions">
-            <BaseButton type="submit" :disabled="busy" icon="check">{{ busy ? 'Saving…' : 'Save' }}</BaseButton>
+            <BaseButton type="submit" :disabled="busy" icon="check">{{ busy ? 'Saving…' : 'Save changes' }}</BaseButton>
             <BaseButton type="button" variant="secondary" @click="editing = ''" icon="close">Cancel</BaseButton>
           </div>
         </form>
@@ -176,7 +176,7 @@ async function remove(a: MarketingAccount) {
           <label for="mk-note">Note</label>
           <BaseTextarea id="mk-note" v-model="f.note" maxlength="1000" rows="3" />
           <div class="row-actions">
-            <BaseButton type="submit" :disabled="busy" icon="check">{{ busy ? 'Saving…' : 'Save' }}</BaseButton>
+            <BaseButton type="submit" :disabled="busy" icon="check">{{ busy ? 'Saving…' : 'Save changes' }}</BaseButton>
             <BaseButton type="button" variant="secondary" @click="editing = ''" icon="close">Cancel</BaseButton>
           </div>
         </form>

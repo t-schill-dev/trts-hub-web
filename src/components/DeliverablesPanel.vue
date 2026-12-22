@@ -341,7 +341,7 @@ async function approve(d: Item) {
           <label v-if="d.kind !== 'design_document'" class="check"><input v-model="edit.isFinal" type="checkbox" /> This is the final delivery</label>
           <p v-if="missing" class="problem" role="alert">{{ missing }}</p>
           <div class="row-actions">
-            <BaseButton type="submit" :disabled="busy" icon="check">Save</BaseButton>
+            <BaseButton type="submit" :disabled="busy" icon="check">Save deliverable</BaseButton>
             <BaseButton type="button" variant="secondary" @click="(editing = null), (missing = '')" icon="close">Cancel</BaseButton>
           </div>
         </form>

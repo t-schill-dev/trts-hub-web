@@ -433,7 +433,7 @@ const suggestionText = computed(() => {
         <p v-if="s.linkSlot === 'deposit_invoice' && sent[s.id]?.fileName" class="row-actions">
           <span>Invoice file: <strong>{{ sent[s.id]!.fileName }}</strong> (in Files, Invoices)</span>
           <BaseButton type="button" variant="secondary" @click="openInvoiceFile(sent[s.id]!.documentId!)" icon="download">Download<span class="sr-only"> {{ sent[s.id]!.fileName }}</span></BaseButton>
-          <BaseButton v-if="session.isOwner" type="button" variant="link" :disabled="busy" @click="removeInvoiceFile(s, sent[s.id]!.documentId!)">Remove<span class="sr-only"> {{ sent[s.id]!.fileName }}</span></BaseButton>
+          <BaseButton v-if="session.isOwner" type="button" variant="link" :disabled="busy" @click="removeInvoiceFile(s, sent[s.id]!.documentId!)">Remove file<span class="sr-only"> {{ sent[s.id]!.fileName }}</span></BaseButton>
         </p>
         <fieldset v-if="needsInvoiceChoice(s) && session.isOwner" class="invoice-how">
           <legend>How does the client get this invoice?</legend>

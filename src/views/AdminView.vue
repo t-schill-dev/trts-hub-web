@@ -140,7 +140,7 @@ async function useRecovery() {
         pattern="[0-9]{6}"
         required
       />
-      <BaseButton type="submit" :disabled="busy" icon="check">Confirm</BaseButton>
+      <BaseButton type="submit" :disabled="busy" icon="check">Check code</BaseButton>
       <p v-if="stage === 'code'" class="hint">
         <BaseButton type="button" variant="link" @click="problem = ''; stage = 'recover'">I can't use my authenticator</BaseButton>
       </p>

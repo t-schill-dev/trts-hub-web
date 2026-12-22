@@ -39,7 +39,7 @@ describe('Pipeline card', () => {
     expect(deal.text()).not.toContain('Call booked');
     const more = deal.get('details.card-more');
     expect(more.get('summary').text()).toContain('More');
-    expect(more.text()).toContain('Send again');
+    expect(more.text()).toContain('Send proposal again');
     expect(more.text()).toContain('Undo');
     // Outside More the card has the Move to select and no other button.
     expect(deal.findAll('button').filter((b) => !more.element.contains(b.element))).toHaveLength(0);

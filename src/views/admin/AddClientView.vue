@@ -365,7 +365,7 @@ async function submit(send: boolean) {
 
         <div class="row-actions">
           <BaseButton v-if="current > 0" type="button" variant="secondary" @click="go(current - 1)" icon="arrowLeft">Back</BaseButton>
-          <BaseButton v-if="current < sections.length - 1" type="submit" icon="arrowRight">Next</BaseButton>
+          <BaseButton v-if="current < sections.length - 1" type="submit" icon="arrowRight">Next: {{ sections[current + 1] }}</BaseButton>
           <template v-else>
             <BaseButton type="button" :disabled="busy" @click="submit(true)" icon="send">Send invitations</BaseButton>
             <BaseButton type="button" variant="secondary" :disabled="busy" @click="submit(false)" icon="check">Save draft</BaseButton>

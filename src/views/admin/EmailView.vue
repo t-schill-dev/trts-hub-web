@@ -420,7 +420,7 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
       <h2>Filters</h2>
       <p class="hint">A filter looks at new mail only, as it arrives. It never changes mail already in your mailbox.</p>
       <ul v-if="rules.length" class="plain">
-        <li v-for="r in rules" :key="r.id">{{ ruleText(r) }} <button type="button" class="link" @click="removeRule(r.id)">Remove</button></li>
+        <li v-for="r in rules" :key="r.id">{{ ruleText(r) }} <button type="button" class="link" @click="removeRule(r.id)">Remove rule</button></li>
       </ul>
       <p v-else class="empty">No filters yet.</p>
       <form class="rule" @submit.prevent="saveRule">

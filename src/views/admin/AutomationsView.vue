@@ -206,7 +206,7 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
         <form class="row-actions" novalidate @submit.prevent="saveLostDays">
           <label for="lost-days">Days on the board</label>
           <BaseInput id="lost-days" type="number" min="1" max="365" step="1" inputmode="numeric" :model-value="lostDays ?? data.lostKeepDays" :disabled="!canEdit || busy" @update:model-value="(v: string | number | undefined) => (lostDays = typeof v === 'number' ? v : Number(v))" />
-          <BaseButton v-if="canEdit" type="submit" variant="secondary" :disabled="busy">Save</BaseButton>
+          <BaseButton v-if="canEdit" type="submit" variant="secondary" :disabled="busy">Save days</BaseButton>
         </form>
       </section>
 

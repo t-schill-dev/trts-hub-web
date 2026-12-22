@@ -220,7 +220,7 @@ async function add() {
                   </BaseSelect>
                 </div>
                 <div class="edit-actions">
-                  <BaseButton type="submit" :disabled="busy" icon="check">Save</BaseButton>
+                  <BaseButton type="submit" :disabled="busy" icon="check">Save task</BaseButton>
                   <BaseButton type="button" variant="secondary" icon="close" @click="editId = null">Cancel</BaseButton>
                 </div>
                 <p v-if="editMissing" class="problem edit-problem" role="alert">{{ editMissing }}</p>
@@ -245,7 +245,7 @@ async function add() {
             </td>
             <td class="shrink actions">
               <BaseButton v-if="session.isOwner" type="button" variant="secondary" icon="pencil" @click="startEdit(t)">Edit<span class="sr-only">: {{ t.title }}</span></BaseButton>
-              <BaseButton v-if="session.isOwner && !t.done" type="button" variant="secondary" icon="check" @click="finish(t)">Done<span class="sr-only">: {{ t.title }}</span></BaseButton>
+              <BaseButton v-if="session.isOwner && !t.done" type="button" variant="secondary" icon="check" @click="finish(t)">Mark done<span class="sr-only">: {{ t.title }}</span></BaseButton>
             </td>
           </tr>
           </template>

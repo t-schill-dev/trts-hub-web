@@ -65,7 +65,7 @@ describe('Your tasks on Today', () => {
     as('owner');
     const w = mount(TodayView, { global: { stubs }, attachTo: document.body });
     await flushPromises();
-    await w.findAll('section[aria-labelledby="own-tasks-h"] button').find((b) => b.text().startsWith('Done'))!.trigger('click');
+    await w.findAll('section[aria-labelledby="own-tasks-h"] button').find((b) => b.text().startsWith('Mark done'))!.trigger('click');
     await flushPromises();
     expect(posts[0]!.url).toBe(`/api/admin/crm/tasks/${T1}/done`);
     expect(w.get('section[aria-labelledby="own-tasks-h"] ul').text()).not.toContain('Send the revised agreement');

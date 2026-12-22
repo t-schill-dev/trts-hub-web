@@ -507,7 +507,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
             <label :for="`note-${n.id}`">Edit note</label>
             <BaseTextarea :id="`note-${n.id}`" v-model="editing.body" rows="3" maxlength="10000" />
             <div class="row-actions">
-              <BaseButton type="submit" :disabled="busy" icon="check">Save</BaseButton>
+              <BaseButton type="submit" :disabled="busy" icon="check">Save changes</BaseButton>
               <BaseButton type="button" variant="secondary" @click="(editing = null), check.clear('edit-note')" icon="close">Cancel</BaseButton>
             </div>
             <p v-if="check.missingFor('edit-note')" class="problem" role="alert">{{ check.missingFor('edit-note') }}</p>
