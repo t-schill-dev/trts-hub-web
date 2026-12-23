@@ -40,7 +40,7 @@ A private portal for each client. The owner creates a client, its people and its
 | [Cloudflare Workers](https://developers.cloudflare.com/workers/) | Two Workers: trts-hub-web (screens) and trts-hub-service (API). | One platform for both sites and the portal. | One route per path (see the decision above). |
 | [Supabase](https://supabase.com/docs) **(free plan, one project)** | Postgres for data, Auth for sign-in codes and authenticator codes, PostgREST for the API's calls to the database, and public signing keys the API uses to check tokens. | A managed database with built-in Auth, so we do not write our own code or password system. | See sections 5 and 6. |
 | [Resend](https://resend.com/docs) | Sends the welcome email through its API, and the sign-in codes through its SMTP, which is configured inside Supabase. | One sending provider with a verified domain (mail.traumaresponsive-trainingsolutions.com); the sign-in codes come from the same domain. | The API sends welcome emails with an idempotency key, so a retry never sends twice. |
-| [Cloudflare Email Routing](https://developers.cloudflare.com/email-routing/) | hello@traumaresponsive-trainingsolutions.com forwards to the owner's Gmail. | Clients see a business address, and the owner's Gmail stays private. | This is the contact address in the welcome email. Replies go to it too. |
+| [Cloudflare Email Routing](https://developers.cloudflare.com/email-routing/) | The business contact address forwards to the owner's Gmail. | Clients see a business address, and the owner's Gmail stays private. | This is the contact address in the welcome email. Replies go to it too. |
 | [GitHub](https://github.com/t-schill-dev) | Both repositories, pull requests, Actions and Dependabot. | Changes are reviewed on uat before they go live. | See section 8. |
 
 ## 3. Environments
@@ -283,7 +283,7 @@ Browser (client or admin) → portal address
 → Resend API: welcome email
 → Resend SMTP (inside Supabase): sign-in code emails
 Preview links: web Worker → service binding → API Worker
-Contact address: hello@ → Cloudflare Email Routing → owner's Gmail
+Contact address → Cloudflare Email Routing → owner's Gmail
 ```
 
 ### Sign-in
