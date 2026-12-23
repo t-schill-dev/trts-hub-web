@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../../copy/problems';
 import BaseInput from '../../ui/BaseInput.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 import PortalIcon from '../../components/PortalIcon.vue';
@@ -179,7 +180,7 @@ async function run(action: () => Promise<void>) {
     mode.value = 'none';
     await unread.load();
   } catch (e) {
-    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not work. Please try again.';
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.thatDidNotWorkPlease;
   } finally {
     busy.value = false;
   }

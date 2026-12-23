@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SupportLine from '../components/SupportLine.vue';
 import BaseButton from '../ui/BaseButton.vue';
 // Client Home (DESIGN.md: Layout, Components): welcome line and phase strip, Your next
 // step, Where things stand, and the contact card. Blocks for later phases
@@ -69,6 +70,7 @@ const idleMessage = computed(() =>
     <BaseButton type="button" class="main-button" :disabled="loading" @click="load" icon="undo">
       {{ loading ? 'Trying again…' : 'Try again' }}
     </BaseButton>
+    <p v-if="overview.failedHelp" class="hint"><SupportLine /></p>
     <p class="hint">If it keeps happening, <router-link :to="{ name: 'help' }">Help and contact</router-link> has other ways to reach {{ copy.owner }}.</p>
   </div>
   <p v-else-if="!data" role="status">Loading…</p>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../../copy/problems';
 import PortalIcon from '../../components/PortalIcon.vue';
 import BaseInput from '../../ui/BaseInput.vue';
 import FilterMenu from '../../components/FilterMenu.vue';
@@ -72,7 +73,7 @@ async function saveDetailFollowUp() {
     await adminApi.crmSetFollowUp(card.dealId, detailFollowOn.value || null, detailNextStep.value);
     await load();
   } catch (e) {
-    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not save the follow-up. Please try again.';
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.weCouldNotSaveThe;
   } finally {
     detailBusy.value = false;
   }
@@ -256,7 +257,7 @@ async function saveNurtureFollowUp() {
     nurtureCard.value = null;
     await load();
   } catch (e) {
-    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not save the follow-up. Please try again.';
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.weCouldNotSaveThe;
   }
 }
 // Moved there by mistake: put the card back where it came from (the card still holds its earlier stage).

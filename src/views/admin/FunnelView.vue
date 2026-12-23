@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../../copy/problems';
 import PortalIcon from '../../components/PortalIcon.vue';
 import BaseInput from '../../ui/BaseInput.vue';
 import BaseButton from '../../ui/BaseButton.vue';
@@ -106,7 +107,7 @@ async function addLink() {
     label.value = '';
     await load();
   } catch (e) {
-    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not save that. Please try again.';
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.weCouldNotSaveThat;
   } finally {
     busy.value = false;
   }

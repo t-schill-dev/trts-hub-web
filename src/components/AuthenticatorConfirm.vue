@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../copy/problems';
 import BaseInput from '../ui/BaseInput.vue';
 import BaseButton from '../ui/BaseButton.vue';
 // Sensitive actions (remove a person, change the approver, change the people
@@ -14,7 +15,7 @@ const missing = ref('');
 function submit() {
   missing.value = '';
   if (!/^\d{6}$/.test(code.value.trim())) {
-    missing.value = 'Type the 6-digit code. Only the numbers, no spaces.';
+    missing.value = PROBLEMS.typeThe6DigitCode;
     input.value?.focus();
     return;
   }

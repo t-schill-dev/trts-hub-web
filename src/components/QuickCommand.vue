@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../copy/problems';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseInput from '../ui/BaseInput.vue';
 import { computed, onMounted, ref } from 'vue';
@@ -58,7 +59,7 @@ async function saveShortcut() {
   } catch (e) { formProblem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please check the fields and try again.'; }
 }
 async function removeShortcut(a: Saved) {
-  try { await adminApi.quickActionDelete(a.id); await loadSaved(); } catch { formProblem.value = 'That did not delete. Please try again.'; }
+  try { await adminApi.quickActionDelete(a.id); await loadSaved(); } catch { formProblem.value = PROBLEMS.deleteFailed; }
 }
 
 async function load() {
@@ -106,7 +107,7 @@ async function apply() {
     input.value = ''; picked.value = '';
     await load();
     emit('applied');
-  } catch (e) { problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.'; }
+  } catch (e) { problem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.saveFailed; }
   busy.value = false;
 }
 

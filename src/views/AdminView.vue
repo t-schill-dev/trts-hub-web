@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../copy/problems';
 import BaseInput from '../ui/BaseInput.vue';
 import BaseButton from '../ui/BaseButton.vue';
 import { nextTick, onMounted, ref, watch } from 'vue';
@@ -61,7 +62,7 @@ async function startSetup() {
 async function checkCode() {
   problem.value = '';
   if (!/^\d{6}$/.test(code.value.trim())) {
-    problem.value = 'Type the 6-digit code. Only the numbers, no spaces.';
+    problem.value = PROBLEMS.typeThe6DigitCode;
     document.getElementById('mfa-code')?.focus();
     return;
   }

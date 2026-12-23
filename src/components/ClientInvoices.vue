@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../copy/problems';
+import ProblemNote from './ProblemNote.vue';
+import { describe } from '../lib/problems';
 import BaseButton from '../ui/BaseButton.vue';
 // The client's invoices, read only: label, amount with its currency, date, and Unpaid or Paid in words.
 // Shown only when the owner has sent at least one. Nothing here takes a payment; the link goes to the
@@ -13,6 +16,7 @@ import type { clientInvoiceRecord } from '../contract';
 type Invoice = z.infer<typeof clientInvoiceRecord>;
 const invoices = ref<Invoice[]>([]);
 const problem = ref('');
+const helpNote = ref(false);
 
 onMounted(async () => {
   try {
@@ -26,8 +30,10 @@ async function open(id: string) {
   problem.value = '';
   try {
     window.open(await clientFiles.downloadUrl(id), '_blank', 'noopener');
-  } catch {
-    problem.value = 'The invoice file could not be opened just now. Please try again.';
+  } catch (e) {
+    const r = describe(e, PROBLEMS.invoiceOpenFailed);
+    problem.value = r.text;
+    helpNote.value = r.help;
   }
 }
 </script>
@@ -35,7 +41,7 @@ async function open(id: string) {
 <template>
   <section v-if="invoices.length" class="panel" aria-labelledby="invoices-h">
     <h2 id="invoices-h">Invoices</h2>
-    <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+    <ProblemNote :text="problem" :help="helpNote" />
     <ul class="client-invoices">
       <li v-for="i in invoices" :key="i.id">
         <span class="inv-main">

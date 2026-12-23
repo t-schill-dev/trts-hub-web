@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../copy/problems';
 // The decision panel for new senders (Email > Leads). Each card is someone who wrote to the business mailbox and is not
 // a contact yet; the hub scored the mail with plain rules and shows why. Nothing is added until the owner presses Add.
 import { computed, onMounted, ref, watch } from 'vue';
@@ -62,7 +63,7 @@ async function decide(i: Item, action: 'add' | 'not_lead' | 'block' | 'reopen') 
     added.value = action === 'add' && r.organizationId ? { email: i.email, organizationId: r.organizationId } : null;
     void unread.refreshEmail();
   } catch (e) {
-    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.saveFailed;
   } finally {
     busy.value = '';
   }

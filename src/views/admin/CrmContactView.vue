@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../../copy/problems';
 import PortalIcon from '../../components/PortalIcon.vue';
 import BaseInput from '../../ui/BaseInput.vue';
 import BaseSelect from '../../ui/BaseSelect.vue';
@@ -96,7 +97,7 @@ async function run(fn: () => Promise<unknown>) {
     // Keep the shared record header (name, stage, source) in step.
     void refreshRecord?.();
   } catch (e) {
-    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not save that. Please try again.';
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.weCouldNotSaveThat;
   } finally {
     busy.value = false;
   }
@@ -246,7 +247,7 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         </p>
         <BaseButton v-if="session.isOwner && !personForm.open" type="button" variant="secondary" @click="editPerson()" icon="plus">Add person</BaseButton>
         <BaseButton v-else-if="!session.isOwner" type="button" variant="secondary" icon="plus" disabled title="Only the owner can add a person">Add person (owner only)</BaseButton>
-        <form v-if="personForm.open" id="person-form" class="confirm" novalidate @submit.prevent="check.need('person', !!personForm.name.trim(), 'Type their name first.', 'pf-name') && check.need('person', !!personForm.email.trim(), 'Type their email. It links them to the client portal.', 'pf-email') && savePerson()">
+        <form v-if="personForm.open" id="person-form" class="confirm" novalidate @submit.prevent="check.need('person', !!personForm.name.trim(), PROBLEMS.typeTheirNameFirst, 'pf-name') && check.need('person', !!personForm.email.trim(), 'Type their email. It links them to the client portal.', 'pf-email') && savePerson()">
           <h3>{{ personForm.id ? 'Edit person' : 'Add a person' }}</h3>
           <div class="two-col">
             <div><label for="pf-name">Name</label><BaseInput id="pf-name" v-model="personForm.name" maxlength="120" /></div>

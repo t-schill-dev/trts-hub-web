@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../copy/problems';
 import BaseInput from '../ui/BaseInput.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
 import StepKindPicker from './StepKindPicker.vue';
@@ -23,7 +24,7 @@ const notice = ref<{ ok: boolean; text: string } | null>(null);
 async function add() {
   const f = form.value;
   if (!f.title.trim()) {
-    notice.value = { ok: false, text: 'Type a title for the step.' };
+    notice.value = { ok: false, text: PROBLEMS.typeATitleForThe2 };
     return;
   }
   busy.value = true;

@@ -41,6 +41,9 @@ export const clientApi = {
   /** Mark one notification read, or all of them when no id is given. */
   readNotifications: (notificationId?: string) =>
     api('/me/notifications/read', post(requestBody(c.readNotificationsRequest, notificationId ? { notificationId } : {})), c.notificationsResponse),
+  /** Tell us about a problem only we can fix. We email it to support; the client never needs a mail app. */
+  sendProblemReport: (body: z.input<typeof c.problemReportRequest>) =>
+    api('/me/problem-report', post(requestBody(c.problemReportRequest, body)), c.okResponse),
   stagePlan: () => api('/me/stage-plan', {}, c.stagePlanResponse),
   stageEmail: () => api('/me/stage-email', {}, c.stageEmailSetting),
   setStageEmail: (choice: (typeof c.STAGE_EMAIL_CHOICES)[number]) =>

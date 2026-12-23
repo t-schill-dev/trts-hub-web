@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../../copy/problems';
 import PortalIcon from '../../components/PortalIcon.vue';
 import JobFlagsCard from '../../components/JobFlagsCard.vue';
 import BusinessHealth from '../../components/BusinessHealth.vue';
@@ -113,7 +114,7 @@ async function finishRow(r: Row, event: Event) {
     ownTasks.value = ownTasks.value.filter((x) => x.id !== r.taskId);
   } catch (e) {
     (event.target as HTMLInputElement).checked = false;
-    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.saveFailed;
   }
 }
 
@@ -131,7 +132,7 @@ async function markNoShow(r: Row) {
     noShowNote.value = `Marked as a no show: ${r.sub}. It is on their timeline and a follow-up task is on Today. If the rebooking rule is On, they get one short email with your booking link.`;
     await load();
   } catch (e) {
-    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.saveFailed;
   } finally {
     noShowBusy.value = '';
   }
@@ -197,7 +198,7 @@ async function ackJob(job: string) {
   try {
     jobFlags.value = notMail((await adminApi.ackJobFlag(job)).flags);
   } catch (e) {
-    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.saveFailed;
   } finally {
     jobBusy.value = '';
   }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../../copy/problems';
 import BaseInput from '../../ui/BaseInput.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 import { useFormCheck } from '../../lib/formCheck';
@@ -92,7 +93,7 @@ function linkProblem(e: unknown): string {
     if (e.code === 'calendar_limit') return 'You can link up to 12 calendars. Remove one to add another.';
     return explain(e.code, e.field);
   }
-  return 'We could not save that. Please try again.';
+  return PROBLEMS.weCouldNotSaveThat;
 }
 
 const addLink = () =>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../copy/problems';
 // Reports Claude leaves through the connector. They wait here: nothing changes until the owner presses Apply.
 import { ref } from 'vue';
 import { adminApi, explain } from '../lib/adminApi';
@@ -36,7 +37,7 @@ load();
 async function flip(next: boolean) {
   problem.value = ''; note.value = '';
   try { on.value = (await adminApi.setConnector(next)).connectorOn; }
-  catch (e) { problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.'; }
+  catch (e) { problem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.saveFailed; }
 }
 async function resolve(id: string, action: 'apply' | 'reject') {
   busy.value = true; problem.value = ''; note.value = '';
@@ -46,7 +47,7 @@ async function resolve(id: string, action: 'apply' | 'reject') {
     await load();
     if (action === 'apply') emit('applied');
   } catch (e) {
-    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not work. Please try again.';
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.thatDidNotWorkPlease;
   } finally { busy.value = false; }
 }
 </script>

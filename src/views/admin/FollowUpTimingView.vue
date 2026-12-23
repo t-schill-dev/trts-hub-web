@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../../copy/problems';
 import PortalIcon from '../../components/PortalIcon.vue';
 import BaseInput from '../../ui/BaseInput.vue';
 import BaseButton from '../../ui/BaseButton.vue';
@@ -51,13 +52,13 @@ async function change(action: () => Promise<Screen>, ok: string) {
 }
 function save(t: Screen['timings'][number]) {
   const n = Number(draft.value[t.key]);
-  if (!Number.isInteger(n) || n < 0 || n > 60) return void (problem.value = 'Days must be a whole number from 0 to 60.');
+  if (!Number.isInteger(n) || n < 0 || n > 60) return void (problem.value = PROBLEMS.daysMustBeAWhole);
   return change(() => adminApi.setFollowUpDefault(t.key, n), `"${t.label}" now waits ${dayWords(n)}.`);
 }
 async function addTiming() {
   const n = Number(newDays.value);
   if (!newLabel.value.trim()) return void (problem.value = 'Give the timing a name, for example "Gentle nudge".');
-  if (!Number.isInteger(n) || n < 0 || n > 60) return void (problem.value = 'Days must be a whole number from 0 to 60.');
+  if (!Number.isInteger(n) || n < 0 || n > 60) return void (problem.value = PROBLEMS.daysMustBeAWhole);
   const label = newLabel.value.trim();
   await change(() => adminApi.addFollowUpTiming(label, n), `"${label}" was added. Choose it in a rule under Automations.`);
   if (!problem.value) newLabel.value = '';

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../copy/problems';
 import BaseTextarea from '../ui/BaseTextarea.vue';
 import BaseButton from '../ui/BaseButton.vue';
 // One team conversation: a channel (channelId; none = General) or the
@@ -113,7 +114,7 @@ async function send() {
     draft.value = '';
     await refresh();
   } catch (e) {
-    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That message did not send. Your text is still here, so you can try again.';
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.messageFailed;
   } finally {
     busy.value = false;
   }

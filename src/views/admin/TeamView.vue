@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../../copy/problems';
 import PortalIcon from '../../components/PortalIcon.vue';
 import BaseInput from '../../ui/BaseInput.vue';
 import BaseButton from '../../ui/BaseButton.vue';
@@ -120,7 +121,7 @@ const status = (s: StaffMember) =>
     <section v-if="session.isOwner && !loading" class="panel" aria-labelledby="add-heading">
       <h2 id="add-heading">Add your assistant</h2>
       <p class="hint hint-key">They can see everything you see, except your private notes, and change nothing except team messages. Get a confidentiality agreement signed before you add them.</p>
-      <form novalidate @submit.prevent="check.need('assistant', newEmail.trim().includes('@'), 'Type their email address.', 'assistant-email') && askAdd()">
+      <form novalidate @submit.prevent="check.need('assistant', newEmail.trim().includes('@'), PROBLEMS.typeTheirEmailAddress, 'assistant-email') && askAdd()">
         <label for="assistant-email">Their email</label>
         <BaseInput id="assistant-email" v-model="newEmail" type="email" autocomplete="off" maxlength="254" />
         <BaseButton type="submit" :disabled="busy" icon="plus">Add assistant</BaseButton>

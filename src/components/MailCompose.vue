@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../copy/problems';
 // Write a new message or a reply (owner only). Nothing is sent until the owner presses Send; a reply is only a draft until then.
 import { computed, onMounted, ref } from 'vue';
 import type { MailSignature } from '../contract';
@@ -39,7 +40,7 @@ const PROBLEM: Record<string, string> = {
   daily_cap: 'The daily limit for sending from the hub is reached. Try again tomorrow, or send from Gmail.',
   gmail_scope_missing: 'Google has not allowed sending from the hub yet. The "send" permission needs to be added.',
   gmail_refused: 'Gmail did not accept the message. Please try again in a minute.',
-  not_configured: 'The mailbox is not connected here yet.',
+  not_configured: PROBLEMS.theMailboxIsNotConnected,
   send_check_unavailable: 'Sending is not ready yet (the safety check is missing). Nothing was sent.',
 };
 const list = (v: string) => v.split(/[,;\s]+/).map((x) => x.trim()).filter(Boolean);
@@ -53,7 +54,7 @@ async function submit() {
     const r = await adminApi.mailSend({ to: list(to.value), cc: list(cc.value), subject: subject.value, body: body.value, replyToThreadId: props.replyToThreadId, signature: signature.value || undefined });
     emit('sent', r.threadId);
   } catch (e) {
-    problem.value = e instanceof ApiError ? (PROBLEM[e.code] ?? 'That did not send. Please try again.') : 'That did not send. Please try again.';
+    problem.value = e instanceof ApiError ? (PROBLEM[e.code] ?? PROBLEMS.thatDidNotSendPlease) : PROBLEMS.thatDidNotSendPlease;
   } finally {
     busy.value = false;
   }
