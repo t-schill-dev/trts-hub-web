@@ -9,6 +9,7 @@ export const STAGE_LABEL: Record<CrmStage, string> = {
   to_contact: 'New',
   contacted: 'Contacted',
   meeting_scheduled: 'Get to know call',
+  no_show: 'No show',
   in_conversation: 'Qualified',
   proposal_sent: 'Proposal',
   won: 'Won',
@@ -23,7 +24,7 @@ export const CATEGORY_LABEL: Record<Category, string> = {
 };
 /** Which category a stage belongs to. Nurture is Later (as on the board and the Later tab); Lost is closed. */
 export const STAGE_CATEGORY: Record<CrmStage, Category> = {
-  to_contact: 'lead', contacted: 'lead', meeting_scheduled: 'lead',
+  to_contact: 'lead', contacted: 'lead', meeting_scheduled: 'lead', no_show: 'lead',
   in_conversation: 'opportunity', proposal_sent: 'opportunity',
   won: 'client', nurture: 'later', lost: 'closed',
   rfp_applied: 'opportunity', rfp_expired: 'closed',
@@ -35,12 +36,12 @@ export function categoryOf(lifecycle: Lifecycle, stage: CrmStage | null): Catego
 }
 /** Board columns, grouped by category. */
 export const BOARD_GROUPS: { category: Category; label: string; stages: CrmStage[] }[] = [
-  { category: 'lead', label: 'Lead', stages: ['to_contact', 'contacted', 'meeting_scheduled'] },
+  { category: 'lead', label: 'Lead', stages: ['to_contact', 'contacted', 'meeting_scheduled', 'no_show'] },
   { category: 'opportunity', label: 'Opportunity', stages: ['in_conversation', 'proposal_sent'] },
   { category: 'client', label: 'Client', stages: ['won'] },
   { category: 'later', label: 'Later', stages: ['nurture'] },
 ];
-export const BOARD_STAGES: CrmStage[] = ['to_contact', 'contacted', 'meeting_scheduled', 'in_conversation', 'proposal_sent', 'won'];
+export const BOARD_STAGES: CrmStage[] = ['to_contact', 'contacted', 'meeting_scheduled', 'no_show', 'in_conversation', 'proposal_sent', 'won'];
 export const OTHER_STAGES: CrmStage[] = ['nurture'];
 /** Every stage a deal can be moved to, in order. */
 export const MOVE_STAGES: CrmStage[] = [...BOARD_STAGES, ...OTHER_STAGES, 'lost'];

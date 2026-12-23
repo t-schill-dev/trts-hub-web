@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: c7fbf9d08a476c12abf8c929c3ca2ff70daf7014f57c5ddb84aa8d9d515e3f7d
+// Do not edit here: change the API's contract, then sync. sha256: e3048310087a149af51f7257f60a63b8d2a0177c862f72642825de3c76f17e08
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -633,7 +633,7 @@ export type ClientSteps = z.output<typeof clientStepsResponse>;
 
 // ----------------------------------------------------------------- CRM (Phase 1)
 export const CRM_STAGES = [
-  'to_contact', 'contacted', 'meeting_scheduled', 'in_conversation', 'proposal_sent',
+  'to_contact', 'contacted', 'meeting_scheduled', 'no_show', 'in_conversation', 'proposal_sent',
   'won', 'nurture', 'lost', 'rfp_applied', 'rfp_expired',
 ] as const;
 export const LIFECYCLES = ['lead', 'client', 'past_client'] as const;
@@ -1830,7 +1830,7 @@ export const AUTOMATION_ACTIONS = ['send_email', 'create_task', 'notify_owner', 
 export const changeStageConfig = z.object({ phase: z.literal('project') });
 export const addStepsConfig = z.object({ templateId: id });
 export const automationActionConfig = z.union([changeStageConfig, addStepsConfig, z.object({})]);
-export const AUTOMATION_STAGES = ['to_contact', 'contacted', 'meeting_scheduled', 'in_conversation', 'proposal_sent', 'won', 'nurture', 'lost'] as const;
+export const AUTOMATION_STAGES = ['to_contact', 'contacted', 'meeting_scheduled', 'no_show', 'in_conversation', 'proposal_sent', 'won', 'nurture', 'lost'] as const;
 
 export const automationRule = z.object({
   id,
