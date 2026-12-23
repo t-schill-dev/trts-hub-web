@@ -29,9 +29,9 @@ async function send() {
       <span role="status">Thank you. We got your report and will look into it. If you gave a note, we will reply to your email.</span>
     </template>
     <template v-else>
-      This one is on our side, not yours.
+      We noticed an error on our side and we’ll look into it!
       <template v-if="state === 'idle'">
-        Press the button and we will get the details.
+        Press the button to send us the details.
         <BaseButton type="button" variant="secondary" @click="state = 'writing'">Send report to support</BaseButton>
       </template>
       <template v-else>

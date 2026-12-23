@@ -39,7 +39,7 @@ suite('the support note', () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(200, { ok: true }));
     describe(new ApiError(500, 'unknown_error'), 'x');
     const on = mount(ProblemNote, { props: { text: 'Did not save.', help: true } });
-    expect(on.text()).toContain('on our side');
+    expect(on.text()).toContain('We noticed an error on our side and we’ll look into it!');
     await on.get('button').trigger('click');
     await on.get('textarea').setValue('I was uploading my logo.');
     await on.findAll('button').find((b) => b.text() === 'Send report')!.trigger('click');
