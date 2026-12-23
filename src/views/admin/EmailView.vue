@@ -98,13 +98,22 @@ async function loadThreads() {
 const htmlById = ref<Record<string, string>>({});
 async function loadHtml(id: string) {
   htmlById.value = {};
+  htmlFailed.value = false;
   try {
     const r = await adminApi.mailThreadHtml(id);
     if (thread.value?.id !== id) return;
     htmlById.value = Object.fromEntries(r.messages.filter((m) => m.html).map((m) => [m.id, m.html as string]));
   } catch {
+    if (thread.value?.id !== id) return;
     htmlById.value = {};
+    htmlFailed.value = true;
   }
+}
+const htmlFailed = ref(false);
+// Plain-text mail: web addresses become links, so they work even when the formatted version cannot be loaded.
+const URL_RE = /(https?:\/\/[^\s<>"')\]]+)/g;
+function plainParts(text: string): { text: string; href?: string }[] {
+  return text.split(URL_RE).filter(Boolean).map((t) => (/^https?:\/\//.test(t) ? { text: t, href: t.replace(/[.,;:!?]+$/, '') } : { text: t }));
 }
 // The left menu folds away while a conversation is open, to give the reading pane room; a button brings it back.
 const navHidden = ref(true);
@@ -113,8 +122,8 @@ async function openThread(id: string) {
     thread.value = await adminApi.mailThread(id);
     navHidden.value = true;
     void loadHtml(id);
-    // Like Gmail, opening a conversation marks it read.
-    if (thread.value.unread && !thread.value.trashed) await act(id, 'read', false);
+    // Like Gmail, opening a conversation marks it read: the list shows regular type at once, and Gmail is told in the background.
+    if (thread.value.unread && !thread.value.trashed) await markRead(id);
   } catch (e) {
     mailProblem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That conversation did not open.';
   }
@@ -246,6 +255,20 @@ const ACTION_PROBLEM: Record<string, string> = {
   gmail_refused: 'Gmail did not accept that change. Please try again in a minute.',
   not_configured: 'The mailbox is not connected here yet.',
 };
+// Opening marks the conversation read. The list changes at once; if Gmail refuses, it goes back to bold and says why.
+async function markRead(id: string) {
+  const row = threads.value?.items.find((t) => t.id === id);
+  if (row) row.unread = false;
+  if (thread.value?.id === id) thread.value.unread = false;
+  try {
+    await adminApi.mailAction(id, 'read');
+    void menuCount.refreshEmail();
+  } catch (e) {
+    if (row) row.unread = true;
+    if (thread.value?.id === id) thread.value.unread = true;
+    mailProblem.value = e instanceof ApiError ? (ACTION_PROBLEM[e.code] ?? explain(e.code, e.field)) : 'This conversation could not be marked as read. Please try again.';
+  }
+}
 // One change to one conversation (star, read, unread, Trash, restore). Gmail is changed first; the list updates here only after it agrees.
 const menuCount = useTeamUnread();
 async function act(id: string, action: MailAction, show = true) {
@@ -488,7 +511,10 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
               To: {{ m.to.join(', ') }}<span v-if="m.cc.length"> &middot; Cc: {{ m.cc.join(', ') }}</span>
             </p>
             <MailHtml v-if="htmlById[m.id]" :html="htmlById[m.id]!" />
-            <pre v-else class="body">{{ m.body }}</pre>
+            <template v-else>
+              <p v-if="htmlFailed" class="hint" role="note">The formatted version could not be loaded, so the plain text is shown.</p>
+              <pre class="body"><template v-for="(p, i) in plainParts(m.body)" :key="i"><a v-if="p.href" :href="p.href" target="_blank" rel="noopener noreferrer">{{ p.text }}</a><template v-else>{{ p.text }}</template></template></pre>
+            </template>
             <p v-if="m.attachments" class="meta">{{ m.attachments }} attachment{{ m.attachments === 1 ? '' : 's' }}. Open them in Gmail.</p>
           </section>
           <MailCompose v-if="replying && session.isOwner" :key="thread.id" :to="replyTo" :subject="replySubject" :reply-to-thread-id="thread.id" @sent="afterSend" @close="replying = false" />
