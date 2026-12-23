@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: e3048310087a149af51f7257f60a63b8d2a0177c862f72642825de3c76f17e08
+// Do not edit here: change the API's contract, then sync. sha256: 423fcd767d62bdeb195258494149e2d01a1ba560c39005b42f3b314303918693
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -2295,6 +2295,10 @@ export const mailRulesResponse = z.object({
 });
 export type MailRuleRequest = z.input<typeof mailRuleRequest>;
 export type MailAction = z.output<typeof mailAction>;
+/** POST /admin/email/connection (owner): connect or disconnect the hub's use of the mailbox. */
+export const mailConnectionRequest = z.object({ enabled: z.boolean() });
+export const mailConnectionResponse = z.object({ ok: z.literal(true), enabled: z.boolean() });
+
 /** POST /admin/email/send: one message from the mailbox. A reply names the conversation it answers. */
 const mailAddress = z.string().trim().toLowerCase().max(320).regex(/^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/);
 export const mailSendRequest = z.object({
@@ -2405,6 +2409,13 @@ export const saveMailTemplateResponse = z.object({ id });
 export const mailSignature = z.object({ key: z.string(), name: z.string(), html: z.string(), plain: z.string() });
 export type MailSignature = z.output<typeof mailSignature>;
 export const mailSignaturesResponse = z.object({ signatures: z.array(mailSignature) });
+export const saveMailSignatureRequest = z.object({
+  name: z.string().trim().min(1).max(60),
+  html: z.string().min(1).max(8000),
+  plain: z.string().min(1).max(2000),
+});
+export type SaveMailSignatureRequest = z.input<typeof saveMailSignatureRequest>;
+export const saveMailSignatureResponse = z.object({ key: z.string() });
 // ---- Draft edits and AI help on a draft (migration 0116). Nothing here sends an email. ----
 export const updateDraftRequest = z.object({ subject: z.string().max(200).default(''), body: z.string().trim().min(1).max(8000) });
 export type UpdateDraftRequest = z.input<typeof updateDraftRequest>;
