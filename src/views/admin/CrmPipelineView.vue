@@ -560,7 +560,7 @@ async function moveQuiet() {
 .side-list ul { list-style: none; margin: 0 0 1rem; padding: 0; }
 .side-list li { display: flex; flex-direction: column; gap: 2px; padding: 0.5rem 0; border-bottom: 1px solid var(--sand-edge); }
 .phone-hint { display: none; }
-.stage-pick { display: flex; gap: .5rem; align-items: center; margin: 0 0 1rem; }
+.stage-pick { display: flex; gap: .5rem; align-items: center; margin: 1rem 0 1rem; }
 .stage-pick label { font-weight: 700; }
 .stage-pick select { width: auto; min-width: 14rem; margin: 0; }
 .phone-pick { display: none; }
