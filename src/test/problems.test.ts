@@ -100,12 +100,12 @@ suite('a failed load on a client page', () => {
     const w = mount(ActionsView, { global: { stubs: { 'router-link': true } } });
     await flushPromises();
     expect(w.text()).toContain('We could not load your actions');
-    expect(w.text()).toContain('Send report to support');
+    expect(w.text()).toContain('Report problem');
     vi.restoreAllMocks();
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('x'));
     const w2 = mount(ActionsView, { global: { stubs: { 'router-link': true } } });
     await flushPromises();
     expect(w2.text()).toContain('check your internet connection');
-    expect(w2.text()).not.toContain('Send report to support');
+    expect(w2.text()).not.toContain('Report problem');
   });
 });

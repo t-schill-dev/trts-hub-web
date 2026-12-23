@@ -32,12 +32,12 @@ async function send() {
       We noticed an error on our side and we’ll look into it!
       <template v-if="state === 'idle'">
         Press the button to send us the details.
-        <BaseButton type="button" variant="secondary" @click="state = 'writing'">Send report to support</BaseButton>
+        <BaseButton type="button" variant="secondary" icon="flag" @click="state = 'writing'">Report problem</BaseButton>
       </template>
       <template v-else>
         <span class="hint">Optional: tell us what you were doing. We send the details of the problem with it, and your name and email so we can reply.</span>
         <BaseTextarea v-model="note" :rows="3" :maxlength="1000" :disabled="state === 'sending'" aria-label="What you were doing (optional)" />
-        <BaseButton type="button" :disabled="state === 'sending'" @click="send">{{ state === 'sending' ? 'Sending…' : 'Send report' }}</BaseButton>
+        <BaseButton type="button" icon="send" :disabled="state === 'sending'" @click="send">{{ state === 'sending' ? 'Sending…' : 'Send report' }}</BaseButton>
       </template>
       <span v-if="state === 'failed'" role="alert" class="hint">
         The report did not send. You can
