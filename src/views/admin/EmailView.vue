@@ -15,6 +15,7 @@ import { useTeamUnread } from '../../stores/teamUnread';
 import DraftsCard from '../../components/DraftsCard.vue';
 import JobFlagsCard from '../../components/JobFlagsCard.vue';
 import { onMounted, ref } from 'vue';
+import { healthResponse } from '../../contract';
 import type { JobFlag, MailAction, MailThreadResponse, MailThreadsResponse, StaffDraft } from '../../contract';
 import { adminApi, explain } from '../../lib/adminApi';
 import { api, ApiError } from '../../lib/api';
@@ -83,8 +84,23 @@ const connBusy = ref(false);
 const connProblem = ref('');
 const switchOn = computed(() => !!mailbox.value && mailbox.value.reason !== 'paused' && mailbox.value.reason !== 'not_configured');
 const switchLocked = computed(() => mailbox.value?.reason === 'not_configured');
+// On QA the mailbox can be the real business mailbox, so switching it on asks first. It is off again after every sign-out.
+const environment = ref<string | null>(null);
+async function loadEnvironment() {
+  try {
+    environment.value = (await api('/health', {}, healthResponse)).environment;
+  } catch {
+    environment.value = null;
+  }
+}
 async function setConnection(ev: Event) {
-  const enabled = (ev.target as HTMLInputElement).checked;
+  const box = ev.target as HTMLInputElement;
+  const enabled = box.checked;
+  if (enabled && environment.value !== null && environment.value !== 'prod'
+    && !window.confirm('Warning: this is the QA environment.\n\nSwitching the mailbox on connects QA to the real business mailbox. Real mail and contacts will be copied into the QA database, and Send and the mail actions act on the real mailbox.\n\nThe switch turns itself off again when you sign out.\n\nSwitch it on?')) {
+    box.checked = false;
+    return;
+  }
   connBusy.value = true; connProblem.value = '';
   try {
     await api('/admin/email/connection', { method: 'POST', body: { enabled } });
@@ -386,6 +402,7 @@ onMounted(() => {
   loadRules();
   loadDrafts();
   loadConnection();
+  loadEnvironment();
   loadThreads();
 });
 watch(tab, loadThreads);

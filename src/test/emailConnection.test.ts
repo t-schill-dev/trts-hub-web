@@ -82,6 +82,28 @@ describe('email connection notice', () => {
     expect(posts).toEqual([{ enabled: false }, { enabled: true }]);
     expect(w.get('.switch-state').text()).toBe('Connected');
   });
+  it('on QA, switching the mailbox on asks first and does nothing if declined', async () => {
+    boot(() => json({ connected: false, available: true, paused: true, error: 'paused' }, 503));
+    const base = (globalThis.fetch as unknown as { getMockImplementation(): (u: string, i?: RequestInit) => Promise<Response> }).getMockImplementation();
+    const posts: unknown[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
+      if (String(url) === '/api/health') return json({ ok: true, environment: 'uat' });
+      if (String(url) === '/api/admin/email/connection' && init?.method === 'POST') { posts.push(JSON.parse(String(init.body))); return json({ ok: true, enabled: true }); }
+      return base(String(url), init);
+    });
+    const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const w = mount(EmailView, { global });
+    await flushPromises();
+    await w.get('#mail-conn').setValue(true);
+    await flushPromises();
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(String(ask.mock.calls[0]![0])).toContain('QA environment');
+    expect(posts).toEqual([]);
+    ask.mockReturnValue(true);
+    await w.get('#mail-conn').setValue(true);
+    await flushPromises();
+    expect(posts).toEqual([{ enabled: true }]);
+  });
   it('locks the switch when this environment has no Google sign-in', async () => {
     boot(() => json({ connected: false, available: false, error: 'not_configured' }, 503));
     const w = mount(EmailView, { global });
