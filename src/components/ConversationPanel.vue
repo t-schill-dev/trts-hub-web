@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../copy/problems';
 import ProblemNote from './ProblemNote.vue';
 import { describe } from '../lib/problems';
 import BaseTextarea from '../ui/BaseTextarea.vue';
@@ -39,7 +40,7 @@ async function refresh() {
   } catch (e) {
     if (!comments.value) {
       failed.value = true;
-      const r = describe(e, 'The conversation could not load just now. Please reload the page in a moment.');
+      const r = describe(e, PROBLEMS.loadConversation);
       failNote.value = r.text;
       failHelp.value = r.help && !props.remove;
     }
@@ -66,8 +67,8 @@ async function send() {
     comments.value = (await props.post(text)).comments;
     draft.value = '';
   } catch (e) {
-    const r = describe(e, 'That message did not send. Your text is still here, so you can try again.', {
-      wrong_phase: 'This project is closed, so it takes no new messages.',
+    const r = describe(e, PROBLEMS.messageFailed, {
+      wrong_phase: PROBLEMS.wrongPhaseMessages,
     });
     problem.value = r.text;
     helpNote.value = r.help && !props.remove;
@@ -81,7 +82,7 @@ async function removeOne(id: string) {
     await props.remove!(id);
     await refresh();
   } catch (e) {
-    problem.value = describe(e, 'That did not delete. Please try again.').text;
+    problem.value = describe(e, PROBLEMS.deleteFailed).text;
     helpNote.value = false;
   }
 }

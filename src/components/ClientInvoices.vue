@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../copy/problems';
 import ProblemNote from './ProblemNote.vue';
 import { describe } from '../lib/problems';
 import BaseButton from '../ui/BaseButton.vue';
@@ -30,7 +31,7 @@ async function open(id: string) {
   try {
     window.open(await clientFiles.downloadUrl(id), '_blank', 'noopener');
   } catch (e) {
-    const r = describe(e, 'The invoice file could not be opened just now. Please try again.');
+    const r = describe(e, PROBLEMS.invoiceOpenFailed);
     problem.value = r.text;
     helpNote.value = r.help;
   }

@@ -5,6 +5,7 @@
 //  - only we can fix it (the server failed, a save was not kept, storage is down, the app and
 //    the server are out of step): say so calmly and show the support address.
 import { ApiError } from './api';
+import { PROBLEMS } from '../copy/problems';
 import { site } from '../config/site';
 
 /** Codes that mean "this is on our side", whatever the status. */
@@ -24,7 +25,7 @@ export function needsSupport(e: unknown): boolean {
   return e.status >= 500 || OUR_SIDE.has(e.code);
 }
 
-export const OFFLINE_TEXT = 'We could not reach the portal. Please check your internet connection and try again.';
+export const OFFLINE_TEXT = PROBLEMS.offline;
 
 export interface Problem {
   text: string;

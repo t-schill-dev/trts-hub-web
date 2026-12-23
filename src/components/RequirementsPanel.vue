@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../copy/problems';
 import ProblemNote from './ProblemNote.vue';
 import { describe } from '../lib/problems';
 import { OFFLINE_TEXT } from '../lib/problems';
@@ -49,7 +50,7 @@ async function load() {
     if (staff.value) items.value = (await adminApi.requirements(props.organizationId)).requirements;
     else takeClient(await clientApi.requirements());
   } catch (e) {
-    problem.value = describe(e, 'We could not load the requirements. Please reload the page.').text;
+    problem.value = describe(e, PROBLEMS.loadRequirements).text;
     helpNote.value = describe(e, '').help && !staff.value;
   }
 }
@@ -114,7 +115,7 @@ async function add() {
     form.value = { body: '', link: '', deliverableId: '' };
     adding.value = false;
   } catch (e) {
-    formProblem.value = explainClient(e, 'That did not save. Your text is still here, so you can try again.');
+    formProblem.value = explainClient(e, PROBLEMS.requirementFailed);
     formHelp.value = describe(e, '').help;
   } finally {
     busy.value = false;
@@ -160,7 +161,7 @@ async function openFile(id: string) {
   try {
     window.open(await clientFiles.downloadUrl(id), '_blank', 'noopener');
   } catch (e) {
-    problem.value = describe(e, 'The file could not be opened just now. Please try again.').text;
+    problem.value = describe(e, PROBLEMS.fileOpenFailedShort).text;
     helpNote.value = !staff.value && describe(e, '').help;
   }
 }

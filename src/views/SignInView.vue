@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import ProblemNote from '../components/ProblemNote.vue';
 import { describe } from '../lib/problems';
+import { PROBLEMS } from '../copy/problems';
 import BaseInput from '../ui/BaseInput.vue';
 import BaseButton from '../ui/BaseButton.vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
@@ -38,7 +39,7 @@ const wrongAddress = computed(() => {
 });
 
 // The API allows a few sign-in attempts a minute from one place (429 too_many_requests).
-const TOO_MANY = 'Too many tries in a short time. Please wait a minute, then try again.';
+const TOO_MANY = PROBLEMS.tooMany;
 
 async function sendCode() {
   problem.value = '';
@@ -64,10 +65,10 @@ async function sendCode() {
     await nextTick();
     codeInput.value?.focus();
   } catch (e) {
-    const r = describe(e, 'We could not send the code just now. Please try again in a moment.', {
-      invalid_email: 'That email address does not look right. Please check it and try again.',
+    const r = describe(e, PROBLEMS.sendCodeFailed, {
+      invalid_email: PROBLEMS.invalidEmail,
       too_many_requests: TOO_MANY,
-      captcha_failed: 'The security check did not pass. Please try it again.',
+      captcha_failed: PROBLEMS.captchaFailed,
     });
     problem.value = r.text;
     helpNote.value = r.help;
@@ -92,7 +93,7 @@ async function checkCode() {
   } catch (e) {
     // Your entries stay in the form so you can fix them.
     // A wrong or old code is the person's to fix; a server failure is ours, and is not blamed on the code.
-    const r = describe(e, 'That code did not work. Check the digits, or go back to ask for a new code.', {
+    const r = describe(e, PROBLEMS.codeFailed, {
       too_many_requests: TOO_MANY,
     });
     problem.value = r.text;
@@ -169,7 +170,7 @@ function back() {
     <ProblemNote v-if="session.loadProblem" :text="session.loadProblem.text" :help="session.loadProblem.help" />
 
     <p v-if="expiredNotice" class="note" role="status">
-      Your sign-in ended, so we signed you out to keep your account safe. Nothing was lost. Please sign in again.
+      {{ PROBLEMS.sessionEnded }}
     </p>
 
     <p v-if="wrongAddress" class="note" role="status">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../../copy/problems';
 import ProblemNote from '../../components/ProblemNote.vue';
 import { describe, type Problem } from '../../lib/problems';
 import BaseButton from '../../ui/BaseButton.vue';
@@ -26,7 +27,7 @@ onMounted(async () => {
   try {
     take(await clientApi.notifications());
   } catch (e) {
-    const r = describe(e, 'We could not load your updates. Please reload the page.');
+    const r = describe(e, PROBLEMS.loadUpdates);
     problem.value = r.text;
     helpNote.value = r.help;
   }
@@ -37,7 +38,7 @@ async function mark(id?: string) {
   try {
     take(await clientApi.readNotifications(id));
   } catch (e) {
-    const r = describe(e, 'That did not save. Please try again.');
+    const r = describe(e, PROBLEMS.saveFailed);
     problem.value = r.text;
     helpNote.value = r.help;
   } finally {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../copy/problems';
 import ProblemNote from './ProblemNote.vue';
 import { describe } from '../lib/problems';
 import PortalIcon from './PortalIcon.vue';
@@ -16,18 +17,6 @@ const progress = ref(0);
 const problem = ref('');
 const helpNote = ref(false);
 
-const REASONS: Record<string, string> = {
-  file_type_not_accepted: 'That file type is not accepted. Use PDF, Word, Excel, PowerPoint, PNG, JPG, text, CSV, MP4 or MP3.',
-  file_rejected: 'The file did not match its name or size, so it was not saved. Please try again.',
-  storage_unavailable: 'File storage is not available just now. Please try again later.',
-  upload_file_unreadable: 'This phone could not read the file, so nothing was sent. If it is in iCloud, save it to the phone first, then try again.',
-  upload_start_failed: 'The upload could not start, so nothing was sent. Please try again.',
-  upload_check_failed: 'The file was sent, but the last check did not finish, so it was not saved. Please try again.',
-  upload_refused: 'The file storage did not accept the upload, so nothing was saved. Please try again.',
-  upload_connection_lost: 'The connection dropped while the file was sending, so nothing was saved. Please try again.',
-  storage_local_only: 'File uploads do not work on a local copy of the portal. Please upload on the UAT portal instead.',
-};
-
 async function chosen(event: Event) {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
@@ -40,7 +29,7 @@ async function chosen(event: Event) {
     await clientFiles.upload(file, props.itemId ? { itemId: props.itemId } : {}, (p) => (progress.value = p));
     emit('uploaded');
   } catch (e) {
-    const r = describe(e, 'The upload did not finish. Nothing was saved; please try again.', REASONS);
+    const r = describe(e, PROBLEMS.uploadFailedSimple, PROBLEMS.uploadItem);
     problem.value = r.text;
     helpNote.value = r.help;
   } finally {

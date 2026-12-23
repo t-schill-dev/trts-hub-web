@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../../copy/problems';
 import ProblemNote from '../../components/ProblemNote.vue';
 import { describe, type Problem } from '../../lib/problems';
 // Getting started (DESIGN.md: Components; decisions D10, D11): the onboarding steps in
@@ -33,7 +34,7 @@ async function load() {
     // Keep what is on screen if a background refresh fails; only show the problem when there is nothing yet.
     if (!data.value) {
       failed.value = true;
-      failNote.value = describe(e, 'We could not load your steps just now. Please reload the page in a moment.');
+      failNote.value = describe(e, PROBLEMS.loadSteps);
     }
   }
 }
@@ -72,7 +73,7 @@ async function decide(s: ClientStep, decision: 'approve' | 'changes') {
     note.value = '';
     refresh();
   } catch (e) {
-    const r = describe(e, 'That did not go through. Please try again in a moment.');
+    const r = describe(e, PROBLEMS.decideFailed);
     problem.value = r.text;
     helpNote.value = r.help;
   } finally {

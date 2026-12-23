@@ -1,3 +1,4 @@
+import { PROBLEMS } from '../copy/problems';
 import { defineStore } from 'pinia';
 import { api, ApiError, requestBody } from '../lib/api';
 import { describe, type Problem } from '../lib/problems';
@@ -32,7 +33,7 @@ export const useSession = defineStore('session', {
         if (!(e instanceof ApiError) || ![401, 403].includes(e.status)) {
           // Not "signed out": the server could not answer. Say so on the sign-in page, and ask again on the next visit.
           this.me = null;
-          this.loadProblem = describe(e, 'We could not check your sign-in just now. Please reload the page in a moment.');
+          this.loadProblem = describe(e, PROBLEMS.checkSignIn);
           return;
         }
         this.me = null;

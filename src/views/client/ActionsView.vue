@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../../copy/problems';
 import ProblemNote from '../../components/ProblemNote.vue';
 import { describe, type Problem } from '../../lib/problems';
 import BaseButton from '../../ui/BaseButton.vue';
@@ -32,7 +33,7 @@ async function load() {
   } catch (e) {
     if (!actions.value) {
       failed.value = true;
-      failNote.value = describe(e, 'We could not load your actions just now. Please reload the page in a moment.');
+      failNote.value = describe(e, PROBLEMS.loadActions);
     }
   }
 }
@@ -59,7 +60,7 @@ async function markDone(a: Action) {
     await clientApi.completeAction(a.id);
     await load();
   } catch (e) {
-    const r = describe(e, 'That did not save. Please try again.');
+    const r = describe(e, PROBLEMS.saveFailed);
     problem.value = r.text;
     helpNote.value = r.help;
   } finally {

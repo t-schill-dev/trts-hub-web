@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../../copy/problems';
 import ProblemNote from '../../components/ProblemNote.vue';
 import { describe, type Problem } from '../../lib/problems';
 import BaseTextarea from '../../ui/BaseTextarea.vue';
@@ -36,7 +37,7 @@ async function load() {
   } catch (e) {
     if (!project.value) {
       failed.value = true;
-      failNote.value = describe(e, 'We could not load your project just now. Please reload the page in a moment.');
+      failNote.value = describe(e, PROBLEMS.loadProject);
     }
   }
 }
@@ -82,7 +83,7 @@ async function openFile(r: Round) {
   try {
     window.open(await clientFiles.downloadUrl(r.document!.id), '_blank', 'noopener');
   } catch (e) {
-    const r = describe(e, 'That file could not be opened just now. Please try again.');
+    const r = describe(e, PROBLEMS.fileOpenFailed);
     problem.value = r.text;
     helpNote.value = r.help;
   }
@@ -92,11 +93,6 @@ async function openFile(r: Round) {
 const comment = ref<Record<string, string>>({});
 const deciding = ref<{ roundId: string; mode: 'approve' | 'changes' } | null>(null);
 const busy = ref(false);
-const SAYS: Record<string, string> = {
-  not_approver: 'Only the person named to approve this project can decide. You can still add a comment.',
-  round_closed: 'That round is already closed. Please reload the page.',
-  comment_required: 'Please say what should change before you ask for changes.',
-};
 async function act(work: () => Promise<Project>, after: () => void) {
   busy.value = true;
   problem.value = '';
@@ -104,7 +100,7 @@ async function act(work: () => Promise<Project>, after: () => void) {
     project.value = await work();
     after();
   } catch (e) {
-    const r = describe(e, 'That did not go through, so nothing was saved. Please try again.', SAYS);
+    const r = describe(e, PROBLEMS.actionFailed, PROBLEMS.project);
     problem.value = r.text;
     helpNote.value = r.help;
   } finally {
@@ -120,7 +116,7 @@ const decide = (r: Round, outcome: 'approved' | 'changes_requested') =>
   });
 function askChanges(r: Round) {
   if (!(comment.value[r.id] ?? '').trim()) {
-    problem.value = SAYS.comment_required!;
+    problem.value = PROBLEMS.project.comment_required!;
     helpNote.value = false;
     return;
   }

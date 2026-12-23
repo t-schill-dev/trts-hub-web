@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../../copy/problems';
 import ProblemNote from '../../components/ProblemNote.vue';
 import { describe, type Problem } from '../../lib/problems';
 import BaseButton from '../../ui/BaseButton.vue';
@@ -27,7 +28,7 @@ async function setReminders(on: boolean) {
   try {
     remindersOn.value = (await clientApi.setReminders(on)).remindersOn;
   } catch (e) {
-    const r = describe(e, 'That did not save. Please try again.');
+    const r = describe(e, PROBLEMS.saveFailed);
     remindersProblem.value = r.text;
     remindersHelp.value = r.help;
   }

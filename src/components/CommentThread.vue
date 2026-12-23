@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../copy/problems';
 import ProblemNote from './ProblemNote.vue';
 import { describe } from '../lib/problems';
 import BaseTextarea from '../ui/BaseTextarea.vue';
@@ -93,7 +94,7 @@ async function send() {
     draft.value = '';
     await closeCompose();
   } catch (e) {
-    const r = describe(e, 'That comment did not save. Your text is still here, so you can try again.');
+    const r = describe(e, PROBLEMS.commentFailed);
     problem.value = r.text;
     helpNote.value = r.help && !props.ownerMode;
   } finally {
@@ -110,7 +111,7 @@ async function toggle(event: Event) {
     await props.setEnabled(enabled);
     await refresh();
   } catch (e) {
-    const r = describe(e, 'That change did not save just now. Please try again.');
+    const r = describe(e, PROBLEMS.changeFailed);
     problem.value = r.text;
     helpNote.value = r.help && !props.ownerMode;
     await refresh();
