@@ -33,7 +33,7 @@ export const ACTION_LABEL: Record<Action, string> = {
   add_steps_from_template: 'add the steps from a step list',
 };
 export const STAGE_WORDS: Record<string, string> = {
-  to_contact: 'New', contacted: 'Contacted', meeting_scheduled: 'Call booked', in_conversation: 'Qualified',
+  to_contact: 'New', contacted: 'Contacted', meeting_scheduled: 'Call booked', no_show: 'No show', in_conversation: 'Qualified',
   proposal_sent: 'Proposal sent', won: 'Won', nurture: 'Nurture', lost: 'Lost',
 };
 export const STAGES = Object.keys(STAGE_WORDS);
@@ -41,7 +41,7 @@ export const STAGES = Object.keys(STAGE_WORDS);
 export const QUIET_STAGES = ['in_conversation', 'proposal_sent'];
 /** Triggers that carry a stage. */
 export const hasStage = (t: Trigger) => t === 'lead_stage' || t === 'deal_quiet';
-const LEAD_STAGES = ['to_contact', 'contacted', 'meeting_scheduled'];
+const LEAD_STAGES = ['to_contact', 'contacted', 'meeting_scheduled', 'no_show'];
 const day = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
 /** "When a proposal is sent, wait 5 days, then send the email "Name"." One sentence per rule. */

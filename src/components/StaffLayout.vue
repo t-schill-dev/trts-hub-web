@@ -89,6 +89,7 @@ async function signOut() {
                   :aria-current="isCurrent(i) ? 'page' : undefined">
                   <PortalIcon :name="i.icon" />
                   <span>{{ i.label }}</span>
+                  <span v-if="i.name === 'admin-email' && team.emailProblem" class="nav-error" role="img" aria-label="Email connection problem" title="Email connection problem">!</span>
                   <span v-if="badge(i)" class="nav-badge">{{ badge(i) }}<span class="sr-only"> unread</span></span>
                   <span v-else-if="i.planned" class="nav-note">Soon<span class="sr-only">, not built yet</span></span>
                 </router-link>

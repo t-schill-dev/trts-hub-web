@@ -155,6 +155,8 @@ export const adminApi = {
   mailThreadHtml: (id: string) => api(`/admin/email/threads/${encodeURIComponent(id)}/html`, {}, c.mailThreadHtmlResponse),
   /** Templates kept in the hub (Gmail has no templates API). */
   mailSignatures: () => api('/admin/email/signatures', {}, c.mailSignaturesResponse).then((r) => r.signatures),
+  mailSaveSignature: (key: string, body: c.SaveMailSignatureRequest) =>
+    api(`/admin/email/signatures/${encodeURIComponent(key)}`, json('PUT', requestBody(c.saveMailSignatureRequest, body)), c.saveMailSignatureResponse),
   mailTemplates: () => api('/admin/email/templates', {}, c.mailTemplatesResponse).then((r) => r.templates),
   mailSaveTemplate: (body: c.SaveMailTemplateRequest, id?: string) =>
     api(id ? `/admin/email/templates/${id}` : '/admin/email/templates', json(id ? 'PUT' : 'POST', requestBody(c.saveMailTemplateRequest, body)), c.saveMailTemplateResponse),
@@ -210,6 +212,8 @@ export const adminApi = {
   resetContactFollowUp: (organizationId: string, key?: string) =>
     api(`/admin/organizations/${organizationId}/follow-up${key ? `/${key}` : ''}`, json('DELETE', {}), c.contactFollowUpCard),
   markCallMissed: (organizationId: string) => api(`/admin/organizations/${organizationId}/call-missed`, json('POST', {}), c.callMissedResponse),
+  /** "No show" on one booked call that has started: timeline note, follow-up task, and the rebooking rule's event. */
+  markBookingNoShow: (uid: string) => api(`/admin/bookings/${encodeURIComponent(uid)}/no-show`, json('POST', {}), c.callMissedResponse),
   /** Items 3 or more business days overdue, most overdue first. */
   overdue: () => api('/admin/overdue', {}, c.overdueResponse),
   reminderSettings: (organizationId: string) => api(`/admin/reminders?organizationId=${encodeURIComponent(organizationId)}`, {}, c.reminderSettingsResponse),

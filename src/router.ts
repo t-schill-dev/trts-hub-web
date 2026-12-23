@@ -114,6 +114,7 @@ export const router = createRouter({
         { path: 'security', name: 'admin-security', component: () => import('./views/admin/SecurityView.vue') },
         { path: 'follow-up-timing', name: 'admin-follow-up-timing', component: () => import('./views/admin/FollowUpTimingView.vue') },
         { path: 'automations', name: 'admin-automations', component: () => import('./views/admin/AutomationsView.vue') },
+        { path: 'signatures', name: 'admin-signatures', component: () => import('./views/admin/SignaturesSettingsView.vue') },
         { path: 'claude', name: 'admin-claude', component: () => import('./views/admin/ClaudeSettingsView.vue') },
         { path: 'later', name: 'admin-settings-later', component: () => import('./views/admin/SettingsView.vue') },
       ],

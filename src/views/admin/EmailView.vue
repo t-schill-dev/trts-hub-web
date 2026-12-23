@@ -13,8 +13,10 @@ import MailHtml from '../../components/MailHtml.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 import { useTeamUnread } from '../../stores/teamUnread';
 import DraftsCard from '../../components/DraftsCard.vue';
+import JobFlagsCard from '../../components/JobFlagsCard.vue';
 import { onMounted, ref } from 'vue';
-import type { MailAction, MailThreadResponse, MailThreadsResponse, StaffDraft } from '../../contract';
+import { healthResponse } from '../../contract';
+import type { JobFlag, MailAction, MailThreadResponse, MailThreadsResponse, StaffDraft } from '../../contract';
 import { adminApi, explain } from '../../lib/adminApi';
 import { api, ApiError } from '../../lib/api';
 import { useSession } from '../../stores/session';
@@ -77,6 +79,40 @@ async function loadConnection() {
     mailbox.value = { connected: false, address: '', reason: e instanceof ApiError ? e.code : 'unreachable' };
   }
 }
+// Owner switch: connect or disconnect the hub's use of the mailbox. Off pauses reading, sending and changes; nothing is deleted.
+const connBusy = ref(false);
+const connProblem = ref('');
+const switchOn = computed(() => !!mailbox.value && mailbox.value.reason !== 'paused' && mailbox.value.reason !== 'not_configured');
+const switchLocked = computed(() => mailbox.value?.reason === 'not_configured');
+// On QA the mailbox can be the real business mailbox, so switching it on asks first. It is off again after every sign-out.
+const environment = ref<string | null>(null);
+async function loadEnvironment() {
+  try {
+    environment.value = (await api('/health', {}, healthResponse)).environment;
+  } catch {
+    environment.value = null;
+  }
+}
+async function setConnection(ev: Event) {
+  const box = ev.target as HTMLInputElement;
+  const enabled = box.checked;
+  if (enabled && environment.value !== null && environment.value !== 'prod'
+    && !window.confirm('Warning: this is the QA environment.\n\nSwitching the mailbox on connects QA to the real business mailbox. Real mail and contacts will be copied into the QA database, and Send and the mail actions act on the real mailbox.\n\nThe switch turns itself off again when you sign out.\n\nSwitch it on?')) {
+    box.checked = false;
+    return;
+  }
+  connBusy.value = true; connProblem.value = '';
+  try {
+    await api('/admin/email/connection', { method: 'POST', body: { enabled } });
+    await loadConnection();
+    if (enabled && mailbox.value?.connected) loadThreads();
+  } catch (e) {
+    connProblem.value = e instanceof ApiError && e.code === 'forbidden' ? 'Only the owner can change the mail connection.' : 'The mail connection did not change. Please try again.';
+    await loadConnection();
+  } finally {
+    connBusy.value = false;
+  }
+}
 // The read-only copy of the mailbox: a list of conversations and the one open on the right. Plain text only; nothing is sent.
 const isMailTab = computed(() => ['inbox', 'sent', 'starred', 'trash'].includes(tab.value) || tab.value.startsWith('label:'));
 const threads = ref<MailThreadsResponse | null>(null);
@@ -98,13 +134,22 @@ async function loadThreads() {
 const htmlById = ref<Record<string, string>>({});
 async function loadHtml(id: string) {
   htmlById.value = {};
+  htmlFailed.value = false;
   try {
     const r = await adminApi.mailThreadHtml(id);
     if (thread.value?.id !== id) return;
     htmlById.value = Object.fromEntries(r.messages.filter((m) => m.html).map((m) => [m.id, m.html as string]));
   } catch {
+    if (thread.value?.id !== id) return;
     htmlById.value = {};
+    htmlFailed.value = true;
   }
+}
+const htmlFailed = ref(false);
+// Plain-text mail: web addresses become links, so they work even when the formatted version cannot be loaded.
+const URL_RE = /(https?:\/\/[^\s<>"')\]]+)/g;
+function plainParts(text: string): { text: string; href?: string }[] {
+  return text.split(URL_RE).filter(Boolean).map((t) => (/^https?:\/\//.test(t) ? { text: t, href: t.replace(/[.,;:!?]+$/, '') } : { text: t }));
 }
 // The left menu folds away while a conversation is open, to give the reading pane room; a button brings it back.
 const navHidden = ref(true);
@@ -113,8 +158,8 @@ async function openThread(id: string) {
     thread.value = await adminApi.mailThread(id);
     navHidden.value = true;
     void loadHtml(id);
-    // Like Gmail, opening a conversation marks it read.
-    if (thread.value.unread && !thread.value.trashed) await act(id, 'read', false);
+    // Like Gmail, opening a conversation marks it read: the list shows regular type at once, and Gmail is told in the background.
+    if (thread.value.unread && !thread.value.trashed) await markRead(id);
   } catch (e) {
     mailProblem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That conversation did not open.';
   }
@@ -246,6 +291,20 @@ const ACTION_PROBLEM: Record<string, string> = {
   gmail_refused: 'Gmail did not accept that change. Please try again in a minute.',
   not_configured: 'The mailbox is not connected here yet.',
 };
+// Opening marks the conversation read. The list changes at once; if Gmail refuses, it goes back to bold and says why.
+async function markRead(id: string) {
+  const row = threads.value?.items.find((t) => t.id === id);
+  if (row) row.unread = false;
+  if (thread.value?.id === id) thread.value.unread = false;
+  try {
+    await adminApi.mailAction(id, 'read');
+    void menuCount.refreshEmail();
+  } catch (e) {
+    if (row) row.unread = true;
+    if (thread.value?.id === id) thread.value.unread = true;
+    mailProblem.value = e instanceof ApiError ? (ACTION_PROBLEM[e.code] ?? explain(e.code, e.field)) : 'This conversation could not be marked as read. Please try again.';
+  }
+}
 // One change to one conversation (star, read, unread, Trash, restore). Gmail is changed first; the list updates here only after it agrees.
 const menuCount = useTeamUnread();
 async function act(id: string, action: MailAction, show = true) {
@@ -317,11 +376,33 @@ const short = (iso: string) => {
   return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 };
 const sender = (t: { lastFromName: string | null; lastFromEmail: string | null }) => t.lastFromName || t.lastFromEmail || 'Unknown sender';
+// The mail sync job's flag ("Not running" or "Failed") shows here, not on Today.
+const mailFlags = ref<JobFlag[]>([]);
+const mailFlagBusy = ref('');
+const onlyMail = (f: JobFlag[]) => f.filter((x) => x.job === 'mail_sync');
+onMounted(async () => {
+  try {
+    mailFlags.value = onlyMail((await adminApi.jobFlags()).flags);
+  } catch {
+    mailFlags.value = [];
+  }
+});
+async function ackMailFlag(job: string) {
+  mailFlagBusy.value = job;
+  try {
+    mailFlags.value = onlyMail((await adminApi.ackJobFlag(job)).flags);
+  } catch {
+    // Left as it is: the flag stays until it saves.
+  } finally {
+    mailFlagBusy.value = '';
+  }
+}
 onMounted(() => {
   loadLabels();
   loadRules();
   loadDrafts();
   loadConnection();
+  loadEnvironment();
   loadThreads();
 });
 watch(tab, loadThreads);
@@ -361,10 +442,22 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
       <h1>Email</h1>
       <BaseButton v-if="session.isOwner" type="button" icon-only icon="pencil" class="compose-btn" :disabled="!mailbox?.connected" :title="mailbox?.connected ? 'New message' : 'Connect the mailbox to write a message'" @click="composing ? (composing = false) : startCompose()">New message</BaseButton>
     </header>
+    <div v-if="session.isOwner && mailbox" class="conn-row">
+      <label class="switch-row" for="mail-conn">
+        <input id="mail-conn" type="checkbox" role="switch" :checked="switchOn" :disabled="connBusy || switchLocked" @change="setConnection" />
+        <span>Mailbox connection</span>
+        <span class="switch-state" :class="{ 'is-on': mailbox.connected }">{{ mailbox.connected ? 'Connected' : switchOn ? 'Not reachable' : 'Off' }}</span>
+      </label>
+      <span v-if="mailbox.connected && mailbox.address" class="conn-hint">{{ mailbox.address }}</span>
+      <span v-else-if="switchLocked" class="conn-hint">No Google sign-in is set up on this environment yet, so there is nothing to connect.</span>
+      <span v-else-if="mailbox.reason === 'paused'" class="conn-hint">Turned off. Turn it on to read, send and change mail again.</span>
+      <span v-if="connProblem" class="conn-hint" role="alert">{{ connProblem }}</span>
+    </div>
     <p v-if="mailbox && !mailbox.connected" class="notice" role="note">
       <strong>Mail is not connected here.</strong> New message, Send and Use template are switched off until it is.
       <span class="reason">({{ mailbox.reason }})</span>
     </p>
+    <JobFlagsCard v-if="mailFlags.length" :flags="mailFlags" :busy="mailFlagBusy" @ack="ackMailFlag" />
     <div class="shell" :class="{ folded: navHidden }">
     <nav class="mailnav" :class="{ rail: navHidden }" aria-label="Email sections">
       <div class="navin">
@@ -488,7 +581,10 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
               To: {{ m.to.join(', ') }}<span v-if="m.cc.length"> &middot; Cc: {{ m.cc.join(', ') }}</span>
             </p>
             <MailHtml v-if="htmlById[m.id]" :html="htmlById[m.id]!" />
-            <pre v-else class="body">{{ m.body }}</pre>
+            <template v-else>
+              <p v-if="htmlFailed" class="hint" role="note">The formatted version could not be loaded, so the plain text is shown.</p>
+              <pre class="body"><template v-for="(p, i) in plainParts(m.body)" :key="i"><a v-if="p.href" :href="p.href" target="_blank" rel="noopener noreferrer">{{ p.text }}</a><template v-else>{{ p.text }}</template></template></pre>
+            </template>
             <p v-if="m.attachments" class="meta">{{ m.attachments }} attachment{{ m.attachments === 1 ? '' : 's' }}. Open them in Gmail.</p>
           </section>
           <MailCompose v-if="replying && session.isOwner" :key="thread.id" :to="replyTo" :subject="replySubject" :reply-to-thread-id="thread.id" @sent="afterSend" @close="replying = false" />
@@ -502,6 +598,8 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
 </template>
 
 <style scoped>
+.conn-row { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; margin: 0 0 1rem; }
+.conn-hint { font-size: .9em; opacity: .85; }
 .notice { margin: 0 0 1rem; padding: .75rem 1rem; background: var(--sea-soft); border-radius: var(--radius-button); }
 .panes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-height: 18rem; }
 .panes.split { grid-template-columns: minmax(16rem, 24rem) minmax(0, 1fr); }

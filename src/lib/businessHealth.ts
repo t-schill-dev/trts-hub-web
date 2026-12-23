@@ -17,7 +17,7 @@ export type HealthTile = {
   linkText: string;
 };
 
-const OPEN_LEAD_STAGES = new Set(['to_contact', 'contacted', 'meeting_scheduled', 'in_conversation', 'proposal_sent', 'rfp_applied']);
+const OPEN_LEAD_STAGES = new Set(['to_contact', 'contacted', 'meeting_scheduled', 'no_show', 'in_conversation', 'proposal_sent', 'rfp_applied']);
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 

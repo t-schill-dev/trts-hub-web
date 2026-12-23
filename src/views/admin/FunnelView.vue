@@ -191,7 +191,7 @@ const slices = computed(() => {
 const pickSource = (name: string) => { source.value = source.value === name ? null : name; };
 
 // ---- links to the Contacts page with the same filters preselected (it reads them from the address)
-const ALL_STAGES = ['to_contact', 'contacted', 'meeting_scheduled', 'in_conversation', 'proposal_sent', 'rfp_applied', 'won', 'nurture', 'lost', 'rfp_expired'];
+const ALL_STAGES = ['to_contact', 'contacted', 'meeting_scheduled', 'no_show', 'in_conversation', 'proposal_sent', 'rfp_applied', 'won', 'nurture', 'lost', 'rfp_expired'];
 const NO_SOURCE = 'No source';
 function contactsLink(opts: { source?: string | null; stages?: string[] } = {}) {
   const query: Record<string, string> = { from: 'funnel' };

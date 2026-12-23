@@ -256,6 +256,8 @@
 /* Unread count beside a menu item (Messages). */
 .nav-badge { margin-left: auto; min-width: 1.4rem; padding: 0 .4rem; border-radius: 999px; font-size: var(--text-caption); font-weight: 700; text-align: center; background: var(--waiting-bg); color: var(--waiting-fg); }
 .tab .nav-badge { margin-left: .25rem; }
+.nav-error { margin-left: auto; width: 1.4rem; height: 1.4rem; border-radius: 50%; font-size: var(--text-caption); font-weight: 700; line-height: 1.4rem; text-align: center; background: var(--danger-bg); color: var(--danger-fg); border: 1px solid var(--danger-edge); }
+.nav-error + .nav-badge { margin-left: .35rem; }
 
 /* Staff menu: the same plain items as the client menu (no filled boxes), so
    the one current item is the only solid shape in the sidebar. */

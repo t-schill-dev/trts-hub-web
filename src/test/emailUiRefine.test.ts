@@ -175,3 +175,45 @@ describe('Drafts', () => {
     w.unmount();
   });
 });
+
+describe('Opening a conversation', () => {
+  it('marks an unread conversation read at once, so it turns from bold to regular, and tells Gmail', async () => {
+    const unreadThreads = { ...threads, items: [{ ...threads.items[0]!, unread: true }] };
+    const fetchMock = vi.mocked(globalThis.fetch);
+    const base = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((url, init) => {
+      const u = String(url);
+      if (u.startsWith('/api/admin/email/threads?')) return json(unreadThreads);
+      if (u === '/api/admin/email/threads/t1') return json({ ...thread, unread: true });
+      if (u === '/api/admin/email/threads/t1/html') return json({ messages: [{ id: 'm1', html: null }] });
+      return base(url, init);
+    });
+    const w = mount(EmailView, { global: at(), attachTo: document.body });
+    await flushPromises();
+    expect(w.get('.row').classes()).toContain('unread');
+    await w.get('.thread').trigger('click');
+    await flushPromises();
+    expect(calls.some((c) => c.path === '/api/admin/email/threads/t1/action' && (c.body as { action: string }).action === 'read')).toBe(true);
+    expect(w.get('.row').classes()).not.toContain('unread');
+    w.unmount();
+  });
+
+  it('turns web addresses in plain-text mail into links when there is no formatted version', async () => {
+    const fetchMock = vi.mocked(globalThis.fetch);
+    const base = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((url, init) => {
+      const u = String(url);
+      if (u === '/api/admin/email/threads/t1') return json({ ...thread, messages: [{ ...thread.messages[0]!, body: 'Log in at https://account.example/domains.' }] });
+      if (u === '/api/admin/email/threads/t1/html') return json({ messages: [{ id: 'm1', html: null }] });
+      return base(url, init);
+    });
+    const w = mount(EmailView, { global: at(), attachTo: document.body });
+    await flushPromises();
+    await w.get('.thread').trigger('click');
+    await flushPromises();
+    const a = w.get('pre.body a');
+    expect(a.attributes('href')).toBe('https://account.example/domains');
+    expect(a.attributes('target')).toBe('_blank');
+    w.unmount();
+  });
+});
