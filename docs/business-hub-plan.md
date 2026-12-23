@@ -8,7 +8,7 @@ Trauma Responsive Training Solutions LLC · 25 November 2026 · Agreed with the 
 > - **Books:** a link from the hub to the Ledgerline platform only. Section 7 (summary page, numbers, handoff pass, shared client ID, paid status) is not planned. The assistant uses Ledgerline directly with their own login.
 > - **Email (section 5):** later. If the integration needs Google Workspace, the move happens then.
 > - **Update 8 December 2026 (owner): Email starts now.** Steps, the rules layer (no AI), the later Claude connector and internal chat are in `docs/phases/email-steps-and-rules-2026-12-08.md`. An inbox shell is built first; Workspace comes at step 2 of that file.
-> - **Update 9 December 2026 (owner): Workspace hello@ confirmed** (Resend-only for business mail was compared and not chosen). Recommended folders (Clients, Needs reply, Unknown senders, Sent and Outbox, Trash) are in the same file.
+> - **Update 9 December 2026 (owner): Workspace saige@ confirmed** (Resend-only for business mail was compared and not chosen). Recommended folders (Clients, Needs reply, Unknown senders, Sent and Outbox, Trash) are in the same file.
 > - **Update 11 December 2026 (owner): Workspace stays the email direction** (the 9 December idea of Resend instead of Workspace is superseded). The owner uses no automation tool besides Claude's own automations, and wants manual steps removed. Section 12 lists the automations to take on, all built in our own stack. Activepieces was assessed and is **not** added.
 > - **Claude (section 9):** works from outside the hub. After all clients are imported, a summary and a daily brief read from the database or from Drive, whichever is easier. Claude inside the hub stays paused.
 > - **RFP tracker:** a Claude scheduled job adds RFP leads to Macro for now; no portal screen.
@@ -25,7 +25,7 @@ The business hub is the app that already exists: the CRM and client portal, work
 
 Four things are new:
 
-1. **Email:** a full inbox in the hub for a Google Workspace hello@ mailbox, with templates and sending from the hub.
+1. **Email:** a full inbox in the hub for a Google Workspace saige@ mailbox, with templates and sending from the hub.
 2. **Books:** a read-only summary page and transactions list in the hub. Settings, details and every edit open Ledgerline, which asks for the authenticator code.
 3. **Claude:** it summarizes each email and portal conversation into the contact's notes, checks new mail for leads and suggests stage changes.
 4. **More lead sources:** the website form, the price estimator and email. Cal.com bookings also tick the client's kickoff step.
@@ -39,7 +39,7 @@ It retires Macro (already planned), handling business mail in Gmail by hand, the
 | # | Question | Decision |
 | --- | --- | --- |
 | Q1 | Email in the hub | Whole inbox: read, reply, forward, write new, with templates and sending from the hub |
-| Q2 | Mailbox | Move hello@ to Google Workspace (about $7 a month) |
+| Q2 | Mailbox | Move saige@ to Google Workspace (about $7 a month) |
 | Q3 | Books with the hub sign-in | Summary page and transactions list, read-only. Settings and all details need the authenticator code |
 | Q4 | Second code for Books | The authenticator app code |
 | Q5 | Assistant and Books | Full Books access (read and write) with their own Ledgerline login and authenticator. The assistant is responsible for taxes. The hub's admin sign-in, and its Books handoff, are owner-only |
@@ -47,7 +47,7 @@ It retires Macro (already planned), handling business mail in Gmail by hand, the
 | Q7 | Which conversations get summaries | Emails and portal messages with contacts. Team chat is left out |
 | Q8 | Website form and price estimator | Both create leads (reverses the skip of 24 November) |
 | Q9 | Client kickoff booking | The hub ticks the client's "Book kickoff" step automatically |
-| Q10 | First-time sales emails | Sent from the hub, one at a time from hello@, with the outreach rules in section 4. No automatic sequences |
+| Q10 | First-time sales emails | Sent from the hub, one at a time from saige@, with the outreach rules in section 4. No automatic sequences |
 
 ## 3. What's in the hub
 
@@ -81,13 +81,13 @@ Outreach rules:
 
 ## 5. Email
 
-**Chosen: a Google Workspace hello@ mailbox that the hub keeps in sync.** It's the only approach where the hub and Gmail always show the same mail and nothing breaks if the hub is down.
+**Chosen: a Google Workspace saige@ mailbox that the hub keeps in sync.** It's the only approach where the hub and Gmail always show the same mail and nothing breaks if the hub is down.
 
 | Approach | How it works | Cost a month | Build hours | Catch |
 | --- | --- | --- | --- | --- |
-| **1. Hub syncs a Google Workspace mailbox (chosen)** | The hub reads and writes the hello@ mailbox through Google's mail connection. Changes show within seconds both ways | About $7 | 25 to 35 | You move hello@ to Google (about 2 hours of your time) |
+| **1. Hub syncs a Google Workspace mailbox (chosen)** | The hub reads and writes the saige@ mailbox through Google's mail connection. Changes show within seconds both ways | About $7 | 25 to 35 | You move saige@ to Google (about 2 hours of your time) |
 | 2. Hub syncs any standard mailbox (Zoho Mail, iCloud+, Fastmail) | A scheduled job checks the mailbox every 1 to 5 minutes using the standard mail protocol (IMAP) | About $1 to $5 | 35 to 50 | Slower, and more upkeep |
-| 3. The hub is the mailbox | Resend receives hello@ mail and the hub stores it. Replies go out through Resend | $0 to $20 | 40 to 60 | Resend forbids cold sales email. If the hub is down, you can't read mail anywhere else |
+| 3. The hub is the mailbox | Resend receives saige@ mail and the hub stores it. Replies go out through Resend | $0 to $20 | 40 to 60 | Resend forbids cold sales email. If the hub is down, you can't read mail anywhere else |
 | 4. Gmail shown inside the hub | Not possible: Gmail refuses to be shown inside another website | — | — | — |
 
 Free Gmail is not an option for the connection. Google stops it every 7 days unless the app passes a paid security review.
@@ -96,7 +96,7 @@ Free Gmail is not an option for the connection. Google stops it every 7 days unl
 
 **Templates:** a library in the hub with fields that fill themselves (first name, organization, deal stage, Cal.com link, signature). Starter templates: first contact, follow-up after a call, proposal sent, gentle check-in on a quiet deal, welcome to the portal. Claude can personalize a template from the contact's notes when asked. About 4 to 6 build hours, included in the estimate above.
 
-**Fallback only, if Workspace is ever dropped:** Cloudflare (which already receives hello@) passes a copy of each incoming email to the hub and still forwards it to Gmail. The hub sends through Resend. This costs $0 and takes about 15 to 22 build hours. The gaps: mail sent from Gmail only shows in the hub if you Bcc a hub address, and cold sales emails can't go through Resend.
+**Fallback only, if Workspace is ever dropped:** Cloudflare (which already receives saige@) passes a copy of each incoming email to the hub and still forwards it to Gmail. The hub sends through Resend. This costs $0 and takes about 15 to 22 build hours. The gaps: mail sent from Gmail only shows in the hub if you Bcc a hub address, and cold sales emails can't go through Resend.
 
 ## 6. Sign-in
 
@@ -133,8 +133,8 @@ Which action moves a contact into each stage (Lead, Opportunity, Client, Past cl
 | Cal.com booking | New contact (inbound) plus a deal moved to Call booked. Reschedules show too; a cancelled call with no other call booked moves the deal back to Contacted | Built, tested live 24 November; cancel rule 25 November | — |
 | Website contact form | New lead (inbound) in New, with the message on its timeline and a spam check | Built (service #44), enabled at go-live only (2 December 2026) | — |
 | Price estimator | New lead (inbound) in Qualified, because it is a custom proposal request, with "Send the proposal" due in 3 business days | Built (service #44 and #46), enabled at go-live only (2 December 2026) | — |
-| Email to hello@ | Unknown sender: Claude marks "Looks like a lead", and you add it in one click | New, needs Email | 4 to 6 |
-| LinkedIn | Tracked links on posts (built). LinkedIn's notification emails reach hello@ and Claude suggests the lead. Otherwise you add it by hand with source LinkedIn. LinkedIn doesn't let small apps read messages | Partly built | 2 to 3 |
+| Email to saige@ | Unknown sender: Claude marks "Looks like a lead", and you add it in one click | New, needs Email | 4 to 6 |
+| LinkedIn | Tracked links on posts (built). LinkedIn's notification emails reach saige@ and Claude suggests the lead. Otherwise you add it by hand with source LinkedIn. LinkedIn doesn't let small apps read messages | Partly built | 2 to 3 |
 | Newsletter sign-up | Subscriber becomes a contact | Optional, later | 10 to 15 |
 
 Status updates the hub makes on its own:
@@ -169,7 +169,7 @@ Each step ends with a test on UAT and the owner's go-ahead, as now. Steps 2 to 6
 
 1. **Finish the CRM steps already planned** in `docs/client-portal-plan.md` ("CRM: next steps, in order", steps 1 to 8).
 1b. **Calendar, read-in by iCal link** (owner decision, 3 December 2026; about 10 to 16 hours, estimate). The owner keeps phone appointments in iCal and syncs them with Google and iCloud. The hub subscribes to those calendars through their private iCal links, read-only, so no Google sign-in or Google app is needed. Shows Cal.com calls and these appointments on a Calendar page and in Today. Each person links their own calendar from Calendar, with a guided "Link my calendar" flow: the page starts empty, and the hub shows each step with the exact menu to open in Apple Calendar or Google, then a box to paste the iCal link, checks it, and shows the calendar's name. Nothing is hardcoded: calendar names come from each link, and each person can add any number of links and tick each calendar on or off. Each person sees only their own calendars. The iCal links are secrets: they are pasted into the hub, never into chat. Later: send hub calls out as an iCal link, and two-way sync last. Gate: phone appointments appear in the hub, and the hub never edits them.
-2. **Workspace mailbox** (owner, about 2 hours, about $7 a month). Gate: mail to hello@ arrives in Workspace, and sending passes the domain mail checks.
+2. **Workspace mailbox** (owner, about 2 hours, about $7 a month). Gate: mail to saige@ arrives in Workspace, and sending passes the domain mail checks.
 3. **Email module (whole inbox, templates) plus outreach rules** (25 to 35 hours). Gate: a week of business mail handled in the hub instead of Gmail.
 4. **Lead sources plus kickoff auto-tick** (15 to 23 hours). Gate: a test form, estimator and email each create the right lead.
 5. **Claude stage 1** (10 to 16 hours, plus a Legal check on wording). Gate: a week of summaries is accurate enough that you stop writing notes by hand.

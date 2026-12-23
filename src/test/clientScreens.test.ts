@@ -65,7 +65,7 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-const contact = { name: 'Robin Vale', title: 'Founder', email: 'hello@studio.example' };
+const contact = { name: 'Robin Vale', title: 'Founder', email: 'saige@studio.example' };
 const overview = (o: Partial<Overview> = {}): Overview => ({
   project: { name: 'Staff course', phase: 'onboarding', organizationName: 'Harbor Health', isApprover: true },
   nextStep: {
