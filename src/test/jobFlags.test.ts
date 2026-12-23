@@ -3,6 +3,8 @@ import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import axe from 'axe-core';
 import TodayView from '../views/admin/TodayView.vue';
+import EmailView from '../views/admin/EmailView.vue';
+import { routeLocationKey } from 'vue-router';
 import { useSession } from '../stores/session';
 
 // A2: scheduled jobs that failed or stopped are flagged on Today (staff only), with Got it for a failed one.
@@ -86,6 +88,33 @@ describe('scheduled job flags on Today', () => {
     await flushPromises();
     expect(w.find('.job-flags').exists()).toBe(false);
     expect(w.text()).toContain('Do next');
+    w.unmount();
+  });
+});
+
+describe('the mail sync flag belongs on the Email tab', () => {
+  const mailFlag = flag({ job: 'mail_sync', kind: 'silent', reason: null, failuresInRow: 0, lastFailedAt: null, lastOkAt: '2026-12-22T17:35:00Z' });
+  beforeEach(() => {
+    flags = () => json({ emailOn: true, flags: [flag(), mailFlag] });
+  });
+
+  it('Today lists the other jobs but not the mail sync', async () => {
+    const w = mount(TodayView, { global: { stubs }, attachTo: document.body });
+    await flushPromises();
+    const text = w.get('.job-flags').text();
+    expect(text).toContain('Automations');
+    expect(text).not.toContain('Mail sync');
+    w.unmount();
+  });
+
+  it('the Email tab shows the mail sync flag and only that one', async () => {
+    useSession().me = { role: 'admin', email: 'x@trts.example', needsSecondStep: false, staffRole: 'owner' };
+    const w = mount(EmailView, { global: { stubs, provide: { [routeLocationKey as symbol]: { name: 'admin-email', query: {} } } }, attachTo: document.body });
+    await flushPromises();
+    const text = w.get('.job-flags').text();
+    expect(text).toContain('Mail sync');
+    expect(text).toContain('Not running');
+    expect(text).not.toContain('Automations');
     w.unmount();
   });
 });

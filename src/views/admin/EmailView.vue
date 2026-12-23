@@ -13,8 +13,9 @@ import MailHtml from '../../components/MailHtml.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 import { useTeamUnread } from '../../stores/teamUnread';
 import DraftsCard from '../../components/DraftsCard.vue';
+import JobFlagsCard from '../../components/JobFlagsCard.vue';
 import { onMounted, ref } from 'vue';
-import type { MailAction, MailThreadResponse, MailThreadsResponse, StaffDraft } from '../../contract';
+import type { JobFlag, MailAction, MailThreadResponse, MailThreadsResponse, StaffDraft } from '../../contract';
 import { adminApi, explain } from '../../lib/adminApi';
 import { api, ApiError } from '../../lib/api';
 import { useSession } from '../../stores/session';
@@ -317,6 +318,27 @@ const short = (iso: string) => {
   return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 };
 const sender = (t: { lastFromName: string | null; lastFromEmail: string | null }) => t.lastFromName || t.lastFromEmail || 'Unknown sender';
+// The mail sync job's flag ("Not running" or "Failed") shows here, not on Today.
+const mailFlags = ref<JobFlag[]>([]);
+const mailFlagBusy = ref('');
+const onlyMail = (f: JobFlag[]) => f.filter((x) => x.job === 'mail_sync');
+onMounted(async () => {
+  try {
+    mailFlags.value = onlyMail((await adminApi.jobFlags()).flags);
+  } catch {
+    mailFlags.value = [];
+  }
+});
+async function ackMailFlag(job: string) {
+  mailFlagBusy.value = job;
+  try {
+    mailFlags.value = onlyMail((await adminApi.ackJobFlag(job)).flags);
+  } catch {
+    // Left as it is: the flag stays until it saves.
+  } finally {
+    mailFlagBusy.value = '';
+  }
+}
 onMounted(() => {
   loadLabels();
   loadRules();
@@ -365,6 +387,7 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
       <strong>Mail is not connected here.</strong> New message, Send and Use template are switched off until it is.
       <span class="reason">({{ mailbox.reason }})</span>
     </p>
+    <JobFlagsCard v-if="mailFlags.length" :flags="mailFlags" :busy="mailFlagBusy" @ack="ackMailFlag" />
     <div class="shell" :class="{ folded: navHidden }">
     <nav class="mailnav" :class="{ rail: navHidden }" aria-label="Email sections">
       <div class="navin">

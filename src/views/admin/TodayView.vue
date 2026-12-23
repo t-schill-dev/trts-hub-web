@@ -181,11 +181,13 @@ onMounted(async () => {
   }
 });
 // Scheduled jobs that failed or stopped running: a bonus too, shown only when something is flagged.
+// The mail sync's flag is shown on the Email tab instead.
 const jobFlags = ref<JobFlag[]>([]);
+const notMail = (f: JobFlag[]) => f.filter((x) => x.job !== 'mail_sync');
 const jobBusy = ref('');
 onMounted(async () => {
   try {
-    jobFlags.value = (await adminApi.jobFlags()).flags;
+    jobFlags.value = notMail((await adminApi.jobFlags()).flags);
   } catch {
     jobFlags.value = [];
   }
@@ -193,7 +195,7 @@ onMounted(async () => {
 async function ackJob(job: string) {
   jobBusy.value = job;
   try {
-    jobFlags.value = (await adminApi.ackJobFlag(job)).flags;
+    jobFlags.value = notMail((await adminApi.ackJobFlag(job)).flags);
   } catch (e) {
     problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
   } finally {
