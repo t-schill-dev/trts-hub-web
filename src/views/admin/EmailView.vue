@@ -78,6 +78,25 @@ async function loadConnection() {
     mailbox.value = { connected: false, address: '', reason: e instanceof ApiError ? e.code : 'unreachable' };
   }
 }
+// Owner switch: connect or disconnect the hub's use of the mailbox. Off pauses reading, sending and changes; nothing is deleted.
+const connBusy = ref(false);
+const connProblem = ref('');
+const switchOn = computed(() => !!mailbox.value && mailbox.value.reason !== 'paused' && mailbox.value.reason !== 'not_configured');
+const switchLocked = computed(() => mailbox.value?.reason === 'not_configured');
+async function setConnection(ev: Event) {
+  const enabled = (ev.target as HTMLInputElement).checked;
+  connBusy.value = true; connProblem.value = '';
+  try {
+    await api('/admin/email/connection', { method: 'POST', body: { enabled } });
+    await loadConnection();
+    if (enabled && mailbox.value?.connected) loadThreads();
+  } catch (e) {
+    connProblem.value = e instanceof ApiError && e.code === 'forbidden' ? 'Only the owner can change the mail connection.' : 'The mail connection did not change. Please try again.';
+    await loadConnection();
+  } finally {
+    connBusy.value = false;
+  }
+}
 // The read-only copy of the mailbox: a list of conversations and the one open on the right. Plain text only; nothing is sent.
 const isMailTab = computed(() => ['inbox', 'sent', 'starred', 'trash'].includes(tab.value) || tab.value.startsWith('label:'));
 const threads = ref<MailThreadsResponse | null>(null);
@@ -406,6 +425,17 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
       <h1>Email</h1>
       <BaseButton v-if="session.isOwner" type="button" icon-only icon="pencil" class="compose-btn" :disabled="!mailbox?.connected" :title="mailbox?.connected ? 'New message' : 'Connect the mailbox to write a message'" @click="composing ? (composing = false) : startCompose()">New message</BaseButton>
     </header>
+    <div v-if="session.isOwner && mailbox" class="conn-row">
+      <label class="switch-row" for="mail-conn">
+        <input id="mail-conn" type="checkbox" role="switch" :checked="switchOn" :disabled="connBusy || switchLocked" @change="setConnection" />
+        <span>Mailbox connection</span>
+        <span class="switch-state" :class="{ 'is-on': mailbox.connected }">{{ mailbox.connected ? 'Connected' : switchOn ? 'Not reachable' : 'Off' }}</span>
+      </label>
+      <span v-if="mailbox.connected && mailbox.address" class="conn-hint">{{ mailbox.address }}</span>
+      <span v-else-if="switchLocked" class="conn-hint">No Google sign-in is set up on this environment yet, so there is nothing to connect.</span>
+      <span v-else-if="mailbox.reason === 'paused'" class="conn-hint">Turned off. Turn it on to read, send and change mail again.</span>
+      <span v-if="connProblem" class="conn-hint" role="alert">{{ connProblem }}</span>
+    </div>
     <p v-if="mailbox && !mailbox.connected" class="notice" role="note">
       <strong>Mail is not connected here.</strong> New message, Send and Use template are switched off until it is.
       <span class="reason">({{ mailbox.reason }})</span>
@@ -551,6 +581,8 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
 </template>
 
 <style scoped>
+.conn-row { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; margin: 0 0 1rem; }
+.conn-hint { font-size: .9em; opacity: .85; }
 .notice { margin: 0 0 1rem; padding: .75rem 1rem; background: var(--sea-soft); border-radius: var(--radius-button); }
 .panes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-height: 18rem; }
 .panes.split { grid-template-columns: minmax(16rem, 24rem) minmax(0, 1fr); }
