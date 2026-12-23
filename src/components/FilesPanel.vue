@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ProblemNote from './ProblemNote.vue';
+import { describe } from '../lib/problems';
 import PortalIcon from './PortalIcon.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
 import BaseButton from '../ui/BaseButton.vue';
@@ -7,7 +9,6 @@ import BaseButton from '../ui/BaseButton.vue';
 // documents, which are read-only for clients.
 import { computed, onMounted, ref } from 'vue';
 import BaseProgress from '../ui/BaseProgress.vue';
-import { ApiError } from '../lib/api';
 import { formatDate } from '../lib/format';
 import type { FileRecord, FilesApi, OutstandingFile } from '../lib/filesApi';
 import FilterBar from './FilterBar.vue';
@@ -33,6 +34,12 @@ const list = ref<FileRecord[]>([]);
 const outstanding = ref<OutstandingFile[]>([]);
 const ready = ref(false);
 const problem = ref('');
+const helpNote = ref(false);
+function fail(e: unknown, fallback: string, known: Record<string, string> = {}) {
+  const r = describe(e, fallback, known);
+  problem.value = r.text;
+  helpNote.value = r.help && props.mode === 'client';
+}
 const note = ref('');
 const progress = ref<number | null>(null);
 const uploading = ref(false);
@@ -128,8 +135,8 @@ async function refresh() {
       list.value = r.files;
       outstanding.value = r.outstanding;
     } else list.value = await props.files.list();
-  } catch {
-    problem.value = 'The file list did not load. Please refresh the page.';
+  } catch (e) {
+    fail(e, 'The file list did not load. Please refresh the page.');
   }
   ready.value = true;
 }
@@ -156,7 +163,7 @@ async function chosen(event: Event) {
     note.value = `${file.name} was added.`;
     await refresh();
   } catch (e) {
-    problem.value = e instanceof ApiError ? (REASONS[e.code] ?? REASONS.upload_failed!) : REASONS.upload_failed!;
+    fail(e, REASONS.upload_failed!, REASONS);
   } finally {
     uploading.value = false;
     progress.value = null;
@@ -167,8 +174,8 @@ async function open(f: FileRecord) {
   problem.value = '';
   try {
     window.location.assign(await props.files.downloadUrl(f.id));
-  } catch {
-    problem.value = 'That file did not open. Please try again.';
+  } catch (e) {
+    fail(e, 'That file did not open. Please try again.');
   }
 }
 
@@ -180,8 +187,8 @@ async function remove(f: FileRecord) {
     await props.files.remove(f.id);
     note.value = `${f.name} was removed.`;
     await refresh();
-  } catch {
-    problem.value = 'That file was not removed. Please try again.';
+  } catch (e) {
+    fail(e, 'That file was not removed. Please try again.');
   }
 }
 
@@ -211,7 +218,7 @@ defineExpose({ refresh });
     </div>
     <p v-if="uploadsWaiting" class="hint">Uploads open once your project is set up. Anything {{ ownerName }} shares with you, such as your proposal, is listed below.</p>
     <p v-if="note" role="status" class="status-note">{{ note }}</p>
-    <p v-if="problem" role="alert" class="problem">{{ problem }}</p>
+    <ProblemNote :text="problem" :help="helpNote" />
 
     <FilterBar v-if="showFilters && !nothingAtAll" :filters="filters" label="files" placeholder="File name or step" :status="{ label: 'Show', options: STATUS }" :extras="EXTRAS" />
 

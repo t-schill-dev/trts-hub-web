@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ProblemNote from '../../components/ProblemNote.vue';
+import { describe, type Problem } from '../../lib/problems';
 import BaseTextarea from '../../ui/BaseTextarea.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 // Your project: the design document first, then each module, in order. A deliverable starts after
@@ -11,7 +13,6 @@ import DiscussionThread from '../../components/DiscussionThread.vue';
 import { useSession } from '../../stores/session';
 import { site } from '../../config/site';
 import { DELIVERABLE_STATE, roundLabel } from '../../copy/client';
-import { ApiError } from '../../lib/api';
 import { clientApi } from '../../lib/clientApi';
 import { clientFiles } from '../../lib/filesApi';
 import { formatCalendarDate, formatDate } from '../../lib/format';
@@ -25,13 +26,18 @@ type Round = Deliverable['rounds'][number];
 
 const project = ref<Project | null>(null);
 const failed = ref(false);
+const failNote = ref<Problem>({ text: '', help: false });
+const helpNote = ref(false);
 
 async function load() {
   try {
     project.value = await clientApi.deliverables();
     failed.value = false;
-  } catch {
-    if (!project.value) failed.value = true;
+  } catch (e) {
+    if (!project.value) {
+      failed.value = true;
+      failNote.value = describe(e, 'We could not load your project just now. Please reload the page in a moment.');
+    }
   }
 }
 usePolling(load);
@@ -75,8 +81,10 @@ async function openFile(r: Round) {
   problem.value = '';
   try {
     window.open(await clientFiles.downloadUrl(r.document!.id), '_blank', 'noopener');
-  } catch {
-    problem.value = 'That file could not be opened just now. Please try again.';
+  } catch (e) {
+    const r = describe(e, 'That file could not be opened just now. Please try again.');
+    problem.value = r.text;
+    helpNote.value = r.help;
   }
 }
 
@@ -96,7 +104,9 @@ async function act(work: () => Promise<Project>, after: () => void) {
     project.value = await work();
     after();
   } catch (e) {
-    problem.value = SAYS[e instanceof ApiError ? e.code : ''] ?? 'That did not go through, so nothing was saved. Please try again.';
+    const r = describe(e, 'That did not go through, so nothing was saved. Please try again.', SAYS);
+    problem.value = r.text;
+    helpNote.value = r.help;
   } finally {
     busy.value = false;
   }
@@ -111,6 +121,7 @@ const decide = (r: Round, outcome: 'approved' | 'changes_requested') =>
 function askChanges(r: Round) {
   if (!(comment.value[r.id] ?? '').trim()) {
     problem.value = SAYS.comment_required!;
+    helpNote.value = false;
     return;
   }
   void decide(r, 'changes_requested');
@@ -137,11 +148,11 @@ const doneCount = computed(() => (project.value?.deliverables ?? []).filter((d) 
 
 <template>
   <h1>Your project</h1>
-  <p v-if="failed" class="problem" role="alert">We could not load your project just now. Please reload the page in a moment.</p>
+  <ProblemNote v-if="failed" :text="failNote.text" :help="failNote.help" />
   <p v-else-if="!project" role="status">Loading…</p>
   <template v-else>
     <p v-if="project.projectName" class="hint">{{ project.projectName }}</p>
-    <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+    <ProblemNote :text="problem" :help="helpNote" />
     <section v-if="!started" class="panel">
       <p>Your project starts once the steps in <router-link :to="{ name: 'getting-started' }">Getting started</router-link> are done. {{ owner }} will let you know.</p>
     </section>

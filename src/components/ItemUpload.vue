@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import ProblemNote from './ProblemNote.vue';
+import { describe } from '../lib/problems';
 import PortalIcon from './PortalIcon.vue';
 import BaseProgress from '../ui/BaseProgress.vue';
 // One upload button for one requested document (a "Still needed" item).
 // The file is checked by the API; when it is Ready, the item shows Received.
 import { ref } from 'vue';
-import { ApiError } from '../lib/api';
 import { clientFiles } from '../lib/filesApi';
 
 const props = defineProps<{ itemId?: string; label: string }>();
@@ -13,6 +14,7 @@ const emit = defineEmits<{ uploaded: [] }>();
 const busy = ref(false);
 const progress = ref(0);
 const problem = ref('');
+const helpNote = ref(false);
 
 const REASONS: Record<string, string> = {
   file_type_not_accepted: 'That file type is not accepted. Use PDF, Word, Excel, PowerPoint, PNG, JPG, text, CSV, MP4 or MP3.',
@@ -38,8 +40,9 @@ async function chosen(event: Event) {
     await clientFiles.upload(file, props.itemId ? { itemId: props.itemId } : {}, (p) => (progress.value = p));
     emit('uploaded');
   } catch (e) {
-    problem.value =
-      (e instanceof ApiError && REASONS[e.code]) || 'The upload did not finish. Nothing was saved; please try again.';
+    const r = describe(e, 'The upload did not finish. Nothing was saved; please try again.', REASONS);
+    problem.value = r.text;
+    helpNote.value = r.help;
   } finally {
     busy.value = false;
   }
@@ -53,6 +56,6 @@ async function chosen(event: Event) {
       <input class="sr-only" type="file" :disabled="busy" @change="chosen" />
     </label>
     <BaseProgress v-if="busy" :value="progress" :label="`Uploading ${label}`" />
-    <span v-if="problem" role="alert" class="problem">{{ problem }}</span>
+    <ProblemNote :text="problem" :help="helpNote" />
   </span>
 </template>

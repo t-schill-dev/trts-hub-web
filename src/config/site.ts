@@ -31,7 +31,11 @@ const brandShortName =
 const ledgerlineRaw = (env.VITE_LEDGERLINE_URL ?? '').trim().replace(/\/+$/, '');
 if (ledgerlineRaw && new URL(ledgerlineRaw).protocol !== 'https:') throw new Error('VITE_LEDGERLINE_URL must start with https://');
 
+const supportEmail = required('VITE_SUPPORT_EMAIL', env.VITE_SUPPORT_EMAIL);
+if (!/^\S+@\S+\.\S+$/.test(supportEmail)) throw new Error('VITE_SUPPORT_EMAIL must be an email address');
+
 export const site = {
+  supportEmail,
   brandName,
   ledgerlineUrl: ledgerlineRaw || null,
   brandShortName,

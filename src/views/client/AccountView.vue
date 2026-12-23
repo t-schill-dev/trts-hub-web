@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ProblemNote from '../../components/ProblemNote.vue';
+import { describe, type Problem } from '../../lib/problems';
 import BaseButton from '../../ui/BaseButton.vue';
 import { onMounted, ref } from 'vue';
 import { clientApi } from '../../lib/clientApi';
@@ -12,6 +14,7 @@ const router = useRouter();
 
 const remindersOn = ref<boolean | null>(null);
 const remindersProblem = ref('');
+const remindersHelp = ref(false);
 onMounted(async () => {
   try {
     remindersOn.value = (await clientApi.reminders()).remindersOn;
@@ -23,8 +26,10 @@ async function setReminders(on: boolean) {
   remindersProblem.value = '';
   try {
     remindersOn.value = (await clientApi.setReminders(on)).remindersOn;
-  } catch {
-    remindersProblem.value = 'That did not save. Please try again.';
+  } catch (e) {
+    const r = describe(e, 'That did not save. Please try again.');
+    remindersProblem.value = r.text;
+    remindersHelp.value = r.help;
   }
 }
 
@@ -51,7 +56,7 @@ async function signOut() {
         Send me a gentle email reminder before something of mine is due
       </label>
       <p class="hint" role="status">Reminders are {{ remindersOn ? 'on' : 'off' }}. You still get one email when something new happens.</p>
-      <p v-if="remindersProblem" class="problem" role="alert">{{ remindersProblem }}</p>
+      <ProblemNote :text="remindersProblem" :help="remindersHelp" />
     </template>
     <p class="hint">You are signed out after 30 minutes without activity.</p>
     <BaseButton type="button" @click="signOut" icon="signout">Sign out</BaseButton>

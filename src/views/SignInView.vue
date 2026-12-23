@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ProblemNote from '../components/ProblemNote.vue';
+import { describe } from '../lib/problems';
 import BaseInput from '../ui/BaseInput.vue';
 import BaseButton from '../ui/BaseButton.vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
@@ -20,12 +22,14 @@ const step = ref<'email' | 'code'>('email');
 const busy = ref(false);
 const message = ref('');
 const problem = ref('');
+const helpNote = ref(false);
 const codeInput = ref<HTMLInputElement | null>(null);
 const checkBox = ref<HTMLElement | null>(null);
 let check: TurnstileHandle | null = null;
 const checkFailed = ref(false);
 
 const idleNotice = computed(() => route.query.reason === 'idle');
+const expiredNotice = computed(() => route.query.reason === 'expired');
 // Signed in on the other side's address: the router signed the person out and sent them here.
 const wrongAddress = computed(() => {
   const side = route.query.wrong === 'client' ? 'client' : route.query.wrong === 'staff' ? 'staff' : null;
@@ -40,11 +44,13 @@ async function sendCode() {
   problem.value = '';
   if (!/^\S+@\S+\.\S+$/.test(email.value.trim())) {
     problem.value = 'Type your email address, for example name@organization.org.';
+    helpNote.value = false;
     document.getElementById('email')?.focus();
     return;
   }
   if (check && !check.token()) {
     problem.value = 'Please wait for the security check above to finish, then try again.';
+    helpNote.value = false;
     return;
   }
   busy.value = true;
@@ -58,14 +64,13 @@ async function sendCode() {
     await nextTick();
     codeInput.value?.focus();
   } catch (e) {
-    problem.value =
-      e instanceof ApiError && e.code === 'invalid_email'
-        ? 'That email address does not look right. Please check it and try again.'
-        : e instanceof ApiError && e.code === 'too_many_requests'
-          ? TOO_MANY
-          : e instanceof ApiError && e.code === 'captcha_failed'
-            ? 'The security check did not pass. Please try it again.'
-            : 'We could not send the code just now. Please try again in a moment.';
+    const r = describe(e, 'We could not send the code just now. Please try again in a moment.', {
+      invalid_email: 'That email address does not look right. Please check it and try again.',
+      too_many_requests: TOO_MANY,
+      captcha_failed: 'The security check did not pass. Please try it again.',
+    });
+    problem.value = r.text;
+    helpNote.value = r.help;
   } finally {
     check?.reset(); // a token works once (no-op when the form has been replaced)
     busy.value = false;
@@ -76,6 +81,7 @@ async function checkCode() {
   problem.value = '';
   if (!/^\d{6,8}$/.test(code.value.trim())) {
     problem.value = 'Type the code from the email. Only the numbers, no spaces.';
+    helpNote.value = false;
     document.getElementById('code')?.focus();
     return;
   }
@@ -85,10 +91,12 @@ async function checkCode() {
     await router.push({ name: session.isAdmin ? 'admin-today' : 'home' });
   } catch (e) {
     // Your entries stay in the form so you can fix them.
-    problem.value =
-      e instanceof ApiError && e.code === 'too_many_requests'
-        ? TOO_MANY
-        : 'That code did not work. Check the digits, or go back to ask for a new code.';
+    // A wrong or old code is the person's to fix; a server failure is ours, and is not blamed on the code.
+    const r = describe(e, 'That code did not work. Check the digits, or go back to ask for a new code.', {
+      too_many_requests: TOO_MANY,
+    });
+    problem.value = r.text;
+    helpNote.value = r.help;
   } finally {
     busy.value = false;
   }
@@ -158,6 +166,12 @@ function back() {
       You were signed out after 30 minutes of no activity. Nothing was lost.
     </p>
 
+    <ProblemNote v-if="session.loadProblem" :text="session.loadProblem.text" :help="session.loadProblem.help" />
+
+    <p v-if="expiredNotice" class="note" role="status">
+      Your sign-in ended, so we signed you out to keep your account safe. Nothing was lost. Please sign in again.
+    </p>
+
     <p v-if="wrongAddress" class="note" role="status">
       {{ wrongAddress.who }} sign in at
       <a v-if="wrongAddress.url" :href="wrongAddress.url">{{ wrongAddress.url.replace(/^https?:\/\//, '') }}</a>
@@ -196,7 +210,7 @@ function back() {
       </div>
     </form>
 
-    <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+    <ProblemNote :text="problem" :help="helpNote" />
   </section>
 
   <section v-if="testMode" class="card narrow test-mode-card" aria-labelledby="test-mode-title">

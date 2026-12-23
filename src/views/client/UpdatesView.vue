@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ProblemNote from '../../components/ProblemNote.vue';
+import { describe, type Problem } from '../../lib/problems';
 import BaseButton from '../../ui/BaseButton.vue';
 // Updates (the bell): what changed since the last visit, newest first. Each line says in words whether it
 // is new or already seen, and goes to the place it is about. Nothing here copies what anyone wrote.
@@ -12,6 +14,7 @@ import type { notificationRecord } from '../../contract';
 type Item = z.infer<typeof notificationRecord>;
 const items = ref<Item[] | null>(null);
 const problem = ref('');
+const helpNote = ref(false);
 const busy = ref(false);
 const count = useNotificationCount();
 
@@ -22,8 +25,10 @@ function take(r: { unread: number; items: Item[] }) {
 onMounted(async () => {
   try {
     take(await clientApi.notifications());
-  } catch {
-    problem.value = 'We could not load your updates. Please reload the page.';
+  } catch (e) {
+    const r = describe(e, 'We could not load your updates. Please reload the page.');
+    problem.value = r.text;
+    helpNote.value = r.help;
   }
 });
 async function mark(id?: string) {
@@ -31,8 +36,10 @@ async function mark(id?: string) {
   problem.value = '';
   try {
     take(await clientApi.readNotifications(id));
-  } catch {
-    problem.value = 'That did not save. Please try again.';
+  } catch (e) {
+    const r = describe(e, 'That did not save. Please try again.');
+    problem.value = r.text;
+    helpNote.value = r.help;
   } finally {
     busy.value = false;
   }
@@ -42,7 +49,7 @@ async function mark(id?: string) {
 <template>
   <h1>Updates</h1>
   <section class="panel" aria-label="Updates">
-    <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+    <ProblemNote :text="problem" :help="helpNote" />
     <p v-if="!items && !problem" role="status">Loading…</p>
     <p v-else-if="items && !items.length" class="hint">Nothing new yet. When something changes, you will see it here and get one email.</p>
     <template v-else-if="items">

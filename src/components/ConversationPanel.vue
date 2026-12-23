@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import ProblemNote from './ProblemNote.vue';
+import { describe } from '../lib/problems';
 import BaseTextarea from '../ui/BaseTextarea.vue';
 import BaseButton from '../ui/BaseButton.vue';
 // The project conversation: one running thread per project for questions that belong to no deliverable.
 // Composer on top, then the cards (DiscussionThread). Refreshes quietly while the page is open.
 import { computed, onMounted, ref, watch } from 'vue';
-import { ApiError } from '../lib/api';
 import { usePolling } from '../lib/usePolling';
 import DiscussionThread from './DiscussionThread.vue';
 
@@ -27,13 +28,21 @@ const failed = ref(false);
 const draft = ref('');
 const busy = ref(false);
 const problem = ref('');
+const helpNote = ref(false);
+const failNote = ref('');
+const failHelp = ref(false);
 
 async function refresh() {
   try {
     comments.value = (await props.load()).comments;
     failed.value = false;
-  } catch {
-    if (!comments.value) failed.value = true;
+  } catch (e) {
+    if (!comments.value) {
+      failed.value = true;
+      const r = describe(e, 'The conversation could not load just now. Please reload the page in a moment.');
+      failNote.value = r.text;
+      failHelp.value = r.help && !props.remove;
+    }
   }
 }
 usePolling(() => {
@@ -49,6 +58,7 @@ async function send() {
   problem.value = '';
   if (!text) {
     problem.value = 'Write your message first.';
+    helpNote.value = false;
     return;
   }
   busy.value = true;
@@ -56,9 +66,11 @@ async function send() {
     comments.value = (await props.post(text)).comments;
     draft.value = '';
   } catch (e) {
-    problem.value = e instanceof ApiError && e.code === 'wrong_phase'
-      ? 'This project is closed, so it takes no new messages.'
-      : 'That message did not send. Your text is still here, so you can try again.';
+    const r = describe(e, 'That message did not send. Your text is still here, so you can try again.', {
+      wrong_phase: 'This project is closed, so it takes no new messages.',
+    });
+    problem.value = r.text;
+    helpNote.value = r.help && !props.remove;
   } finally {
     busy.value = false;
   }
@@ -68,8 +80,9 @@ async function removeOne(id: string) {
   try {
     await props.remove!(id);
     await refresh();
-  } catch {
-    problem.value = 'That did not delete. Please try again.';
+  } catch (e) {
+    problem.value = describe(e, 'That did not delete. Please try again.').text;
+    helpNote.value = false;
   }
 }
 // One round-shaped group so the thread shows it newest first, with no round divider.
@@ -78,7 +91,7 @@ const fieldId = `conv-${Math.random().toString(36).slice(2, 8)}`;
 </script>
 
 <template>
-  <p v-if="failed" class="problem" role="alert">The conversation could not load just now. Please reload the page in a moment.</p>
+  <ProblemNote v-if="failed" :text="failNote" :help="failHelp" />
   <p v-else-if="!comments" role="status">Loading…</p>
   <div v-else class="discussion conversation-panel">
     <form v-if="canWrite" class="composer" novalidate @submit.prevent="send">
@@ -86,7 +99,7 @@ const fieldId = `conv-${Math.random().toString(36).slice(2, 8)}`;
       <div class="composer-body">
         <label :for="fieldId" class="sr-only">Write a message</label>
         <BaseTextarea :id="fieldId" v-model="draft" rows="2" maxlength="4000" placeholder="Write a message…" :disabled="busy"></BaseTextarea>
-        <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+        <ProblemNote :text="problem" :help="helpNote" />
         <div class="row-actions"><BaseButton type="submit" :disabled="busy" icon="send">Send message</BaseButton></div>
       </div>
     </form>

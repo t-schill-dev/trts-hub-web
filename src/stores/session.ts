@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 import { api, ApiError, requestBody } from '../lib/api';
+import { describe, type Problem } from '../lib/problems';
 import { meResponse, requestCodeRequest, testSignInRequest, testSignInResponse, verifyCodeRequest } from '../contract';
 
 /** Who is signed in. Checked against the shared contract (GET /me). */
@@ -16,7 +17,7 @@ export interface Me {
 }
 
 export const useSession = defineStore('session', {
-  state: () => ({ me: null as Me | null, loaded: false }),
+  state: () => ({ me: null as Me | null, loaded: false, /** Set when the server could not say who is signed in (down or unreachable). */ loadProblem: null as Problem | null }),
   getters: {
     signedIn: (s) => s.me !== null,
     isAdmin: (s) => s.me?.role === 'admin',
@@ -28,9 +29,15 @@ export const useSession = defineStore('session', {
       try {
         this.me = (await api('/me', {}, meResponse)) as Me;
       } catch (e) {
-        if (!(e instanceof ApiError) || ![401, 403].includes(e.status)) throw e;
+        if (!(e instanceof ApiError) || ![401, 403].includes(e.status)) {
+          // Not "signed out": the server could not answer. Say so on the sign-in page, and ask again on the next visit.
+          this.me = null;
+          this.loadProblem = describe(e, 'We could not check your sign-in just now. Please reload the page in a moment.');
+          return;
+        }
         this.me = null;
       }
+      this.loadProblem = null;
       this.loaded = true;
     },
     async requestCode(email: string, turnstileToken?: string) {

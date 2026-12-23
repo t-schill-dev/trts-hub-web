@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ProblemNote from './ProblemNote.vue';
+import { describe } from '../lib/problems';
 import BaseTextarea from '../ui/BaseTextarea.vue';
 import BaseButton from '../ui/BaseButton.vue';
 // One comment thread on a step. The client sees it only when the owner has it
@@ -34,6 +36,7 @@ const thread = ref<Thread | null>(null);
 const draft = ref('');
 const busy = ref(false);
 const problem = ref('');
+const helpNote = ref(false);
 const ready = ref(false);
 // The form stays folded until someone asks for it, so a long step list stays short.
 // Folding it keeps the draft, so nothing typed is lost.
@@ -80,6 +83,7 @@ async function send() {
   problem.value = '';
   if (!text) {
     problem.value = 'Write your comment first.';
+    helpNote.value = false;
     field.value?.focus();
     return;
   }
@@ -88,8 +92,10 @@ async function send() {
     thread.value = await props.post(text);
     draft.value = '';
     await closeCompose();
-  } catch {
-    problem.value = 'That comment did not save. Your text is still here, so you can try again.';
+  } catch (e) {
+    const r = describe(e, 'That comment did not save. Your text is still here, so you can try again.');
+    problem.value = r.text;
+    helpNote.value = r.help && !props.ownerMode;
   } finally {
     busy.value = false;
   }
@@ -103,8 +109,10 @@ async function toggle(event: Event) {
   try {
     await props.setEnabled(enabled);
     await refresh();
-  } catch {
-    problem.value = 'That change did not save just now. Please try again.';
+  } catch (e) {
+    const r = describe(e, 'That change did not save just now. Please try again.');
+    problem.value = r.text;
+    helpNote.value = r.help && !props.ownerMode;
     await refresh();
   } finally {
     busy.value = false;
@@ -181,7 +189,7 @@ onMounted(refresh);
     </template>
 
     </template>
-    <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+    <ProblemNote :text="problem" :help="helpNote" />
   </section>
 </template>
 
