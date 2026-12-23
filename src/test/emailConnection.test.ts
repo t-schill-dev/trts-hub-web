@@ -54,6 +54,41 @@ describe('email connection notice', () => {
     expect(w.get('.notice').text()).toContain('gmail_refused');
     expect(w.get('.compose-btn').attributes('disabled')).toBeDefined();
   });
+  it('the owner switch turns the connection off and on', async () => {
+    let paused = false;
+    boot(() => (paused ? json({ connected: false, available: true, paused: true, error: 'paused' }, 503) : json({ connected: true, mailbox: 'box@mail.example', messagesTotal: 3 })));
+    const base = (globalThis.fetch as unknown as { getMockImplementation(): (u: string, i?: RequestInit) => Promise<Response> }).getMockImplementation();
+    const posts: unknown[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
+      if (String(url) === '/api/admin/email/connection' && init?.method === 'POST') {
+        const b = JSON.parse(String(init.body)) as { enabled: boolean };
+        posts.push(b); paused = !b.enabled;
+        return json({ ok: true, enabled: b.enabled });
+      }
+      return base(String(url), init);
+    });
+    const w = mount(EmailView, { global });
+    await flushPromises();
+    const sw = w.get('#mail-conn');
+    expect((sw.element as HTMLInputElement).checked).toBe(true);
+    expect(w.get('.switch-state').text()).toBe('Connected');
+    await sw.setValue(false);
+    await flushPromises();
+    expect(posts).toEqual([{ enabled: false }]);
+    expect(w.get('.switch-state').text()).toBe('Off');
+    expect(w.get('.compose-btn').attributes('disabled')).toBeDefined();
+    await w.get('#mail-conn').setValue(true);
+    await flushPromises();
+    expect(posts).toEqual([{ enabled: false }, { enabled: true }]);
+    expect(w.get('.switch-state').text()).toBe('Connected');
+  });
+  it('locks the switch when this environment has no Google sign-in', async () => {
+    boot(() => json({ connected: false, available: false, error: 'not_configured' }, 503));
+    const w = mount(EmailView, { global });
+    await flushPromises();
+    expect(w.get('#mail-conn').attributes('disabled')).toBeDefined();
+    expect(w.text()).toContain('nothing to connect');
+  });
   it('lists the conversations and shows one as plain text (no markup is run)', async () => {
     boot(() => json({ connected: true, mailbox: 'box@mail.example', messagesTotal: 3 }));
     const w = mount(EmailView, { global });
