@@ -228,6 +228,15 @@ describe('team messages', () => {
     expect(s.emailTotal).toBe(4);
     expect(s.total).toBe(7);
   });
+  it('flags an email connection problem for the owner only', async () => {
+    const s = useTeamUnread();
+    const real = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation((url, init) => (String(url) === '/api/admin/email/connection' ? json(502, { error: 'bad_gateway' }) : real(url, init)));
+    await s.load();
+    expect(s.emailProblem).toBe(false);
+    await s.load(true);
+    expect(s.emailProblem).toBe(true);
+  });
   it('the unread store keeps its last count when a check fails', async () => {
     const s = useTeamUnread();
     await s.load();
