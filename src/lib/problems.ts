@@ -54,7 +54,19 @@ export function noteFailure(e: unknown) {
   if (e instanceof ApiError) last = { code: e.code, status: e.status, at: new Date().toISOString() };
 }
 
-/** A prefilled email: the person adds a few words about what they were doing, then sends it from their own mail app. */
+/** The details sent with a report: what was shown, where, which error, when. No cookie, no sign-in detail. */
+export function reportDetails(shown: string) {
+  return {
+    message: shown.trim().slice(0, 300) || 'A problem was shown',
+    page: (typeof location === 'undefined' ? '' : location.pathname).slice(0, 200),
+    code: (last?.code ?? '').slice(0, 80),
+    status: last?.status ?? 0,
+    at: last?.at ?? new Date().toISOString(),
+    browser: (typeof navigator === 'undefined' ? '' : navigator.userAgent).slice(0, 300),
+  };
+}
+
+/** A prefilled email (the fallback when sending the report from the page fails): the person adds a few words about what they were doing, then sends it from their own mail app. */
 export function supportMailto(shown = ''): string {
   const lines = [
     'Hello,',
@@ -71,5 +83,8 @@ export function supportMailto(shown = ''): string {
     last ? `Error: ${last.code} (${last.status || 'no answer'})` : '',
     `Browser: ${typeof navigator === 'undefined' ? '' : navigator.userAgent}`,
   ].filter((l, i, a) => l !== '' || a[i - 1] !== '' || i === 0);
-  return `mailto:${site.supportEmail}?subject=${encodeURIComponent('Problem in the portal')}&body=${encodeURIComponent(lines.join('\n'))}`;
+  // The subject names the problem: the first line of what was shown, and the error code when there is one.
+  const short = shown.length > 70 ? `${shown.slice(0, 67).trimEnd()}...` : shown;
+  const subject = ['Portal problem', short, last ? `(${last.code})` : ''].filter(Boolean).join(': ').replace(': (', ' (');
+  return `mailto:${site.supportEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\n'))}`;
 }

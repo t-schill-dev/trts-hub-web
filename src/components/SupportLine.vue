@@ -1,18 +1,49 @@
 <script setup lang="ts">
-// Where to write when something broke that only we can fix. The button opens the person's own email
-// app with the details filled in; they add a few words and send it. The plain address stays visible
-// for where a mail link does not open.
+// For a problem only we can fix: one button sends the details to support, with an optional note. The client does not
+// need an email app. If sending fails too, the same details open in their email app as a last resort.
+import { ref } from 'vue';
 import { site } from '../config/site';
-import { supportMailto } from '../lib/problems';
+import { clientApi } from '../lib/clientApi';
+import { reportDetails, supportMailto } from '../lib/problems';
+import BaseButton from '../ui/BaseButton.vue';
+import BaseTextarea from '../ui/BaseTextarea.vue';
 
 const props = defineProps<{ text?: string }>();
-const mailto = () => supportMailto(props.text);
+const state = ref<'idle' | 'writing' | 'sending' | 'sent' | 'failed'>('idle');
+const note = ref('');
+
+async function send() {
+  state.value = 'sending';
+  try {
+    await clientApi.sendProblemReport({ ...reportDetails(props.text ?? ''), note: note.value.trim() });
+    state.value = 'sent';
+  } catch {
+    state.value = 'failed';
+  }
+}
 </script>
 
 <template>
   <span class="support-line">
-    This one is on our side, not yours. Please let us know and we will help.
-    <a class="button-link secondary" :href="mailto()">Report this problem by email</a>
-    <span class="hint">It opens your email app with the details filled in. Add a few words about what you were doing, then send it. Or write to {{ site.supportEmail }}.</span>
+    <template v-if="state === 'sent'">
+      <span role="status">Thank you. We got your report and will look into it. If you gave a note, we will reply to your email.</span>
+    </template>
+    <template v-else>
+      This one is on our side, not yours.
+      <template v-if="state === 'idle'">
+        Press the button and we will get the details.
+        <BaseButton type="button" variant="secondary" @click="state = 'writing'">Send report to support</BaseButton>
+      </template>
+      <template v-else>
+        <span class="hint">Optional: tell us what you were doing. We send the details of the problem with it, and your name and email so we can reply.</span>
+        <BaseTextarea v-model="note" :rows="3" :maxlength="1000" :disabled="state === 'sending'" aria-label="What you were doing (optional)" />
+        <BaseButton type="button" :disabled="state === 'sending'" @click="send">{{ state === 'sending' ? 'Sending…' : 'Send report' }}</BaseButton>
+      </template>
+      <span v-if="state === 'failed'" role="alert" class="hint">
+        The report did not send. You can
+        <a :href="supportMailto(props.text)">send it from your email app</a>
+        or write to {{ site.supportEmail }}.
+      </span>
+    </template>
   </span>
 </template>

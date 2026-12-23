@@ -35,16 +35,34 @@ suite('which errors need support', () => {
 });
 
 suite('the support note', () => {
-  it('shows a mailto link and the plain address only when asked', () => {
+  it('offers a Send report button only when asked, and sends the details with the note', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(200, { ok: true }));
+    describe(new ApiError(500, 'unknown_error'), 'x');
     const on = mount(ProblemNote, { props: { text: 'Did not save.', help: true } });
-    const href = decodeURIComponent(on.get('a').attributes('href')!);
+    expect(on.text()).toContain('on our side');
+    await on.get('button').trigger('click');
+    await on.get('textarea').setValue('I was uploading my logo.');
+    await on.findAll('button').find((b) => b.text() === 'Send report')!.trigger('click');
+    await flushPromises();
+    const [path, init] = fetchMock.mock.calls[0]!;
+    expect(String(path)).toBe('/api/me/problem-report');
+    const sent = JSON.parse(String((init as RequestInit).body));
+    expect(sent).toMatchObject({ message: 'Did not save.', code: 'unknown_error', status: 500, note: 'I was uploading my logo.' });
+    expect(on.text()).toContain('Thank you');
+    expect(mount(ProblemNote, { props: { text: 'Did not save.' } }).find('button').exists()).toBe(false);
+    expect(mount(ProblemNote, { props: { text: '', help: true } }).html()).not.toContain('button');
+  });
+  it('falls back to the email app when the report cannot be sent', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(500, { error: 'boom' }));
+    const w = mount(ProblemNote, { props: { text: 'Did not save.', help: true } });
+    await w.get('button').trigger('click');
+    await w.findAll('button').find((b) => b.text() === 'Send report')!.trigger('click');
+    await flushPromises();
+    const href = decodeURIComponent(w.get('a').attributes('href')!);
     expect(href).toContain(`mailto:${site.supportEmail}`);
     expect(href).toContain('Message shown: Did not save.');
     expect(href).toContain('What I was doing');
-    expect(on.text()).toContain(site.supportEmail);
-    const off = mount(ProblemNote, { props: { text: 'Did not save.' } });
-    expect(off.find('a').exists()).toBe(false);
-    expect(mount(ProblemNote, { props: { text: '', help: true } }).html()).not.toContain(site.supportEmail);
+    expect(w.text()).toContain(site.supportEmail);
   });
 });
 
@@ -54,6 +72,7 @@ suite('the prefilled email', () => {
     const href = decodeURIComponent(supportMailto('Did not save.'));
     expect(href).toContain('Error: books_unavailable (502)');
     expect(href).toContain('Time: 20');
+    expect(href).toContain('subject=Portal problem: Did not save. (books_unavailable)');
     expect(href.toLowerCase()).not.toContain('cookie');
   });
 });
@@ -81,12 +100,12 @@ suite('a failed load on a client page', () => {
     const w = mount(ActionsView, { global: { stubs: { 'router-link': true } } });
     await flushPromises();
     expect(w.text()).toContain('We could not load your actions');
-    expect(w.text()).toContain(site.supportEmail);
+    expect(w.text()).toContain('Send report to support');
     vi.restoreAllMocks();
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('x'));
     const w2 = mount(ActionsView, { global: { stubs: { 'router-link': true } } });
     await flushPromises();
     expect(w2.text()).toContain('check your internet connection');
-    expect(w2.text()).not.toContain(site.supportEmail);
+    expect(w2.text()).not.toContain('Send report to support');
   });
 });
