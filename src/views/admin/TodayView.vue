@@ -117,6 +117,26 @@ async function finishRow(r: Row, event: Event) {
   }
 }
 
+/** "No show" on a call that has started: the call leaves the list, a note and a follow-up task are made. */
+const noShowBusy = ref('');
+const noShowNote = ref('');
+async function markNoShow(r: Row) {
+  if (!r.noShowUid || noShowBusy.value) return;
+  noShowBusy.value = r.noShowUid;
+  noShowNote.value = '';
+  problem.value = '';
+  try {
+    await adminApi.markBookingNoShow(r.noShowUid);
+    calls.value = calls.value.filter((k) => k.uid !== r.noShowUid);
+    noShowNote.value = `Marked as a no show: ${r.sub}. It is on their timeline and a follow-up task is on Today. If the rebooking rule is On, they get one short email with your booking link.`;
+    await load();
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+  } finally {
+    noShowBusy.value = '';
+  }
+}
+
 // ---- Today's few: up to 5 suggested contacts a day. Never added by itself; one click adds one person to New. ----
 const few = ref<TodaysFewItem[]>([]);
 const fewLeft = ref(0);
@@ -236,6 +256,8 @@ type Row = {
   to: RouteLocationRaw; orgId: string;
   /** Set on tasks: the owner can check the row off here. */
   taskId?: string;
+  /** Set on a call that has already started: the owner can mark it "No show". */
+  noShowUid?: string;
 };
 const byUrgency = (a: Row, b: Row) => a.rank - b.rank || a.sort.localeCompare(b.sort);
 /** The band a row sits in: 0 Late, 1 Today, 2 Coming up (dated later), 3 No date. */
@@ -280,7 +302,8 @@ const contactRows = computed<Row[]>(() => {
   }
   for (const k of todaysCalls.value) {
     rows.push({ key: `c-${k.uid}`, kind: 'Call', title: k.title, sub: k.organizationName, when: callTime(k.startsAt), tone: 'today',
-      rank: 1, sort: k.startsAt, to: { name: 'organization', params: { id: k.organizationId } }, orgId: k.organizationId });
+      rank: 1, sort: k.startsAt, to: { name: 'organization', params: { id: k.organizationId } }, orgId: k.organizationId,
+      noShowUid: new Date(k.startsAt).getTime() <= Date.now() ? k.uid : undefined });
   }
   for (const c of websiteLeads.value) {
     rows.push({ key: `lead-${c.organizationId}`, kind: 'New lead', title: c.name,
@@ -355,6 +378,7 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
         <h2 id="next-h">Do next</h2>
         <p class="today-counts">{{ countsLine }}</p>
       </div>
+      <p v-if="noShowNote" class="ok" role="status">{{ noShowNote }}</p>
       <p v-if="!rows.length" class="note all-clear m-fade-in">Nothing is waiting on you in Clients, the pipeline, calendar or messages.</p>
       <div v-for="b in bands" :key="b.rank" class="band">
         <h3 class="band-h" :class="`band-${b.rank}`">{{ b.label }} <span class="group-count">{{ b.rows.length }}</span></h3>
@@ -368,6 +392,7 @@ const upcomingCount = computed(() => later.value.length + laterCalls.value.lengt
               <span v-if="r.sub" class="row-sub">{{ r.sub }}</span>
             </span>
             <span class="tag" :class="`tag-${r.tone}`">{{ r.when }}</span>
+            <BaseButton v-if="r.noShowUid && session.isOwner" type="button" variant="secondary" :disabled="noShowBusy === r.noShowUid" @click="markNoShow(r)">No show<span class="sr-only">: {{ r.sub }}</span></BaseButton>
           </li>
         </ul>
       </div>

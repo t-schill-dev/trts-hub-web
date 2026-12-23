@@ -160,3 +160,42 @@ describe('Today Do next', () => {
     expect(items[0]!.classes()).toContain('tone-overdue');
   });
 });
+
+describe('Today: No show on a call', () => {
+  const started = new Date(Date.now() - 60_000).toISOString();
+  const withCall = { ...data, followUps: [], tasks: [], calls: [{ uid: 'c9', title: 'Discovery call', startsAt: started, organizationId: ORG, organizationName: 'Youth camp nonprofit' }] };
+  const noShowButton = (w: ReturnType<typeof mount>) => w.findAll('button').find((b) => b.text().startsWith('No show'));
+
+  it('the owner marks a started call as a no show; the call leaves the list and a note says what happened', async () => {
+    as('owner');
+    let marked = false;
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
+      if (String(url) === '/api/admin/bookings/c9/no-show' && init?.method === 'POST') { marked = true; return json(200, { ok: true }); }
+      if (String(url) === '/api/admin/today') return json(200, marked ? { ...withCall, calls: [] } : withCall);
+      return json(404, { error: 'not_found' });
+    });
+    const w = mount(TodayView, { global: { stubs } });
+    await flushPromises();
+    expect(w.text()).toContain('Discovery call');
+    await noShowButton(w)!.trigger('click');
+    await flushPromises();
+    expect(marked).toBe(true);
+    expect(w.text()).not.toContain('Discovery call');
+    expect(w.text()).toContain('Marked as a no show');
+  });
+
+  it('a call that has not started has no button, and the assistant never sees it', async () => {
+    as('owner');
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url) =>
+      String(url) === '/api/admin/today' ? json(200, { ...withCall, calls: [{ ...withCall.calls[0]!, startsAt: new Date(Date.now() + 3_600_000).toISOString() }] }) : json(404, { error: 'not_found' }));
+    let w = mount(TodayView, { global: { stubs } });
+    await flushPromises();
+    expect(noShowButton(w)).toBeUndefined();
+    vi.restoreAllMocks();
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url) => (String(url) === '/api/admin/today' ? json(200, withCall) : json(404, { error: 'not_found' })));
+    as('assistant');
+    w = mount(TodayView, { global: { stubs } });
+    await flushPromises();
+    expect(noShowButton(w)).toBeUndefined();
+  });
+});

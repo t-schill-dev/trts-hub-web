@@ -210,6 +210,8 @@ export const adminApi = {
   resetContactFollowUp: (organizationId: string, key?: string) =>
     api(`/admin/organizations/${organizationId}/follow-up${key ? `/${key}` : ''}`, json('DELETE', {}), c.contactFollowUpCard),
   markCallMissed: (organizationId: string) => api(`/admin/organizations/${organizationId}/call-missed`, json('POST', {}), c.callMissedResponse),
+  /** "No show" on one booked call that has started: timeline note, follow-up task, and the rebooking rule's event. */
+  markBookingNoShow: (uid: string) => api(`/admin/bookings/${encodeURIComponent(uid)}/no-show`, json('POST', {}), c.callMissedResponse),
   /** Items 3 or more business days overdue, most overdue first. */
   overdue: () => api('/admin/overdue', {}, c.overdueResponse),
   reminderSettings: (organizationId: string) => api(`/admin/reminders?organizationId=${encodeURIComponent(organizationId)}`, {}, c.reminderSettingsResponse),
