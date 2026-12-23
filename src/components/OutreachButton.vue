@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../copy/problems';
 // Reach out to cold leads. The button lives on Today. It opens a window with the leads the CRM recommends (the "not
 // contacted" column), and why each fits. When the owner approves, one DRAFT per lead is written to Drafts to review.
 // Nothing is ever sent from here: the owner reads each draft and sends it by hand.
@@ -48,14 +49,14 @@ async function show() {
 async function setPaused(paused: boolean) {
   problem.value = '';
   try { await adminApi.setOutreach({ paused }); await load(); }
-  catch (e) { problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.'; }
+  catch (e) { problem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.saveFailed; }
 }
 async function saveCap() {
   const n = Number(cap.value);
   if (!Number.isInteger(n) || n < 1 || n > 25) { problem.value = 'Choose a daily limit from 1 to 25.'; return; }
   problem.value = '';
   try { await adminApi.setOutreach({ dailyCap: n }); await load(); }
-  catch (e) { problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.'; }
+  catch (e) { problem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.saveFailed; }
 }
 // Copy for Claude: the leads are reserved here (so they count toward today's limit and are never picked twice), and the
 // prompt for the owner's Claude chat is copied. Claude saves the drafts to Gmail and writes a report to paste back below.

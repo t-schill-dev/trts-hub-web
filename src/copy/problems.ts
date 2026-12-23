@@ -3,6 +3,8 @@
 // file: the support address comes from .env through site.
 import { site } from '../config/site';
 
+const STORAGE_UNAVAILABLE = 'File storage is not available just now. Please try again later.';
+const STORAGE_LOCAL_ONLY = 'File uploads do not work on a local copy of the portal. Please upload on the UAT portal instead.';
 export const PROBLEMS = {
   offline: 'We could not reach the portal. Please check your internet connection and try again.',
 
@@ -38,14 +40,14 @@ export const PROBLEMS = {
   uploadItem: {
     file_type_not_accepted: 'That file type is not accepted. Use PDF, Word, Excel, PowerPoint, PNG, JPG, text, CSV, MP4 or MP3.',
     file_rejected: 'The file did not match its name or size, so it was not saved. Please try again.',
-    storage_unavailable: 'File storage is not available just now. Please try again later.',
+    storage_unavailable: STORAGE_UNAVAILABLE,
     upload_file_unreadable: 'This phone could not read the file, so nothing was sent. If it is in iCloud, save it to the phone first, then try again.',
     upload_start_failed: 'The upload could not start, so nothing was sent. Please try again.',
     upload_check_failed: 'The file was sent, but the last check did not finish, so it was not saved. Please try again.',
     upload_refused: 'The file storage did not accept the upload, so nothing was saved. Please try again.',
     upload_connection_lost: 'The connection dropped while the file was sending, so nothing was saved. Please try again.',
-    storage_local_only: 'File uploads do not work on a local copy of the portal. Please upload on the UAT portal instead.',
-  } as Record<string, string>,
+    storage_local_only: STORAGE_LOCAL_ONLY,
+  } satisfies Record<string, string>,
   /** Files page. {accepted} and {limit} are filled in by the page. */
   uploadFiles: {
     file_type_not_accepted: 'That file type is not accepted. Accepted: {accepted}.',
@@ -57,18 +59,39 @@ export const PROBLEMS = {
     upload_start_failed: 'The upload could not start, so nothing was sent. Please try again. If it fails again, let us know the time.',
     upload_check_failed: 'The file was sent, but the last check did not finish, so it was not saved. Please try again. If it fails again, let us know the time.',
     upload_refused: 'The file storage did not accept the upload, so nothing was saved. Please try again. If it fails again, let us know the time.',
-    storage_unavailable: 'File storage is not available just now. Please try again later.',
-    storage_local_only: 'File uploads do not work on a local copy of the portal. Please upload on the UAT portal instead.',
+    storage_unavailable: STORAGE_UNAVAILABLE,
+    storage_local_only: STORAGE_LOCAL_ONLY,
     invalid_input: 'Choose a file up to {limit}.',
-  } as Record<string, string>,
+  } satisfies Record<string, string>,
 
   // Project decisions
   project: {
     not_approver: 'Only the person named to approve this project can decide. You can still add a comment.',
     round_closed: 'That round is already closed. Please reload the page.',
     comment_required: 'Please say what should change before you ask for changes.',
-  } as Record<string, string>,
+  } satisfies Record<string, string>,
   wrongPhaseMessages: 'This project is closed, so it takes no new messages.',
+
+  // Used in more than one place in the app
+  daysMustBeAWhole: 'Days must be a whole number from 0 to 60.',
+  keepAtLeastOneOnboarding: 'Keep at least one onboarding step.',
+  pleaseEnterTheProjectName: 'Please enter the project name.',
+  thatChangeDidNotSave: 'That change did not save. Please try again.',
+  thatDidNotSendPlease: 'That did not send. Please try again.',
+  thatDidNotWorkPlease: 'That did not work. Please try again.',
+  thatNoteDidNotSave: 'That note did not save. Your text is still here, so you can try again.',
+  theMailboxIsNotConnected: 'The mailbox is not connected here yet.',
+  typeATitleForThe: 'Type a title for the deliverable.',
+  typeATitleForThe2: 'Type a title for the step.',
+  typeThe6DigitCode: 'Type the 6-digit code. Only the numbers, no spaces.',
+  typeTheValueAsA: 'Type the value as a number, for example 4200.',
+  typeTheirEmailAddress: 'Type their email address.',
+  weCouldNotSaveThat: 'We could not save that. Please try again.',
+  weCouldNotSaveThe: 'We could not save the follow-up. Please try again.',
+  writeYourMessageFirst: 'Write your message first.',
+
+  typeWhatTheTaskIs: 'Type what the task is.',
+  typeTheirNameFirst: 'Type their name first.',
 
   // Signing in
   tooMany: 'Too many tries in a short time. Please wait a minute, then try again.',

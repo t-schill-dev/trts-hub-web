@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../../copy/problems';
 // Settings > Email signatures (owner only). The signature goes under a message when you press Send in Email. Each one
 // has a version for the mail (HTML) and a plain-text version for mail apps that show no formatting.
 import { computed, onMounted, ref } from 'vue';
@@ -58,7 +59,7 @@ async function save() {
     if (again) pick(again);
     saved.value = true;
   } catch (e) {
-    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.saveFailed;
   } finally {
     busy.value = false;
   }

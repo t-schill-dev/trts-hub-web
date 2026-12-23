@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../copy/problems';
 // Drafts: text written for you from what is in the portal (no AI unless you press a wording button), for you to read,
 // edit and send by hand. Laid out like the inbox: the list on the left, the open draft on the right. Nothing here is
 // sent or shown to a client. The wording buttons ask Claude for a suggestion; a suggestion only replaces the text in
@@ -83,7 +84,7 @@ async function save() {
     emit('edited', d.id, subject.value, text.value);
     previous.value = null;
   } catch (e) {
-    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.saveFailed;
   } finally {
     working.value = false;
   }

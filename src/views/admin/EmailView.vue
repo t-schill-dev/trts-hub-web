@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../../copy/problems';
 // Inbox shell (plan: docs/phases/email-steps-and-rules-2026-12-08.md, step 1).
 // Layout only: no mailbox is connected, nothing is read or sent, and no
 // example mail is shown. Later steps fill the list and the reading pane.
@@ -281,7 +282,7 @@ async function setFolder(labelId: string, on: boolean) {
       closeThread();
     }
   } catch (e) {
-    mailProblem.value = e instanceof ApiError ? (ACTION_PROBLEM[e.code] ?? explain(e.code, e.field)) : 'That change did not save. Please try again.';
+    mailProblem.value = e instanceof ApiError ? (ACTION_PROBLEM[e.code] ?? explain(e.code, e.field)) : PROBLEMS.thatChangeDidNotSave;
   }
 }
 const addable = computed(() => labels.value.filter((l) => !thread.value?.labels.includes(l.id)));
@@ -289,7 +290,7 @@ const ACTION_PROBLEM: Record<string, string> = {
   label_exists: 'Gmail already has a folder with that name.',
   gmail_read_only: 'Gmail has not allowed changes from the hub yet. The Google access needs the "modify" permission.',
   gmail_refused: 'Gmail did not accept that change. Please try again in a minute.',
-  not_configured: 'The mailbox is not connected here yet.',
+  not_configured: PROBLEMS.theMailboxIsNotConnected,
 };
 // Opening marks the conversation read. The list changes at once; if Gmail refuses, it goes back to bold and says why.
 async function markRead(id: string) {
@@ -312,7 +313,7 @@ async function act(id: string, action: MailAction, show = true) {
   try {
     await adminApi.mailAction(id, action);
   } catch (e) {
-    if (show) mailProblem.value = e instanceof ApiError ? (ACTION_PROBLEM[e.code] ?? explain(e.code, e.field)) : 'That change did not save. Please try again.';
+    if (show) mailProblem.value = e instanceof ApiError ? (ACTION_PROBLEM[e.code] ?? explain(e.code, e.field)) : PROBLEMS.thatChangeDidNotSave;
     return;
   }
   void menuCount.refreshEmail();
@@ -415,7 +416,7 @@ async function resolveDraft(id: string, status: 'sent' | 'discarded') {
     await adminApi.resolveDraft(id, status);
     drafts.value = drafts.value.filter((d) => d.id !== id);
   } catch (e) {
-    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.saveFailed;
   } finally {
     draftBusy.value = '';
   }
@@ -426,7 +427,7 @@ async function optOut(d: StaffDraft) {
   try {
     await adminApi.setDoNotContact(d.organizationId, true);
   } catch (e) {
-    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.saveFailed;
     draftBusy.value = '';
     return;
   }

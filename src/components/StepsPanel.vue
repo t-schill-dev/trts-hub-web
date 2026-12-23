@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../copy/problems';
 import PortalIcon from './PortalIcon.vue';
 import BaseInput from '../ui/BaseInput.vue';
 import BaseButton from '../ui/BaseButton.vue';
@@ -86,7 +87,7 @@ async function openInvoiceFile(documentId: string) {
   try {
     window.open(await adminFiles(props.organizationId).downloadUrl(documentId), '_blank', 'noopener');
   } catch {
-    notice.value = { ok: false, text: 'The file could not be opened just now. Please try again.' };
+    notice.value = { ok: false, text: PROBLEMS.fileOpenFailedShort };
   }
 }
 const removeInvoiceFile = (s: Step, documentId: string) =>
@@ -186,7 +187,7 @@ const askEdit = (s: Step) => (hasHistory(s) ? (warn.value = { kind: 'edit', step
 async function saveEdit(s: Step) {
   const f = editForm.value!;
   if (!f.title.trim()) {
-    notice.value = { ok: false, text: 'Type a title for the step.' };
+    notice.value = { ok: false, text: PROBLEMS.typeATitleForThe2 };
     return;
   }
   const ok = await run(

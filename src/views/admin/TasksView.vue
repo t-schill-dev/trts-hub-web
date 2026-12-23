@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../../copy/problems';
 // Tasks: every open task in one place, with four counts on top (open, due today, overdue, finished in the last 7 days).
 // The owner adds and finishes tasks here; the assistant reads. A task made from a client message links back to it.
 import BaseInput from '../../ui/BaseInput.vue';
@@ -82,7 +83,7 @@ async function finish(t: CrmTaskDetail) {
     notice.value = `Done: ${t.title}`;
     await load();
   } catch (e) {
-    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.saveFailed;
   }
 }
 
@@ -97,7 +98,7 @@ function startEdit(t: CrmTaskDetail) {
 }
 async function saveEdit() {
   editMissing.value = ''; problem.value = ''; notice.value = '';
-  if (!edit.value.title.trim()) { editMissing.value = 'Type what the task is.'; return; }
+  if (!edit.value.title.trim()) { editMissing.value = PROBLEMS.typeWhatTheTaskIs; return; }
   busy.value = true;
   try {
     await adminApi.crmUpdateTask(editId.value!, { title: edit.value.title.trim(), dueOn: edit.value.dueOn || null, organizationId: edit.value.organizationId || null });
@@ -105,7 +106,7 @@ async function saveEdit() {
     editId.value = null;
     await load();
   } catch (e) {
-    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.saveFailed;
   } finally {
     busy.value = false;
   }
@@ -119,7 +120,7 @@ const busy = ref(false);
 const missing = ref('');
 async function add() {
   missing.value = ''; problem.value = ''; notice.value = '';
-  if (!title.value.trim()) { missing.value = 'Type what the task is.'; return; }
+  if (!title.value.trim()) { missing.value = PROBLEMS.typeWhatTheTaskIs; return; }
   busy.value = true;
   try {
     await adminApi.crmAddTask({ title: title.value.trim(), dueOn: dueOn.value || null, organizationId: organizationId.value || null });
@@ -127,7 +128,7 @@ async function add() {
     title.value = ''; dueOn.value = ''; organizationId.value = ''; adding.value = false;
     await load();
   } catch (e) {
-    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.saveFailed;
   } finally {
     busy.value = false;
   }

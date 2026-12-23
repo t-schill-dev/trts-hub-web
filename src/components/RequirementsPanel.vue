@@ -121,20 +121,20 @@ async function add() {
     busy.value = false;
   }
 }
-const approve = (r: Req) => run(async () => takeClient(await clientApi.approveRequirement(r.id)), 'That did not save. Please try again.');
+const approve = (r: Req) => run(async () => takeClient(await clientApi.approveRequirement(r.id)), PROBLEMS.saveFailed);
 
 // ---- discussion
 const drafts = ref<Record<string, string>>({});
 async function comment(r: Req) {
   const text = (drafts.value[r.id] ?? '').trim();
-  if (!text) return void (problem.value = 'Write your message first.');
+  if (!text) return void (problem.value = PROBLEMS.writeYourMessageFirst);
   await run(async () => {
     if (staff.value) {
       const updated = await adminApi.commentRequirement(r.id, text);
       items.value = (items.value ?? []).map((x) => (x.id === r.id ? updated : x));
     } else takeClient(await clientApi.commentRequirement(r.id, text));
     drafts.value[r.id] = '';
-  }, 'That message did not send. Your text is still here, so you can try again.');
+  }, PROBLEMS.messageFailed);
 }
 const thread = (r: Req) => [{ id: r.id, roundNo: 0, frozen: false, decision: null, comments: r.comments }];
 
@@ -153,7 +153,7 @@ async function saveTriage(r: Req) {
     const updated = await adminApi.triageRequirement(r.id, { status: t.status, impactNote: t.note.trim() || undefined });
     items.value = (items.value ?? []).map((x) => (x.id === r.id ? updated : x));
     delete triage.value[r.id];
-  }, 'That did not save. Please try again.');
+  }, PROBLEMS.saveFailed);
 }
 const choices: Status[] = ['new', 'small', 'in_scope', 'change_request', 'done'];
 

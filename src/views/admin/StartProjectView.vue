@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../../copy/problems';
 import BaseBreadcrumb from '../../ui/BaseBreadcrumb.vue';
 import BaseInput from '../../ui/BaseInput.vue';
 import BaseSelect from '../../ui/BaseSelect.vue';
@@ -60,10 +61,10 @@ function isHttps(v: string) {
 
 async function submit() {
   problem.value = '';
-  if (!form.projectName.trim()) return void (problem.value = 'Please enter the project name.');
+  if (!form.projectName.trim()) return void (problem.value = PROBLEMS.pleaseEnterTheProjectName);
   if (!form.approverPersonId) return void (problem.value = explain('approver_required'));
   for (const s of linkSlots.value) if (!isHttps(form.links[s])) return void (problem.value = `${LINK_SLOT_LABEL[s]} must start with https://`);
-  if (steps.value.length === 0) return void (problem.value = 'Keep at least one onboarding step.');
+  if (steps.value.length === 0) return void (problem.value = PROBLEMS.keepAtLeastOneOnboarding);
   busy.value = true;
   try {
     const links: Partial<Record<LinkSlot, string>> = {};

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../copy/problems';
 // "Where we are" on the client's Home: the three stages as an ordered list, the stage you are in said in words,
 // an optional expected window for each stage (set by the team), a calm "Right now / Next" line, and the
 // choice to get an email when the stage changes (off unless you choose it). Nothing here relies on colour
@@ -67,7 +68,7 @@ async function pick(value: Choice) {
     choice.value = (await clientApi.setStageEmail(value)).choice;
     saved.value = 'Saved.';
   } catch {
-    problem.value = 'That did not save. Please try again.';
+    problem.value = PROBLEMS.saveFailed;
   }
 }
 </script>

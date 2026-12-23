@@ -58,7 +58,7 @@ async function send() {
   const text = draft.value.trim();
   problem.value = '';
   if (!text) {
-    problem.value = 'Write your message first.';
+    problem.value = PROBLEMS.writeYourMessageFirst;
     helpNote.value = false;
     return;
   }
