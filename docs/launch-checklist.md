@@ -2,7 +2,7 @@
 
 For the owner, before uat is merged into main. Rewritten 22 December 2026. It replaces the 5 December version and the older database steps. Marks: YOU = needs your hands, CLAUDE = done in a thread after your go-ahead. Tick each box yourself.
 
-**Where things stand:** production already runs from main (Workers trts-hub-service-prod and trts-hub-web-prod, hub. and portal. routes, Supabase trts-hub-production). The production database has migrations up to 0112; uat has up to 0118. Email stays on Google Workspace with the Gmail API (saige@tr-trainingsolutions.com). Check the production database by tables, not by its migration history list (older migrations were applied by hand).
+**Where things stand:** production already runs from main (Workers trts-hub-service-prod and trts-hub-web-prod, hub. and portal. routes, Supabase trts-hub-production). The production database has migrations up to 0112; uat has up to 0118. Email stays on Google Workspace with the Gmail API. Check the production database by tables, not by its migration history list (older migrations were applied by hand).
 
 ## Steps in order
 
