@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../copy/problems';
 // Templates (owner only). They are kept in the hub: Gmail has no templates feature that another app can read. Same
 // layout as the inbox: the list on the left (grouped by stage), the open template on the right. "Use" opens a new
 // message with the subject and text filled in; [BRACKETS] are for you to fill in before you send.
@@ -82,7 +83,7 @@ async function save() {
     const saved = items.value.find((t) => t.id === r.id);
     if (saved) open(saved);
   } catch (e) {
-    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.saveFailed;
   } finally {
     busy.value = false;
   }
@@ -95,7 +96,7 @@ async function remove() {
     openId.value = null;
     await load();
   } catch (e) {
-    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not delete. Please try again.';
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.deleteFailed;
   } finally {
     busy.value = false;
     confirmDelete.value = false;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../copy/problems';
 import BaseSelect from '../ui/BaseSelect.vue';
 // Staff: the per-item reminder switch for one client. Days before the due date, or Off.
 // Only the owner changes it; the assistant reads. The client gets at most one gentle email per item.
@@ -36,7 +37,7 @@ async function change(i: Item, value: string) {
   try {
     items.value = (await adminApi.setReminderDays({ kind: i.kind, targetId: i.id, days: value ? Number(value) : null })).items;
   } catch (e) {
-    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.saveFailed;
   } finally {
     busy.value = false;
   }

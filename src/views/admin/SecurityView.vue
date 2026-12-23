@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../../copy/problems';
 import BaseInput from '../../ui/BaseInput.vue';
 import BaseButton from '../../ui/BaseButton.vue';
 // Security tab: the admin's authenticators. Add another one (a new QR code each
@@ -45,7 +46,7 @@ const stepProblem = ref('');
 async function confirmStep() {
   stepProblem.value = '';
   if (!/^\d{6}$/.test(stepCode.value.trim())) {
-    stepProblem.value = 'Type the 6-digit code. Only the numbers, no spaces.';
+    stepProblem.value = PROBLEMS.typeThe6DigitCode;
     return;
   }
   busy.value = true;
@@ -141,7 +142,7 @@ async function createFactor() {
 async function confirmFactor() {
   problem.value = '';
   if (!/^\d{6}$/.test(code.value.trim())) {
-    problem.value = 'Type the 6-digit code. Only the numbers, no spaces.';
+    problem.value = PROBLEMS.typeThe6DigitCode;
     codeInput.value?.focus();
     return;
   }

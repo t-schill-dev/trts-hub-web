@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../copy/problems';
 import BaseInput from '../ui/BaseInput.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
 import BaseButton from '../ui/BaseButton.vue';
@@ -37,7 +38,7 @@ async function add() {
   problem.value = '';
   notice.value = '';
   if (!title.value.trim()) {
-    problem.value = 'Type what the task is.';
+    problem.value = PROBLEMS.typeWhatTheTaskIs;
     titleInput.value?.focus?.();
     return;
   }
@@ -50,7 +51,7 @@ async function add() {
     organizationId.value = '';
     emit('changed');
   } catch (e) {
-    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.saveFailed;
   } finally {
     busy.value = false;
   }
@@ -64,7 +65,7 @@ async function finish(t: CrmTask) {
     notice.value = `Done: ${t.title}`;
     emit('changed');
   } catch (e) {
-    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.saveFailed;
   }
 }
 </script>

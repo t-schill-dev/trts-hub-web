@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../copy/problems';
 import BaseInput from '../ui/BaseInput.vue';
 import BaseTextarea from '../ui/BaseTextarea.vue';
 import BaseButton from '../ui/BaseButton.vue';
@@ -87,7 +88,7 @@ const form = ref({ title: '', reviewDays: 5, isFinal: false });
 const missing = ref('');
 async function add() {
   if (!form.value.title.trim()) {
-    missing.value = 'Type a title for the deliverable.';
+    missing.value = PROBLEMS.typeATitleForThe;
     return;
   }
   missing.value = '';
@@ -110,7 +111,7 @@ function startEdit(d: Item) {
 }
 async function saveEdit(d: Item) {
   if (!edit.value.title.trim()) {
-    missing.value = 'Type a title for the deliverable.';
+    missing.value = PROBLEMS.typeATitleForThe;
     return;
   }
   missing.value = '';
@@ -147,9 +148,9 @@ function fileChosen(event: Event) {
   round.value.file = input.files?.[0] ?? null;
 }
 const UPLOAD_PROBLEMS: Record<string, string> = {
-  file_type_not_accepted: 'That file type is not accepted. Use PDF, Word, Excel, PowerPoint, PNG, JPG, text, CSV, MP4 or MP3.',
-  upload_start_failed: 'The upload could not start, so nothing was sent. Please try again.',
-  upload_refused: 'The file storage did not accept the upload, so nothing was saved. Please try again.',
+  file_type_not_accepted: PROBLEMS.uploadItem.file_type_not_accepted,
+  upload_start_failed: PROBLEMS.uploadItem.upload_start_failed,
+  upload_refused: PROBLEMS.uploadItem.upload_refused,
   upload_connection_lost: 'The connection dropped during the upload, so nothing was posted. Please try again.',
   file_rejected: 'The file that arrived did not match its name or size, so it was not saved. Please check the file and try again.',
   upload_check_failed: 'The file arrived but did not pass the check, so nothing was posted. Please try again.',
@@ -189,7 +190,7 @@ async function openRoundFile(r: Round) {
   try {
     window.open(await adminFiles(props.organizationId).downloadUrl(r.document!.id), '_blank', 'noopener');
   } catch {
-    notice.value = { ok: false, text: 'The file could not be opened just now. Please try again.' };
+    notice.value = { ok: false, text: PROBLEMS.fileOpenFailedShort };
   }
 }
 

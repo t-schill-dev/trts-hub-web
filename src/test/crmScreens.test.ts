@@ -154,7 +154,7 @@ describe('CRM screens by role', () => {
         approverStep: null, stepsDone: 1, stepsTotal: 3,
         waitingOnYou: [], waitingOnApprover: [],
         waitingOnOwner: [{ id: 's3', title: 'Course material review', type: 'acknowledge', linkSlot: null }],
-        contact: { name: 'Owner', title: 'Founder', email: 'hello@example.com' },
+        contact: { name: 'Owner', title: 'Founder', email: 'saige@example.com' },
       },
       steps: { phase: 'onboarding', steps: [step('s1', 'Welcome', 'done'), step('s2', 'Sign the Services Agreement', 'not_started'), step('s3', 'Course material review', 'waiting_on_owner')] },
     };

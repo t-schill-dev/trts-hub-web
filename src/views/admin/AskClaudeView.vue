@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../../copy/problems';
 import BaseButton from '../../ui/BaseButton.vue';
 import BaseSelect from '../../ui/BaseSelect.vue';
 import BaseTextarea from '../../ui/BaseTextarea.vue';
@@ -41,7 +42,7 @@ async function load() {
 }
 onMounted(() => { if (session.isOwner) void load(); });
 
-const fail = (e: unknown) => (e instanceof ApiError ? explain(e.code, e.field) : 'That did not work. Please try again.');
+const fail = (e: unknown) => (e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.thatDidNotWorkPlease);
 
 async function showPreview() {
   busy.value = 'preview'; problem.value = ''; latest.value = null;

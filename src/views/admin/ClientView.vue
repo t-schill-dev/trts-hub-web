@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../../copy/problems';
 import SectionBar from '../../components/SectionBar.vue';
 import PortalIcon from '../../components/PortalIcon.vue';
 import BaseInput from '../../ui/BaseInput.vue';
@@ -658,7 +659,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       </div>
 
       <form v-if="personEdit.open && session.isOwner" id="portal-person-form" class="confirm" novalidate
-        @submit.prevent="check.need('edit-person', !!personEdit.name.trim(), 'Type their name first.', 'pe-name') && savePortalPerson()">
+        @submit.prevent="check.need('edit-person', !!personEdit.name.trim(), PROBLEMS.typeTheirNameFirst, 'pe-name') && savePortalPerson()">
         <h3>Edit {{ personEdit.name || personEdit.email }}</h3>
         <div class="two-col">
           <div><label for="pe-name">Name</label><BaseInput id="pe-name" v-model="personEdit.name" maxlength="120" /></div>
@@ -682,7 +683,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
         @confirm="confirm" @cancel="pending = null" />
 
       <BaseButton v-if="session.isOwner && !addOpen" type="button" variant="secondary" @click="addOpen = true" icon="plus">Add person</BaseButton>
-      <form v-if="session.isOwner && addOpen" class="confirm" novalidate @submit.prevent="check.need('person', !!newPerson.displayName.trim(), 'Type their name.', 'new-name') && check.need('person', newPerson.email.trim().includes('@'), 'Type their email address.', 'new-email') && addPerson()">
+      <form v-if="session.isOwner && addOpen" class="confirm" novalidate @submit.prevent="check.need('person', !!newPerson.displayName.trim(), 'Type their name.', 'new-name') && check.need('person', newPerson.email.trim().includes('@'), PROBLEMS.typeTheirEmailAddress, 'new-email') && addPerson()">
         <h3>Add person</h3>
         <p v-if="activePeople.length >= page.organization.peopleLimit" class="hint">
           The people limit is reached. Raise the limit below before adding someone.

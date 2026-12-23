@@ -2,6 +2,8 @@ import { createApp } from 'vue';
 import { createPinia } from 'pinia';
 import App from './App.vue';
 import { router } from './router';
+import { onSessionExpired } from './lib/api';
+import { useSession } from './stores/session';
 import { currentSide, tabTitleFor } from './lib/addressSide';
 import { watchTables } from './lib/stackTables';
 import { isStaleFileError, reloadForDeploy } from './lib/staleTab';
@@ -27,5 +29,14 @@ router.onError((error) => {
   if (isStaleFileError(error)) reloadForDeploy();
 });
 
-createApp(App).use(createPinia()).use(router).mount('#app');
+const app = createApp(App).use(createPinia()).use(router);
+// A page left open past the end of the session: say so and go to sign-in, instead of
+// showing "could not load" on every screen.
+onSessionExpired(() => {
+  const session = useSession();
+  if (!session.signedIn) return;
+  session.me = null;
+  void router.push({ name: 'sign-in', query: { reason: 'expired' } });
+});
+app.mount('#app');
 watchTables();

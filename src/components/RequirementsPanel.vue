@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../copy/problems';
+import ProblemNote from './ProblemNote.vue';
+import { describe } from '../lib/problems';
+import { OFFLINE_TEXT } from '../lib/problems';
 import BaseInput from '../ui/BaseInput.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
 import BaseTextarea from '../ui/BaseTextarea.vue';
@@ -31,6 +35,8 @@ const isApprover = ref(false);
 const phase = ref<string | null>(null);
 const parts = ref<{ id: string; title: string }[]>([]);
 const problem = ref('');
+const helpNote = ref(false);
+const formHelp = ref(false);
 const busy = ref(false);
 
 function takeClient(r: { requirements: Req[]; isApprover: boolean; phase: string | null }) {
@@ -43,8 +49,9 @@ async function load() {
   try {
     if (staff.value) items.value = (await adminApi.requirements(props.organizationId)).requirements;
     else takeClient(await clientApi.requirements());
-  } catch {
-    problem.value = 'We could not load the requirements. Please reload the page.';
+  } catch (e) {
+    problem.value = describe(e, PROBLEMS.loadRequirements).text;
+    helpNote.value = describe(e, '').help && !staff.value;
   }
 }
 onMounted(async () => {
@@ -66,6 +73,7 @@ const canWriteNow = computed(() => (staff.value ? !!props.canWrite : true));
 
 function explainClient(e: unknown, fallback: string) {
   if (!(e instanceof ApiError)) return fallback;
+  if (e.code === 'network_error') return OFFLINE_TEXT;
   if (e.code === 'wrong_phase') return 'This project is closed, so it takes no new changes.';
   if (e.code === 'not_approver') return 'Only the person named to approve changes can approve this one.';
   return fallback;
@@ -77,6 +85,7 @@ async function run(action: () => Promise<void>, fallback: string) {
     await action();
   } catch (e) {
     problem.value = staff.value ? (e instanceof ApiError ? explain(e.code, e.field) : fallback) : explainClient(e, fallback);
+    helpNote.value = !staff.value && describe(e, '').help;
   } finally {
     busy.value = false;
   }
@@ -95,6 +104,7 @@ async function openAdd() {
 const formProblem = ref('');
 async function add() {
   formProblem.value = '';
+  formHelp.value = false;
   const text = form.value.body.trim();
   const link = form.value.link.trim();
   if (!text) return void (formProblem.value = 'Write what you would like first.');
@@ -105,25 +115,26 @@ async function add() {
     form.value = { body: '', link: '', deliverableId: '' };
     adding.value = false;
   } catch (e) {
-    formProblem.value = explainClient(e, 'That did not save. Your text is still here, so you can try again.');
+    formProblem.value = explainClient(e, PROBLEMS.requirementFailed);
+    formHelp.value = describe(e, '').help;
   } finally {
     busy.value = false;
   }
 }
-const approve = (r: Req) => run(async () => takeClient(await clientApi.approveRequirement(r.id)), 'That did not save. Please try again.');
+const approve = (r: Req) => run(async () => takeClient(await clientApi.approveRequirement(r.id)), PROBLEMS.saveFailed);
 
 // ---- discussion
 const drafts = ref<Record<string, string>>({});
 async function comment(r: Req) {
   const text = (drafts.value[r.id] ?? '').trim();
-  if (!text) return void (problem.value = 'Write your message first.');
+  if (!text) return void (problem.value = PROBLEMS.writeYourMessageFirst);
   await run(async () => {
     if (staff.value) {
       const updated = await adminApi.commentRequirement(r.id, text);
       items.value = (items.value ?? []).map((x) => (x.id === r.id ? updated : x));
     } else takeClient(await clientApi.commentRequirement(r.id, text));
     drafts.value[r.id] = '';
-  }, 'That message did not send. Your text is still here, so you can try again.');
+  }, PROBLEMS.messageFailed);
 }
 const thread = (r: Req) => [{ id: r.id, roundNo: 0, frozen: false, decision: null, comments: r.comments }];
 
@@ -142,15 +153,16 @@ async function saveTriage(r: Req) {
     const updated = await adminApi.triageRequirement(r.id, { status: t.status, impactNote: t.note.trim() || undefined });
     items.value = (items.value ?? []).map((x) => (x.id === r.id ? updated : x));
     delete triage.value[r.id];
-  }, 'That did not save. Please try again.');
+  }, PROBLEMS.saveFailed);
 }
 const choices: Status[] = ['new', 'small', 'in_scope', 'change_request', 'done'];
 
 async function openFile(id: string) {
   try {
     window.open(await clientFiles.downloadUrl(id), '_blank', 'noopener');
-  } catch {
-    problem.value = 'The file could not be opened just now. Please try again.';
+  } catch (e) {
+    problem.value = describe(e, PROBLEMS.fileOpenFailedShort).text;
+    helpNote.value = !staff.value && describe(e, '').help;
   }
 }
 const ownerName = site.ownerFirstName;
@@ -175,14 +187,14 @@ const ownerName = site.ownerFirstName;
           <option v-for="p in parts" :key="p.id" :value="p.id">{{ p.title }}</option>
         </BaseSelect>
       </label>
-      <p v-if="formProblem" class="problem" role="alert">{{ formProblem }}</p>
+      <ProblemNote :text="formProblem" :help="formHelp" />
       <div class="button-row">
         <BaseButton type="submit" :disabled="busy" icon="plus">Add requirement</BaseButton>
         <BaseButton type="button" variant="secondary" :disabled="busy" @click="adding = false" icon="close">Cancel</BaseButton>
       </div>
     </form>
 
-    <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+    <ProblemNote :text="problem" :help="helpNote" />
     <p v-if="!items && !problem" role="status">Loading…</p>
     <p v-else-if="items && nobody" class="hint">No requirements yet.</p>
     <ul v-else-if="items" class="req-list">

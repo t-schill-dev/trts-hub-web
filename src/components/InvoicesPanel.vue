@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../copy/problems';
 import BaseInput from '../ui/BaseInput.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
 import BaseButton from '../ui/BaseButton.vue';
@@ -68,7 +69,7 @@ async function run(action: () => Promise<unknown>) {
     await action();
     await load();
   } catch (e) {
-    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.saveFailed;
   } finally {
     busy.value = false;
   }
@@ -107,7 +108,7 @@ async function add() {
     adding.value = false;
     await load();
   } catch (e) {
-    formProblem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Please try again.';
+    formProblem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.saveFailed;
   } finally {
     busy.value = false;
   }

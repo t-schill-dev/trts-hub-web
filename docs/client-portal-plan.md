@@ -1066,7 +1066,7 @@ The API repo's default branch was switched from main to uat on 12 November 2026,
 - [x] Resend API key added to the API Worker as RESEND_API_KEY
 - [x] Both pull requests reviewed and merged into uat (API #8 to #11, web #5 to #8): config files instead of hardcoded values, email wording in text blocks, shared request and response checks, environments local, dev, uat and prod
 - [x] Exit test on UAT passed (12 November): test client added with the wizard, welcome email received, client signed in with the 6-digit code, client page showed 1 code and 1 sign-in
-- [x] Follow-ups from the test: wizard sections are clickable links (web #10, merged); welcome email reworded with a contact address (API #13, waits on Cloudflare Email Routing for hello@)
+- [x] Follow-ups from the test: wizard sections are clickable links (web #10, merged); welcome email reworded with a contact address (API #13, waits on Cloudflare Email Routing for saige@)
 
 ### Phase 3: Steps and onboarding (DONE 18 November 2026, owner asked to mark complete; exit evidence below)
 - [x] Phase 3 plan written: `docs/phases/phase-3-plan-2026-11-17.md` (17 November); technical parts added as section 15 of `docs/architecture.md`
@@ -1261,7 +1261,7 @@ Each step ends with a test on UAT and your go-ahead. A step marked **Migration**
 - [ ] 7. **Launch (go-live):** (needs step 4b done first) merge uat into main, switch the default branch and the Cloudflare production branch (see "At launch"). Website form and price estimator switch to portal leads at the same moment (website #78, portfolio #38, API #45). Formspree stays on until the portal form is tested on the live domain. You: Turnstile keys and allowed origins. About 2 to 3 hours
 - [ ] 8. **Summary and daily brief** once all clients are imported. Claude reads the database or a Drive file, whichever is easier (decided when this starts). First a short summary on request (3 to 5 hours), then a scheduled morning email to you and your assistant (8 to 14 hours). Private notes are never sent to Claude. The full claude.ai connector (12 to 20 hours) only if this falls short
 - [~] 9a. **Email in the hub, started 8 December 2026** (owner). Steps, rules layer (8 to 14 h, no AI), Claude connector (MCP, 12 to 20 h) and internal chat later: `docs/phases/email-steps-and-rules-2026-12-08.md`. Step 1, the inbox shell, is on a feature branch; Workspace (owner, 1 to 1.5 h) and the sync migration are next, each with a decision card.
-- [ ] 9. **Later, if wanted:** Email in the hub (needs the Google Workspace hello@ move, $7 a month, then 25 to 35 hours); RFP tracker screen if the scheduled job is not enough (6 to 10 hours, Migration); newsletter (CRM 3b); visit counts per tracked link (Migration)
+- [ ] 9. **Later, if wanted:** Email in the hub (needs the Google Workspace saige@ move, $7 a month, then 25 to 35 hours); RFP tracker screen if the scheduled job is not enough (6 to 10 hours, Migration); newsletter (CRM 3b); visit counts per tracked link (Migration)
 
 ### Next step, proposed 3 December 2026 (waiting for your OK; nothing built yet)
 

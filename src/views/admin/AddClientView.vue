@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../../copy/problems';
 import BaseBreadcrumb from '../../ui/BaseBreadcrumb.vue';
 import BaseInput from '../../ui/BaseInput.vue';
 import BaseButton from '../../ui/BaseButton.vue';
@@ -110,7 +111,7 @@ function check(i: number): string {
         return 'The people limit must be a whole number from 1 to 50.';
       return '';
     case 1:
-      return form.projectName.trim() ? '' : 'Please enter the project name.';
+      return form.projectName.trim() ? '' : PROBLEMS.pleaseEnterTheProjectName;
     case 2: {
       if (form.contacts.length > form.peopleLimit)
         return `This client's people limit is ${form.peopleLimit}. Remove a contact or go back and raise the limit.`;
@@ -127,7 +128,7 @@ function check(i: number): string {
         if (!isHttps(form.links[s])) return `${LINK_SLOT_LABEL[s]} must start with https://`;
       return '';
     case 4:
-      if (steps.value.length === 0) return 'Keep at least one onboarding step.';
+      if (steps.value.length === 0) return PROBLEMS.keepAtLeastOneOnboarding;
       for (const [n, s] of steps.value.entries()) {
         if (!s.title.trim()) return `Step ${n + 1} needs a title.`;
         if (s.link && !isHttps(s.link)) return `The link on step ${n + 1} must start with https://`;

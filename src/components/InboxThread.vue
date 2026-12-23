@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../copy/problems';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseTextarea from '../ui/BaseTextarea.vue';
 import BaseTooltip from '../ui/BaseTooltip.vue';
@@ -89,7 +90,7 @@ async function run(fn: () => Promise<unknown>, failure: string) {
     await fn();
     return true;
   } catch (e) {
-    problem.value = e instanceof ApiError && e.code === 'wrong_phase' ? 'This project is closed, so it takes no new messages.' : failure;
+    problem.value = e instanceof ApiError && e.code === 'wrong_phase' ? PROBLEMS.wrongPhaseMessages : failure;
     return false;
   } finally {
     busy.value = false;
@@ -113,7 +114,7 @@ async function saveNote() {
     problem.value = 'Write the note first.';
     return;
   }
-  if (await run(() => adminApi.inboxNote(props.projectId, text), 'That note did not save. Your text is still here, so you can try again.')) {
+  if (await run(() => adminApi.inboxNote(props.projectId, text), PROBLEMS.thatNoteDidNotSave)) {
     noteDraft.value = '';
     noting.value = false;
     await load(true);
@@ -134,7 +135,7 @@ async function saveNoteEdit(i: Item) {
     problem.value = 'A note cannot be empty. Use Delete to remove it.';
     return;
   }
-  if (await run(() => adminApi.inboxEditNote(i.id, text), 'That note did not save. Your text is still here, so you can try again.')) {
+  if (await run(() => adminApi.inboxEditNote(i.id, text), PROBLEMS.thatNoteDidNotSave)) {
     editingNote.value = '';
     await load();
   }
@@ -143,13 +144,13 @@ async function deleteNote(i: Item) {
   if (await run(() => adminApi.inboxDeleteNote(i.id), 'That note was not deleted. Please try again.')) await load();
 }
 async function setDone(done: boolean) {
-  if (await run(() => adminApi.inboxDone(props.projectId, done), 'That did not save. Please try again.')) {
+  if (await run(() => adminApi.inboxDone(props.projectId, done), PROBLEMS.saveFailed)) {
     await load();
     emit('changed');
   }
 }
 async function markAllRead() {
-  if (await run(() => adminApi.inboxRead(props.projectId, true), 'That did not save. Please try again.')) {
+  if (await run(() => adminApi.inboxRead(props.projectId, true), PROBLEMS.saveFailed)) {
     await load();
     emit('changed');
   }
@@ -157,13 +158,13 @@ async function markAllRead() {
 async function toggleRead(i: Item) {
   const read = !i.read;
   holdRead.value = !read || holdRead.value;
-  if (await run(() => adminApi.inboxItemState(i.id, { read }), 'That did not save. Please try again.')) {
+  if (await run(() => adminApi.inboxItemState(i.id, { read }), PROBLEMS.saveFailed)) {
     await load();
     emit('changed');
   }
 }
 async function markUnread() {
-  if (await run(() => adminApi.inboxRead(props.projectId, false), 'That did not save. Please try again.')) {
+  if (await run(() => adminApi.inboxRead(props.projectId, false), PROBLEMS.saveFailed)) {
     // Leave the page showing; the next open counts it as unread again.
     emit('changed');
   }

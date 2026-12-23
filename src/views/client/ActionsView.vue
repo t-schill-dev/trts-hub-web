@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../../copy/problems';
+import ProblemNote from '../../components/ProblemNote.vue';
+import { describe, type Problem } from '../../lib/problems';
 import BaseButton from '../../ui/BaseButton.vue';
 // Actions: what the owner has asked this client to do (send documents, pay an invoice, anything
 // else). Sent from the admin portal. The client can mark a documents or other action Done.
@@ -16,6 +19,8 @@ type Action = z.output<typeof actionRecord>;
 
 const actions = ref<Action[] | null>(null);
 const failed = ref(false);
+const failNote = ref<Problem>({ text: '', help: false });
+const helpNote = ref(false);
 const problem = ref('');
 const busy = ref('');
 const count = useActionCount();
@@ -25,8 +30,11 @@ async function load() {
     actions.value = (await clientApi.actions()).actions;
     count.open = (actions.value ?? []).filter((a) => a.status === 'open').length;
     failed.value = false;
-  } catch {
-    if (!actions.value) failed.value = true;
+  } catch (e) {
+    if (!actions.value) {
+      failed.value = true;
+      failNote.value = describe(e, PROBLEMS.loadActions);
+    }
   }
 }
 usePolling(load);
@@ -51,8 +59,10 @@ async function markDone(a: Action) {
   try {
     await clientApi.completeAction(a.id);
     await load();
-  } catch {
-    problem.value = 'That did not save. Please try again.';
+  } catch (e) {
+    const r = describe(e, PROBLEMS.saveFailed);
+    problem.value = r.text;
+    helpNote.value = r.help;
   } finally {
     busy.value = '';
   }
@@ -62,10 +72,10 @@ async function markDone(a: Action) {
 <template>
   <h1>Actions</h1>
   <p class="hint">What {{ site.ownerFirstName }} has asked you to do. Anything you send goes in <router-link :to="{ name: 'files' }">Files</router-link>.</p>
-  <p v-if="failed" class="problem" role="alert">We could not load your actions just now. Please reload the page in a moment.</p>
+  <ProblemNote v-if="failed" :text="failNote.text" :help="failNote.help" />
   <p v-else-if="!actions" role="status">Loading…</p>
   <template v-else>
-    <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+    <ProblemNote :text="problem" :help="helpNote" />
     <p v-if="!open.length && !done.length">Nothing has been asked of you yet.</p>
     <p v-else-if="!open.length"><PortalIcon name="check" /> Nothing needs you right now.</p>
     <section v-if="open.length" class="file-folder" aria-labelledby="actions-open">

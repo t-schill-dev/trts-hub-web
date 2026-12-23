@@ -28,6 +28,14 @@ export function requestBody<S extends z.ZodType>(schema: S, value: z.input<S>): 
   throw new ApiError(400, 'invalid_input', fieldName(r.error.issues[0]?.path ?? []));
 }
 
+/** Called when a signed-in page gets 401 (the session ended). Set once in main.ts. */
+let expiredHandler: (() => void) | null = null;
+export function onSessionExpired(fn: () => void) {
+  expiredHandler = fn;
+}
+// Paths where 401 is an ordinary answer (checking who is signed in, or signing in), not an ended session.
+const NOT_EXPIRY = /^\/(me$|auth\/|health)/;
+
 export function api<S extends z.ZodType>(
   path: string,
   init: { method?: string; body?: unknown },
@@ -42,13 +50,20 @@ export async function api(
   const method = init.method ?? 'GET';
   // The API refuses every write that is not JSON, even one with nothing to send (a DELETE).
   const body = init.body === undefined && method !== 'GET' ? {} : init.body;
-  const res = await fetch(`/api${path}`, {
-    method,
-    credentials: 'same-origin',
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, {
+      method,
+      credentials: 'same-origin',
+      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    // No answer at all: the connection dropped or the person is offline.
+    throw new ApiError(0, 'network_error');
+  }
   const data = (await res.json().catch(() => ({}))) as { error?: string; field?: string };
+  if (res.status === 401 && !NOT_EXPIRY.test(path)) expiredHandler?.();
   if (!res.ok) throw new ApiError(res.status, data.error ?? 'unknown_error', data.field);
   if (!response) return data;
   const r = response.safeParse(data);

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../../copy/problems';
+import ProblemNote from '../../components/ProblemNote.vue';
+import { describe, type Problem } from '../../lib/problems';
 // Getting started (DESIGN.md: Components; decisions D10, D11): the onboarding steps in
 // three groups, each with what to do, where it happens and its status in words.
 import { computed, nextTick, onMounted, ref } from 'vue';
@@ -16,6 +19,8 @@ import { clientProposal } from '../../lib/filesApi';
 
 const data = ref<ClientSteps | null>(null);
 const failed = ref(false);
+const failNote = ref<Problem>({ text: '', help: false });
+const helpNote = ref(false);
 const problem = ref('');
 const overview = useOverview();
 const proposal = ref<{ id: string; name: string } | null>(null);
@@ -25,9 +30,12 @@ async function load() {
   try {
     data.value = await clientApi.steps();
     failed.value = false;
-  } catch {
+  } catch (e) {
     // Keep what is on screen if a background refresh fails; only show the problem when there is nothing yet.
-    if (!data.value) failed.value = true;
+    if (!data.value) {
+      failed.value = true;
+      failNote.value = describe(e, PROBLEMS.loadSteps);
+    }
   }
 }
 // Pick up owner changes (step status, comment threads) without a reload.
@@ -54,6 +62,7 @@ const deciding = ref(false);
 async function decide(s: ClientStep, decision: 'approve' | 'changes') {
   if (decision === 'changes' && !note.value.trim()) {
     problem.value = 'Tell us what to change, so we know what to do.';
+    helpNote.value = false;
     return;
   }
   deciding.value = true;
@@ -63,8 +72,10 @@ async function decide(s: ClientStep, decision: 'approve' | 'changes') {
     asking.value = null;
     note.value = '';
     refresh();
-  } catch {
-    problem.value = 'That did not go through. Please try again in a moment.';
+  } catch (e) {
+    const r = describe(e, PROBLEMS.decideFailed);
+    problem.value = r.text;
+    helpNote.value = r.help;
   } finally {
     deciding.value = false;
   }
@@ -102,14 +113,14 @@ function refresh() {
 
 <template>
   <h1>Getting started</h1>
-  <p v-if="failed" class="problem" role="alert">We could not load your steps just now. Please reload the page in a moment.</p>
+  <ProblemNote v-if="failed" :text="failNote.text" :help="failNote.help" />
   <p v-else-if="!data" role="status">Loading…</p>
   <p v-else-if="steps.length === 0">{{ copy.setUp }}</p>
 
   <template v-else>
     <p class="progress-line"><strong>{{ doneCount }} of {{ steps.length }} done</strong></p>
     <p v-if="allDone" class="ok-note"><PortalIcon name="check" /> {{ copy.allSet }}</p>
-    <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+    <ProblemNote :text="problem" :help="helpNote" />
     <p v-if="proposal" class="hint">Your proposal and signed documents are in <router-link :to="{ name: 'files' }">Files</router-link>.</p>
 
     <details v-for="g in groups" :key="g.key" class="step-group" :open="g.done < g.steps.length || allDone">

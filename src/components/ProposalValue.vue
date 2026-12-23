@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../copy/problems';
 import BaseInput from '../ui/BaseInput.vue';
 import BaseButton from '../ui/BaseButton.vue';
 // The proposal's value. The value stays on the deal when it is Won, so it becomes the client's
@@ -25,14 +26,14 @@ async function save() {
   try {
     const n = amount.value.trim() === '' ? null : Number(amount.value.replace(/[$,\s]/g, ''));
     if (n !== null && !Number.isFinite(n)) {
-      problem.value = 'Type the value as a number, for example 4200.';
+      problem.value = PROBLEMS.typeTheValueAsA;
       return;
     }
     await adminApi.crmSetProposal(props.dealId, n, props.url ?? null);
     saved.value = true;
     emit('changed');
   } catch (e) {
-    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not save that. Please try again.';
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.weCouldNotSaveThat;
   } finally {
     busy.value = false;
   }

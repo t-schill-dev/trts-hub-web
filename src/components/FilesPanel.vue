@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { PROBLEMS, fillCopy } from '../copy/problems';
+import ProblemNote from './ProblemNote.vue';
+import { describe } from '../lib/problems';
 import PortalIcon from './PortalIcon.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
 import BaseButton from '../ui/BaseButton.vue';
@@ -7,7 +10,6 @@ import BaseButton from '../ui/BaseButton.vue';
 // documents, which are read-only for clients.
 import { computed, onMounted, ref } from 'vue';
 import BaseProgress from '../ui/BaseProgress.vue';
-import { ApiError } from '../lib/api';
 import { formatDate } from '../lib/format';
 import type { FileRecord, FilesApi, OutstandingFile } from '../lib/filesApi';
 import FilterBar from './FilterBar.vue';
@@ -33,6 +35,12 @@ const list = ref<FileRecord[]>([]);
 const outstanding = ref<OutstandingFile[]>([]);
 const ready = ref(false);
 const problem = ref('');
+const helpNote = ref(false);
+function fail(e: unknown, fallback: string, known: Record<string, string> = {}) {
+  const r = describe(e, fallback, known);
+  problem.value = r.text;
+  helpNote.value = r.help && props.mode === 'client';
+}
 const note = ref('');
 const progress = ref<number | null>(null);
 const uploading = ref(false);
@@ -99,20 +107,10 @@ const canAdd = computed(() => props.mode !== 'assistant' && !props.previewOnly &
 const canRemove = (x: FileRecord) =>
   !props.previewOnly && !!props.files.remove && (props.mode === 'owner' || (props.mode === 'client' && x.folder === 'from_client' && (x.mine ?? true)));
 
-const REASONS: Record<string, string> = {
-  file_type_not_accepted: `That file type is not accepted. Accepted: ${ACCEPTED}.`,
-  file_rejected: 'The file that arrived did not match its name or size, so it was not saved. Please try again.',
-  upload_missing: 'The file did not finish uploading. Please try again.',
-  upload_failed: 'The upload did not finish. Check your connection and try again; nothing was saved.',
-  upload_connection_lost: 'The connection dropped while the file was sending, so nothing was saved. Try again on Wi-Fi, and keep the screen on until it says the file was added.',
-  upload_file_unreadable: 'This phone could not read the file, so nothing was sent. If the video is in iCloud, save it to the phone first, then try again.',
-  upload_start_failed: 'The upload could not start, so nothing was sent. Please try again. If it fails again, let us know the time.',
-  upload_check_failed: 'The file was sent, but the last check did not finish, so it was not saved. Please try again. If it fails again, let us know the time.',
-  upload_refused: 'The file storage did not accept the upload, so nothing was saved. Please try again. If it fails again, let us know the time.',
-  storage_unavailable: 'File storage is not available just now. Please try again later.',
-  storage_local_only: 'File uploads do not work on a local copy of the portal. Please upload on the UAT portal instead.',
-  invalid_input: `Choose a file up to ${LIMIT}.`,
-};
+// The wording is in copy/problems.ts; the accepted types and the size limit are filled in here.
+const REASONS: Record<string, string> = Object.fromEntries(
+  Object.entries(PROBLEMS.uploadFiles).map(([code, text]) => [code, fillCopy(text, { accepted: ACCEPTED, limit: LIMIT })]),
+);
 
 // Sizes in the units phones and Finder show (1 GB = 1,000,000,000 bytes), so the number matches what the user sees.
 function size(n: number) {
@@ -128,8 +126,8 @@ async function refresh() {
       list.value = r.files;
       outstanding.value = r.outstanding;
     } else list.value = await props.files.list();
-  } catch {
-    problem.value = 'The file list did not load. Please refresh the page.';
+  } catch (e) {
+    fail(e, PROBLEMS.loadFiles);
   }
   ready.value = true;
 }
@@ -156,7 +154,7 @@ async function chosen(event: Event) {
     note.value = `${file.name} was added.`;
     await refresh();
   } catch (e) {
-    problem.value = e instanceof ApiError ? (REASONS[e.code] ?? REASONS.upload_failed!) : REASONS.upload_failed!;
+    fail(e, REASONS.upload_failed!, REASONS);
   } finally {
     uploading.value = false;
     progress.value = null;
@@ -167,8 +165,8 @@ async function open(f: FileRecord) {
   problem.value = '';
   try {
     window.location.assign(await props.files.downloadUrl(f.id));
-  } catch {
-    problem.value = 'That file did not open. Please try again.';
+  } catch (e) {
+    fail(e, PROBLEMS.fileDidNotOpen);
   }
 }
 
@@ -180,8 +178,8 @@ async function remove(f: FileRecord) {
     await props.files.remove(f.id);
     note.value = `${f.name} was removed.`;
     await refresh();
-  } catch {
-    problem.value = 'That file was not removed. Please try again.';
+  } catch (e) {
+    fail(e, PROBLEMS.fileNotRemoved);
   }
 }
 
@@ -211,7 +209,7 @@ defineExpose({ refresh });
     </div>
     <p v-if="uploadsWaiting" class="hint">Uploads open once your project is set up. Anything {{ ownerName }} shares with you, such as your proposal, is listed below.</p>
     <p v-if="note" role="status" class="status-note">{{ note }}</p>
-    <p v-if="problem" role="alert" class="problem">{{ problem }}</p>
+    <ProblemNote :text="problem" :help="helpNote" />
 
     <FilterBar v-if="showFilters && !nothingAtAll" :filters="filters" label="files" placeholder="File name or step" :status="{ label: 'Show', options: STATUS }" :extras="EXTRAS" />
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../copy/problems';
 import BaseInput from '../ui/BaseInput.vue';
 import BaseButton from '../ui/BaseButton.vue';
 // A contact's follow-up timing. Each moment shows the default or this contact's own number. The owner can set
@@ -43,7 +44,7 @@ async function run(action: () => Promise<Card>, ok: string) {
 }
 function setDays(m: Card['moments'][number]) {
   const n = Number(draft.value[m.key]);
-  if (!Number.isInteger(n) || n < 0 || n > 60) return void (problem.value = 'Days must be a whole number from 0 to 60.');
+  if (!Number.isInteger(n) || n < 0 || n > 60) return void (problem.value = PROBLEMS.daysMustBeAWhole);
   return run(() => adminApi.setContactFollowUp(props.organizationId, m.key, { mode: 'custom', days: n }), `Saved: ${dayWords(n)} for "${m.label}".`);
 }
 const setNone = (m: Card['moments'][number]) => run(() => adminApi.setContactFollowUp(props.organizationId, m.key, { mode: 'none' }), `No follow-up for "${m.label}".`);

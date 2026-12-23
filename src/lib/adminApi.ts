@@ -1,3 +1,4 @@
+import { PROBLEMS } from '../copy/problems';
 // Typed calls to the admin console endpoints (trts-hub-service,
 // README "Admin console"). The API checks admin + authenticator step on every call.
 import type { z } from 'zod';
@@ -493,7 +494,7 @@ export function explain(code: string, field?: string): string {
     case 'step_has_history':
       return 'Something already happened on this step, so it was not removed. Confirm the warning to remove it anyway.';
     case 'invalid_title':
-      return 'Type a title for the step.';
+      return PROBLEMS.typeATitleForThe2;
     case 'steps_open':
       return 'Some steps are still open. Mark each one done or skip it first.';
     case 'wrong_phase':

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PROBLEMS } from '../copy/problems';
 import BaseTextarea from '../ui/BaseTextarea.vue';
 import BaseButton from '../ui/BaseButton.vue';
 // Staff: write and publish the "This week" note for one project, and read the earlier ones.
@@ -33,7 +34,7 @@ async function publish() {
     notes.value = (await adminApi.publishWeeklyUpdate(props.projectId, { ...form.value })).updates;
     form.value = { summary: '', progress: '', nextMilestone: '', decisionsNeeded: '' };
   } catch (e) {
-    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'That did not save. Your text is still here, so you can try again.';
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : PROBLEMS.requirementFailed;
   } finally {
     busy.value = false;
   }
