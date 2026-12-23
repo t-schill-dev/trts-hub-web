@@ -13,6 +13,7 @@ const ITEMS = [
   { key: 'admin-security', label: 'Sign-in security' },
   { key: 'admin-follow-up-timing', label: 'Follow-up timing' },
   { key: 'admin-automations', label: 'Automations' },
+  { key: 'admin-signatures', label: 'Email signatures' },
   { key: 'admin-claude', label: 'Claude' },
   { key: 'admin-settings-later', label: 'Coming later' },
 ];
