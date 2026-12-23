@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Scheduled jobs that need a look, on Today. Shown only when something is flagged. Staff only: an amber mark with
+// Scheduled jobs that need a look, on Today (the mail sync's flag shows on the Email tab). Shown only when something is flagged. Staff only: an amber mark with
 // words, never red. "Failed" stays until someone presses Got it; "Not running" clears by itself when the job runs again.
 import { computed } from 'vue';
 import type { JobFlag } from '../contract';
@@ -20,6 +20,7 @@ const JOB_LABEL: Record<string, string> = {
   daily_brief: 'Daily brief',
   weekly_drafts: 'Weekly update drafts',
   keep_awake: 'Keep-awake',
+  mail_sync: 'Mail sync',
 };
 const label = (j: string) => JOB_LABEL[j] ?? j;
 const rows = computed(() =>
