@@ -183,7 +183,7 @@ describe('email connection notice', () => {
     expect(sendBodies()).toEqual([]);
     await f.trigger('submit');
     await flushPromises();
-    expect(sendBodies()).toEqual([{ to: ['lee@camp.example', 'kim@camp.example'], cc: [], subject: 'Hello', body: 'Hi both' }]);
+    expect(sendBodies()).toEqual([{ to: ['lee@camp.example', 'kim@camp.example'], cc: [], subject: 'Hello', body: 'Hi both', attachmentIds: [] }]);
     expect(w.find('form[aria-label="New message"]').exists()).toBe(false);
   });
   it('a reply starts as a draft to the sender with Re: and names its conversation; a refusal is explained', async () => {
