@@ -265,6 +265,7 @@ The service repository's default branch is uat, so its scheduled workflows run. 
 | **12 Dec 2026** | Section 19.7 added: owner feedback on the LaunchBay upgrades (Inbox as a table of single items with per-item read and done marks, shared data table and link rule, Projects switch, Project templates table, intake panel always shown, Books link). Migration 0088 written, not applied. |
 | **12 Dec 2026** | Section 19.8 added: three small automations (A4 kickoff booking ticks the step, A2 failure flag for scheduled jobs, A10 starter rules for steps past their date). Migrations 0089 to 0091 written, not applied. |
 | **18 Dec 2026** | Sections 19.11 to 19.14 added: cold outreach and the Claude connector (0095 to 0098), client page steps and deliverables (0099 to 0107), the Tasks page, Today and business health (0108, 0109), Books and local setup. Migrations 0099 to 0109 are applied on QA and prod; 0095 to 0098 are on prod, and QA lacks 0098. |
+| **28 Dec 2026** | Statuses of sections 15 and 16 corrected to built. Section 20 added: email on Workspace, one Messages screen and new menu, invoices and Books, client lifecycle, state of uat and production. |
 
 - 24 Nov 2026: decisions S1 to S5 in the plan (section 2.4). CRM added inside the portal (section 16); `admins` becomes `staff` with roles owner and assistant; diagrams and sign-in text updated.
 
@@ -310,7 +311,7 @@ feature/topic branch → pull request into uat → Workers Builds deploys uat (-
 → owner tests on the portal address → approves → uat into main → --env prod
 ```
 
-## 15. Phase 3 additions: steps and onboarding (approved November 17, 2026, being built)
+## 15. Phase 3 additions: steps and onboarding (approved and built, 17 November 2026)
 
 Added November 17, 2026. Scope, screens and the exit test are in phase-3-plan-2026-11-17.md (project files, client-portal folder). This section lists only the technical parts. It becomes final when the owner approves the plan; sections 5 to 7 are then updated to match what is built.
 
@@ -347,7 +348,7 @@ Added November 17, 2026. Scope, screens and the exit test are in phase-3-plan-20
 
 - Files (proposal PDF, signed agreement, client uploads): Phase 4 with R2. Emails for step changes: Phase 7. Automatic status from PandaDoc, Documenso, invoices or Cal.com: not planned.
 
-## 16. CRM additions (decided 24 November 2026, not built yet)
+## 16. CRM additions (decided 24 November 2026, built and merged to uat by 25 November 2026)
 
 The sales CRM lives in this same app, same Supabase project, same Worker API and same web app. It replaces Macro for contacts, the pipeline and team messages. Build plan: `docs/phases/crm-phases-2026-11-24.md`.
 
@@ -538,3 +539,57 @@ Applied on QA, and on prod on 18 December 2026.
 - On QA and prod the service reaches Books through the service binding `LEDGERLINE` (worker `ledgerline-ai`) with the secret `LEDGERLINE_API_TOKEN`. Locally there is no binding: set `LEDGERLINE_API_URL` and `LEDGERLINE_API_TOKEN` in `.dev.vars` (see `.dev.vars.example`). The token is made in Books under Settings > TRTS hub access.
 - The QA service logged Books answering 502 on 13 December 2026 and nothing since. The `books-qa` address does not answer.
 - Cloudflare R2 CORS on `trts-hub-files-uat` now allows the QA hub and portal addresses; client uploads on QA failed before that.
+
+## 20. Changes since 18 December 2026 (added 28 December 2026)
+
+Written from the project notes of 19 to 22 December 2026; check each item against the code when you change it.
+
+### 20.1 Email (Google Workspace and the Gmail API)
+
+> **DECISION**  **Hub email runs on Google Workspace and the Gmail API, not Resend.**
+>
+> **Why**  The owner confirmed Workspace on 19 December 2026. This replaces the Resend-only idea of 9 December. Resend still sends the portal's own system emails and sign-in codes.
+>
+> **How**  One business mailbox on a separate email domain. The service reads and sends through the Gmail API with no stored key: a Cloudflare federated-credentials binding (`GMAIL`) is trusted by a Google workload identity pool, and a service account with domain-wide delegation acts for the mailbox.
+
+| **Part** | **What it does** |
+|---|---|
+| Connection | `GET /api/admin/email/connection` shows whether the mailbox is connected. The Email screen says "Not connected" when it is not. |
+| Read sync (0110) | Polls the mailbox and stores thread data. The first read covers the last 30 days. Page bodies in HTML are read live from Gmail, never stored. |
+| Actions (0111) | Star, mark read or unread, Delete (moves to Gmail Trash), Restore. Needs the `gmail.modify` scope in the Google admin console. |
+| Folders and filters (0112) | Folders are Gmail labels; filters are hub rules that apply to new mail only. |
+| Leads from mail (0113) | The Email Leads tab lists senders who are not contacts yet; Add creates an organization. |
+| Send check (0114) | Guard before a message is sent. A reply is always a draft until Send is pressed. |
+| Templates and draft editing (0116) | 18 templates seeded from the owner's outreach templates. Gmail has no templates, so they live in the hub. |
+| Signatures (0117) | Several signatures; the sent message holds both plain text and HTML. |
+| Rules for HTML mail | Sanitized in the web app, shown in a sandboxed frame, web pictures hidden until asked for. |
+| AI wording help | Only on when `ANTHROPIC_API_KEY` is set on the service. Default model is the small, fast one; Ask Claude input is capped at 2,000 characters. |
+
+Not built: an Email tab on the client page (matching mail to a contact by address).
+
+### 20.2 One Messages screen, new menu
+
+- **Messages** is one screen for team channels and clients, in a chat layout: a left list (Team, then Clients with their projects), a thread, and a fixed reply box. Client projects have Messages and Comments tabs; comments are read-only there (reply on the step).
+- **All unread** shows everything waiting, with Unread, Waiting on you and Done filters, search, and per-message Mark unread or read.
+- **Mute** per channel or project (migration 0118, `channel_mutes`); a muted item stays listed but is not counted in the menu badge, the bell or All unread.
+- The bell is back in the top bar. The separate Client inbox page was removed; `/admin/inbox` redirects to Messages.
+- **Menu groups:** Productivity (Today, Tasks, Calendar, Ask Claude), Growth (Marketing, Funnel, Pipeline), Clients (Organizations, Projects), Communication (Messages, Email), Finance (Invoices, Books, Reports). Contacts and clients are one list, Organizations; a client's Project tab sits inside it.
+
+### 20.3 Invoices and Books
+
+- **Invoices** are entered by hand on the client's Project tab (draft, then Mark sent, then Mark paid) and listed for all clients under Finance. The client sees an invoice once it is marked sent, and sees whether it is paid. There is no automatic matching of payments.
+- **Books** (Ledgerline) is linked, read only: the hub service calls the Ledgerline API through a service binding and a token (`LEDGERLINE_API_TOKEN`). Three causes of the early 502 errors were fixed on 13 December (key header, missing service binding on uat, missing database grants).
+
+### 20.4 Client lifecycle
+
+Lead, Opportunity, Client and Past client are decided by what happened, not by who reached out first. Source holds Inbound or Outbound. Stage names: New, Contacted, Get to know call, Qualified, Proposal, Won, plus Nurture and Lost (with a reason) and RFP stages. See `docs/client-lifecycle.md`.
+
+### 20.5 State of uat and production (22 December 2026)
+
+- Production already runs from `main` (Workers `trts-hub-service-prod` and `trts-hub-web-prod`). The uat branch was 34 commits ahead in the service repo and 86 in the web repo.
+- The production database has migrations up to 0112; it still needs 0113 to 0118 before `uat` is merged into `main`. Check by looking at tables, because the migration history table is not reliable.
+- Blockers listed in the go-live checklist: a `SUPABASE_ANON_KEY` secret on the production service Worker, an 8-digit sign-in code length in production Supabase, Google trust for the production Worker, a `GMAIL` binding in the production block of `wrangler.jsonc`, and a decision on `CONNECTOR_SECRET` and `ANTHROPIC_API_KEY`. The full list is in the go-live checklist in Drive and the project files.
+
+### 20.6 Naming and screens that changed
+
+Web screens are named by the owner's words: Organizations (was Contacts and Clients), Messages (was Notifications and Client inbox), Finance (was Accounting). The admin hub is not tuned for screen readers by the owner's decision; client pages stay fully accessible.
