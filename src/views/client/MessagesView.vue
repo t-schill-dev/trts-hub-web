@@ -1,12 +1,21 @@
 <script setup lang="ts">
 // Messages: the project conversation. Everyone on the client team can read and write; the owner replies.
-import { computed } from 'vue';
+// New messages from the team count beside Messages in the menu (not in Updates); opening this page marks them seen.
+import { computed, onMounted, watch } from 'vue';
+import { useNotificationCount } from '../../stores/notificationCount';
 import ConversationPanel from '../../components/ConversationPanel.vue';
 import { site } from '../../config/site';
 import { clientApi } from '../../lib/clientApi';
 import { useSession } from '../../stores/session';
 
 const session = useSession();
+const count = useNotificationCount();
+onMounted(async () => {
+  await count.load();
+  await count.readMessages();
+});
+// A message that arrives while the page is open is seen right away.
+watch(() => count.messages, (n) => { if (n > 0) void count.readMessages(); });
 const initial = computed(() => (session.me && 'displayName' in session.me && session.me.displayName ? String(session.me.displayName)[0]!.toUpperCase() : '?'));
 </script>
 

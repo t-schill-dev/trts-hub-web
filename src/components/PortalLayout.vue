@@ -87,6 +87,7 @@ const onboardingDone = computed(() => !!project.value && project.value.phase !==
               <PortalIcon name="check" /> Complete
             </span>
             <span v-if="i.name === 'actions' && actionCount.open" class="nav-badge">{{ actionCount.open }}<span class="sr-only"> open</span></span>
+            <span v-if="i.name === 'messages' && notificationCount.messages" class="nav-badge">{{ notificationCount.messages }}<span class="sr-only"> new {{ notificationCount.messages === 1 ? 'message' : 'messages' }}</span></span>
           </router-link>
         </li>
       </ul>
@@ -122,6 +123,7 @@ const onboardingDone = computed(() => !!project.value && project.value.phase !==
             v-bind="t.name === 'more' && inMore ? { 'aria-current': 'page' } : {}">
             <PortalIcon :name="t.icon" />
             <span>{{ t.label }}</span>
+            <span v-if="t.name === 'messages' && notificationCount.messages" class="nav-badge">{{ notificationCount.messages }}<span class="sr-only"> new {{ notificationCount.messages === 1 ? 'message' : 'messages' }}</span></span>
             <span v-if="t.name === 'more' && actionCount.open + notificationCount.unread" class="nav-badge">{{ actionCount.open + notificationCount.unread }}<span class="sr-only"> open actions or updates not seen yet</span></span>
           </router-link>
         </li>

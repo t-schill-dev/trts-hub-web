@@ -59,6 +59,36 @@ describe('Updates (the bell)', () => {
     expect(w.text()).toContain('You have seen everything.');
   });
 
+  it('leaves new messages out of Updates: they count on Messages, and opening Messages marks them seen', async () => {
+    const M = '33333333-3333-4333-8333-333333333333';
+    let state = [item(), item({ id: M, event: 'comment_message', title: 'There is a new message in Messages', link: '/messages' })];
+    const reply = () => json(200, { unread: state.filter((x) => !x.read).length, items: state });
+    mockApi({
+      'GET /api/me/notifications': reply,
+      'POST /api/me/notifications/read': (b) => {
+        state = state.map((x) => (!b.notificationId || x.id === b.notificationId ? { ...x, read: true } : x));
+        return reply();
+      },
+      'GET /api/me/project-comments': () => json(200, { comments: [] }),
+    });
+    const w = mount(UpdatesView, { global: { stubs }, attachTo: document.body });
+    await flushPromises();
+    expect(w.text()).not.toContain('There is a new message in Messages');
+    expect(w.text()).toContain('1 not seen yet.');
+    const count = useNotificationCount();
+    expect(count.messages).toBe(1);
+    // Mark all seen in Updates leaves the message new
+    await w.findAll('button').find((b) => b.text().startsWith('Mark all'))!.trigger('click');
+    await flushPromises();
+    expect(state.find((x) => x.id === M)!.read).toBe(false);
+    expect(count.messages).toBe(1);
+    // opening Messages marks it seen
+    await count.readMessages();
+    expect(state.find((x) => x.id === M)!.read).toBe(true);
+    expect(count.messages).toBe(0);
+    expect(count.unread).toBe(0);
+  });
+
   it('says so when there is nothing yet', async () => {
     mockApi({ 'GET /api/me/notifications': () => json(200, { unread: 0, items: [] }) });
     const w = mount(UpdatesView, { global: { stubs } });
