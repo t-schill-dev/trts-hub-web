@@ -65,7 +65,7 @@ async function submit() {
   busy.value = true;
   problem.value = '';
   try {
-    const r = await adminApi.mailSend({ to: list(to.value), cc: list(cc.value), subject: subject.value, body: body.value, replyToThreadId: props.replyToThreadId, signature: signature.value || undefined, attachmentIds: files.value.map((f) => f.id), proposalDealId: props.proposalDealId });
+    const r = await adminApi.mailSend({ to: list(to.value), cc: list(cc.value), subject: subject.value, body: body.value, replyToThreadId: props.replyToThreadId, signature: signature.value || undefined, ...(files.value.length ? { attachmentIds: files.value.map((f) => f.id) } : {}), ...(props.proposalDealId ? { proposalDealId: props.proposalDealId } : {}) });
     emit('sent', r.threadId);
   } catch (e) {
     problem.value = e instanceof ApiError ? (PROBLEM[e.code] ?? PROBLEMS.thatDidNotSendPlease) : PROBLEMS.thatDidNotSendPlease;
