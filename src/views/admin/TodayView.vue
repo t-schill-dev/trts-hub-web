@@ -10,6 +10,7 @@ import BaseButton from '../../ui/BaseButton.vue';
 // Bands: Late, Today, Coming up, No date. Tasks made from a client message link back to the message.
 import { computed, onMounted, ref } from 'vue';
 import { adminApi, explain } from '../../lib/adminApi';
+import { placeLink } from '../../lib/clientItems';
 import { ApiError } from '../../lib/api';
 import type { z } from 'zod';
 import { formatCalendarDate } from '../../lib/format';
@@ -30,6 +31,8 @@ const tasks = ref<CrmTask[]>([]);
 const ownTasks = ref<CrmTask[]>([]);
 const taskContacts = ref<{ id: string; name: string }[]>([]);
 const taskLinks = ref<Record<string, string>>({});
+/** Task id to the message it was made from, so the title opens that message on the client's page. */
+const taskComments = ref<Record<string, string>>({});
 const agenda = ref<CalendarEvent[]>([]);
 const websiteLeads = ref<CrmContactRow[]>([]);
 type OverdueItem = z.infer<typeof overdueItem>;
@@ -61,7 +64,9 @@ async function load() {
     calls.value = r.calls;
     clientSteps.value = r.clientSteps;
     try {
-      const links = Object.fromEntries((await adminApi.inboxTaskLinks()).links.map((l) => [l.taskId, l.projectId]));
+      const all = (await adminApi.inboxTaskLinks()).links;
+      const links = Object.fromEntries(all.map((l) => [l.taskId, l.projectId]));
+      taskComments.value = Object.fromEntries(all.map((l) => [l.taskId, l.commentId]));
       taskLinks.value = links;
       tasks.value = r.tasks.filter((t) => !t.done && links[t.id]);
       ownTasks.value = r.tasks.filter((t) => !t.done && !links[t.id]);
@@ -155,7 +160,7 @@ async function loadFew() {
 }
 onMounted(loadFew);
 
-// Waiting on you: the newest unread client messages and comments, each opening its project in Messages.
+// Waiting on you: the newest unread client messages and comments, each opening where it was written on the client's page.
 type NewItem = Awaited<ReturnType<typeof adminApi.inboxItems>>['items'][number];
 const newItems = ref<NewItem[]>([]);
 const newCount = ref(0);
@@ -169,7 +174,8 @@ onMounted(async () => {
     newCount.value = 0;
   }
 });
-const newLink = (i: NewItem) => ({ name: 'admin-messages', query: { project: i.projectId, ...(i.kind === 'comment' ? { tab: 'comments' } : {}) } });
+// Opens it where it is: a message in the client's Messages tab at that message, a comment on its step, part or requirement.
+const newLink = (i: NewItem) => placeLink({ organizationId: i.organizationId, area: i.area, targetId: i.targetId, id: i.id });
 const newSnippet = (t: string) => (t.length > 90 ? `${t.slice(0, 90)}…` : t);
 
 // Drafts live in Email, Drafts. Today only says how many wait.
@@ -327,7 +333,10 @@ const messageRows = computed<Row[]>(() => tasks.value.map((t) => {
   const tn = on ? tone(on) : 'waiting';
   return { key: `m-${t.id}`, kind: 'Message', title: t.title, sub: t.organizationName ?? 'Client message',
     when: on ? followUp(on).text : 'No due date', tone: tn, rank: bandOf(tn, !!on), sort: on ?? '',
-    to: { name: 'admin-inbox', query: { thread: taskLinks.value[t.id] } }, orgId: '', taskId: t.id };
+    to: t.organizationId && taskComments.value[t.id]
+      ? placeLink({ organizationId: t.organizationId, area: 'message', id: taskComments.value[t.id] })
+      : { name: 'admin-inbox', query: { thread: taskLinks.value[t.id] } },
+    orgId: '', taskId: t.id };
 }));
 /** The owner's own open tasks, checked off here too. */
 const ownRows = computed<Row[]>(() => ownTasks.value.map((t) => {

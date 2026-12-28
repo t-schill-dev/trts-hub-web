@@ -11,6 +11,8 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { adminApi } from '../lib/adminApi';
 import { ApiError } from '../lib/api';
 import { usePolling } from '../lib/usePolling';
+import { scrollToTarget } from '../lib/focusTarget';
+import { placeLink } from '../lib/clientItems';
 import { formatDateTime } from '../lib/format';
 import { site } from '../config/site';
 import type { InboxThreadResponse } from '../contract';
@@ -30,6 +32,8 @@ const props = defineProps<{
   fixed?: boolean;
   /** The Comments tab: only comments on steps, project parts and requirements, read only (replies are written on the step). */
   onlyComments?: boolean;
+  /** Opened from Today or a notification: the entry to scroll to and flash, instead of the newest. */
+  focus?: string;
 }>();
 const emit = defineEmits<{ changed: [] }>();
 
@@ -65,8 +69,12 @@ async function load(first = false) {
     }
     if (first) {
       await nextTick();
-      const mark = root.value?.querySelector('.unread-divider') as HTMLElement | null | undefined;
-      (mark ?? listEnd.value)?.scrollIntoView?.({ block: mark ? 'start' : 'end' });
+      if (props.focus && t.items.some((i) => i.id === props.focus)) {
+        scrollToTarget(`entry-${props.focus}`);
+      } else {
+        const mark = root.value?.querySelector('.unread-divider') as HTMLElement | null | undefined;
+        (mark ?? listEnd.value)?.scrollIntoView?.({ block: mark ? 'start' : 'end' });
+      }
     }
   } catch {
     if (!thread.value) failed.value = true;
@@ -194,7 +202,7 @@ async function markUnread() {
     <ol class="entries" aria-live="off">
       <template v-for="i in items" :key="i.id">
         <li v-if="i.id === dividerId" class="unread-divider"><span>Unread</span></li>
-        <li class="entry" :class="`k-${i.kind}`">
+        <li :id="`entry-${i.id}`" class="entry" :class="`k-${i.kind}`">
           <p class="entry-head">
             <strong>{{ who(i) }}</strong>
             <span v-if="i.kind === 'note'" class="tag tag-waiting">Private note: only your team sees this</span>
@@ -219,7 +227,7 @@ async function markUnread() {
             <BaseTooltip :text="i.read ? 'Mark unread' : 'Mark read'" side="top">
               <BaseButton type="button" variant="secondary" icon="bell" icon-only :disabled="busy" @click="toggleRead(i)">{{ i.read ? 'Mark unread' : 'Mark read' }} this {{ i.area === 'message' ? 'message' : 'comment' }}</BaseButton>
             </BaseTooltip>
-            <router-link v-if="i.area !== 'message'" :to="{ name: 'organization-project', params: { id: thread.organizationId } }" class="task-link">Open in project<span class="sr-only"> where this comment was left</span></router-link>
+            <router-link v-if="i.area !== 'message'" :to="placeLink({ organizationId: thread.organizationId, area: i.area, targetId: i.targetId })" class="task-link">Open in project<span class="sr-only"> where this comment was left</span></router-link>
             <template v-else-if="canWrite"><router-link v-if="i.taskId" :to="{ name: 'admin-today' }" class="task-link">Task is on Today</router-link>
             <BaseTooltip v-else text="Create task" side="top">
               <BaseButton type="button" variant="secondary" icon="plus" icon-only :disabled="busy" @click="makeTask(i)">Create task from this message</BaseButton>

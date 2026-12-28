@@ -144,8 +144,8 @@ const tabCount = (key: TabKey): { n: number; words: string } | null => {
   if (key === 'requirements') return waitingRequirements.value > 0 ? { n: waitingRequirements.value, words: 'waiting for the approver' } : null;
   return null;
 };
-/** Opened from a notification: ?step=, ?deliverable= or ?requirement= names the place to scroll to. */
-const focusOf = (kind: 'step' | 'deliverable' | 'requirement') => {
+/** Opened from a notification or Today: ?step=, ?deliverable=, ?requirement= or ?message= names the place to scroll to. */
+const focusOf = (kind: 'step' | 'deliverable' | 'requirement' | 'message') => {
   const v = route.query[kind];
   return typeof v === 'string' && v ? v : undefined;
 };
@@ -573,7 +573,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
       <section v-if="project && project.phase !== 'closed'" class="card" aria-labelledby="conversation-heading">
         <h2 id="conversation-heading">Project conversation</h2>
         <p class="hint">Everything the client team wrote to you, including comments on steps, parts and requirements, and what you answered. It opens at the newest message, with a line where the unread ones start.</p>
-        <InboxThread :key="project.id" :project-id="project.id" :can-write="session.isOwner" bare @changed="team.load()" />
+        <InboxThread :key="project.id" :project-id="project.id" :can-write="session.isOwner" :focus="focusOf('message')" bare @changed="team.load()" />
       </section>
       <p v-if="project && project.phase === 'closed'" class="hint">This project is closed, so there is no open conversation.</p>
       </template>
