@@ -27,6 +27,9 @@ export interface FilesApi {
   links?(): Promise<ClientLink[]>;
   addLink?(title: string, url: string): Promise<ClientLink>;
   removeLink?(id: string): Promise<void>;
+  /** The client team's own checklist of documents asked for. The owner never sees these ticks. */
+  ticks?(): Promise<string[]>;
+  setTick?(itemId: string, ticked: boolean): Promise<void>;
 }
 
 /** Send the bytes to the storage link. XMLHttpRequest, because fetch cannot report upload progress. */
@@ -107,6 +110,12 @@ export const clientFiles: FilesApi = {
   },
   async removeLink(id) {
     await api(`/me/links/${id}`, { method: 'DELETE' }, c.okResponse);
+  },
+  async ticks() {
+    return (await api('/me/ticks', {}, c.ticksResponse)).itemIds;
+  },
+  async setTick(itemId, ticked) {
+    await api(`/me/ticks/${itemId}`, { method: 'PUT', body: { ticked } }, c.okResponse);
   },
 };
 
