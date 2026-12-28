@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 946e80afabc9be993e54e080d0e6351ca457864653772042b5d927bfe69b014f
+// Do not edit here: change the API's contract, then sync. sha256: 608fecdb7f7cf8bc1873c606b9f6454adfa67c0b78b1ade758074ef1b2c2b815
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -2364,6 +2364,10 @@ export const mailSendRequest = z.object({
   replyToThreadId: z.string().max(64).optional(),
   /** Which signature to add under the message (migration 0117): a key from GET /email/signatures. Empty = none. */
   signature: z.string().max(30).optional(),
+  /** Files from a client's Files to send with the message (the proposal). New messages only, at most 3, 20 MB together. */
+  attachmentIds: z.array(z.string().uuid()).max(3).default([]),
+  /** Set when this message is the proposal for a deal: once sent, the deal is marked Proposal sent and the timeline keeps a record (migration 0129). */
+  proposalDealId: z.string().uuid().optional(),
 });
 export type MailSendRequest = z.input<typeof mailSendRequest>;
 export const mailSendResponse = z.object({ ok: z.literal(true), id: z.string(), threadId: z.string() });
