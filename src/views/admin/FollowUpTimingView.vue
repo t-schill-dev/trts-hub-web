@@ -144,7 +144,7 @@ function resetAll() {
           <h2 id="fut-own-h">Contacts with their own timing</h2>
           <BaseButton v-if="canEdit && data.overrides.length" type="button" variant="secondary" :disabled="busy" @click="resetAll">Reset all to default</BaseButton>
         </div>
-        <p v-if="data.overrides.length === 0">No contact has their own timing. Set one on a contact's page, in the Follow-up timing card.</p>
+        <p v-if="data.overrides.length === 0">No contact has their own timing. Set one on a contact's page, in the Individual follow-up card.</p>
         <div v-else class="table-wrap">
           <table class="stack-table fut-table">
             <thead><tr><th scope="col">Contact</th><th scope="col">Moment</th><th scope="col">Their timing</th><th scope="col">Default</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>

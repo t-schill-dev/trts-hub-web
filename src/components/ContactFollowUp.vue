@@ -70,9 +70,9 @@ const ownCount = computed(() => card.value?.moments.filter((m) => m.custom).leng
 
 <template>
   <details v-if="card" class="card fold fu-card">
-    <summary><h2 id="fu-heading">Follow-up timing</h2><span class="hint">{{ anyCustom ? `${ownCount} ${ownCount === 1 ? 'moment has' : 'moments have'} their own timing` : 'Uses the defaults' }}</span></summary>
+    <summary><h2 id="fu-heading">Individual follow-up</h2><span class="hint">{{ anyCustom ? `${ownCount} ${ownCount === 1 ? 'moment has' : 'moments have'} their own timing` : 'Uses the defaults' }}</span></summary>
     <p class="hint">
-      How long each follow-up waits for this contact. The defaults are under
+      How long each follow-up waits for this contact only, apart from the global rules. The global rules are under
       <router-link :to="{ name: 'admin-follow-up-timing' }">Settings > Follow-up timing</router-link>. A number set here wins over the default.
     </p>
     <ul class="fu-list">
