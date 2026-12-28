@@ -68,6 +68,7 @@ function makeRouter() {
       { path: '/admin/accounting/invoices', name: 'admin-accounting-invoices', component: { template: '<p>invoices</p>' } },
       { path: '/admin/email', name: 'admin-email', component: { template: '<p>email</p>' } },
       { path: '/admin/contacts/:id', name: 'organization', component: { template: '<p>contact</p>' } },
+      { path: '/admin/organizations/:id/project', name: 'organization-project', component: { template: '<p>project</p>' } },
     ],
   });
 }
@@ -188,6 +189,18 @@ describe('a client\'s Messages tab', () => {
   });
 });
 
+describe('opening one message in place', () => {
+  it('scrolls to the message named in the address and flashes it, instead of the newest', async () => {
+    document.body.innerHTML = '';
+    const w = mount(InboxThread, { props: { projectId: P1, canWrite: true, bare: true, focus: M2 }, global: { plugins: [makeRouter()] }, attachTo: document.body });
+    await flushPromises();
+    const el = document.getElementById(`entry-${M2}`);
+    expect(el).not.toBeNull();
+    expect(el!.classList.contains('target-flash')).toBe(true);
+    w.unmount();
+  });
+});
+
 describe('Today and the menu', () => {
   it('lists a task made from a message with a link back to it; the other task has no such link', async () => {
     const T1 = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
@@ -202,7 +215,8 @@ describe('Today and the menu', () => {
     expect(sec.text()).toContain('Reply to Harbor Health: Can we move the call?');
     expect(sec.text()).toContain('Unrelated task');
     const message = sec.findAll('a').find((a) => a.text().includes('Reply to Harbor Health'))!;
-    expect(message.attributes('href')).toBe(`/admin/inbox?thread=${P1}`);
+    // opens the message itself on the client's page, not the Messages overview
+    expect(message.attributes('href')).toBe(`/admin/organizations/${O1}/project?tab=messages&message=${M2}`);
     expect(sec.findAll('a').filter((a) => a.text().includes('Unrelated task')).every((a) => !a.attributes('href')?.includes('thread='))).toBe(true);
   });
 

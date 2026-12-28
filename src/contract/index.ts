@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 3d9af06b20ac81e2c21b88f96b12ad9705c7962a5cf0150c570e279094b74c1e
+// Do not edit here: change the API's contract, then sync. sha256: eecdb40b638759694ac08b18e10dd5c6c4984350c89a50d83a34f7b57096c84f
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -1466,6 +1466,8 @@ export const inboxThreadResponse = z.object({
       authorName: z.string().nullable(),
       read: z.boolean(),
       taskId: z.string().nullable(),
+      /** The step, deliverable or requirement a comment was left on; null for a message or a note. */
+      targetId: z.string().nullable().default(null),
     }),
   ),
 });
@@ -1508,6 +1510,8 @@ export const inboxItemsResponse = z.object({
       waiting: z.boolean(),
       taskId: z.string().nullable(),
       dueOn: z.string().nullable(),
+      /** The step, deliverable or requirement a comment was left on; null for a message or a task. */
+      targetId: z.string().nullable().default(null),
     }),
   ),
 });
