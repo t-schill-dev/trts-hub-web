@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: b098b52bd9d32f867c8ba0df659d98cb69578b4fe996134db3b44dc65b353570
+// Do not edit here: change the API's contract, then sync. sha256: 3d9af06b20ac81e2c21b88f96b12ad9705c7962a5cf0150c570e279094b74c1e
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -806,6 +806,17 @@ export const updateOrganizationRequest = z.object({
   source: optionalText(60),
   origin: z.enum(ORIGINS).nullish().transform((s) => s ?? null),
 });
+
+/** POST /admin/organizations/bulk-update: set the source and/or origin on many records at once. Owner only.
+ *  A field left out stays as it is; source "" clears it. Names are never changed here. */
+export const bulkUpdateOrganizationsRequest = z
+  .object({
+    organizationIds: z.array(z.string().uuid()).min(1).max(100),
+    source: optionalText(60).optional(),
+    origin: z.enum(ORIGINS).nullish(),
+  })
+  .refine((b) => b.source !== undefined || b.origin !== undefined, { message: 'Pick something to change', path: ['source'] });
+export const bulkUpdateOrganizationsResponse = z.object({ updated: z.number(), skipped: z.number() });
 
 /** POST /admin/crm/duplicates: records that may be the same company or person. Read only. */
 export const duplicatesRequest = z.object({

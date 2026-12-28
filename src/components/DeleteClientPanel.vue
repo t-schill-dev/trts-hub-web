@@ -30,7 +30,9 @@ async function start() {
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const nameMatches = () => typed.value.trim().toLowerCase() === props.name.trim().toLowerCase();
+// Ignore case, extra spaces and curly versus straight quotes, so a name that looks the same always matches.
+const norm = (v: string) => v.normalize('NFC').replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/\s+/g, ' ').trim().toLowerCase();
+const nameMatches = () => norm(typed.value) !== '' && norm(typed.value) === norm(props.name);
 
 async function confirm(code: string) {
   busy.value = true;
@@ -64,9 +66,10 @@ async function confirm(code: string) {
       <p class="hint">One line stays in the activity log saying a client was deleted, with no details.</p>
       <label for="delete-name">Type the name to confirm: <strong>{{ name }}</strong></label>
       <BaseInput id="delete-name" v-model="typed" autocomplete="off" />
-      <AuthenticatorConfirm v-if="nameMatches()" action="Enter your authenticator code to delete for good." :busy="busy" :problem="problem"
-        @confirm="confirm" @cancel="open = false" />
+      <AuthenticatorConfirm v-if="nameMatches()" action="The name matches. Enter your authenticator code, then choose Delete for good." submit-label="Delete for good" submit-variant="danger"
+        :busy="busy" :problem="problem" @confirm="confirm" @cancel="open = false" />
       <div v-else class="row-actions">
+        <p class="hint" role="status">The delete button shows up here once the name matches.</p>
         <BaseButton type="button" variant="secondary" @click="open = false" icon="close">Cancel</BaseButton>
       </div>
     </div>

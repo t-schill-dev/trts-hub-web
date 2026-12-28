@@ -6,7 +6,7 @@ import BaseButton from '../ui/BaseButton.vue';
 // limit) ask for the authenticator code again. The API checks it.
 import { onMounted, ref } from 'vue';
 
-const props = defineProps<{ action: string; busy?: boolean; problem?: string }>();
+const props = defineProps<{ action: string; busy?: boolean; problem?: string; submitLabel?: string; submitVariant?: 'primary' | 'danger' }>();
 const emit = defineEmits<{ confirm: [code: string]; cancel: [] }>();
 const code = ref('');
 const input = ref<HTMLInputElement | null>(null);
@@ -21,7 +21,10 @@ function submit() {
   }
   emit('confirm', code.value.trim());
 }
-onMounted(() => input.value?.focus());
+onMounted(() => {
+  input.value?.focus();
+  input.value?.scrollIntoView?.({ block: 'center' });
+});
 </script>
 
 <template>
@@ -33,7 +36,7 @@ onMounted(() => input.value?.focus());
     <p v-if="missing" class="problem" role="alert">{{ missing }}</p>
     <p v-else-if="props.problem" class="problem" role="alert">{{ props.problem }}</p>
     <div class="row-actions">
-      <BaseButton type="submit" :disabled="props.busy" icon="check">Check code</BaseButton>
+      <BaseButton type="submit" :variant="props.submitVariant ?? 'primary'" :disabled="props.busy" icon="check">{{ props.submitLabel ?? 'Check code' }}</BaseButton>
       <BaseButton type="button" variant="secondary" @click="emit('cancel')" icon="close">Cancel</BaseButton>
     </div>
   </form>

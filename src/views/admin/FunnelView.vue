@@ -233,11 +233,13 @@ void rate;
         <FilterBoxes label="Year" :items="yearItems" :selected="(k) => year === k" @pick="pickYear" /></div>
       <div class="fm-group"><span id="f-month" class="fm-label">Month</span>
         <FilterBoxes label="Month" :items="monthItems" :selected="(k) => month === k" @pick="pickMonth" /></div>
+      <template #actions>
+        <router-link class="button-link secondary" :to="contactsLink()">See {{ total }} {{ total === 1 ? 'contact' : 'contacts' }}</router-link>
+      </template>
     </FilterMenu>
     <p v-if="source" class="hint">Showing only <strong>{{ source }}</strong>. <BaseButton type="button" variant="secondary" @click="source = null">Show all sources</BaseButton></p>
 
-    <p class="open-contacts"><router-link class="button-link" :to="contactsLink()">See these {{ total }} {{ total === 1 ? 'contact' : 'contacts' }}</router-link>
-      <span class="hint">Opens Contacts with this year, month, stages and source already picked. You can change them there.</span></p>
+    <p class="hint open-contacts">The “See {{ total }} {{ total === 1 ? 'contact' : 'contacts' }}” button opens Contacts with this year, month, stages and source already picked. You can change them there.</p>
 
     <div class="funnel-tiles">
       <div class="card"><strong class="big"><CountUp :value="total" /></strong><span>{{ total === 1 ? 'contact' : 'contacts' }}</span></div>

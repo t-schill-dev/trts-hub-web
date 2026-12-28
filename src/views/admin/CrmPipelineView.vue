@@ -348,7 +348,22 @@ async function moveQuiet() {
 
   <p v-if="loading" role="status">Loading the pipeline…</p>
   <template v-else>
-    <FilterMenu v-if="sources.length" :active="source ? 1 : 0">
+    <FilterMenu :active="source ? 1 : 0" :no-toggle="!sources.length">
+      <template #before>
+      <div class="stage-pick phone-pick">
+        <label for="stage-pick-phone">Stage</label>
+        <BaseSelect id="stage-pick-phone" :value="phoneStage" @change="(e: Event) => (phonePick = (e.target as HTMLSelectElement).value as CrmStage)">
+          <option v-for="st in phoneStages" :key="st.stage" :value="st.stage" :selected="st.stage === phoneStage">{{ st.label }} ({{ st.count }})</option>
+        </BaseSelect>
+      </div>
+      <div class="stage-pick desk-pick">
+        <label for="stage-pick">Stage</label>
+        <BaseSelect id="stage-pick" v-model="stageShown">
+          <option value="">All stages</option>
+          <option v-for="st in phoneStages" :key="st.stage" :value="st.stage">{{ st.label }} ({{ st.count }})</option>
+        </BaseSelect>
+      </div>
+      </template>
       <div class="fm-group">
         <label class="fm-label" for="src">Source</label>
         <BaseSelect id="src" v-model="source">
@@ -363,19 +378,6 @@ async function moveQuiet() {
         {{ showAllNurture ? 'Relevant only' : `Show all (${nurtureHidden} hidden)` }}
       </BaseButton>
     </p>
-    <div class="stage-pick phone-pick">
-      <label for="stage-pick-phone">Stage</label>
-      <BaseSelect id="stage-pick-phone" :value="phoneStage" @change="(e: Event) => (phonePick = (e.target as HTMLSelectElement).value as CrmStage)">
-        <option v-for="st in phoneStages" :key="st.stage" :value="st.stage" :selected="st.stage === phoneStage">{{ st.label }} ({{ st.count }})</option>
-      </BaseSelect>
-    </div>
-    <div class="stage-pick desk-pick">
-      <label for="stage-pick">Stage</label>
-      <BaseSelect id="stage-pick" v-model="stageShown">
-        <option value="">All stages</option>
-        <option v-for="st in phoneStages" :key="st.stage" :value="st.stage">{{ st.label }} ({{ st.count }})</option>
-      </BaseSelect>
-    </div>
     <div class="board" role="group" aria-label="Pipeline stages">
       <section v-for="col in columns" :key="col.stage" class="board-col m-column" :class="{ 'drop-hot': hoverStage === col.stage, 'phone-off': phoneStage !== col.stage, 'desk-off': deskOff(col.stage) }"
         @dragover="overColumn($event, col.stage)" @dragleave="hoverStage = null" @drop.prevent="dropOn(col.stage)">
@@ -561,7 +563,7 @@ async function moveQuiet() {
 .side-list ul { list-style: none; margin: 0 0 1rem; padding: 0; }
 .side-list li { display: flex; flex-direction: column; gap: 2px; padding: 0.5rem 0; border-bottom: 1px solid var(--sand-edge); }
 .phone-hint { display: none; }
-.stage-pick { display: flex; gap: .5rem; align-items: center; margin: 1rem 0 1rem; }
+.stage-pick { display: flex; gap: .5rem; align-items: center; margin: 0; }
 .stage-pick label { font-weight: 700; }
 .stage-pick select { width: auto; min-width: 14rem; margin: 0; }
 .phone-pick { display: none; }

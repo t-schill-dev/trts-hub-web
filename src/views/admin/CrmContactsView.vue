@@ -161,7 +161,8 @@ const picked = ref<Set<string>>(new Set());
 const pickedCount = computed(() => picked.value.size);
 const pageEligible = computed(() => pageRows.value.filter(canAdd));
 const allEligible = computed(() => sorted.value.filter(canAdd));
-const pageAllPicked = computed(() => pageEligible.value.length > 0 && pageEligible.value.every((r) => picked.value.has(r.organizationId)));
+const pageAllPicked = computed(() => pageRows.value.length > 0 && pageRows.value.every((r) => picked.value.has(r.organizationId)));
+const pickedEligible = computed(() => allEligible.value.filter((r) => picked.value.has(r.organizationId)).length);
 function toggleRow(id: string, on: boolean) {
   const next = new Set(picked.value);
   if (on) next.add(id); else next.delete(id);
@@ -169,12 +170,38 @@ function toggleRow(id: string, on: boolean) {
 }
 function togglePage(on: boolean) {
   const next = new Set(picked.value);
-  for (const r of pageEligible.value) { if (on) next.add(r.organizationId); else next.delete(r.organizationId); }
+  for (const r of pageRows.value) { if (on) next.add(r.organizationId); else next.delete(r.organizationId); }
   picked.value = next;
 }
 function pickAllMatching() { picked.value = new Set(allEligible.value.slice(0, MAX_ADD).map((r) => r.organizationId)); }
 // With nothing selected the bar is gone, so a pending limit question goes with it.
-watch(pickedCount, (n) => { if (!n) confirmAdd.value = null; });
+watch(pickedCount, (n) => { if (!n) { confirmAdd.value = null; bulkOpen.value = false; } });
+// Bulk edit (28 Dec 2026): any selected records, source and origin only. Names and stages keep their own screens.
+const BULK_MAX = 100;
+const bulkOpen = ref(false);
+const bulkSource = ref('');
+const bulkClear = ref(false);
+const bulkOrigin = ref<'' | 'inbound' | 'outbound'>('');
+const bulkBusy = ref(false);
+const bulkNote = ref('');
+async function applyBulk() {
+  problem.value = ''; bulkNote.value = '';
+  const source = bulkClear.value ? '' : bulkSource.value.trim() || undefined;
+  const origin = bulkOrigin.value || undefined;
+  if (source === undefined && origin === undefined) { problem.value = 'Type a source, choose Clear the source, or choose inbound or outbound.'; return; }
+  bulkBusy.value = true;
+  try {
+    const r = await adminApi.crmBulkUpdateOrganizations({ organizationIds: [...picked.value].slice(0, BULK_MAX), source, origin });
+    bulkNote.value = `Changed ${r.updated} ${r.updated === 1 ? 'record' : 'records'}.` + (r.skipped ? ` ${r.skipped} not found.` : '');
+    bulkOpen.value = false; bulkSource.value = ''; bulkClear.value = false; bulkOrigin.value = '';
+    picked.value = new Set();
+    rows.value = await adminApi.crmContacts();
+  } catch (e) {
+    problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not change them. Please try again.';
+  } finally {
+    bulkBusy.value = false;
+  }
+}
 const addStage = ref<(typeof PIPELINE_ENTRY_STAGES)[number]>('to_contact');
 const adding2 = ref(false);
 const addNote = ref('');
@@ -306,22 +333,34 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
     </FilterMenu>
     <section class="wide-card contact-list">
       <p v-if="addNote" class="ok" role="status">{{ addNote }}</p>
-      <p v-if="session.isOwner && shown.length && !allEligible.length" class="hint" id="why-no-select">
-        Nobody in this list can be added to the pipeline. Only leads that are not on the pipeline yet can be ticked; clients, past clients and leads already on the board cannot.
-      </p>
-      <div v-if="session.isOwner && pickedCount" class="select-bar" role="region" aria-label="Add to the pipeline">
+      <p v-if="bulkNote" class="ok" role="status">{{ bulkNote }}</p>
+      <div v-if="session.isOwner && pickedCount" class="select-bar" role="region" aria-label="Selected organizations">
         <template v-if="pickedCount">
           <strong>{{ pickedCount }} selected</strong>
+          <BaseButton type="button" variant="secondary" :aria-expanded="bulkOpen" @click="bulkOpen = !bulkOpen" icon="sliders">Edit selected</BaseButton>
           <label for="add-stage" class="sr-only">Add them as</label>
           <BaseSelect id="add-stage" v-model="addStage">
             <option v-for="s2 in PIPELINE_ENTRY_STAGES" :key="s2" :value="s2">{{ STAGE_LABEL[s2] }}</option>
           </BaseSelect>
-          <BaseButton type="button" :disabled="adding2" @click="addToPipeline(false)" icon="plus">{{ adding2 ? 'Adding…' : 'Add to pipeline' }}</BaseButton>
+          <BaseButton type="button" :disabled="adding2 || !pickedEligible" :title="pickedEligible ? undefined : 'Only leads that are not on the pipeline yet can be added'" @click="addToPipeline(false)" icon="plus">{{ adding2 ? 'Adding…' : 'Add to pipeline' }}</BaseButton>
           <BaseButton type="button" variant="secondary" @click="picked = new Set(); confirmAdd = null" icon="close">Clear</BaseButton>
         </template>
         <BaseButton v-if="allEligible.length > pageEligible.length" type="button" variant="secondary" @click="pickAllMatching">
           Select all {{ Math.min(allEligible.length, MAX_ADD) }} who can be added{{ allEligible.length > MAX_ADD ? ` (the first ${MAX_ADD})` : '' }}
         </BaseButton>
+        <form v-if="bulkOpen" class="bulk-form" novalidate @submit.prevent="applyBulk">
+          <p class="hint">Changes the {{ Math.min(pickedCount, BULK_MAX) }} selected records{{ pickedCount > BULK_MAX ? ` (the first ${BULK_MAX}; do the rest after)` : '' }}. Names and stages stay as they are.</p>
+          <label for="bulk-source">Source</label>
+          <BaseInput id="bulk-source" v-model="bulkSource" maxlength="60" autocomplete="off" placeholder="Leave empty to keep each source" :disabled="bulkClear" />
+          <label class="radio"><input v-model="bulkClear" type="checkbox" /> Clear the source</label>
+          <label for="bulk-origin">Inbound or outbound</label>
+          <BaseSelect id="bulk-origin" v-model="bulkOrigin">
+            <option value="">Keep as it is</option>
+            <option value="inbound">Inbound</option>
+            <option value="outbound">Outbound</option>
+          </BaseSelect>
+          <BaseButton type="submit" :disabled="bulkBusy" icon="check">{{ bulkBusy ? 'Saving…' : 'Apply to selected' }}</BaseButton>
+        </form>
         <div v-if="confirmAdd" class="confirm-limit" role="alertdialog" aria-labelledby="limit-title" @keydown.esc="confirmAdd = null">
           <p id="limit-title"><strong>{{ STAGE_LABEL[addStage] }} would hold {{ confirmAdd.current + confirmAdd.adding }}, and the limit is {{ confirmAdd.limit }}.</strong>
             It holds {{ confirmAdd.current }} now. Adding {{ confirmAdd.adding }} more keeps the board long. Add them anyway?</p>
@@ -331,15 +370,13 @@ const tone = (r: CrmContactRow) => { const t = followUp(r.followUpOn).tone; retu
       </div>
       <div class="data-wrap">
         <table class="data-table">
-          <thead><tr><th v-if="session.isOwner" class="pick-col"><input id="pick-page" type="checkbox" :checked="pageAllPicked" :disabled="!pageEligible.length" :aria-describedby="allEligible.length ? undefined : 'why-no-select'" :title="pageEligible.length ? undefined : 'Only leads that are not on the pipeline yet can be selected'" @change="togglePage(($event.target as HTMLInputElement).checked)" /><label for="pick-page" class="sr-only">Select everyone on this page who can be added</label></th><th :aria-sort="ariaSort('name')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.name)">{{ HEADS.name.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'name' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th class="hide-phone" :aria-sort="ariaSort('contact')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.contact)">{{ HEADS.contact.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'contact' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th class="hide-phone" :aria-sort="ariaSort('category')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.category)">{{ HEADS.category.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'category' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th :aria-sort="ariaSort('stage')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.stage)">{{ HEADS.stage.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'stage' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th class="hide-phone" :aria-sort="ariaSort('source')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.source)">{{ HEADS.source.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'source' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th :aria-sort="ariaSort('follow')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.follow)">{{ HEADS.follow.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'follow' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th class="hide-phone" :aria-sort="ariaSort('activity')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.activity)">{{ HEADS.activity.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'activity' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th v-if="tab === 'past_client'"><span class="sr-only">Restore</span></th><th v-else-if="session.isOwner" class="hide-phone"><span class="sr-only">Edit</span></th></tr></thead>
+          <thead><tr><th v-if="session.isOwner" class="pick-col"><input id="pick-page" type="checkbox" :checked="pageAllPicked" @change="togglePage(($event.target as HTMLInputElement).checked)" /><label for="pick-page" class="sr-only">Select everyone on this page</label></th><th :aria-sort="ariaSort('name')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.name)">{{ HEADS.name.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'name' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th class="hide-phone" :aria-sort="ariaSort('contact')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.contact)">{{ HEADS.contact.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'contact' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th class="hide-phone" :aria-sort="ariaSort('category')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.category)">{{ HEADS.category.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'category' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th :aria-sort="ariaSort('stage')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.stage)">{{ HEADS.stage.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'stage' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th class="hide-phone" :aria-sort="ariaSort('source')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.source)">{{ HEADS.source.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'source' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th :aria-sort="ariaSort('follow')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.follow)">{{ HEADS.follow.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'follow' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th class="hide-phone" :aria-sort="ariaSort('activity')"><BaseButton type="button" class="th-sort" @click="sortClick(HEADS.activity)">{{ HEADS.activity.label }}<span class="sort-arrows" aria-hidden="true">{{ sortKey === 'activity' ? (sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span></BaseButton></th><th v-if="tab === 'past_client'"><span class="sr-only">Restore</span></th><th v-else-if="session.isOwner" class="hide-phone"><span class="sr-only">Edit</span></th></tr></thead>
           <tbody>
             <template v-for="r in pageRows" :key="r.organizationId">
             <tr :class="{ editing: editing === r.organizationId }">
               <td v-if="session.isOwner" class="pick-col" data-label="Select">
-                <template v-if="canAdd(r)">
-                  <input :id="`pick-${r.organizationId}`" type="checkbox" :checked="picked.has(r.organizationId)" @change="toggleRow(r.organizationId, ($event.target as HTMLInputElement).checked)" />
-                  <label :for="`pick-${r.organizationId}`" class="sr-only">Select {{ r.name }} to add to the pipeline</label>
-                </template>
+                <input :id="`pick-${r.organizationId}`" type="checkbox" :checked="picked.has(r.organizationId)" @change="toggleRow(r.organizationId, ($event.target as HTMLInputElement).checked)" />
+                <label :for="`pick-${r.organizationId}`" class="sr-only">Select {{ r.name }}</label>
               </td>
               <td data-label="Organization">
                 <router-link class="name-link" :to="{ name: 'organization', params: { id: r.organizationId } }">{{ r.name }}</router-link>
@@ -394,6 +431,8 @@ tr.editing > td { border-bottom: 0; }
 
 .select-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.75rem; margin: 0 0 0.75rem; background: var(--sand-bg); border: 1px solid var(--sand-edge); border-radius: var(--radius-input); }
 .select-bar select { width: auto; }
+.bulk-form { flex-basis: 100%; display: grid; gap: .4rem; max-width: 26rem; padding-top: .5rem; }
+.bulk-form button { justify-self: start; }
 .confirm-limit { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
 .confirm-limit p { margin: 0; flex-basis: 100%; }
 .pager { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1rem; }

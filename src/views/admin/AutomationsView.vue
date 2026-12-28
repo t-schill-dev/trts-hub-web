@@ -390,6 +390,12 @@ const rowResult = (l: AutomationLogRow) => resultLine(l);
 .auto-card-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem 1rem; flex-wrap: wrap; }
 .auto-card-head h2, .auto-recipes summary h2 { margin: 0; }
 .auto-card-head :deep(button) { margin: 0; min-height: 36px; }
+.auto-card-head :deep(button) { min-height: 36px; padding: 0 .9rem; font-size: .95rem; }
+/* Rule row: the switch and the ... button match the 36px buttons used elsewhere, not the big 44px ones. */
+.auto-actions { display: inline-flex; align-items: center; gap: .5rem; }
+.auto-actions > * { margin-right: 0; }
+.auto-actions :deep(button) { min-height: 36px; padding: 0 .6rem; }
+.auto-actions :deep(button.icon-only), .auto-actions :deep(.row-menu button) { width: 36px; min-width: 36px; padding: 0; }
 .auto-recipes { margin-bottom: .75rem; }
 .auto-recipes summary { cursor: pointer; }
 .auto-settings { padding-block: .25rem; }
