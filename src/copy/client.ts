@@ -36,7 +36,9 @@ export function stateWord(step: Pick<ClientStep, 'state' | 'lockedBySlot'> & { t
 
 /** The tone of a status tag, named after its token pair: done, waiting (on you), working (owner), later. */
 export function stateTone(state: StepState): 'done' | 'waiting' | 'working' | 'later' {
-  if (state === 'done' || state === 'skipped') return 'done';
+  // Skipped is set aside, not finished: grey, never the green of done or paid.
+  if (state === 'done') return 'done';
+  if (state === 'skipped') return 'later';
   if (state === 'waiting_on_owner') return 'working';
   if (state === 'locked') return 'later';
   return 'waiting';

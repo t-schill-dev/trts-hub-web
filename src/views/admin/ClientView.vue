@@ -411,7 +411,7 @@ watch(editing, (v) => { if (v) fold.notes = true; });
         <p v-else>Nothing is waiting.</p>
       </section>
       <ClientStageMirror v-if="project" :key="project.id" :organization-id="props.id" :phase="project.phase" :focus-stage="focusStage"
-        :steps-done="project.steps.filter((s) => s.status !== 'open').length" :steps-total="project.steps.length"
+        :steps-done="project.steps.filter((s) => s.status === 'done').length" :steps-total="project.steps.length"
         :parts-done="parts.done" :parts-total="parts.total">
         <template #onboarding>
           <StepsPanel :organization-id="props.id" :project="project" :focus="focusOf('step')" :activity="page.activity" @changed="stepsChanged" />

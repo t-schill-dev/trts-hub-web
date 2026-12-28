@@ -550,6 +550,19 @@ describe('admin steps panel', () => {
     expect(w.text()).toContain('marked done');
   });
 
+  it('a skipped invoice is not shown as paid or done: grey, an arrow and "Skipped, not paid"', async () => {
+    const steps = adminSteps().map((x) => (x.id === 'a4' ? { ...x, status: 'skipped' as const, state: 'skipped' as const } : x));
+    const w = await mountPanel(steps);
+    const row = w.get('#step-a4');
+    expect(row.classes()).toContain('is-skipped');
+    expect(row.classes()).not.toContain('is-done');
+    expect(row.text()).toContain('Skipped, not paid');
+    expect(w.get('#steps-heading').text()).toContain('2 of 5 done, 1 skipped');
+    const paid = await mountPanel(adminSteps().map((x) => (x.id === 'a4' ? { ...x, status: 'done' as const, state: 'done' as const } : x)));
+    expect(paid.get('#step-a4').text()).toContain('Paid');
+    expect(paid.get('#step-a4').classes()).toContain('is-done');
+  });
+
   it('has no Reopen button; steps move, edit and remove like deliverables', async () => {
     const w = await mountPanel();
     expect(w.findAll('button').some((b) => b.text().startsWith('Reopen'))).toBe(false);
