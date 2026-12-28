@@ -5,13 +5,14 @@ import { describe } from '../lib/problems';
 import PortalIcon from './PortalIcon.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
 import BaseButton from '../ui/BaseButton.vue';
+import BaseInput from '../ui/BaseInput.vue';
 // Files for one client: one list with who added each file, upload, download. The same panel
 // serves the client (Files page) and the owner (client page). The owner can also add signed
 // documents, which are read-only for clients.
 import { computed, onMounted, ref } from 'vue';
 import BaseProgress from '../ui/BaseProgress.vue';
 import { formatDate } from '../lib/format';
-import type { FileRecord, FilesApi, OutstandingFile } from '../lib/filesApi';
+import type { ClientLink, FileRecord, FilesApi, OutstandingFile } from '../lib/filesApi';
 import FilterBar from './FilterBar.vue';
 import { matchesSearch, useListFilters } from '../lib/useListFilters';
 
@@ -94,7 +95,7 @@ const groupsShown = computed(() => {
   return props.proposalOnly ? list.slice(0, 1) : list;
 });
 const noFiles = computed(() => ready.value && shownFiles.value.length === 0);
-const nothingAtAll = computed(() => ready.value && list.value.length === 0 && outstanding.value.length === 0);
+const nothingAtAll = computed(() => ready.value && list.value.length === 0 && outstanding.value.length === 0 && links.value.length === 0);
 /** Who added the file, in words the reader uses ("You" for their own). */
 function addedBy(x: FileRecord): string {
   const role = x.uploadedByRole ?? (x.folder === 'from_client' ? 'client' : 'owner');
@@ -119,7 +120,75 @@ function size(n: number) {
   return `${Math.max(1, Math.round(n / 1e3))} KB`;
 }
 
+// ---- rename: the client team renames what it uploaded (the ending, such as .pdf, stays)
+const renaming = ref<{ id: string; name: string } | null>(null);
+const canRename = (x: FileRecord) => props.mode === 'client' && !props.previewOnly && !!props.files.rename && x.folder === 'from_client' && !x.readOnly;
+/** The name without its ending, so the person only types the part they mean to change. */
+const ending = (name: string) => /\.[A-Za-z0-9]{1,8}$/.exec(name)?.[0] ?? '';
+function startRename(x: FileRecord) {
+  const e = ending(x.name);
+  renaming.value = { id: x.id, name: e ? x.name.slice(0, -e.length) : x.name };
+}
+async function saveRename(x: FileRecord) {
+  const r = renaming.value;
+  if (!r || !props.files.rename) return;
+  if (!r.name.trim()) {
+    problem.value = 'Type a name for the file first.';
+    return;
+  }
+  problem.value = '';
+  try {
+    const saved = await props.files.rename(x.id, r.name.trim());
+    note.value = `${x.name} is now called ${saved}.`;
+    renaming.value = null;
+    await refresh();
+  } catch (e) {
+    fail(e, 'That name was not saved. Please try again.');
+  }
+}
+
+// ---- links: a shared folder, a video or a page, listed beside the files
+const links = ref<ClientLink[]>([]);
+const canAddLink = computed(() => props.mode === 'client' && canAdd.value && !!props.files.addLink);
+const canRemoveLink = (l: ClientLink) => !props.previewOnly && !!props.files.removeLink && (props.mode === 'owner' || (props.mode === 'client' && l.addedByRole === 'client'));
+const linkForm = ref<{ title: string; url: string } | null>(null);
+const linkWho = (l: ClientLink) => (l.addedByRole === 'owner' ? (props.mode === 'owner' ? 'You' : props.ownerName) : props.mode === 'client' && l.mine ? 'You' : l.addedBy || (props.mode === 'client' ? 'A teammate' : 'The client'));
+async function saveLink() {
+  const f = linkForm.value;
+  if (!f || !props.files.addLink) return;
+  const url = f.url.trim();
+  if (!f.title.trim()) {
+    problem.value = 'Give the link a short name, so everyone knows what it is.';
+    return;
+  }
+  if (!/^https:\/\/\S+$/.test(url)) {
+    problem.value = 'The link needs to start with https://. Copy it from the address bar and paste it here.';
+    return;
+  }
+  problem.value = '';
+  try {
+    await props.files.addLink(f.title.trim(), url);
+    note.value = `${f.title.trim()} was added.`;
+    linkForm.value = null;
+    await refresh();
+  } catch (e) {
+    fail(e, 'That link was not added. Please try again.');
+  }
+}
+async function removeLink(l: ClientLink) {
+  if (!props.files.removeLink || !window.confirm(`Remove the link ${l.title}? The page it points to is not changed.`)) return;
+  problem.value = '';
+  try {
+    await props.files.removeLink(l.id);
+    note.value = `${l.title} was removed.`;
+    await refresh();
+  } catch (e) {
+    fail(e, 'That link was not removed. Please try again.');
+  }
+}
+
 async function refresh() {
+  if (props.files.links) links.value = await props.files.links().catch(() => links.value);
   try {
     if (props.files.overview) {
       const r = await props.files.overview();
@@ -246,13 +315,24 @@ defineExpose({ refresh });
               <thead><tr><th scope="col">Name</th><th scope="col">For which step</th><th scope="col">Uploaded by</th><th scope="col">Added</th><th scope="col">Size</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
               <tbody>
                 <tr v-for="x in g.files" :key="x.id">
-                  <td data-label="Name"><strong class="file-name">{{ x.name }}</strong></td>
+                  <td data-label="Name">
+                    <form v-if="renaming?.id === x.id" class="rename-form" novalidate @submit.prevent="saveRename(x)">
+                      <label :for="`rename-${x.id}`" class="sr-only">New name for {{ x.name }}</label>
+                      <span class="rename-field"><BaseInput :id="`rename-${x.id}`" v-model="renaming.name" maxlength="190" /><span v-if="ending(x.name)" class="hint">{{ ending(x.name) }}</span></span>
+                      <span class="row-actions">
+                        <BaseButton type="submit" class="compact" icon="check">Save name</BaseButton>
+                        <BaseButton type="button" variant="secondary" class="compact" icon="close" @click="renaming = null">Cancel</BaseButton>
+                      </span>
+                    </form>
+                    <strong v-else class="file-name">{{ x.name }}</strong>
+                  </td>
                   <td data-label="For which step" class="file-col">{{ x.forStep ?? 'Not tied to a step' }}</td>
                   <td data-label="Uploaded by" class="file-col">{{ addedBy(x) }}</td>
                   <td data-label="Added" class="file-col">{{ x.addedAt ? formatDate(x.addedAt) : 'Date not recorded' }}</td>
                   <td data-label="Size" class="file-col">{{ size(x.size) }}</td>
                   <td data-label="Actions" class="file-actions">
                     <BaseButton type="button" variant="secondary" class="compact" :disabled="previewOnly" @click="open(x)" icon="download">Download<span class="sr-only"> {{ x.name }}</span></BaseButton>
+                    <BaseButton v-if="canRename(x) && renaming?.id !== x.id" type="button" variant="secondary" class="compact" @click="startRename(x)" icon="pencil" icon-only title="Rename">Rename<span class="sr-only"> {{ x.name }}</span></BaseButton>
                     <BaseButton v-if="canRemove(x)" type="button" variant="danger" class="compact" @click="remove(x)" icon="trash" icon-only title="Remove">Remove<span class="sr-only"> {{ x.name }}</span></BaseButton>
                   </td>
                 </tr>
@@ -260,6 +340,32 @@ defineExpose({ refresh });
             </table>
           </div>
           <p v-else class="hint">Nothing here yet.</p>
+        </section>
+
+        <section v-if="!proposalOnly && (links.length || canAddLink)" class="file-folder links-folder" aria-labelledby="files-links">
+          <h3 id="files-links">Links</h3>
+          <p class="hint">{{ mode === 'client' ? `Links to things that live somewhere else, such as a shared folder or a video. Everyone on your team and ${ownerName} can open them.` : 'Links the client team added, such as a shared folder or a video.' }}</p>
+          <ul v-if="links.length" class="plain-list link-list">
+            <li v-for="l in links" :key="l.id">
+              <span class="link-main">
+                <a :href="l.url" target="_blank" rel="noopener noreferrer" class="file-name">{{ l.title }}<span class="sr-only"> (opens in a new tab)</span></a>
+                <span class="file-meta hint">Added by {{ linkWho(l) }} on {{ formatDate(l.addedAt) }}</span>
+              </span>
+              <BaseButton v-if="canRemoveLink(l)" type="button" variant="danger" class="compact" @click="removeLink(l)" icon="trash" icon-only title="Remove link">Remove link<span class="sr-only"> {{ l.title }}</span></BaseButton>
+            </li>
+          </ul>
+          <p v-else class="hint">No links yet.</p>
+          <BaseButton v-if="canAddLink && !linkForm" type="button" variant="secondary" icon="plus" @click="linkForm = { title: '', url: '' }">Add a link</BaseButton>
+          <form v-if="linkForm" class="confirm link-form" novalidate @submit.prevent="saveLink">
+            <label for="link-title">What is it?</label>
+            <BaseInput id="link-title" v-model="linkForm.title" maxlength="200" placeholder="For example: Training videos folder" />
+            <label for="link-url">Link (starts with https://)</label>
+            <BaseInput id="link-url" v-model="linkForm.url" type="url" inputmode="url" maxlength="2000" />
+            <div class="row-actions">
+              <BaseButton type="submit" icon="check">Add link</BaseButton>
+              <BaseButton type="button" variant="secondary" icon="close" @click="linkForm = null">Cancel</BaseButton>
+            </div>
+          </form>
         </section>
       </template>
     </template>
@@ -285,3 +391,13 @@ defineExpose({ refresh });
     </details>
   </div>
 </template>
+
+<style scoped>
+.rename-form { display: grid; gap: .5rem; }
+.rename-field { display: flex; align-items: center; gap: .35rem; }
+.rename-field :deep(input) { min-width: 0; flex: 1; }
+.link-list li { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .5rem 0; border-top: 1px solid var(--row-line); }
+.link-list li:first-child { border-top: 0; }
+.link-main { display: grid; gap: .1rem; min-width: 0; overflow-wrap: anywhere; }
+.link-form { margin-top: .75rem; }
+</style>

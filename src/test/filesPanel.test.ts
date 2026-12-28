@@ -291,3 +291,67 @@ describe('files context', () => {
     }
   });
 });
+
+describe('renaming uploads and links in Files', () => {
+  it('a client renames a file the team uploaded; the ending stays and is not typed again; signed files have no Rename', async () => {
+    let files = [file({ name: 'scan0001.pdf' }), file({ id: 'f2', folder: 'signed', name: 'Signed.pdf', readOnly: true })];
+    const rename = vi.fn(async (_id: string, name: string) => {
+      files = files.map((f) => (f.id === 'f1' ? { ...f, name: `${name}.pdf` } : f));
+      return `${name}.pdf`;
+    });
+    const w = mount(FilesPanel, { props: { files: api({ list: async () => files, rename }), mode: 'client', ownerName: 'Saige' }, attachTo: document.body });
+    await flushPromises();
+    const renames = w.findAll('button').filter((b) => b.text().startsWith('Rename'));
+    expect(renames).toHaveLength(1);
+    await renames[0]!.trigger('click');
+    const input = w.get('#rename-f1');
+    expect((input.element as HTMLInputElement).value).toBe('scan0001');
+    expect(w.get('.rename-field').text()).toContain('.pdf');
+    await input.setValue('Staff handbook');
+    await w.get('form.rename-form').trigger('submit');
+    await flushPromises();
+    expect(rename).toHaveBeenCalledWith('f1', 'Staff handbook');
+    expect(w.text()).toContain('scan0001.pdf is now called Staff handbook.pdf.');
+    expect(w.text()).toContain('Staff handbook.pdf');
+    // the owner and the assistant see no Rename
+    const owner = mount(FilesPanel, { props: { files: api({ rename }), mode: 'owner', ownerName: 'Saige' } });
+    await flushPromises();
+    expect(owner.findAll('button').some((b) => b.text().startsWith('Rename'))).toBe(false);
+    w.unmount();
+  });
+
+  it('a client adds a link with a name and an https address; the list opens it in a new tab; the owner sees it', async () => {
+    const link = { id: 'l1', title: 'Training videos', url: 'https://drive.example/f/1', addedAt: '2026-12-28T15:00:00Z', addedBy: 'Dana Reyes', addedByRole: 'client' as const, mine: true, projectId: null };
+    let links: (typeof link)[] = [];
+    const addLink = vi.fn(async (title: string, url: string) => {
+      links = [{ ...link, title, url }];
+      return links[0]!;
+    });
+    const w = mount(FilesPanel, { props: { files: api({ links: async () => links, addLink, removeLink: vi.fn() }), mode: 'client', ownerName: 'Saige' }, attachTo: document.body });
+    await flushPromises();
+    expect(w.get('#files-links').text()).toBe('Links');
+    await w.findAll('button').find((b) => b.text() === 'Add a link')!.trigger('click');
+    await w.get('#link-title').setValue('Training videos');
+    await w.get('#link-url').setValue('drive.example/f/1');
+    await w.get('form.link-form').trigger('submit');
+    await flushPromises();
+    expect(addLink).not.toHaveBeenCalled();
+    expect(w.text()).toContain('needs to start with https://');
+    await w.get('#link-url').setValue('https://drive.example/f/1');
+    await w.get('form.link-form').trigger('submit');
+    await flushPromises();
+    expect(addLink).toHaveBeenCalledWith('Training videos', 'https://drive.example/f/1');
+    const a = w.get('.link-list a');
+    expect(a.attributes('href')).toBe('https://drive.example/f/1');
+    expect(a.attributes('target')).toBe('_blank');
+    expect(w.get('.link-list').text()).toContain('Added by You');
+    const owner = mount(FilesPanel, { props: { files: api({ links: async () => links, removeLink: vi.fn() }), mode: 'owner', ownerName: 'Saige' } });
+    await flushPromises();
+    expect(owner.get('.link-list').text()).toContain('Added by Dana Reyes');
+    expect(owner.findAll('button').some((b) => b.text() === 'Add a link')).toBe(false);
+    expect(owner.findAll('button').some((b) => b.text().startsWith('Remove link'))).toBe(true);
+    const r = await axe.run(w.element, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
+    expect(r.violations.map((v) => v.id)).toEqual([]);
+    w.unmount();
+  });
+});
