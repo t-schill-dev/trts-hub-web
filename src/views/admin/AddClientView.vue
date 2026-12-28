@@ -27,6 +27,8 @@ import {
   type StepItem,
 } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
+import { site } from '../../config/site';
+import PortalIcon from '../../components/PortalIcon.vue';
 
 const props = defineProps<{ leadId?: string }>();
 const router = useRouter();
@@ -42,7 +44,8 @@ const form = reactive({
   projectName: '',
   contacts: [{ displayName: '', email: '' }] as { displayName: string; email: string }[],
   approverIndex: 0,
-  links: { agreement: '', deposit_invoice: '', kickoff: '' } as Record<LinkSlot, string>,
+  // The kickoff call starts filled in with your Cal.com kickoff link; change it here for one client.
+  links: { agreement: '', deposit_invoice: '', kickoff: site.kickoffCallUrl } as Record<LinkSlot, string>,
   signingProvider: 'pandadoc' as SigningProvider,
 });
 const counter = ref<SigningCounter | null>(null);
@@ -92,6 +95,14 @@ const linkSlots = computed(() => {
   const used = new Set(steps.value.map((s) => s.linkSlot).filter(Boolean) as LinkSlot[]);
   return (Object.keys(LINK_SLOT_LABEL) as LinkSlot[]).filter((s) => used.has(s));
 });
+/** Where to make what goes in a link field, opened in a new tab: the signing tool, Mercury, Cal.com. */
+const toolFor = computed<Record<LinkSlot, { label: string; href: string; hint: string }>>(() => ({
+  agreement: form.signingProvider === 'documenso'
+    ? { label: 'Open Documenso', href: site.documensoUrl, hint: 'Make the agreement there, then paste its signing link here.' }
+    : { label: 'Open PandaDoc', href: site.pandadocUrl, hint: 'Make the agreement there, then paste its signing link here.' },
+  deposit_invoice: { label: 'Open Mercury', href: site.mercuryUrl, hint: 'Make the deposit invoice there, then paste its payment link here.' },
+  kickoff: { label: 'Open Cal.com', href: site.kickoffCallUrl, hint: 'Filled in with your kickoff call. Change it if this client needs another link.' },
+}));
 
 function isHttps(v: string) {
   if (!v.trim()) return true;
@@ -310,7 +321,11 @@ async function submit(send: boolean) {
           <p>These links fill the matching onboarding steps. You can leave one empty and add it later.</p>
           <template v-for="s in linkSlots" :key="s">
             <label :for="`link-${s}`">{{ LINK_SLOT_LABEL[s] }}</label>
-            <BaseInput :id="`link-${s}`" v-model="form.links[s]" type="url" inputmode="url" />
+            <BaseInput :id="`link-${s}`" v-model="form.links[s]" type="url" inputmode="url" :aria-describedby="`link-${s}-hint`" />
+            <p :id="`link-${s}-hint`" class="hint link-tool">
+              {{ toolFor[s].hint }}
+              <a :href="toolFor[s].href" target="_blank" rel="noopener noreferrer"><PortalIcon name="external" />{{ toolFor[s].label }}<span class="sr-only"> (opens in a new tab)</span></a>
+            </p>
             <fieldset v-if="s === 'agreement'">
               <legend>Signing tool for the agreement</legend>
               <p v-if="counter" class="hint">
@@ -378,6 +393,7 @@ async function submit(send: boolean) {
 </template>
 
 <style scoped>
+.link-tool a { display: inline-flex; align-items: center; gap: .25rem; margin-left: .25rem; }
 .short-form { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: flex-end; }
 .short-form > h2, .short-form > .problem { flex: 0 0 100%; margin: 0; }
 .short-form > div:not(.row-actions) { flex: 1 1 20rem; }

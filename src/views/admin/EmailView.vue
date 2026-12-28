@@ -407,6 +407,8 @@ onMounted(() => {
   loadThreads();
 });
 watch(tab, loadThreads);
+/** Keeps the Drafts panel (and its "was sent" line) up after the last draft goes. */
+const draftSent = ref(false);
 function draftEdited(id: string, subject: string, body: string) {
   drafts.value = drafts.value.map((d) => (d.id === id ? { ...d, subject, body } : d));
 }
@@ -498,7 +500,7 @@ const emptyText = computed(() => (TABS.value.find((t) => t.key === tab.value) ??
     <div class="main">
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <MailCompose v-if="composing" :key="`${seed.subject}|${seed.body.length}`" :subject="seed.subject" :body="seed.body" @sent="afterSend" @close="composing = false" />
-    <DraftsCard v-if="tab === 'drafts' && drafts.length" :drafts="drafts" :busy="draftBusy" :can-edit="session.isOwner" @resolve="resolveDraft" @opt-out="optOut" @edited="draftEdited" />
+    <DraftsCard v-if="tab === 'drafts' && (drafts.length || draftSent)" :drafts="drafts" :busy="draftBusy" :can-edit="session.isOwner" :can-send="!!mailbox?.connected" @resolve="resolveDraft" @sent="draftSent = true" @opt-out="optOut" @edited="draftEdited" />
     <p v-if="mailProblem" class="problem" role="alert">{{ mailProblem }}</p>
     <p v-if="threads?.lastError" class="problem" role="alert">The last mail check failed ({{ threads.lastError }}). It tries again every few minutes.</p>
     <MailLeads v-if="tab === 'leads' && session.isOwner" />

@@ -35,6 +35,21 @@ const brandShortName =
 const ledgerlineRaw = (env.VITE_LEDGERLINE_URL ?? '').trim().replace(/\/+$/, '');
 if (ledgerlineRaw && new URL(ledgerlineRaw).protocol !== 'https:') throw new Error('VITE_LEDGERLINE_URL must start with https://');
 
+/** An optional https:// address from .env, or the fallback. */
+function optionalHttps(name: string, value: string | undefined, fallback: string): string {
+  const v = (value ?? '').trim().replace(/\/+$/, '') || fallback;
+  if (new URL(v).protocol !== 'https:') throw new Error(`${name} must start with https://`);
+  return v;
+}
+// The kickoff call the Add client wizard puts in the "Kickoff booking link" field. Without
+// VITE_KICKOFF_CALL_URL it is the project details call.
+const kickoffCallUrl = optionalHttps('VITE_KICKOFF_CALL_URL', env.VITE_KICKOFF_CALL_URL, projectCallUrl);
+// Where the wizard's "Open PandaDoc", "Open Documenso" and "Open Mercury" links go, to make the
+// agreement and the deposit invoice before pasting their links in.
+const pandadocUrl = optionalHttps('VITE_PANDADOC_URL', env.VITE_PANDADOC_URL, 'https://app.pandadoc.com');
+const documensoUrl = optionalHttps('VITE_DOCUMENSO_URL', env.VITE_DOCUMENSO_URL, 'https://app.documenso.com');
+const mercuryUrl = optionalHttps('VITE_MERCURY_URL', env.VITE_MERCURY_URL, 'https://app.mercury.com');
+
 const supportEmail = required('VITE_SUPPORT_EMAIL', env.VITE_SUPPORT_EMAIL);
 if (!/^\S+@\S+\.\S+$/.test(supportEmail)) throw new Error('VITE_SUPPORT_EMAIL must be an email address');
 
@@ -52,4 +67,8 @@ export const site = {
   websiteUrl,
   projectCallUrl,
   discoveryCallUrl,
+  kickoffCallUrl,
+  pandadocUrl,
+  documensoUrl,
+  mercuryUrl,
 } as const;

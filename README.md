@@ -39,6 +39,12 @@ After the authenticator step the Admin page shows **All clients**. From there:
 
 All calls go through `src/lib/adminApi.ts` to the API; the API checks admin and authenticator step on every one.
 
+## Invites, wizard links and drafts
+
+- **Portal invite bar** (`src/components/PortalInviteBar.vue`): at the top of every organization page. Shows not invited, invite sent and how many accepted (accepted = signed in at least once), with Invite to portal, Send invitations or Resend invite.
+- **Add client wizard, Links**: the kickoff link starts as `VITE_KICKOFF_CALL_URL` (without it, the project details call). Each field has an Open link to PandaDoc or Documenso, Mercury and Cal.com.
+- **Drafts to review**: **Send** opens the hub's message window filled in from the draft; after it goes out the draft is marked sent. Needs the connected mailbox.
+
 ## Client portal (Phase 3)
 
 Client people get the portal frame from DESIGN.md: navy sidebar with the logo section (768 px and wider),

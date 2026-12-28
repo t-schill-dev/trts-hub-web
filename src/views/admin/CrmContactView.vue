@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { PROBLEMS } from '../../copy/problems';
-import PortalIcon from '../../components/PortalIcon.vue';
 import BaseInput from '../../ui/BaseInput.vue';
 import BaseSelect from '../../ui/BaseSelect.vue';
 import BaseTextarea from '../../ui/BaseTextarea.vue';
@@ -35,8 +34,6 @@ const check = useFormCheck();
  * added through the portal often has no sales contact, so without these the
  * Sales tab would say "No one on this record yet".
  */
-/** A portal exists once the record has one or the lead was invited. */
-const hasPortal = computed(() => !!record.value?.portal || (!!record.value && record.value.organization.lifecycle !== 'lead'));
 const portalOnly = computed(() => {
   const r = record.value;
   if (!r?.portal) return [];
@@ -177,9 +174,7 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
     <template v-if="record">
       <SectionBar :items="tabItems" :current="tab" label="Parts of the sales record" />
       <template v-if="tab === 'overview'">
-      <p v-if="record.organization.lifecycle === 'lead' && !hasPortal && session.isOwner && ['won', 'nurture'].includes(record.deals[0]?.stage ?? '')" class="row-actions">
-        <router-link class="button-link" :class="{ secondary: record.deals[0]?.stage !== 'won' }" :to="{ name: 'organization-invite', params: { leadId: record.organization.id } }" title="Invite to portal: set up this client's portal and email them an invitation"><PortalIcon name="send" />Invite</router-link>
-      </p>
+<!-- Invite to portal is at the top of the page, in the Portal invite bar (RecordShell). -->
       <p class="row-actions">
         <BaseButton type="button" variant="secondary" icon="copy" @click="copyBookingLink">Copy booking link</BaseButton>
         <span v-if="bookingCopied" role="status">Copied. Paste it into your email.</span>
