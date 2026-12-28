@@ -10,12 +10,16 @@ const emit = defineEmits<{ saved: []; cancel: [] }>();
 const f = reactive({ organizationName: '', contactName: '', email: '', title: '', source: '', origin: '' as '' | 'inbound' | 'outbound', need: '', followUpOn: '', nextStep: '', onBoard: false });
 const busy = ref(false);
 const problem = ref('');
+const dupes = ref<{ organizationId: string; name: string; lifecycle: string; reasons: string[] }[]>([]);
+const REASON: Record<string, string> = { same_email: 'same email', same_name: 'same name', same_domain: 'same work domain' };
 
-async function save() {
+async function save(force = false) {
   busy.value = true;
   problem.value = '';
+  dupes.value = [];
   try {
-    await adminApi.crmAddLead({
+    const r = await adminApi.crmAddLead({
+      force: force || undefined,
       organizationName: f.organizationName,
       contactName: f.contactName,
       email: f.email || undefined,
@@ -27,6 +31,12 @@ async function save() {
       followUpOn: f.onBoard ? f.followUpOn || null : null,
       addToPipeline: f.onBoard,
     });
+    // created:false means nothing was written because the contact looks like an existing one: ask, do not close.
+    if (r.created === false) {
+      dupes.value = r.duplicates ?? [];
+      if (!dupes.value.length) problem.value = 'The contact was not saved. Please try again.';
+      return;
+    }
     emit('saved');
   } catch (e) {
     problem.value = e instanceof ApiError ? explain(e.code, e.field) : 'We could not save the contact. Please try again.';
@@ -37,7 +47,7 @@ async function save() {
 </script>
 
 <template>
-  <form class="card" style="margin-bottom:24px" @submit.prevent="save">
+  <form class="card" style="margin-bottom:24px" @submit.prevent="save()">
     <h2 style="margin-top:0">Add contact</h2>
     <div class="two-col">
       <div><label for="al-org">Organization</label><BaseInput id="al-org" v-model="f.organizationName" required maxlength="200" /></div>
@@ -67,6 +77,15 @@ async function save() {
       <label for="al-next">Next step (optional)</label>
       <BaseInput id="al-next" v-model="f.nextStep" maxlength="300" />
     </template>
+    <div v-if="dupes.length" class="problem" role="alert">
+      <p style="margin-top:0"><strong>Not saved yet.</strong> This looks like someone already in Contacts:</p>
+      <ul>
+        <li v-for="d in dupes" :key="d.organizationId">
+          <router-link :to="{ name: 'organization', params: { id: d.organizationId } }">{{ d.name }}</router-link> ({{ d.reasons.map((x) => REASON[x] ?? x).join(', ') }})
+        </li>
+      </ul>
+      <BaseButton type="button" variant="secondary" :disabled="busy" @click="save(true)">Create anyway</BaseButton>
+    </div>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <div class="row-actions">
       <BaseButton type="submit" :disabled="busy" icon="check">{{ busy ? 'Saving…' : 'Save lead' }}</BaseButton>
