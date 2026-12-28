@@ -21,9 +21,22 @@ function check() {
   const el = strip.value;
   more.value = !!el && el.scrollWidth - el.scrollLeft - el.clientWidth > 4;
 }
-watch(() => [props.current, props.items.length], async () => {
+/** Centre the current pill inside the bar (phones). Only the bar scrolls sideways; the page itself never moves. */
+function centreCurrent() {
+  const el = strip.value;
+  const pill = el?.querySelector<HTMLElement>('[aria-current="page"]');
+  if (!el || !pill || el.scrollWidth <= el.clientWidth) return;
+  const box = el.getBoundingClientRect();
+  const at = pill.getBoundingClientRect();
+  const left = el.scrollLeft + (at.left - box.left) - (el.clientWidth - at.width) / 2;
+  if (typeof el.scrollTo === 'function') el.scrollTo({ left: Math.max(0, left) });
+  else el.scrollLeft = Math.max(0, left);
+}
+// Watch the current key and the number of pills, each on its own. Pages pass a fresh items list on every render,
+// so watching a new array here fired after every click and scrolled the whole page back up to this bar.
+watch([() => props.current, () => props.items.length], async () => {
   await nextTick();
-  strip.value?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
+  centreCurrent();
   check();
 }, { flush: 'post' });
 onMounted(check);
