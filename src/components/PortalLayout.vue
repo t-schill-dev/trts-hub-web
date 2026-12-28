@@ -2,7 +2,7 @@
 // The client portal frame (DESIGN.md: Layout, Components): navy sidebar with the
 // logo section from 768 px, a bottom tab bar below that. The menu never
 // changes: areas that come in later phases open a calm "Coming soon" page.
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import PortalIcon, { PATHS } from './PortalIcon.vue';
 import { site } from '../config/site';
@@ -10,6 +10,14 @@ import { useOverview } from '../stores/overview';
 import { useActionCount } from '../stores/actionCount';
 import { useNotificationCount } from '../stores/notificationCount';
 import { usePolling } from '../lib/usePolling';
+import PortalTour from './PortalTour.vue';
+import { useSession } from '../stores/session';
+
+const session = useSession();
+/** The menu item the first-login guide is pointing at, outlined so the person can see where it lives. */
+const tourTarget = ref<string | null>(null);
+/** On phones the guide points at More for items that live there. */
+const tabTarget = computed(() => (tourTarget.value && !tabs.some((t) => t.name === tourTarget.value) ? 'more' : tourTarget.value));
 
 const overview = useOverview();
 const actionCount = useActionCount();
@@ -80,7 +88,7 @@ const onboardingDone = computed(() => !!project.value && project.value.phase !==
       </div>
       <ul v-for="(group, g) in mainGroups" :key="g" class="nav-list nav-group">
         <li v-for="i in group" :key="i.name">
-          <router-link :to="{ name: i.name }" class="nav-item">
+          <router-link :to="{ name: i.name }" class="nav-item" :class="{ 'is-tour': tourTarget === i.name }">
             <PortalIcon :name="i.icon" />
             <span>{{ i.label }}</span>
             <span v-if="i.name === 'getting-started' && onboardingDone" class="nav-note">
@@ -92,7 +100,7 @@ const onboardingDone = computed(() => !!project.value && project.value.phase !==
       </ul>
       <ul class="nav-list nav-bottom">
         <li v-for="i in bottom" :key="i.name">
-          <router-link :to="{ name: i.name }" class="nav-item">
+          <router-link :to="{ name: i.name }" class="nav-item" :class="{ 'is-tour': tourTarget === i.name || (tourTarget === 'updates' && i.name !== 'account') }">
             <PortalIcon :name="i.icon" />
             <span>{{ i.label }}</span>
             <span v-if="i.name === 'updates' && notificationCount.unread" class="nav-badge">{{ notificationCount.unread }}<span class="sr-only"> not seen yet</span></span>
@@ -114,11 +122,13 @@ const onboardingDone = computed(() => !!project.value && project.value.phase !==
       </main>
     </div>
 
+    <PortalTour :email="session.me?.email ?? ''" @target="tourTarget = $event" />
+
     <nav class="tabbar" aria-label="Portal tabs">
       <ul>
         <li v-for="t in tabs" :key="t.name">
           <router-link :to="{ name: t.name }" class="tab"
-            :class="{ 'is-current': t.name === 'more' && inMore }"
+            :class="{ 'is-current': t.name === 'more' && inMore, 'is-tour': tabTarget === t.name }"
             v-bind="t.name === 'more' && inMore ? { 'aria-current': 'page' } : {}">
             <PortalIcon :name="t.icon" />
             <span>{{ t.label }}</span>
@@ -129,3 +139,8 @@ const onboardingDone = computed(() => !!project.value && project.value.phase !==
     </nav>
   </div>
 </template>
+
+<style scoped>
+/* The menu item the first-login guide is talking about */
+.is-tour { outline: 3px solid var(--sand-edge); outline-offset: -3px; border-radius: 8px; }
+</style>
