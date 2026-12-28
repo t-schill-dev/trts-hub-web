@@ -24,6 +24,19 @@ if (new URL(projectCallUrl).protocol !== 'https:') throw new Error('VITE_PROJECT
 const discoveryCallUrl = required('VITE_DISCOVERY_CALL_URL', env.VITE_DISCOVERY_CALL_URL).replace(/\/+$/, '');
 if (new URL(discoveryCallUrl).protocol !== 'https:') throw new Error('VITE_DISCOVERY_CALL_URL must start with https://');
 
+// Links in the Add client wizard (Links section). Optional, each with a sensible default.
+function optionalHttps(name: string, value: string | undefined, fallback: string): string {
+  const v = (value ?? '').trim().replace(/\/+$/, '') || fallback;
+  if (new URL(v).protocol !== 'https:') throw new Error(`${name} must start with https://`);
+  return v;
+}
+// The kickoff call the client books from their first steps. Without VITE_KICKOFF_CALL_URL it is the project call.
+const kickoffCallUrl = optionalHttps('VITE_KICKOFF_CALL_URL', env.VITE_KICKOFF_CALL_URL, projectCallUrl);
+// Where the agreement is made (PandaDoc or Documenso) and where the deposit invoice is made (Mercury).
+const pandadocUrl = optionalHttps('VITE_PANDADOC_URL', env.VITE_PANDADOC_URL, 'https://app.pandadoc.com/a/#/documents');
+const documensoUrl = optionalHttps('VITE_DOCUMENSO_URL', env.VITE_DOCUMENSO_URL, 'https://app.documenso.com/documents');
+const mercuryInvoicesUrl = optionalHttps('VITE_MERCURY_INVOICES_URL', env.VITE_MERCURY_INVOICES_URL, 'https://app.mercury.com/invoices');
+
 const brandName = required('VITE_BRAND_NAME', env.VITE_BRAND_NAME);
 // The short form shown beside the owner's name in conversations ("Robin, ABC"). Optional:
 // without VITE_BRAND_SHORT_NAME it is the initials of the brand name.
@@ -52,4 +65,8 @@ export const site = {
   websiteUrl,
   projectCallUrl,
   discoveryCallUrl,
+  kickoffCallUrl,
+  pandadocUrl,
+  documensoUrl,
+  mercuryInvoicesUrl,
 } as const;

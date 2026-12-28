@@ -35,6 +35,9 @@ After the authenticator step the Admin page shows **All clients**. From there:
 
 - **Add client** (`/admin/clients/new`): client, project, people and the named approver, the agreement / deposit invoice / kickoff links, this client's copy of the onboarding steps, then **Send invitations** or **Save draft**.
 - **Client page** (`/admin/clients/:id`): people with sign-ins and codes this and last month, send or resend invitations, add a person, remove access, change the approver, change the people limit, private notes, onboarding steps and recent activity. Removing access, changing the approver and changing the limit ask for the authenticator code again.
+- **Portal invitation** (top of every organization record, both tabs): a lead gets **Invite to portal**; a client gets one line per person (accepted = signed in, invitation sent and not accepted yet, or not invited), with **Send invitations** and **Send again**, and the result of each send right there.
+- **Links** (Add client and Start project): **Open PandaDoc** (or Documenso) beside the agreement link, **Open Mercury** beside the deposit invoice link, and the kickoff booking link filled in with the kickoff call (`VITE_KICKOFF_CALL_URL`, else `VITE_PROJECT_CALL_URL`). `VITE_PANDADOC_URL`, `VITE_DOCUMENSO_URL` and `VITE_MERCURY_INVOICES_URL` are optional overrides.
+- **Drafts** (Email, Drafts): **Send** opens the draft addressed (the draft's address, else the main contact, else the portal people) and filled in, ready to go from the hub's mailbox; once sent the draft is marked sent. Without the mailbox, Send from Gmail opens Gmail filled in.
 - **Default onboarding steps** (`/admin/steps`): the list each new client starts from.
 
 All calls go through `src/lib/adminApi.ts` to the API; the API checks admin and authenticator step on every one.

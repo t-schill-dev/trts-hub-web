@@ -13,6 +13,8 @@ import StepListEditor from '../../components/StepListEditor.vue';
 import TemplatePicker from '../../components/TemplatePicker.vue';
 import { adminApi, explain, LINK_SLOT_LABEL, type ClientPage, type LinkSlot, type SigningProvider, type StepItem, PROVIDER_LABEL } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
+import { emptyLinks, LINK_HINT, makeLinkFor } from '../../lib/wizardLinks';
+import PortalIcon from '../../components/PortalIcon.vue';
 
 const props = defineProps<{ id: string }>();
 const router = useRouter();
@@ -26,7 +28,7 @@ const busy = ref(false);
 const form = reactive({
   projectName: '',
   approverPersonId: '',
-  links: { agreement: '', deposit_invoice: '', kickoff: '' } as Record<LinkSlot, string>,
+  links: emptyLinks(),
   signingProvider: 'pandadoc' as SigningProvider,
 });
 
@@ -107,7 +109,13 @@ async function submit() {
         <p class="hint">These fill the matching steps. You can leave one empty and add it later.</p>
         <div v-for="s in linkSlots" :key="s">
           <label :for="`sp-link-${s}`">{{ LINK_SLOT_LABEL[s] }}</label>
-          <BaseInput :id="`sp-link-${s}`" v-model="form.links[s]" type="url" inputmode="url" />
+          <div class="link-field">
+            <BaseInput :id="`sp-link-${s}`" v-model="form.links[s]" type="url" inputmode="url" :aria-describedby="`sp-link-${s}-hint`" />
+            <a v-if="makeLinkFor(s, form.signingProvider)" class="button-link secondary" :href="makeLinkFor(s, form.signingProvider)!.href" target="_blank" rel="noopener noreferrer">
+              <PortalIcon name="external" />{{ makeLinkFor(s, form.signingProvider)!.label }}<span class="sr-only"> (opens in a new tab)</span>
+            </a>
+          </div>
+          <p :id="`sp-link-${s}-hint`" class="hint">{{ LINK_HINT[s] }}</p>
         </div>
         <fieldset v-if="linkSlots.includes('agreement')" class="choice-group">
           <legend>Signing tool for the agreement</legend>
@@ -132,3 +140,9 @@ async function submit() {
     <p v-else-if="problem" class="problem" role="alert">{{ problem }}</p>
   </div>
 </template>
+
+<style scoped>
+.link-field { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.link-field > :first-child { flex: 1 1 18rem; }
+.link-field .button-link { margin: 0; }
+</style>
