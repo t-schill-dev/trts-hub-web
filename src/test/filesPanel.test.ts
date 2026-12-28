@@ -355,3 +355,26 @@ describe('renaming uploads and links in Files', () => {
     w.unmount();
   });
 });
+
+describe("the client's own checklist", () => {
+  const needed = [{ id: 'i1', label: 'Style guide', stepId: 's1', forStep: 'Send your brand files', projectId: 'p1', projectName: 'Course' }];
+  it('a client ticks a document as ready on their side; it stays in Still needed; the owner sees no ticks', async () => {
+    const setTick = vi.fn(async () => {});
+    const files = api({ overview: async () => ({ files: [], outstanding: needed }), ticks: async () => [], setTick });
+    const w = mount(FilesPanel, { props: { files, mode: 'client', ownerName: 'Saige' }, attachTo: document.body });
+    await flushPromises();
+    expect(w.text()).toContain('Only your team sees these ticks');
+    const box = w.get('#tick-i1');
+    await box.setValue(true);
+    await flushPromises();
+    expect(setTick).toHaveBeenCalledWith('i1', true);
+    expect(w.get('.still-needed').text()).toContain('Style guide');
+    expect(w.get('tr.is-ticked').text()).toContain('Style guide');
+    const r = await axe.run(w.element, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
+    expect(r.violations.map((v) => v.id)).toEqual([]);
+    const owner = mount(FilesPanel, { props: { files: api({ overview: async () => ({ files: [], outstanding: needed }) }), mode: 'owner', ownerName: 'Saige' } });
+    await flushPromises();
+    expect(owner.find('input[type=checkbox]').exists()).toBe(false);
+    w.unmount();
+  });
+});

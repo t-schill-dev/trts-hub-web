@@ -15,7 +15,7 @@ import { useOverview } from '../../stores/overview';
 import { copy, GROUPS, groupOf, stateTone, stateWord, whereItHappens, type GroupKey } from '../../copy/client';
 import { formatDateTime } from '../../lib/format';
 import { usePolling } from '../../lib/usePolling';
-import { clientProposal } from '../../lib/filesApi';
+import { clientFiles, clientProposal } from '../../lib/filesApi';
 
 const data = ref<ClientSteps | null>(null);
 const failed = ref(false);
@@ -49,6 +49,28 @@ onMounted(async () => {
     document.querySelector<HTMLElement>(route.hash)?.focus();
   }
 });
+
+// The team's own checklist of documents asked for: a tick is theirs alone (the owner never sees it), and the
+// owner still marks each document Received.
+const ticked = ref<Set<string>>(new Set());
+onMounted(() => clientFiles.ticks?.().then((ids) => (ticked.value = new Set(ids))).catch(() => undefined));
+async function toggleTick(id: string, on: boolean) {
+  const next = new Set(ticked.value);
+  if (on) next.add(id);
+  else next.delete(id);
+  ticked.value = next;
+  try {
+    await clientFiles.setTick?.(id, on);
+  } catch (e) {
+    const back = new Set(ticked.value);
+    if (on) back.delete(id);
+    else back.add(id);
+    ticked.value = back;
+    const r = describe(e, PROBLEMS.saveFailed);
+    problem.value = r.text;
+    helpNote.value = r.help;
+  }
+}
 
 const steps = computed(() => data.value?.steps ?? []);
 // Uploading documents is the client's job, so that step never reads as waiting on the owner.
@@ -148,13 +170,17 @@ function refresh() {
             <p v-if="s.items.length">{{ received(s) }} of {{ s.items.length }} received</p>
             <ul v-if="s.items.length" class="item-list">
               <li v-for="i in s.items" :key="i.id">
-                <span>{{ i.label }}</span>
+                <span v-if="i.status !== 'received'" class="own-tick">
+                  <input :id="`own-${i.id}`" type="checkbox" :checked="ticked.has(i.id)" @change="toggleTick(i.id, ($event.target as HTMLInputElement).checked)" />
+                  <label :for="`own-${i.id}`">{{ i.label }}<span class="sr-only">: we have it ready</span></label>
+                </span>
+                <span v-else>{{ i.label }}</span>
                 <span class="tag" :class="i.status === 'received' ? 'tag-done' : 'tag-waiting'">
                   {{ i.status === 'received' ? 'Received' : 'Still needed' }}
                 </span>
               </li>
             </ul>
-            <p v-if="s.state !== 'done'">Upload your documents in <router-link :to="{ name: 'files' }">Files</router-link>.</p>
+            <p v-if="s.state !== 'done'">Upload your documents in <router-link :to="{ name: 'files' }">Files</router-link>. Tick each one you have ready, as your own checklist: only your team sees the ticks.</p>
           </template>
 
           <p v-if="s.link && (s.type === 'info' || isReview(s))">
@@ -194,3 +220,8 @@ function refresh() {
     </details>
   </template>
 </template>
+
+<style scoped>
+.own-tick { display: inline-flex; align-items: center; gap: .5rem; }
+.own-tick input { width: 1.25rem; height: 1.25rem; accent-color: var(--done-fg); }
+</style>

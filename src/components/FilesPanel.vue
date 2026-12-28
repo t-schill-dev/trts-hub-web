@@ -187,8 +187,30 @@ async function removeLink(l: ClientLink) {
   }
 }
 
+// ---- the client's own checklist: tick what you have ready. Only your team sees these ticks; the owner still
+// marks each document Received when it arrives.
+const ticked = ref<Set<string>>(new Set());
+const canTick = computed(() => props.mode === 'client' && !props.previewOnly && !!props.files.setTick);
+async function toggleTick(o: OutstandingFile, on: boolean) {
+  if (!props.files.setTick) return;
+  const next = new Set(ticked.value);
+  if (on) next.add(o.id);
+  else next.delete(o.id);
+  ticked.value = next;
+  try {
+    await props.files.setTick(o.id, on);
+  } catch (e) {
+    const back = new Set(ticked.value);
+    if (on) back.delete(o.id);
+    else back.add(o.id);
+    ticked.value = back;
+    fail(e, 'That tick was not saved. Please try again.');
+  }
+}
+
 async function refresh() {
   if (props.files.links) links.value = await props.files.links().catch(() => links.value);
+  if (canTick.value && props.files.ticks) ticked.value = new Set(await props.files.ticks().catch(() => [...ticked.value]));
   try {
     if (props.files.overview) {
       const r = await props.files.overview();
@@ -287,12 +309,17 @@ defineExpose({ refresh });
       <section v-if="outstanding.length && !proposalOnly" class="file-folder still-needed" aria-labelledby="files-needed">
         <h2 id="files-needed">Still needed</h2>
         <p class="hint">{{ mode === 'client' ? 'When you have a moment, these are what we are waiting for. You can add them with the button above.' : 'Documents asked for in the client\'s steps that have not arrived yet.' }}</p>
+        <p v-if="canTick" class="hint">Tick each one your team has ready, as your own checklist. Only your team sees these ticks. {{ ownerName }} marks each document Received once it arrives.</p>
         <div v-if="stillNeeded.length" :class="mode === 'client' ? 'table-wrap' : 'data-wrap'">
           <table :class="mode === 'client' ? 'stack-table files-table needed-table' : 'data-table'">
             <caption class="sr-only">Documents still needed</caption>
-            <thead><tr><th scope="col">Document</th><th scope="col">For which step</th></tr></thead>
+            <thead><tr><th v-if="canTick" scope="col">Ready</th><th scope="col">Document</th><th scope="col">For which step</th></tr></thead>
             <tbody>
-              <tr v-for="o in stillNeeded" :key="o.id">
+              <tr v-for="o in stillNeeded" :key="o.id" :class="{ 'is-ticked': ticked.has(o.id) }">
+                <td v-if="canTick" data-label="Ready" class="tick-cell">
+                  <input :id="`tick-${o.id}`" type="checkbox" :checked="ticked.has(o.id)" @change="toggleTick(o, ($event.target as HTMLInputElement).checked)" />
+                  <label :for="`tick-${o.id}`" class="sr-only">We have {{ o.label }} ready</label>
+                </td>
                 <td data-label="Document"><strong class="file-name">{{ o.label }}</strong></td>
                 <td data-label="For which step">{{ o.forStep }}</td>
               </tr>
@@ -400,4 +427,6 @@ defineExpose({ refresh });
 .link-list li:first-child { border-top: 0; }
 .link-main { display: grid; gap: .1rem; min-width: 0; overflow-wrap: anywhere; }
 .link-form { margin-top: .75rem; }
+.tick-cell input { width: 1.25rem; height: 1.25rem; accent-color: var(--done-fg); }
+tr.is-ticked .file-name { color: var(--muted); }
 </style>
