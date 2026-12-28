@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: 3d9af06b20ac81e2c21b88f96b12ad9705c7962a5cf0150c570e279094b74c1e
+// Do not edit here: change the API's contract, then sync. sha256: 608fecdb7f7cf8bc1873c606b9f6454adfa67c0b78b1ade758074ef1b2c2b815
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -1466,6 +1466,8 @@ export const inboxThreadResponse = z.object({
       authorName: z.string().nullable(),
       read: z.boolean(),
       taskId: z.string().nullable(),
+      /** The step, deliverable or requirement a comment was left on; null for a message or a note. */
+      targetId: z.string().nullable().default(null),
     }),
   ),
 });
@@ -1508,6 +1510,8 @@ export const inboxItemsResponse = z.object({
       waiting: z.boolean(),
       taskId: z.string().nullable(),
       dueOn: z.string().nullable(),
+      /** The step, deliverable or requirement a comment was left on; null for a message or a task. */
+      targetId: z.string().nullable().default(null),
     }),
   ),
 });
@@ -1821,6 +1825,27 @@ export const fileRecord = z.object({
   forStep: z.string().nullable().optional(),
 });
 export const filesResponse = z.object({ files: z.array(fileRecord), outstanding: z.array(z.lazy(() => outstandingFile)).optional() });
+/** PUT /me/files/:id/name: a client renames a file their team uploaded. The ending (.pdf) stays. */
+export const renameFileRequest = z.object({ name: requiredText(200) });
+export const renameFileResponse = z.object({ name: z.string() });
+/** A link in Files (0126): a shared folder, a video or a page, added by the client team. */
+export const clientLink = z.object({
+  id: z.string(),
+  title: z.string(),
+  url: z.string(),
+  addedAt: z.string(),
+  addedBy: z.string().nullable(),
+  addedByRole: z.enum(['client', 'owner']),
+  mine: z.boolean(),
+  projectId: z.string().nullable(),
+});
+export const linksResponse = z.object({ links: z.array(clientLink) });
+/** POST /me/links */
+export const addClientLinkRequest = z.object({
+  title: requiredText(200),
+  url: z.string().trim().max(2000).regex(/^https:\/\/\S+$/, 'must start with https://'),
+});
+export type ClientLink = z.output<typeof clientLink>;
 /** Ask to upload. The API checks name, size and type, then answers with a short-lived link. */
 export const startUploadRequest = z.object({
   name: requiredText(200),
@@ -2035,6 +2060,10 @@ export const outstandingFile = z.object({
   projectName: z.string(),
 });
 export type OutstandingFile = z.output<typeof outstandingFile>;
+/** GET /me/ticks: the documents the client team ticked off on its own checklist. Staff never read these. */
+export const ticksResponse = z.object({ itemIds: z.array(z.string()) });
+/** PUT /me/ticks/:itemId */
+export const setTickRequest = z.object({ ticked: z.boolean() });
 
 // ------------------------------------------------------------------- project templates, intake, stage plan
 const kickoffDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -2335,6 +2364,10 @@ export const mailSendRequest = z.object({
   replyToThreadId: z.string().max(64).optional(),
   /** Which signature to add under the message (migration 0117): a key from GET /email/signatures. Empty = none. */
   signature: z.string().max(30).optional(),
+  /** Files from a client's Files to send with the message (the proposal). New messages only, at most 3, 20 MB together. */
+  attachmentIds: z.array(z.string().uuid()).max(3).default([]),
+  /** Set when this message is the proposal for a deal: once sent, the deal is marked Proposal sent and the timeline keeps a record (migration 0129). */
+  proposalDealId: z.string().uuid().optional(),
 });
 export type MailSendRequest = z.input<typeof mailSendRequest>;
 export const mailSendResponse = z.object({ ok: z.literal(true), id: z.string(), threadId: z.string() });

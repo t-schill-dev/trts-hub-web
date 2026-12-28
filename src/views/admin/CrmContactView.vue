@@ -292,7 +292,7 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
         <StageButtons :id="d.id" :stage="d.stage" :name="record.organization.name" :disabled="busy" :read-only="!session.isOwner" :is-rfp="isRfp"
           @move="(s, r) => setStage(d.id, s, r)" />
         <p v-if="d.stage === 'lost'" class="hint">This deal is marked Lost{{ d.lostReason ? `: ${d.lostReason}` : '' }}.</p>
-        <ProposalSend v-if="session.isOwner && (d.stage === 'in_conversation' || d.stage === 'proposal_sent')" :deal-id="d.id"
+        <ProposalSend v-if="session.isOwner && (d.stage === 'in_conversation' || d.stage === 'proposal_sent')" :deal-id="d.id" :organization-id="record.organization.id"
           :organization-name="record.organization.name" :contact-name="record.contacts[0]?.name ?? null"
           :contact-email="record.contacts[0]?.email ?? null" :proposal-sent-at="d.proposalSentAt" :value="d.valueEstimate" :url="d.proposalUrl" @changed="load" />
         <p v-else-if="d.stage === 'proposal_sent'" class="row-sub">{{ d.proposalSentAt ? `Proposal sent ${formatDate(d.proposalSentAt)}` : 'Proposal not sent yet' }}</p>

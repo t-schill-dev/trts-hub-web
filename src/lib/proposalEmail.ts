@@ -6,6 +6,8 @@ import { site } from '../config/site';
 export interface ProposalEmailInput {
   contactName: string | null;
   organizationName: string;
+  /** Leave the name and business off after "Warmly,": the hub adds the chosen signature under the message instead. */
+  noSignOff?: boolean;
 }
 
 /** Subject and plain-text body, with the contact's first name and organization filled in. */
@@ -21,8 +23,7 @@ export function proposalEmail(i: ProposalEmailInput): { subject: string; body: s
     `If you would like to go through it together or have questions, you can book a time here: ${site.projectCallUrl}`,
     '',
     'Warmly,',
-    site.ownerName,
-    site.brandName,
+    ...(i.noSignOff ? [] : [site.ownerName, site.brandName]),
   ].join('\n');
   return { subject: `Proposal for ${i.organizationName}`, body };
 }
