@@ -7,7 +7,8 @@ import BaseTextarea from '../ui/BaseTextarea.vue';
 import BaseButton from '../ui/BaseButton.vue';
 // "Add a step": one onboarding step typed in by hand, added to the end of this project's list. Templates are for
 // setting a project up (Add client and Start project); this is for the one extra step along the way.
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
+import { site } from '../config/site';
 import { adminApi, explain, FOR_WHOM_LABEL } from '../lib/adminApi';
 import { ApiError } from '../lib/api';
 import type { ForWhom, LinkSlot, StepType } from '../contract';
@@ -18,6 +19,10 @@ const emit = defineEmits<{ added: [] }>();
 const open = ref(false);
 const blank = () => ({ title: '', type: 'approval' as StepType, linkSlot: null as LinkSlot | null, forWhom: 'client_team' as ForWhom, link: '', dueOn: '', body: '' });
 const form = ref(blank());
+// Picking Book a time fills in your kickoff call page, as Add client and Start project do. It can still be changed.
+watch(() => form.value.linkSlot, (slot) => {
+  if (slot === 'kickoff' && !form.value.link.trim()) form.value.link = site.kickoffCallUrl;
+});
 const busy = ref(false);
 const notice = ref<{ ok: boolean; text: string } | null>(null);
 

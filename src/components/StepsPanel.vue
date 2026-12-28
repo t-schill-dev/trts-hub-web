@@ -30,6 +30,7 @@ import {
 } from '../lib/adminApi';
 import { ApiError } from '../lib/api';
 import { site } from '../config/site';
+import { LINK_HINT } from '../lib/wizardLinks';
 import { useSession } from '../stores/session';
 import { adminFiles } from '../lib/filesApi';
 
@@ -237,7 +238,8 @@ function editLink(s: Step) {
   const agreement = s.linkSlot === 'agreement';
   editing.value = {
     id: s.id,
-    link: s.link ?? '',
+    // A booking step starts with your kickoff call page filled in, the same as in Add client and Start project.
+    link: s.link ?? (s.linkSlot === 'kickoff' ? site.kickoffCallUrl : ''),
     provider: agreement ? (s.signingProvider ?? counter.value?.suggested ?? 'pandadoc') : null,
     agreement,
   };
@@ -386,6 +388,7 @@ const suggestionText = computed(() => {
           <form v-if="editing?.id === s.id" class="confirm" novalidate @submit.prevent="saveLink">
             <label :for="`link-${s.id}`">Link (https://)</label>
             <BaseInput :id="`link-${s.id}`" v-model="editing.link" type="url" inputmode="url" />
+            <p v-if="s.linkSlot === 'kickoff' && !s.link && editing.link === site.kickoffCallUrl && site.kickoffCallUrl" class="hint">{{ LINK_HINT.kickoff }}</p>
             <fieldset v-if="editing.agreement">
               <legend>Signing tool</legend>
               <label v-for="p in (['pandadoc', 'documenso'] as const)" :key="p" class="radio">

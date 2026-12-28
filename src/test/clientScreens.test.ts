@@ -550,6 +550,15 @@ describe('admin steps panel', () => {
     expect(w.text()).toContain('marked done');
   });
 
+  it('a booking step without a link opens Add link with the kickoff call page filled in', async () => {
+    const { site } = await import('../config/site');
+    const steps = [...adminSteps(), adminStep({ id: 'a7', type: 'external_link', title: 'Book your kickoff call', linkSlot: 'kickoff', link: null })];
+    const w = await openAll(mountPanel(steps));
+    await w.findAll('button').find((b) => b.text().startsWith('Add link') && b.text().includes('Book your kickoff call'))!.trigger('click');
+    expect((w.get('#link-a7').element as HTMLInputElement).value).toBe(site.kickoffCallUrl);
+    expect(w.text()).toContain('Filled in with your kickoff call booking page');
+  });
+
   it('has no Reopen button; steps move, edit and remove like deliverables', async () => {
     const w = await mountPanel();
     expect(w.findAll('button').some((b) => b.text().startsWith('Reopen'))).toBe(false);
