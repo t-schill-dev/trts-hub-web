@@ -182,6 +182,8 @@ describe('the contact card', () => {
   it('shows the default, their own number and no follow-up in words', async () => {
     mockApi({ [`GET ${url}`]: () => json(200, card({ moments: [moment('proposal_checkin', 'Proposal sent, stage has not changed', 5, { custom: true, days: 3 }), moment('call_rebook', 'Call cancelled or marked as missed', 1, { custom: true, days: null, none: true }), moment('review_request', 'Project closed: review request', 7)] })) });
     const w = await mountCard();
+    // called Individual follow-up on the client, because it differs from the global rules
+    expect(w.get('#fu-heading').text()).toBe('Individual follow-up');
     expect(w.get('summary').text()).toContain('2 moments have their own timing');
     expect(w.findAll('.tag').map((t) => t.text())).toEqual(['Their own: 3 days', 'No follow-up', 'Default: 7 days']);
     await noViolations(w.element);
