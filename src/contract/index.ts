@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: b9873070faf5c023ae3b91c8b0e00e8a5eadddd89342c8d169eb4bba340f21ee
+// Do not edit here: change the API's contract, then sync. sha256: 946e80afabc9be993e54e080d0e6351ca457864653772042b5d927bfe69b014f
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -2060,6 +2060,10 @@ export const outstandingFile = z.object({
   projectName: z.string(),
 });
 export type OutstandingFile = z.output<typeof outstandingFile>;
+/** GET /me/ticks: the documents the client team ticked off on its own checklist. Staff never read these. */
+export const ticksResponse = z.object({ itemIds: z.array(z.string()) });
+/** PUT /me/ticks/:itemId */
+export const setTickRequest = z.object({ ticked: z.boolean() });
 
 // ------------------------------------------------------------------- project templates, intake, stage plan
 const kickoffDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
