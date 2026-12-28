@@ -400,7 +400,7 @@ async function moveQuiet() {
               <a :href="site.projectCallUrl" target="_blank" rel="noopener" draggable="false">Project details call<span class="sr-only"> (opens in a new tab)</span></a>
               <BaseButton type="button" variant="secondary" @click="copyProjectCall(d.dealId)" icon="link">{{ copied === d.dealId ? 'Link copied' : 'Copy link' }}</BaseButton>
             </div>
-            <ProposalSend v-else :deal-id="d.dealId" :organization-name="d.organizationName" hide-state
+            <ProposalSend v-else :deal-id="d.dealId" :organization-id="d.organizationId" :organization-name="d.organizationName" hide-state
               :contact-name="d.contactName" :contact-email="d.contactEmail" :proposal-sent-at="d.proposalSentAt" :value="d.valueEstimate" @changed="load" />
           </details>
         </article>

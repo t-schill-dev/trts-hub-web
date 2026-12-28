@@ -5,10 +5,20 @@ import { computed, onMounted, ref } from 'vue';
 import type { MailSignature } from '../contract';
 import { sanitizeMailHtml } from '../lib/mailHtml';
 import BaseButton from '../ui/BaseButton.vue';
+import PortalIcon from './PortalIcon.vue';
 import { adminApi } from '../lib/adminApi';
 import { ApiError } from '../lib/api';
 
-const props = defineProps<{ to?: string; subject?: string; body?: string; replyToThreadId?: string }>();
+const props = defineProps<{
+  to?: string;
+  subject?: string;
+  body?: string;
+  replyToThreadId?: string;
+  /** Stored files sent with the message (the proposal). Shown as chips; one can be taken off before sending. */
+  attachments?: { id: string; name: string }[];
+  /** This message is the proposal for a deal: once sent, the deal is marked Proposal sent with a record of it. */
+  proposalDealId?: string;
+}>();
 const emit = defineEmits<{ sent: [threadId: string]; close: [] }>();
 
 const to = ref(props.to ?? '');
@@ -16,6 +26,7 @@ const cc = ref('');
 const showCc = ref(false);
 const subject = ref(props.subject ?? '');
 const body = ref(props.body ?? '');
+const files = ref([...(props.attachments ?? [])]);
 // A template can leave [BRACKETS] to fill in by hand; say so before anything is sent.
 const unfilled = computed(() => /\[[A-Z][A-Z /:.'\-]{2,}[^\]]*\]/.test(`${subject.value}\n${body.value}`));
 // The signature goes under the message when it is sent (Gmail adds none to mail sent from the hub). General is the default.
@@ -42,6 +53,9 @@ const PROBLEM: Record<string, string> = {
   gmail_refused: 'Gmail did not accept the message. Please try again in a minute.',
   not_configured: PROBLEMS.theMailboxIsNotConnected,
   send_check_unavailable: 'Sending is not ready yet (the safety check is missing). Nothing was sent.',
+  attachment_too_large: 'The attached file is too big to email (18 MB at most). Nothing was sent.',
+  not_found: 'The attached file is no longer in Files. Add it again, then send.',
+  storage_not_configured: 'File storage is not set up here, so the file cannot be attached. Nothing was sent.',
 };
 const list = (v: string) => v.split(/[,;\s]+/).map((x) => x.trim()).filter(Boolean);
 const ready = computed(() => list(to.value).length > 0 && subject.value.trim() !== '' && body.value.trim() !== '');
@@ -51,7 +65,7 @@ async function submit() {
   busy.value = true;
   problem.value = '';
   try {
-    const r = await adminApi.mailSend({ to: list(to.value), cc: list(cc.value), subject: subject.value, body: body.value, replyToThreadId: props.replyToThreadId, signature: signature.value || undefined });
+    const r = await adminApi.mailSend({ to: list(to.value), cc: list(cc.value), subject: subject.value, body: body.value, replyToThreadId: props.replyToThreadId, signature: signature.value || undefined, ...(files.value.length ? { attachmentIds: files.value.map((f) => f.id) } : {}), ...(props.proposalDealId ? { proposalDealId: props.proposalDealId } : {}) });
     emit('sent', r.threadId);
   } catch (e) {
     problem.value = e instanceof ApiError ? (PROBLEM[e.code] ?? PROBLEMS.thatDidNotSendPlease) : PROBLEMS.thatDidNotSendPlease;
@@ -67,6 +81,11 @@ async function submit() {
     <label class="row"><span class="k">To</span><input v-model="to" type="text" autocomplete="off" aria-label="To" /><button v-if="!showCc" type="button" class="mini" aria-label="Add Cc" title="Add Cc" @click="showCc = true">Cc</button></label>
     <label v-if="showCc" class="row"><span class="k">Cc</span><input v-model="cc" type="text" autocomplete="off" aria-label="Cc" /></label>
     <label v-if="!replyToThreadId" class="row"><span class="k">Subject</span><input v-model="subject" type="text" maxlength="300" aria-label="Subject" /></label>
+    <ul v-if="files.length" class="attached" aria-label="Attached files">
+      <li v-for="f in files" :key="f.id"><PortalIcon name="paperclip" /><span>{{ f.name }}</span>
+        <button type="button" class="mini" :aria-label="`Take ${f.name} off this email`" @click="files = files.filter((x) => x.id !== f.id)">Remove</button></li>
+    </ul>
+    <p v-if="proposalDealId && !files.length" class="warn" role="note">No proposal file is attached. Add it before you send, or send it without a file.</p>
     <textarea v-model="body" rows="8" maxlength="20000" aria-label="Message" :placeholder="replyToThreadId ? 'Write your reply' : 'Write your message'"></textarea>
     <div v-if="preview" class="sigprev" aria-label="Signature preview" v-html="preview"></div>
     <p v-if="unfilled" class="warn" role="note">Some [BRACKETS] are still in the text. Fill them in before you send.</p>
@@ -97,4 +116,6 @@ async function submit() {
 .sigprev { border-top: 1px dashed var(--line); padding-top: .75rem; overflow-x: auto; }
 .sigpick { display: inline-flex; align-items: center; gap: .5rem; margin: 0; }
 .sigpick select { margin: 0; min-height: 0; }
+.attached { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
+.attached li { display: inline-flex; align-items: center; gap: .35rem; padding: .25rem .5rem; border: 1px solid var(--line); border-radius: 999px; background: var(--warm-soft); }
 </style>
