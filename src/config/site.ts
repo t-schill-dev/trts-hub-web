@@ -20,6 +20,10 @@ const ownerName = required('VITE_OWNER_NAME', env.VITE_OWNER_NAME);
 const projectCallUrl = required('VITE_PROJECT_CALL_URL', env.VITE_PROJECT_CALL_URL).replace(/\/+$/, '');
 if (new URL(projectCallUrl).protocol !== 'https:') throw new Error('VITE_PROJECT_CALL_URL must start with https://');
 
+// The public 30-minute get-to-know (discovery) call on Cal.com, sent from a contact's page.
+const discoveryCallUrl = required('VITE_DISCOVERY_CALL_URL', env.VITE_DISCOVERY_CALL_URL).replace(/\/+$/, '');
+if (new URL(discoveryCallUrl).protocol !== 'https:') throw new Error('VITE_DISCOVERY_CALL_URL must start with https://');
+
 const brandName = required('VITE_BRAND_NAME', env.VITE_BRAND_NAME);
 // The short form shown beside the owner's name in conversations ("Robin, ABC"). Optional:
 // without VITE_BRAND_SHORT_NAME it is the initials of the brand name.
@@ -47,4 +51,5 @@ export const site = {
   timeZone,
   websiteUrl,
   projectCallUrl,
+  discoveryCallUrl,
 } as const;

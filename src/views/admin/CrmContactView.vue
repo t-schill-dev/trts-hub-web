@@ -71,6 +71,16 @@ const tabItems = computed(() => TAB_DEFS.value.map((t) => ({ key: t.key, label: 
 const record = ref<CrmRecord | null>(null);
 const problem = ref('');
 const note = ref('');
+const bookingCopied = ref(false);
+const bookingLink = `${site.discoveryCallUrl}?source=email`;
+async function copyBookingLink() {
+  try {
+    await navigator.clipboard.writeText(bookingLink);
+    bookingCopied.value = true;
+  } catch {
+    problem.value = 'Could not copy. The booking link is ' + bookingLink;
+  }
+}
 const followOn = ref('');
 const nextStep = ref('');
 const busy = ref(false);
@@ -169,6 +179,10 @@ const addNote = () => run(async () => { await adminApi.crmAddNote(props.id, note
       <template v-if="tab === 'overview'">
       <p v-if="record.organization.lifecycle === 'lead' && !hasPortal && session.isOwner && ['won', 'nurture'].includes(record.deals[0]?.stage ?? '')" class="row-actions">
         <router-link class="button-link" :class="{ secondary: record.deals[0]?.stage !== 'won' }" :to="{ name: 'organization-invite', params: { leadId: record.organization.id } }" title="Invite to portal: set up this client's portal and email them an invitation"><PortalIcon name="send" />Invite</router-link>
+      </p>
+      <p class="row-actions">
+        <BaseButton type="button" variant="secondary" icon="copy" @click="copyBookingLink">Copy booking link</BaseButton>
+        <span v-if="bookingCopied" role="status">Copied. Paste it into your email.</span>
       </p>
       <p v-if="isRfp && !session.isOwner" class="row-actions rfp-row"><span class="tag tag-waiting">RFP</span></p>
       <form v-if="session.isOwner" class="details-edit confirm" novalidate @input="detailsDirty = true"
