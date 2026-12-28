@@ -3,6 +3,8 @@ import PortalIcon from '../../components/PortalIcon.vue';
 // Help and contact: in the same place on every page (WCAG 2.2 Consistent help).
 import { onMounted } from 'vue';
 import { useOverview } from '../../stores/overview';
+import BaseButton from '../../ui/BaseButton.vue';
+import { startTour } from '../../lib/portalTour';
 import { site } from '../../config/site';
 
 const overview = useOverview();
@@ -29,8 +31,11 @@ onMounted(() => {
     <ul class="plain-list">
       <li>Home always shows your one next step.</li>
       <li>Getting started lists every onboarding step and where it stands.</li>
+      <li>Messages is where you write to {{ site.ownerFirstName }}. A number shows there when a reply arrives.</li>
+      <li>In Files you can upload, rename your uploads, add links, and tick what you have ready.</li>
       <li>Steps marked "Opens outside the portal" open in a new tab.</li>
       <li>You sign in with a code sent to your email. There is no password.</li>
     </ul>
+    <p><BaseButton type="button" variant="secondary" icon="help" @click="startTour">Take the short guide again</BaseButton></p>
   </section>
 </template>
