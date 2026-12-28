@@ -271,7 +271,9 @@ const markItem = (itemId: string, received: boolean, name: string) =>
 /** Done and skipped steps fold to one line, so the open ones are easy to find. */
 const closedStep = (s: Step) => s.type !== 'info' && s.status !== 'open';
 const currentStepId = computed(() => props.project.steps.find((s) => s.status === 'open' && s.type !== 'info')?.id ?? null);
-const doneCount = computed(() => props.project.steps.filter((s) => s.status !== 'open').length);
+// Skipped is not done: only Mark done (or Mark paid on an invoice) counts, and a skipped step looks different.
+const doneCount = computed(() => props.project.steps.filter((s) => s.status === 'done').length);
+const skippedCount = computed(() => props.project.steps.filter((s) => s.status === 'skipped').length);
 /** Every step opens and closes by hand and starts closed. */
 const shown = ref<Record<string, boolean>>({});
 const isShown = (s: Step) => shown.value[s.id] ?? false;
@@ -312,18 +314,18 @@ const suggestionText = computed(() => {
 
 <template>
   <div class="steps-fold">
-    <h3 id="steps-heading">Onboarding steps <span class="hint">{{ doneCount }} of {{ project.steps.length }} done</span></h3>
+    <h3 id="steps-heading">Onboarding steps <span class="hint">{{ doneCount }} of {{ project.steps.length }} done<template v-if="skippedCount">, {{ skippedCount }} skipped</template></span></h3>
     <p v-if="counter" class="note signing-note" role="note">E-signature allowance. {{ counterText }}. <strong v-if="suggestionText">{{ suggestionText }}</strong></p>
     <p v-if="notice" :class="notice.ok ? 'ok' : 'problem'" :role="notice.ok ? 'status' : 'alert'">{{ notice.text }}</p>
 
     <p class="hint">Open a step to see or change it.</p>
     <ol class="admin-steps step-rows">
-      <li v-for="(s, i) in steps" :id="`step-${s.id}`" :key="s.id" class="admin-step step-row" :class="{ 'is-done': s.status !== 'open', 'is-current': s.id === currentStepId, 'is-open': isShown(s), ...reorder.rowClass(i, s.id) }"
+      <li v-for="(s, i) in steps" :id="`step-${s.id}`" :key="s.id" class="admin-step step-row" :class="{ 'is-done': s.status === 'done', 'is-skipped': s.status === 'skipped', 'is-current': s.id === currentStepId, 'is-open': isShown(s), ...reorder.rowClass(i, s.id) }"
         @dragover="reorder.over($event, i)" @drop.prevent="reorder.drop(i)">
         <div class="step-row-top">
           <DragHandle v-if="session.isOwner" :label="s.title" :disabled="busy" @dragstart="reorder.start($event, s.id)" @dragend="reorder.end()" @up="moveStep(s, 'up')" @down="moveStep(s, 'down')" />
           <button type="button" class="step-row-head" :aria-expanded="isShown(s)" :aria-controls="`step-body-${s.id}`" @click="toggleStep(s)">
-            <span class="step-check" aria-hidden="true"><PortalIcon v-if="s.status !== 'open'" name="check" /></span>
+            <span class="step-check" aria-hidden="true"><PortalIcon v-if="s.status === 'done'" name="check" /><PortalIcon v-else-if="s.status === 'skipped'" name="arrowRight" /></span>
             <span class="step-row-main">
               <strong class="step-row-title">{{ s.title }}</strong>
               <span class="hint">{{ STEP_TYPE_LABEL[s.type] }}, {{ FOR_WHOM_LABEL[s.forWhom] }}</span>
@@ -527,6 +529,9 @@ button.step-row-head:hover:not(:disabled) { background: none; color: var(--navy)
 .step-check { flex: none; display: inline-grid; place-content: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; border: 2px solid var(--pebble); background: var(--white); color: var(--white); }
 .step-check :deep(.icon) { width: 1rem; height: 1rem; stroke-width: 3; }
 .step-row.is-done .step-check { background: var(--done-fg); border-color: var(--done-fg); }
+/* Skipped: set aside, not finished. A grey dashed ring with an arrow, never the green check of done or paid. */
+.step-row.is-skipped .step-row-title { color: var(--muted); }
+.step-row.is-skipped .step-check { border-style: dashed; color: var(--muted); }
 .step-row.is-current .step-check { border-color: var(--navy); box-shadow: 0 0 0 3px var(--sea-soft); }
 .step-row .badge { border-radius: 999px; padding: 0 .6rem; }
 .step-row-head { padding-left: .5rem; }

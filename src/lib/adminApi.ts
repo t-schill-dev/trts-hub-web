@@ -654,6 +654,9 @@ export const ADMIN_STATE_LABEL: Record<StepState, string> = {
 /** The word and tint for a step's badge: "Your turn" and "Waiting on the client" each have their own tint. */
 export function stepBadge(s: Step): { word: string; tone: 'waiting' | 'working' | 'plain' } {
   if (s.type === 'info') return { word: 'Shown to the client', tone: 'plain' };
+  // Only Mark paid makes an invoice paid. A skipped invoice says so, so it never reads like a paid one.
+  if (s.linkSlot === 'deposit_invoice' && s.status === 'done') return { word: 'Paid', tone: 'plain' };
+  if (s.linkSlot === 'deposit_invoice' && s.status === 'skipped') return { word: 'Skipped, not paid', tone: 'plain' };
   // A review the client asked changes on is the owner's turn; a review not yet decided is the client's.
   if (s.changesRequested && s.state === 'waiting_on_owner') return { word: 'Changes requested', tone: 'waiting' };
   if ((s.type === 'approval' || s.type === 'acknowledge') && s.state === 'not_started') return { word: 'Waiting for approval', tone: 'working' };
