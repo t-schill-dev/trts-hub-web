@@ -1,5 +1,5 @@
 // GENERATED: copied from trts-hub-service/src/contract/index.ts by npm run sync-contract.
-// Do not edit here: change the API's contract, then sync. sha256: eecdb40b638759694ac08b18e10dd5c6c4984350c89a50d83a34f7b57096c84f
+// Do not edit here: change the API's contract, then sync. sha256: 946e80afabc9be993e54e080d0e6351ca457864653772042b5d927bfe69b014f
 // The API contract: the shape of every admin console and client request and response,
 // defined once with zod.
 //
@@ -1825,6 +1825,27 @@ export const fileRecord = z.object({
   forStep: z.string().nullable().optional(),
 });
 export const filesResponse = z.object({ files: z.array(fileRecord), outstanding: z.array(z.lazy(() => outstandingFile)).optional() });
+/** PUT /me/files/:id/name: a client renames a file their team uploaded. The ending (.pdf) stays. */
+export const renameFileRequest = z.object({ name: requiredText(200) });
+export const renameFileResponse = z.object({ name: z.string() });
+/** A link in Files (0126): a shared folder, a video or a page, added by the client team. */
+export const clientLink = z.object({
+  id: z.string(),
+  title: z.string(),
+  url: z.string(),
+  addedAt: z.string(),
+  addedBy: z.string().nullable(),
+  addedByRole: z.enum(['client', 'owner']),
+  mine: z.boolean(),
+  projectId: z.string().nullable(),
+});
+export const linksResponse = z.object({ links: z.array(clientLink) });
+/** POST /me/links */
+export const addClientLinkRequest = z.object({
+  title: requiredText(200),
+  url: z.string().trim().max(2000).regex(/^https:\/\/\S+$/, 'must start with https://'),
+});
+export type ClientLink = z.output<typeof clientLink>;
 /** Ask to upload. The API checks name, size and type, then answers with a short-lived link. */
 export const startUploadRequest = z.object({
   name: requiredText(200),
@@ -2039,6 +2060,10 @@ export const outstandingFile = z.object({
   projectName: z.string(),
 });
 export type OutstandingFile = z.output<typeof outstandingFile>;
+/** GET /me/ticks: the documents the client team ticked off on its own checklist. Staff never read these. */
+export const ticksResponse = z.object({ itemIds: z.array(z.string()) });
+/** PUT /me/ticks/:itemId */
+export const setTickRequest = z.object({ ticked: z.boolean() });
 
 // ------------------------------------------------------------------- project templates, intake, stage plan
 const kickoffDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
