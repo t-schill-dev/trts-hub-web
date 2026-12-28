@@ -5,10 +5,11 @@ import { describe, type Problem } from '../../lib/problems';
 import BaseButton from '../../ui/BaseButton.vue';
 // Updates (the bell): what changed since the last visit, newest first. Each line says in words whether it
 // is new or already seen, and goes to the place it is about. Nothing here copies what anyone wrote.
+// New messages from the team are not listed here: they show on Messages, with a count beside it in the menu.
 import { onMounted, ref } from 'vue';
 import { clientApi } from '../../lib/clientApi';
 import { formatDate } from '../../lib/format';
-import { useNotificationCount } from '../../stores/notificationCount';
+import { isMessage, useNotificationCount } from '../../stores/notificationCount';
 import type { z } from 'zod';
 import type { notificationRecord } from '../../contract';
 
@@ -20,8 +21,8 @@ const busy = ref(false);
 const count = useNotificationCount();
 
 function take(r: { unread: number; items: Item[] }) {
-  items.value = r.items;
-  count.unread = r.unread;
+  items.value = r.items.filter((n) => !isMessage(n));
+  count.take(r);
 }
 onMounted(async () => {
   try {
@@ -36,7 +37,13 @@ async function mark(id?: string) {
   busy.value = true;
   problem.value = '';
   try {
-    take(await clientApi.readNotifications(id));
+    if (id) take(await clientApi.readNotifications(id));
+    else {
+      // "Mark all seen" marks what is listed here; new messages stay new until Messages is opened.
+      let last: { unread: number; items: Item[] } | null = null;
+      for (const n of items.value ?? []) if (!n.read) last = await clientApi.readNotifications(n.id);
+      if (last) take(last);
+    }
   } catch (e) {
     const r = describe(e, PROBLEMS.saveFailed);
     problem.value = r.text;
