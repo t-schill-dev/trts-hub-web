@@ -4,6 +4,8 @@ import SectionBar from '../../components/SectionBar.vue';
 import BaseBreadcrumb from '../../ui/BaseBreadcrumb.vue';
 import FavoriteStar from '../../components/FavoriteStar.vue';
 import BaseTooltip from '../../ui/BaseTooltip.vue';
+import PortalInviteStatus from '../../components/PortalInviteStatus.vue';
+import { useSession } from '../../stores/session';
 // One record per organization: a shared header and two tabs, Sales (the CRM
 // record) and Client portal (people, steps, files). Each tab is the page it
 // was before, under the same route name, so every existing link still lands
@@ -17,6 +19,12 @@ import { CATEGORY_LABEL, ORIGIN_SHORT, STAGE_LABEL, categoryOf } from '../../lib
 
 const props = defineProps<{ id: string }>();
 const route = useRoute();
+const session = useSession();
+/** Bumped after an invitation is sent from the top of the page, so the open tab shows the new status too. */
+const tabKey = ref(0);
+function invitesChanged() {
+  tabKey.value++;
+}
 const record = ref<CrmRecord | null>(null);
 const failed = ref(false);
 
@@ -85,13 +93,14 @@ const portalLine = computed(() => {
       </div>
     </header>
     <h1 v-else-if="failed" class="sr-only">Record</h1>
+    <PortalInviteStatus v-if="record" :record="record" :can-edit="session.isOwner" @changed="invitesChanged(); load()" />
 
     <SectionBar v-if="hasProject" label="Parts of this record" :current="onPortal ? 'project' : 'contact'" :items="[
       { key: 'contact', label: 'Contact', to: { name: 'organization', params: { id: props.id } } },
       { key: 'project', label: 'Project', to: { name: 'organization-project', params: { id: props.id } } },
     ]" />
 
-    <router-view :key="String(route.name)" />
+    <router-view :key="`${String(route.name)}-${tabKey}`" />
   </div>
 </template>
 

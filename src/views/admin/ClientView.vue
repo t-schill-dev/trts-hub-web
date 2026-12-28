@@ -487,7 +487,8 @@ watch(editing, (v) => { if (v) fold.notes = true; });
         <router-link class="button-link" :to="{ name: 'organization-start-project', params: { id: props.id } }"><PortalIcon name="flag" />Start project</router-link>
       </section>
       <p v-if="archived" class="hint">Archived. Their portal access has ended. Restore them from Contacts, Past clients; restoring does not turn access back on, so invite them again afterwards.</p>
-      <div v-if="notInvited.length > 0 && session.isOwner" class="note">
+      <!-- Inside the record the invitation block at the top already offers Send invitations. -->
+      <div v-if="notInvited.length > 0 && session.isOwner && !refreshRecord" class="note">
         <p>
           {{ notInvited.length }} {{ notInvited.length === 1 ? 'person has' : 'people have' }} not been invited yet,
           so they cannot sign in.

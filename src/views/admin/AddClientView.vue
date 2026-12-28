@@ -27,6 +27,8 @@ import {
   type StepItem,
 } from '../../lib/adminApi';
 import { ApiError } from '../../lib/api';
+import { emptyLinks, LINK_HINT, makeLinkFor } from '../../lib/wizardLinks';
+import PortalIcon from '../../components/PortalIcon.vue';
 
 const props = defineProps<{ leadId?: string }>();
 const router = useRouter();
@@ -42,7 +44,8 @@ const form = reactive({
   projectName: '',
   contacts: [{ displayName: '', email: '' }] as { displayName: string; email: string }[],
   approverIndex: 0,
-  links: { agreement: '', deposit_invoice: '', kickoff: '' } as Record<LinkSlot, string>,
+  // The kickoff call link is filled in already; it can be changed per client.
+  links: emptyLinks(),
   signingProvider: 'pandadoc' as SigningProvider,
 });
 const counter = ref<SigningCounter | null>(null);
@@ -310,7 +313,13 @@ async function submit(send: boolean) {
           <p>These links fill the matching onboarding steps. You can leave one empty and add it later.</p>
           <template v-for="s in linkSlots" :key="s">
             <label :for="`link-${s}`">{{ LINK_SLOT_LABEL[s] }}</label>
-            <BaseInput :id="`link-${s}`" v-model="form.links[s]" type="url" inputmode="url" />
+            <div class="link-field">
+              <BaseInput :id="`link-${s}`" v-model="form.links[s]" type="url" inputmode="url" :aria-describedby="`link-${s}-hint`" />
+              <a v-if="makeLinkFor(s, form.signingProvider)" class="button-link secondary" :href="makeLinkFor(s, form.signingProvider)!.href" target="_blank" rel="noopener noreferrer">
+                <PortalIcon name="external" />{{ makeLinkFor(s, form.signingProvider)!.label }}<span class="sr-only"> (opens in a new tab)</span>
+              </a>
+            </div>
+            <p :id="`link-${s}-hint`" class="hint">{{ LINK_HINT[s] }}</p>
             <fieldset v-if="s === 'agreement'">
               <legend>Signing tool for the agreement</legend>
               <p v-if="counter" class="hint">
@@ -378,6 +387,9 @@ async function submit(send: boolean) {
 </template>
 
 <style scoped>
+.link-field { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.link-field > :first-child { flex: 1 1 18rem; }
+.link-field .button-link { margin: 0; }
 .short-form { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: flex-end; }
 .short-form > h2, .short-form > .problem { flex: 0 0 100%; margin: 0; }
 .short-form > div:not(.row-actions) { flex: 1 1 20rem; }

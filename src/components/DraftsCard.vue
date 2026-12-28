@@ -1,18 +1,21 @@
 <script setup lang="ts">
 import { PROBLEMS } from '../copy/problems';
 // Drafts: text written for you from what is in the portal (no AI unless you press a wording button), for you to read,
-// edit and send by hand. Laid out like the inbox: the list on the left, the open draft on the right. Nothing here is
-// sent or shown to a client. The wording buttons ask Claude for a suggestion; a suggestion only replaces the text in
+// edit and send. Send opens the message ready to go from the hub's mailbox (addressed, with the subject and text filled
+// in), so nothing has to be copied; after it goes out the draft is marked sent. Laid out like the inbox: the list on the left, the open draft on the right. Nothing here is
+// sent or shown to a client until you press Send. The wording buttons ask Claude for a suggestion; a suggestion only replaces the text in
 // the editor, and nothing is saved until you press Save.
 import { computed, onMounted, ref, watch } from 'vue';
 import '../components/mailPanes.css';
 import BaseButton from '../ui/BaseButton.vue';
+import MailCompose from './MailCompose.vue';
 import { adminApi, explain } from '../lib/adminApi';
 import { ApiError } from '../lib/api';
 import type { RefineDraftRequest, StaffDraft } from '../contract';
 import { formatDateShort } from '../lib/format';
 
-const props = defineProps<{ drafts: StaffDraft[]; busy: string; canEdit: boolean }>();
+/** canSend: the hub's mailbox is connected, so Send goes straight from here. Without it Send opens Gmail instead. */
+const props = defineProps<{ drafts: StaffDraft[]; busy: string; canEdit: boolean; canSend?: boolean }>();
 const emit = defineEmits<{ resolve: [id: string, status: 'sent' | 'discarded']; optOut: [d: StaffDraft]; edited: [id: string, subject: string, body: string] }>();
 
 const KIND: Record<StaffDraft['kind'], string> = { welcome: 'Welcome', weekly_update: 'Weekly update', outreach: 'Outreach' };
@@ -37,6 +40,38 @@ const working = ref(false);
 const copied = ref(false);
 const custom = ref(false);
 const instruction = ref('');
+/** Send is open: the compose form replaces the editor, filled in from it. */
+const sending = ref(false);
+/** Who the draft goes to: the address on the draft, else the main contact, else the people with portal access. */
+const recipient = ref('');
+async function findRecipient(d: StaffDraft) {
+  if (typeof d.details.to === 'string' && d.details.to.trim()) return d.details.to.trim();
+  try {
+    const r = await adminApi.crmRecord(d.organizationId);
+    const main = r.contacts.find((c) => c.isMain && c.email) ?? r.contacts.find((c) => c.email);
+    if (main?.email) return main.email;
+    return (r.portal?.people ?? []).map((p) => p.email).join(', ');
+  } catch {
+    return '';
+  }
+}
+watch(
+  () => current.value?.id,
+  async () => {
+    sending.value = false;
+    recipient.value = '';
+    const d = current.value;
+    if (!d) return;
+    const to = await findRecipient(d);
+    if (current.value?.id === d.id) recipient.value = to;
+  },
+  { immediate: true },
+);
+function afterSend() {
+  const d = current.value;
+  sending.value = false;
+  if (d) emit('resolve', d.id, 'sent');
+}
 watch(
   () => current.value?.id,
   () => {
@@ -62,11 +97,11 @@ async function copy() {
     copied.value = false;
   }
 }
-// Outreach drafts open as a Gmail compose window, addressed and filled in. Gmail saves it as a draft; the owner reads it and sends it.
+// Without the hub's mailbox, a draft opens as a Gmail compose window, addressed and filled in, to send from there.
 const gmailLink = computed(() => {
   const d = current.value;
   if (!d) return '';
-  const to = typeof d.details.to === 'string' ? d.details.to : '';
+  const to = recipient.value;
   return `https://mail.google.com/mail/?${new URLSearchParams({ view: 'cm', fs: '1', to, su: subject.value, body: text.value }).toString()}`;
 });
 const PROBLEM: Record<string, string> = {
@@ -122,7 +157,7 @@ const WORDING: { action: RefineDraftRequest['action']; label: string; icon: 'sho
 <template>
   <section class="panel drafts-card" aria-labelledby="drafts-h">
     <h2 id="drafts-h">Drafts to review</h2>
-    <p class="hint">Written for you from what is in the portal. Nothing is sent. Edit the text, then send it yourself from Messages or your email.</p>
+    <p class="hint">Written for you from what is in the portal. Nothing is sent until you press Send. Edit the text, then press Send: it opens addressed and filled in, ready to go.</p>
     <div class="mp-panes" :class="{ 'has-open': !!current }">
       <section class="mp-pane mp-list-pane" aria-label="Drafts">
         <ul class="mp-list">
@@ -139,12 +174,14 @@ const WORDING: { action: RefineDraftRequest['action']; label: string; icon: 'sho
         <article v-if="current">
           <div class="mp-toolbar" role="toolbar" aria-label="Draft actions">
             <BaseButton type="button" variant="secondary" icon-only icon="arrowLeft" class="mp-back" title="Back to the list" @click="openId = null">Back to the list</BaseButton>
+            <BaseButton v-if="canEdit && canSend" type="button" icon-only icon="send" :disabled="busy === current.id || sending" title="Send this draft from the hub's mailbox" @click="sending = true">Send</BaseButton>
+            <a v-else-if="canEdit" class="button-link icon-only" :href="gmailLink" target="_blank" rel="noopener noreferrer" title="Send from Gmail: opens addressed and filled in"><svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v12H3z" /><path d="m3 7 9 6 9-6" /></svg><span class="sr-only">Send from Gmail: {{ current.title }} (opens in a new tab)</span></a>
             <BaseButton type="button" variant="secondary" icon-only icon="copy" :title="copied ? 'Copied' : 'Copy text'" @click="copy">Copy text</BaseButton>
-            <a v-if="current.kind === 'outreach'" class="button-link secondary icon-only" :href="gmailLink" target="_blank" rel="noopener noreferrer" title="Open in Gmail"><svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v12H3z" /><path d="m3 7 9 6 9-6" /></svg><span class="sr-only">Open in Gmail for {{ current.title }} (opens in a new tab)</span></a>
+            <a v-if="current.kind === 'outreach' && canSend" class="button-link secondary icon-only" :href="gmailLink" target="_blank" rel="noopener noreferrer" title="Open in Gmail"><svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v12H3z" /><path d="m3 7 9 6 9-6" /></svg><span class="sr-only">Open in Gmail for {{ current.title }} (opens in a new tab)</span></a>
             <template v-if="canEdit">
               <BaseButton type="button" icon-only icon="save" :disabled="!dirty || working" title="Save changes" @click="save">Save changes</BaseButton>
               <span class="mp-gap"></span>
-              <BaseButton type="button" variant="secondary" icon-only icon="check" :disabled="busy === current.id" title="Mark as sent" @click="emit('resolve', current.id, 'sent')">Sent</BaseButton>
+              <BaseButton type="button" variant="secondary" icon-only icon="check" :disabled="busy === current.id" title="Mark as sent (when you sent it another way)" @click="emit('resolve', current.id, 'sent')">Sent</BaseButton>
               <BaseButton v-if="current.kind === 'outreach'" type="button" variant="secondary" icon-only icon="ban" :disabled="busy === current.id" title="Do not contact: mark this contact and discard the draft, for someone who asked not to hear from you" @click="emit('optOut', current)">Do not contact</BaseButton>
               <BaseButton type="button" variant="secondary" icon-only icon="trash" :disabled="busy === current.id" title="Discard" @click="emit('resolve', current.id, 'discarded')">Discard</BaseButton>
             </template>
@@ -165,11 +202,22 @@ const WORDING: { action: RefineDraftRequest['action']; label: string; icon: 'sho
           </form>
           <p v-if="canEdit && aiOn" class="mp-note">Wording buttons send this text to Claude, with email addresses and phone numbers hidden. A suggestion changes the text below only; nothing is saved or sent until you press Save and send it yourself.</p>
           <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+          <template v-if="sending && canEdit && canSend">
+            <h4 class="send-h">Send this draft</h4>
+            <p class="mp-note">Check who it goes to, then press Send. After it goes out, the draft is marked sent.</p>
+            <MailCompose :key="current.id" :to="recipient" :subject="subject" :body="text" @sent="afterSend" @close="sending = false" />
+          </template>
+          <template v-else>
           <div class="mp-field"><label for="draft-subject">Subject</label><input id="draft-subject" v-model="subject" type="text" maxlength="200" :readonly="!canEdit" /></div>
           <div class="mp-field"><label for="draft-text">Message</label><textarea id="draft-text" v-model="text" maxlength="8000" :readonly="!canEdit"></textarea></div>
+          </template>
         </article>
         <p v-else class="mp-empty">Select a draft to read it.</p>
       </section>
     </div>
   </section>
 </template>
+
+<style scoped>
+.send-h { margin: 1rem 0 .25rem; }
+</style>
