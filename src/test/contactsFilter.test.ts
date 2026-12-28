@@ -107,11 +107,15 @@ describe('why nothing can be selected', () => {
     ] }), { status: 200, headers: { 'Content-Type': 'application/json' } })));
   });
   afterEach(() => vi.restoreAllMocks());
-  it('says why the header checkbox is off when nobody can be added', async () => {
+  it('lets the owner tick any row for bulk edit, and only enables Add to pipeline for leads', async () => {
     const w = mount(CrmContactsView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } });
     await flushPromises();
-    expect((w.find('#pick-page').element as HTMLInputElement).disabled).toBe(true);
-    expect(w.text()).toContain('Nobody in this list can be added to the pipeline');
+    expect((w.find('#pick-page').element as HTMLInputElement).disabled).toBe(false);
+    await w.find('#pick-page').setValue(true);
+    expect(w.text()).toContain('2 selected');
+    expect(w.text()).toContain('Edit selected');
+    const add = w.findAll('button').find((b) => b.text() === 'Add to pipeline')!;
+    expect((add.element as HTMLButtonElement).disabled).toBe(true);
   });
 });
 

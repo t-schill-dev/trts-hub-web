@@ -51,8 +51,8 @@ describe('Contacts: select and add to pipeline', () => {
     contacts = [row(1), row(2), row(3, { stage: 'contacted' }), row(4, { lifecycle: 'client' })];
     const w = mount(CrmContactsView, { global: { stubs }, attachTo: document.body });
     await flushPromises();
-    expect(w.find(`#pick-${uuid(3)}`).exists()).toBe(false); // already on the board
-    expect(w.find(`#pick-${uuid(4)}`).exists()).toBe(false); // a client
+    expect(w.find(`#pick-${uuid(3)}`).exists()).toBe(true); // any row can be ticked for bulk edit
+    expect(w.find(`#pick-${uuid(4)}`).exists()).toBe(true);
     await w.find(`#pick-${uuid(1)}`).setValue(true);
     await w.find(`#pick-${uuid(2)}`).setValue(true);
     expect(w.text()).toContain('2 selected');

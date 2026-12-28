@@ -315,6 +315,8 @@ export const adminApi = {
   marketingRemoveAccount: (id: string) => api(`/admin/marketing/accounts/${id}`, json('DELETE', {}), c.okResponse),
   // Pipeline intake and limits: settings, add contacts to the board, quiet leads, batch stage move
   crmPipelineSettings: () => api('/admin/pipeline/settings', {}, c.pipelineSettingsResponse),
+  crmBulkUpdateOrganizations: (body: z.input<typeof c.bulkUpdateOrganizationsRequest>) =>
+    api('/admin/organizations/bulk-update', json('POST', requestBody(c.bulkUpdateOrganizationsRequest, body)), c.bulkUpdateOrganizationsResponse),
   crmAddToPipeline: (body: z.input<typeof c.addToPipelineRequest>) =>
     api('/admin/pipeline/add', json('POST', requestBody(c.addToPipelineRequest, body)), c.addToPipelineResponse),
   crmQuietLeads: () => api('/admin/quiet-leads', {}, c.quietLeadsResponse).then((r) => r.leads),

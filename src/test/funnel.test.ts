@@ -104,7 +104,7 @@ describe('Funnel', () => {
     await flushPromises();
     const to = (el: { attributes: (k: string) => string | undefined }) => JSON.parse(el.attributes('data-to')!);
     // whole page: this year, all months, every stage shown
-    expect(to(w.find('.open-contacts a'))).toEqual({ name: 'organizations', query: { from: 'funnel', year: String(year) } });
+    expect(to(w.find('.fm-right a'))).toEqual({ name: 'organizations', query: { from: 'funnel', year: String(year) } });
     // one stage
     const won = w.findAll('.funnel-line').find((l) => l.text().includes('Won'))!;
     expect(to(won.find('a')).query).toMatchObject({ stage: 'won', year: String(year) });
@@ -113,7 +113,7 @@ describe('Funnel', () => {
     expect(to(ref.find('a')).query).toMatchObject({ source: 'Referral' });
     // a hidden stage drops out of the whole-page link
     await w.findAll('.funnel-row').find((b) => b.text().startsWith('Later'))!.trigger('click');
-    expect(to(w.find('.open-contacts a')).query.stage).not.toContain('nurture');
+    expect(to(w.find('.fm-right a')).query.stage).not.toContain('nurture');
   });
 
   it('the assistant reads it and cannot create links', async () => {
