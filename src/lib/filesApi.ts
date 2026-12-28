@@ -10,6 +10,7 @@ import * as c from '../contract';
 export type FileRecord = z.output<typeof c.fileRecord>;
 export type OutstandingFile = z.output<typeof c.outstandingFile>;
 export type DownloadEntry = z.output<typeof c.downloadLogResponse>['downloads'][number];
+export type ClientLink = z.output<typeof c.clientLink>;
 
 export interface FilesApi {
   list(): Promise<FileRecord[]>;
@@ -20,6 +21,12 @@ export interface FilesApi {
   /** A link that opens the file for 5 minutes. */
   downloadUrl(id: string): Promise<string>;
   remove?(id: string): Promise<void>;
+  /** Give a file a new name (the client's own team's uploads). Answers with the name as saved: the ending stays. */
+  rename?(id: string, name: string): Promise<string>;
+  /** Links in Files (a shared folder, a video, a page), newest first. */
+  links?(): Promise<ClientLink[]>;
+  addLink?(title: string, url: string): Promise<ClientLink>;
+  removeLink?(id: string): Promise<void>;
 }
 
 /** Send the bytes to the storage link. XMLHttpRequest, because fetch cannot report upload progress. */
@@ -89,6 +96,18 @@ export const clientFiles: FilesApi = {
   async remove(id) {
     await api(`/me/files/${id}`, { method: 'DELETE' }, c.okResponse);
   },
+  async rename(id, name) {
+    return (await api(`/me/files/${id}/name`, { method: 'PUT', body: { name } }, c.renameFileResponse)).name;
+  },
+  async links() {
+    return (await api('/me/links', {}, c.linksResponse)).links;
+  },
+  async addLink(title, url) {
+    return api('/me/links', { method: 'POST', body: { title, url } }, c.clientLink);
+  },
+  async removeLink(id) {
+    await api(`/me/links/${id}`, { method: 'DELETE' }, c.okResponse);
+  },
 };
 
 export function adminFiles(organizationId: string): FilesApi {
@@ -101,6 +120,12 @@ export function adminFiles(organizationId: string): FilesApi {
     }),
     async remove(id) {
       await api(`/admin/files/${id}`, { method: 'DELETE' }, c.okResponse);
+    },
+    async links() {
+      return (await api(`/admin/organizations/${organizationId}/links`, {}, c.linksResponse)).links;
+    },
+    async removeLink(id) {
+      await api(`/admin/links/${id}`, { method: 'DELETE' }, c.okResponse);
     },
   };
 }
